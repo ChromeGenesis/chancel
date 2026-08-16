@@ -166,22 +166,30 @@ class CssGradientParser {
   }
 
   static (Alignment, Alignment) _parseLinearDirection(String dir) {
-    if (dir.contains('to right'))
+    if (dir.contains('to right')) {
       return (Alignment.centerLeft, Alignment.centerRight);
-    if (dir.contains('to left'))
+    }
+    if (dir.contains('to left')) {
       return (Alignment.centerRight, Alignment.centerLeft);
-    if (dir.contains('to bottom right'))
+    }
+    if (dir.contains('to bottom right')) {
       return (Alignment.topLeft, Alignment.bottomRight);
-    if (dir.contains('to bottom left'))
+    }
+    if (dir.contains('to bottom left')) {
       return (Alignment.topRight, Alignment.bottomLeft);
-    if (dir.contains('to top right'))
+    }
+    if (dir.contains('to top right')) {
       return (Alignment.bottomLeft, Alignment.topRight);
-    if (dir.contains('to top left'))
+    }
+    if (dir.contains('to top left')) {
       return (Alignment.bottomRight, Alignment.topLeft);
-    if (dir.contains('to top'))
+    }
+    if (dir.contains('to top')) {
       return (Alignment.bottomCenter, Alignment.topCenter);
-    if (dir.contains('to bottom'))
+    }
+    if (dir.contains('to bottom')) {
       return (Alignment.topCenter, Alignment.bottomCenter);
+    }
 
     // Degree matching
     final degMatch = RegExp(r'(\d+)deg').firstMatch(dir);

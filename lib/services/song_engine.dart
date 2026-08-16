@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 
@@ -8,31 +9,78 @@ class SongEngine {
   static const String _storageKey = 'rhema_songs_database';
 
   List<SongItem> _songs = [];
+  bool _isLoaded = false;
 
   List<SongItem> get songs => _songs;
+  bool get isLoaded => _isLoaded;
 
   SongEngine._() {
     _initSongs();
   }
 
   void _initSongs() {
-    _songs = defaultSongs;
-    _loadCustomSongs();
+    _songs = List.from(defaultSongs);
+    loadSongsAsync();
   }
 
-  Future<void> _loadCustomSongs() async {
+  Future<void> loadSongsAsync() async {
+    try {
+      final customLoaded = await _loadCustomSongs();
+      final bundledSongs = await _loadBundledSongs();
+
+      final Map<String, SongItem> merged = {};
+
+      // 1. First add bundled songs
+      for (final s in bundledSongs) {
+        merged[s.id] = s;
+      }
+
+      // 2. Add defaults
+      for (final s in defaultSongs) {
+        merged[s.id] = s;
+      }
+
+      // 3. Add custom saved songs on top
+      for (final s in customLoaded) {
+        merged[s.id] = s;
+      }
+
+      _songs = merged.values.toList();
+      _isLoaded = true;
+    } catch (e) {
+      debugPrint('Error loading complete songs database: $e');
+    }
+  }
+
+  Future<List<SongItem>> _loadBundledSongs() async {
+    try {
+      final jsonStr = await rootBundle.loadString(
+        'assets/data/worship_songs.json',
+      );
+      final List<dynamic> raw = json.decode(jsonStr);
+      return raw
+          .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      debugPrint('Error loading bundled worship_songs.json: $e');
+      return [];
+    }
+  }
+
+  Future<List<SongItem>> _loadCustomSongs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_storageKey);
       if (saved != null) {
         final List<dynamic> list = json.decode(saved);
-        _songs = list
+        return list
             .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
             .toList();
       }
     } catch (e) {
-      debugPrint('Error loading songs: $e');
+      debugPrint('Error loading custom songs: $e');
     }
+    return [];
   }
 
   Future<void> _saveSongs() async {

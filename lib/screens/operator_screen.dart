@@ -49,6 +49,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
   final List<DetectedCitation> _detectedVerses = [];
   DeepgramLiveService? _liveService;
   final ScrollController _transcriptScrollController = ScrollController();
+  // Sliding window of recent transcript segments for cross-line citation detection.
+  final List<String> _recentSegments = [];
 
   // Multi-Screen State
   bool _isMultiScreen = false;
@@ -282,7 +284,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
   }
 
   void _handleSpeechTranscript(String text) async {
-    final detected = BibleEngine.detectBibleReferences(text);
+    // Keep a rolling window of the last 5 transcript segments so that
+    // citations split across consecutive lines (e.g. "Mark" then "3 22")
+    // are still detected.
+    _recentSegments.add(text);
+    if (_recentSegments.length > 5) _recentSegments.removeAt(0);
+
+    final detected = BibleEngine.detectBibleReferencesFromWindow(
+      List.unmodifiable(_recentSegments),
+    );
     for (final d in detected) {
       final verseText = await BibleEngine.getVerseText(
         d.reference,

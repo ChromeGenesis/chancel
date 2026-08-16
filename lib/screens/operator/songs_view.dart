@@ -29,6 +29,16 @@ class _SongsViewState extends State<SongsView> {
   final SongEngine _songEngine = SongEngine.instance;
 
   @override
+  void initState() {
+    super.initState();
+    if (!_songEngine.isLoaded) {
+      _songEngine.loadSongsAsync().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -172,9 +182,7 @@ class _SongsViewState extends State<SongsView> {
               ? Center(
                   child: Text(
                     'Select a song from library',
-                    style: GoogleFonts.outfit(
-                      color: colors.textMuted,
-                    ),
+                    style: GoogleFonts.outfit(color: colors.textMuted),
                   ),
                 )
               : GlassMorphicCard(

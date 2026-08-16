@@ -49,8 +49,10 @@ class _SettingsModalState extends State<SettingsModal> {
   late ThemeMode _selectedThemeMode;
 
   final List<String> _translations = [
-    'KJV',
     'NIV',
+    'KJV',
+    'BSB',
+    'ASV',
     'ESV',
     'NKJV',
     'NLT',
@@ -285,8 +287,9 @@ class _SettingsModalState extends State<SettingsModal> {
                                 )
                                 .toList(),
                             onChanged: (v) {
-                              if (v != null)
+                              if (v != null) {
                                 setState(() => _defaultTranslation = v);
+                              }
                             },
                           ),
                         ],

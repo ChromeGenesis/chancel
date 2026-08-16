@@ -274,12 +274,16 @@ class _ScripturesViewState extends State<ScripturesView> {
                                   decoration: BoxDecoration(
                                     color: isLive
                                         ? colors.primary
-                                        : colors.border.withAlpha(context.isDark ? 15 : 10),
+                                        : colors.border.withAlpha(
+                                            context.isDark ? 15 : 10,
+                                          ),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: isLive
                                           ? colors.primary
-                                          : colors.border.withAlpha(context.isDark ? 20 : 15),
+                                          : colors.border.withAlpha(
+                                              context.isDark ? 20 : 15,
+                                            ),
                                     ),
                                   ),
                                   child: Text(

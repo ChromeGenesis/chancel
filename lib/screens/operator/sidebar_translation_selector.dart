@@ -35,15 +35,17 @@ class SidebarTranslationSelector extends StatelessWidget {
         itemBuilder: (ctx) => [
           _buildTranslationItem(
             ctx,
-            'KJV',
-            'King James Version',
-            'Offline',
-          ),
-          _buildTranslationItem(
-            ctx,
             'NIV',
             'New International Version',
-            'Online',
+            'Offline',
+          ),
+          _buildTranslationItem(ctx, 'KJV', 'King James Version', 'Offline'),
+          _buildTranslationItem(ctx, 'BSB', 'Berean Standard Bible', 'Offline'),
+          _buildTranslationItem(
+            ctx,
+            'ASV',
+            'American Standard Version',
+            'Offline',
           ),
           _buildTranslationItem(
             ctx,
@@ -57,25 +59,17 @@ class SidebarTranslationSelector extends StatelessWidget {
             'New King James Version',
             'Online',
           ),
-          _buildTranslationItem(
-            ctx,
-            'NLT',
-            'New Living Translation',
-            'Online',
-          ),
-          _buildTranslationItem(
-            ctx,
-            'WEB',
-            'World English Bible',
-            'Online',
-          ),
+          _buildTranslationItem(ctx, 'NLT', 'New Living Translation', 'Online'),
+          _buildTranslationItem(ctx, 'WEB', 'World English Bible', 'Online'),
         ],
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: colors.scaffoldBackground.withAlpha(context.isDark ? 100 : 20),
+              color: colors.scaffoldBackground.withAlpha(
+                context.isDark ? 100 : 20,
+              ),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: colors.primary.withAlpha(context.isDark ? 70 : 110),
@@ -95,11 +89,7 @@ class SidebarTranslationSelector extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(
-                  Icons.unfold_more,
-                  size: 13,
-                  color: colors.textMuted,
-                ),
+                Icon(Icons.unfold_more, size: 13, color: colors.textMuted),
               ],
             ),
           ),
@@ -136,9 +126,7 @@ class SidebarTranslationSelector extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: isSelected
-                    ? colors.primary
-                    : colors.foreground,
+                color: isSelected ? colors.primary : colors.foreground,
               ),
             ),
           ),

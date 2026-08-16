@@ -291,8 +291,74 @@ class BibleSpeechParser {
             }
           }
         }
+
+        // 3. Chapter-only format: (e.g. "leviticus 1" -> Leviticus 1:1)
+        //    Only match if no more specific reference was already found for this
+        //    book+chapter combination and the token following the chapter number
+        //    is NOT a digit (so we don't re-match things already caught above).
+        final regexChapterOnly = RegExp(
+          '\\b$escaped\\s+(\\d{1,3})(?!\\s*[:.,\\s]\\d|\\d)',
+          caseSensitive: false,
+        );
+
+        for (final match in regexChapterOnly.allMatches(text)) {
+          final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
+          if (chapter > 0 && chapter <= book.chapters) {
+            final verseRef = '${book.name} $chapter:1';
+            if (!detected.any((d) => d.reference == verseRef)) {
+              detected.add(
+                DetectedCitation(
+                  id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                  reference: verseRef,
+                  text: '',
+                  time: DateTime.now().toLocal().toString().substring(11, 19),
+                  matchedText: match.group(0) ?? '',
+                ),
+              );
+            }
+          }
+        }
       }
     }
     return detected;
+  }
+
+  /// Detects Bible references across a sliding window of recent transcript
+  /// segments. Segments are concatenated (space-joined) so that citations
+  /// split across consecutive speech lines are still recognised.
+  ///
+  /// [recentSegments] should be the last N raw transcript strings (oldest
+  /// first). A window of 3–5 segments is recommended.
+  static List<DetectedCitation> detectBibleReferencesFromWindow(
+    List<String> recentSegments,
+  ) {
+    if (recentSegments.isEmpty) return [];
+
+    final Set<String> seen = {};
+    final List<DetectedCitation> results = [];
+
+    // 1. Try each individual segment first (normal case).
+    for (final seg in recentSegments) {
+      for (final d in detectBibleReferences(seg)) {
+        if (seen.add(d.reference)) results.add(d);
+      }
+    }
+
+    // 2. Try the concatenated window to catch cross-line citations.
+    final window = recentSegments.join(' ');
+    for (final d in detectBibleReferences(window)) {
+      if (seen.add(d.reference)) results.add(d);
+    }
+
+    // 3. Also try pairs of adjacent segments (book on one line, numbers on
+    //    next) for extra robustness.
+    for (int i = 0; i < recentSegments.length - 1; i++) {
+      final pair = '${recentSegments[i]} ${recentSegments[i + 1]}';
+      for (final d in detectBibleReferences(pair)) {
+        if (seen.add(d.reference)) results.add(d);
+      }
+    }
+
+    return results;
   }
 }

@@ -369,8 +369,9 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
                                       ),
                                     ],
                                     onChanged: (v) {
-                                      if (v != null)
+                                      if (v != null) {
                                         setState(() => _selectedCategory = v);
+                                      }
                                     },
                                   ),
                                 ],

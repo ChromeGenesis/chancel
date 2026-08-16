@@ -87,7 +87,8 @@ class LiveMonitorPane extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: state.isLive && !state.isBlack && !state.isClear
+                          color:
+                              state.isLive && !state.isBlack && !state.isClear
                               ? colors.liveBadgeText
                               : colors.textMuted,
                         ),
@@ -100,7 +101,8 @@ class LiveMonitorPane extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: state.isLive && !state.isBlack && !state.isClear
+                          color:
+                              state.isLive && !state.isBlack && !state.isClear
                               ? colors.liveBadgeText
                               : colors.textMuted,
                         ),
@@ -117,16 +119,17 @@ class LiveMonitorPane extends StatelessWidget {
           Container(
             height: 175,
             width: double.infinity,
-            decoration: DisplayThemeRenderer.getBackgroundDecoration(
-              state,
-              isPreview: true,
-            ).copyWith(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: colors.border.withAlpha(context.isDark ? 35 : 25),
-                width: 1.0,
-              ),
-            ),
+            decoration:
+                DisplayThemeRenderer.getBackgroundDecoration(
+                  state,
+                  isPreview: true,
+                ).copyWith(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colors.border.withAlpha(context.isDark ? 35 : 25),
+                    width: 1.0,
+                  ),
+                ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Center(child: _buildLiveMonitorContent(state)),
           ),
@@ -170,9 +173,7 @@ class LiveMonitorPane extends StatelessWidget {
             ),
 
           const SizedBox(height: 12),
-          Divider(
-            color: colors.border.withAlpha(20),
-          ),
+          Divider(color: colors.border.withAlpha(20)),
           const SizedBox(height: 6),
 
           // Theme & Typography Controls

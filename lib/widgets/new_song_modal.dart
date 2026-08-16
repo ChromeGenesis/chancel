@@ -272,8 +272,9 @@ class _NewSongModalState extends State<NewSongModal> {
                                         )
                                         .toList(),
                                     onChanged: (v) {
-                                      if (v != null)
+                                      if (v != null) {
                                         setState(() => _selectedKey = v);
+                                      }
                                     },
                                   ),
                                 ],

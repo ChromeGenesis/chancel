@@ -51,7 +51,9 @@ class SidebarDisplaySelector extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: colors.scaffoldBackground.withAlpha(context.isDark ? 100 : 20),
+              color: colors.scaffoldBackground.withAlpha(
+                context.isDark ? 100 : 20,
+              ),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isMultiScreen
@@ -84,11 +86,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(
-                      Icons.unfold_more,
-                      size: 12,
-                      color: colors.textMuted,
-                    ),
+                    Icon(Icons.unfold_more, size: 12, color: colors.textMuted),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -215,11 +213,7 @@ class SidebarDisplaySelector extends StatelessWidget {
         height: 32,
         child: Row(
           children: [
-            Icon(
-              Icons.refresh,
-              size: 12,
-              color: colors.textSecondary,
-            ),
+            Icon(Icons.refresh, size: 12, color: colors.textSecondary),
             const SizedBox(width: 8),
             Text(
               'Rescan Displays',

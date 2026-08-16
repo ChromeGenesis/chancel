@@ -12,10 +12,12 @@ export 'bible_speech_parser.dart';
 class BibleEngine {
   static List<BibleBookMeta> get books => kBibleBooks;
 
-  static List<dynamic>? _cachedBibleData;
+  static final Map<String, List<dynamic>> _cachedDatasets = {};
+  static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
   static final Map<String, String> _verseTextCache = {};
-  static List<IndexedVerse>? _indexedVerses;
   static final Map<String, List<VerseItem>> _chapterCache = {};
+
+  static const List<String> offlineTranslations = ['KJV', 'NIV', 'BSB', 'ASV'];
 
   static BibleBookMeta? findBook(String? nameOrAlias) =>
       BibleSpeechParser.findBook(nameOrAlias);
@@ -23,29 +25,44 @@ class BibleEngine {
       BibleSpeechParser.parseReferenceString(refStr);
   static List<DetectedCitation> detectBibleReferences(String? rawText) =>
       BibleSpeechParser.detectBibleReferences(rawText);
+  static List<DetectedCitation> detectBibleReferencesFromWindow(
+    List<String> recentSegments,
+  ) => BibleSpeechParser.detectBibleReferencesFromWindow(recentSegments);
   static String normalizeSpokenWords(String text) =>
       BibleSpeechParser.normalizeSpokenWords(text);
 
-  static Future<List<dynamic>?> loadBibleDataset() async {
-    if (_cachedBibleData != null) return _cachedBibleData;
+  static Future<List<dynamic>?> loadBibleDataset([
+    String translation = 'KJV',
+  ]) async {
+    final code = translation.toUpperCase();
+    if (_cachedDatasets.containsKey(code)) {
+      return _cachedDatasets[code];
+    }
+
+    final assetPath = 'assets/bible-${code.toLowerCase()}.json';
     try {
-      final jsonStr = await rootBundle.loadString('assets/bible-kjv.json');
-      _cachedBibleData = json.decode(jsonStr) as List<dynamic>;
-      _buildIndex();
-      return _cachedBibleData;
+      final jsonStr = await rootBundle.loadString(assetPath);
+      final data = json.decode(jsonStr) as List<dynamic>;
+      _cachedDatasets[code] = data;
+      _buildIndex(code, data);
+      return data;
     } catch (e) {
-      debugPrint('Error loading offline bible dataset: $e');
+      // If requested translation is not offline, fallback to KJV if needed
+      if (code != 'KJV') {
+        return loadBibleDataset('KJV');
+      }
+      debugPrint('Error loading offline bible dataset ($assetPath): $e');
     }
     return null;
   }
 
-  static void _buildIndex() {
-    if (_cachedBibleData == null || _indexedVerses != null) return;
+  static void _buildIndex(String code, List<dynamic> bibleData) {
+    if (_indexedByTranslation.containsKey(code)) return;
     final List<IndexedVerse> list = [];
 
     for (final book in books) {
-      if (book.index >= _cachedBibleData!.length) continue;
-      final bookData = _cachedBibleData![book.index];
+      if (book.index >= bibleData.length) continue;
+      final bookData = bibleData[book.index];
       final chapters = bookData['chapters'] as List<dynamic>?;
       if (chapters == null) continue;
 
@@ -74,14 +91,14 @@ class BibleEngine {
               chapter: iv.chapter,
               verse: iv.verse,
               text: iv.text,
-              translation: 'KJV',
+              translation: code,
             ),
           );
         }
-        _chapterCache['${book.name}_${cIdx + 1}_KJV'] = chList;
+        _chapterCache['${book.name}_${cIdx + 1}_$code'] = chList;
       }
     }
-    _indexedVerses = list;
+    _indexedByTranslation[code] = list;
   }
 
   static String cleanVerseText(String? raw) {
@@ -106,7 +123,8 @@ class BibleEngine {
     String reference, {
     String translation = 'KJV',
   }) async {
-    final cacheKey = '${reference}_$translation'.toUpperCase();
+    final code = translation.toUpperCase();
+    final cacheKey = '${reference}_$code';
     if (_verseTextCache.containsKey(cacheKey)) {
       return _verseTextCache[cacheKey]!;
     }
@@ -116,32 +134,28 @@ class BibleEngine {
 
     final bookMeta = parsed.bookMeta;
 
-    // 1. Offline instant lookup for KJV
-    if (translation.toUpperCase() == 'KJV') {
-      final bible = await loadBibleDataset();
-      if (bible != null && bookMeta.index < bible.length) {
-        final bookData = bible[bookMeta.index];
-        final chapters = bookData['chapters'] as List<dynamic>?;
-        if (chapters != null && parsed.chapter - 1 < chapters.length) {
-          final chapterVerses = chapters[parsed.chapter - 1] as List<dynamic>?;
-          if (chapterVerses != null) {
-            final vStart = parsed.verseStart - 1;
-            final vEnd = parsed.verseEnd != null
-                ? parsed.verseEnd! - 1
-                : vStart;
-            final List<String> verses = [];
+    // 1. Check offline datasets (KJV, NIV, BSB, ASV, etc.)
+    final bible = await loadBibleDataset(code);
+    if (bible != null && bookMeta.index < bible.length) {
+      final bookData = bible[bookMeta.index];
+      final chapters = bookData['chapters'] as List<dynamic>?;
+      if (chapters != null && parsed.chapter - 1 < chapters.length) {
+        final chapterVerses = chapters[parsed.chapter - 1] as List<dynamic>?;
+        if (chapterVerses != null) {
+          final vStart = parsed.verseStart - 1;
+          final vEnd = parsed.verseEnd != null ? parsed.verseEnd! - 1 : vStart;
+          final List<String> verses = [];
 
-            for (int i = vStart; i <= vEnd && i < chapterVerses.length; i++) {
-              final raw = chapterVerses[i].toString();
-              final clean = cleanVerseText(raw);
-              verses.add(parsed.verseEnd != null ? '${i + 1}. $clean' : clean);
-            }
+          for (int i = vStart; i <= vEnd && i < chapterVerses.length; i++) {
+            final raw = chapterVerses[i].toString();
+            final clean = cleanVerseText(raw);
+            verses.add(parsed.verseEnd != null ? '${i + 1}. $clean' : clean);
+          }
 
-            if (verses.isNotEmpty) {
-              final result = verses.join(' ');
-              _verseTextCache[cacheKey] = result;
-              return result;
-            }
+          if (verses.isNotEmpty) {
+            final result = verses.join(' ');
+            _verseTextCache[cacheKey] = result;
+            return result;
           }
         }
       }
@@ -150,7 +164,7 @@ class BibleEngine {
     // 2. Fallback network API for other translations
     try {
       final encoded = Uri.encodeComponent(reference);
-      final trans = translation.toLowerCase();
+      final trans = code.toLowerCase();
       final res = await http.get(
         Uri.parse('https://bible-api.com/$encoded?translation=$trans'),
       );
@@ -176,7 +190,8 @@ class BibleEngine {
     int chapterNum, {
     String translation = 'KJV',
   }) async {
-    final cacheKey = '${bookName}_${chapterNum}_${translation.toUpperCase()}';
+    final code = translation.toUpperCase();
+    final cacheKey = '${bookName}_${chapterNum}_$code';
     if (_chapterCache.containsKey(cacheKey)) {
       return _chapterCache[cacheKey]!;
     }
@@ -184,7 +199,7 @@ class BibleEngine {
     final bookMeta = findBook(bookName);
     if (bookMeta == null) return [];
 
-    final bible = await loadBibleDataset();
+    final bible = await loadBibleDataset(code);
     if (_chapterCache.containsKey(cacheKey)) {
       return _chapterCache[cacheKey]!;
     }
@@ -203,7 +218,7 @@ class BibleEngine {
               chapter: chapterNum,
               verse: idx + 1,
               text: cleanVerseText(raw),
-              translation: translation,
+              translation: code,
             );
           });
           _chapterCache[cacheKey] = res;
@@ -279,14 +294,12 @@ class BibleEngine {
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
+    final code = translation.toUpperCase();
 
     // 1. Direct reference lookup (instant)
     final parsed = parseReferenceString(trimmed);
     if (parsed != null) {
-      final text = await getVerseText(
-        parsed.reference,
-        translation: translation,
-      );
+      final text = await getVerseText(parsed.reference, translation: code);
       return [
         VerseItem(
           reference: parsed.reference,
@@ -294,14 +307,16 @@ class BibleEngine {
           chapter: parsed.chapter,
           verse: parsed.verseStart,
           text: text,
-          translation: translation,
+          translation: code,
         ),
       ];
     }
 
     // 2. Full-text keyword search across offline verses
-    await loadBibleDataset();
-    if (_indexedVerses == null || _indexedVerses!.isEmpty) return [];
+    await loadBibleDataset(code);
+    final indexedVerses =
+        _indexedByTranslation[code] ?? _indexedByTranslation['KJV'];
+    if (indexedVerses == null || indexedVerses.isEmpty) return [];
 
     final keywords = trimmed
         .toLowerCase()
@@ -313,7 +328,7 @@ class BibleEngine {
 
     final List<VerseItem> results = [];
 
-    for (final iv in _indexedVerses!) {
+    for (final iv in indexedVerses) {
       bool matches = true;
       for (int i = 0; i < keywords.length; i++) {
         if (!iv.lowerText.contains(keywords[i])) {
@@ -330,7 +345,7 @@ class BibleEngine {
             chapter: iv.chapter,
             verse: iv.verse,
             text: iv.text,
-            translation: translation,
+            translation: code,
           ),
         );
         if (results.length >= 40) break;

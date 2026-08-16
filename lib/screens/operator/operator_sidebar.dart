@@ -111,9 +111,7 @@ class OperatorSidebar extends StatelessWidget {
           duration: const Duration(milliseconds: 140),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color: isActive
-                ? colors.primary
-                : Colors.transparent,
+            color: isActive ? colors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: isActive
                 ? [
