@@ -717,7 +717,8 @@ class BibleEngine {
     for (final rawPhrase in candidatePhrases) {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
-      final vectorMatches = await searchSemanticVectors(phrase, topK: 5, minScore: 0.48);
+      final vectorMatches =
+          await searchSemanticVectors(phrase, topK: 5, minScore: 0.52);
       for (final m in vectorMatches) {
         addMatch(m.reference, phrase, 5000.0 + 5000.0 * m.score);
       }

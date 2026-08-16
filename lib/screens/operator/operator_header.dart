@@ -256,7 +256,9 @@ class _MicControlState extends State<_MicControl>
                       ),
                     ),
                   Tooltip(
-                    message: listening ? 'Stop AI Mic' : 'Start AI Mic',
+                    message: listening
+                        ? 'Stop AI Mic (Ctrl+M)'
+                        : 'Start AI Mic (Ctrl+M)',
                     child: Material(
                       color: Colors.transparent,
                       child: InkWell(

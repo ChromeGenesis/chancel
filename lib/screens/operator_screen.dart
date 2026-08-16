@@ -65,6 +65,20 @@ class _OperatorScreenState extends State<OperatorScreen> {
   Timer? _correctionFlushTimer;
   static const int _correctionBatchSize = 6;
 
+  // Auto-push anti-flip guards: the last reference we pushed and when, so
+  // residual audio / echoed speech / the async correction re-pass can't
+  // replace a correct live verse with a worse detection within the cooldown.
+  DateTime? _lastAutoPushTime;
+  String? _lastAutoPushReference;
+  static const Duration _autoPushCooldown = Duration(seconds: 6);
+
+  // Correction visibility: whether a batch is in flight and the most recent
+  // raw→corrected result, surfaced in the live strip so the operator can see
+  // the LLM pass is working (and what it changed).
+  bool _correctionBusy = false;
+  String? _lastCorrectedRaw;
+  String? _lastCorrectedText;
+
   // Multi-Screen State
   bool _isMultiScreen = false;
   List<Display> _availableDisplays = [];
@@ -438,19 +452,46 @@ class _OperatorScreenState extends State<OperatorScreen> {
       });
 
       if (_autoPush) {
-        // Auto-push the #1 highest-ranked detection from the batch
+        // Auto-push the #1 highest-ranked detection from the batch, but never
+        // flip an already-pushed verse to a different reference within the
+        // cooldown window — residue/echo and the async correction re-pass
+        // can't replace a correct citation with noise.
         final top = newItemsToAdd.first;
-        final item = VerseItem(
-          reference: top.reference,
-          book: top.reference.split(' ').first,
-          chapter: 1,
-          verse: 1,
-          text: top.text,
-          translation: _activeTranslation,
-        );
-        _selectVerse(item);
+        if (_shouldAutoPush(top)) {
+          _lastAutoPushTime = DateTime.now();
+          _lastAutoPushReference = top.reference;
+          final item = VerseItem(
+            reference: top.reference,
+            book: top.reference.split(' ').first,
+            chapter: 1,
+            verse: 1,
+            text: top.text,
+            translation: _activeTranslation,
+          );
+          _selectVerse(item);
+        }
       }
     }
+  }
+
+  /// Whether [top] may be auto-pushed to the display right now.
+  ///
+  /// Guards: (a) never re-push the verse already on screen; (b) never replace
+  /// the live verse with a *different* reference within [_autoPushCooldown]
+  /// of the last auto-push. A genuinely new quote after the cooldown still
+  /// pushes normally.
+  bool _shouldAutoPush(DetectedCitation top) {
+    if (top.reference == _displaySync.state.activeScripture?.reference) {
+      return false;
+    }
+    final now = DateTime.now();
+    final last = _lastAutoPushTime;
+    if (last != null &&
+        now.difference(last) < _autoPushCooldown &&
+        top.reference != _lastAutoPushReference) {
+      return false;
+    }
+    return true;
   }
 
   /// Queues a raw line for the async LLM correction pass. Lines are batched
@@ -483,14 +524,19 @@ class _OperatorScreenState extends State<OperatorScreen> {
     _pendingCorrection.clear();
     _pendingCorrectionSeqs.clear();
 
+    if (mounted) setState(() => _correctionBusy = true);
     final corrected = await TranscriptCorrector.correctLines(rawLines);
-    if (corrected.isEmpty || corrected.length != rawLines.length) return;
     if (!mounted) return;
 
     setState(() {
-      for (int i = 0; i < corrected.length; i++) {
-        final idx = _segmentSeqs.indexOf(seqs[i]);
-        if (idx != -1) _correctedSegments[idx] = corrected[i];
+      _correctionBusy = false;
+      if (corrected.length == rawLines.length && corrected.isNotEmpty) {
+        _lastCorrectedRaw = rawLines.last;
+        _lastCorrectedText = corrected.last;
+        for (int i = 0; i < corrected.length; i++) {
+          final idx = _segmentSeqs.indexOf(seqs[i]);
+          if (idx != -1) _correctedSegments[idx] = corrected[i];
+        }
       }
     });
     await _detectCitations(List<String>.unmodifiable(_correctedSegments));
@@ -600,6 +646,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
         if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
           _prevVerse();
         }
+      } else if (event.logicalKey == LogicalKeyboardKey.keyM &&
+          HardwareKeyboard.instance.isControlPressed) {
+        _toggleListening();
       } else if (event.logicalKey == LogicalKeyboardKey.f2) {
         _displaySync.toggleBlack();
       } else if (event.logicalKey == LogicalKeyboardKey.f4) {
@@ -659,6 +708,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
           onTestamentFilterChanged: (filter) {
             setState(() => _aiTestamentFilter = filter);
           },
+          correctionEnabled: TranscriptCorrector.enabled,
+          correctionBusy: _correctionBusy,
+          correctionRaw: _lastCorrectedRaw,
+          correctionText: _lastCorrectedText,
         );
     }
   }

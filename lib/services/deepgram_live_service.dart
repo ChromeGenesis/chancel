@@ -35,6 +35,18 @@ class DeepgramLiveService {
   StreamSubscription<Uint8List>? _audioStreamSub;
   WebSocketChannel? _channel;
   bool _isRunning = false;
+  bool _recordingStarted = false;
+
+  /// Accumulated finalized segments of the current utterance.
+  ///
+  /// Deepgram emits `is_final: true` for each segment of a single utterance
+  /// (it splits at silence boundaries, not sentence boundaries), so committing
+  /// each one immediately produces cut/split lines and half-processed text
+  /// reaching the citation engine. Only `speech_final: true` (endpointing) or
+  /// an `UtteranceEnd` event (utterance_end_ms + vad_events) marks the true
+  /// end of an utterance. We buffer the segments and emit ONE line per
+  /// utterance when those signals arrive.
+  String _utteranceBuffer = '';
 
   bool get isRunning => _isRunning;
 
@@ -66,31 +78,28 @@ class DeepgramLiveService {
         return;
       }
 
-      // Boost specialized biblical vocabulary in Deepgram acoustic model
-      // (prevents mishearing e.g. "firmament" as "farmer mint")
-      const biblicalKeywords = [
-        'firmament:3',
-        'covenant:2',
-        'Melchizedek:3',
-        'Habakkuk:3',
-        'Zephaniah:3',
-        'righteousness:2',
-        'sanctification:2',
-        'tithes:2',
-        'offerings:2',
-        'propitiation:3',
-        'tabernacle:2',
-        'resurrection:2',
-        'salvation:2',
-        'commandments:2',
-      ];
-      final keywordsParam = biblicalKeywords
-          .map((k) => 'keywords=$k')
-          .join('&');
-
+      // NOTE: no `keywords` boosting param here — Deepgram's nova-3 model
+      // rejects it with HTTP 400 (`keyterm` is a different feature and does
+      // not boost recognition). Mishearing protection ("farmer mint" →
+      // firmament) now lives in the transcript-correction pipeline instead,
+      // which is more precise than acoustic boosting anyway.
       final wsUrl = Uri.parse(
-        'wss://api.deepgram.com/v1/listen?model=nova-2&encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true&$keywordsParam',
+        // nova-3: notably more accurate than nova-2 (fewer mishearings).
+        // endpointing=1500: only finalize an utterance after 1.5s of silence,
+        //   so emphatic/breath pauses mid-sentence no longer split one spoken
+        //   sentence into several lines (was: every is_final committed).
+        // utterance_end_ms + vad_events keep the UtteranceEnd safety net.
+        'wss://api.deepgram.com/v1/listen?model=nova-3&encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1500&vad_events=true&endpointing=1500',
       );
+
+      var failureReported = false;
+      void fail(String message) {
+        if (failureReported) return;
+        failureReported = true;
+        onError(message);
+        onStatus('error');
+        stop();
+      }
 
       _channel = IOWebSocketChannel.connect(
         wsUrl,
@@ -104,7 +113,18 @@ class DeepgramLiveService {
             if (decoded is! Map<String, dynamic>) return;
 
             final msgType = decoded['type']?.toString();
-            // Ignore non-result events (e.g. SpeechStarted, Metadata, UtteranceEnd)
+
+            // End-of-utterance signals. An `is_final` result alone is NOT the
+            // end: Deepgram may keep finalizing more segments of the same
+            // utterance until `speech_final: true` (endpointing) or an
+            // UtteranceEnd / SpeechFinal event arrives. Commit the buffered
+            // utterance when those arrive (no-op if nothing buffered, so
+            // duplicate/stale notifications are harmless).
+            if (msgType == 'UtteranceEnd' || msgType == 'SpeechFinal') {
+              _commitUtterance();
+              return;
+            }
+            // Ignore other non-result events (SpeechStarted, Metadata, etc.)
             if (msgType != null && msgType != 'Results') return;
 
             final channel = decoded['channel'];
@@ -118,21 +138,17 @@ class DeepgramLiveService {
 
             final transcript = alt['transcript']?.toString() ?? '';
             final isFinal = decoded['is_final'] == true;
+            final speechFinal = decoded['speech_final'] == true;
 
             if (transcript.trim().isNotEmpty) {
               if (isFinal) {
-                final now = DateTime.now().toLocal().toString().substring(
-                  11,
-                  19,
+                // Accumulate into the current utterance; only emit once the
+                // utterance truly ends (speech_final / UtteranceEnd).
+                _utteranceBuffer = _mergeUtterance(
+                  _utteranceBuffer,
+                  transcript.trim(),
                 );
-                onTranscript(
-                  TranscriptItem(
-                    text: transcript.trim(),
-                    time: now,
-                    isFinal: true,
-                    confidence: (alt['confidence'] as num?)?.toDouble() ?? 1.0,
-                  ),
-                );
+                if (speechFinal) _commitUtterance();
               } else {
                 onInterim(transcript.trim());
               }
@@ -143,15 +159,27 @@ class DeepgramLiveService {
         },
         onError: (err) {
           Logger.error('Deepgram WebSocket error', err);
-          onError('Deepgram connection error. Check API key and internet.');
-          onStatus('error');
-          stop();
+          fail('Deepgram connection error. Check API key and internet.');
         },
         onDone: () {
+          // Server closed — flush whatever utterance was in flight.
+          _commitUtterance();
           onStatus('disconnected');
           stop();
         },
       );
+
+      // Await the handshake explicitly. On failure the stream's onError fires
+      // (reporting through fail()), but the underlying connect future must
+      // not be left unhandled — that surfaces as an unhandled async
+      // exception and can crash the app.
+      try {
+        await _channel!.ready.timeout(const Duration(seconds: 10));
+      } catch (e) {
+        Logger.error('Deepgram handshake failed', e);
+        fail('Deepgram connection failed. Check API key and internet.');
+      }
+      if (failureReported) return;
 
       final recordConfig = const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
@@ -160,6 +188,7 @@ class DeepgramLiveService {
       );
 
       final audioStream = await _audioRecorder!.startStream(recordConfig);
+      _recordingStarted = true;
       _isRunning = true;
       onStatus('connected');
 
@@ -189,8 +218,38 @@ class DeepgramLiveService {
     }
   }
 
+  /// Merges the next finalized segment into the current utterance text.
+  ///
+  /// Finalized segments of one utterance are usually cumulative supersets
+  /// (smart_format revises earlier text as context arrives — new contains
+  /// old), but after a silence break they can be disjoint continuations
+  /// (append).
+  static String _mergeUtterance(String existing, String next) {
+    final a = existing.trim();
+    final b = next.trim();
+    if (a.isEmpty) return b;
+    if (b.contains(a)) return b; // revised superset → replace
+    if (a.contains(b)) return a; // defensive: already covered
+    return '$a $b'; // continuation segment → append
+  }
+
+  /// Emits the buffered utterance as ONE final transcript line (if any) and
+  /// clears the buffer. Safe to call repeatedly — no-ops when empty, which
+  /// also makes duplicate UtteranceEnd notifications (last_word_end: -1)
+  /// harmless.
+  void _commitUtterance() {
+    final text = _utteranceBuffer.trim();
+    _utteranceBuffer = '';
+    if (text.isEmpty) return;
+    final now = DateTime.now().toLocal().toString().substring(11, 19);
+    onTranscript(TranscriptItem(text: text, time: now, isFinal: true));
+  }
+
   Future<void> stop() async {
     if (!_isRunning && _audioRecorder == null && _channel == null) return;
+    // Flush any pending utterance so a line cut off by stopping the mic
+    // isn't silently dropped.
+    _commitUtterance();
     _isRunning = false;
     await _audioStreamSub?.cancel();
     _audioStreamSub = null;
@@ -200,7 +259,16 @@ class DeepgramLiveService {
 
     if (_audioRecorder != null) {
       try {
-        await _audioRecorder!.stop();
+        // Only stop a recorder that was actually started (a failed handshake
+        // leaves it created-but-never-started, and stop() would throw).
+        if (_recordingStarted) {
+          await _audioRecorder!.stop();
+        }
+      } catch (e) {
+        Logger.error('Error stopping audio recorder', e);
+      }
+      _recordingStarted = false;
+      try {
         await _audioRecorder!.dispose();
       } catch (e) {
         Logger.error('Error disposing audio recorder', e);

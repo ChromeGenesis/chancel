@@ -36,6 +36,13 @@ class ScripturesView extends StatefulWidget {
   final BibleTestamentFilter testamentFilter;
   final ValueChanged<BibleTestamentFilter> onTestamentFilterChanged;
 
+  // Correction visibility: whether the LLM pass is active, a batch is in
+  // flight, and the most recent raw→corrected result (surfaced in the strip).
+  final bool correctionEnabled;
+  final bool correctionBusy;
+  final String? correctionRaw;
+  final String? correctionText;
+
   const ScripturesView({
     super.key,
     required this.activeTranslation,
@@ -56,6 +63,10 @@ class ScripturesView extends StatefulWidget {
     this.detectedVerses = const [],
     this.testamentFilter = BibleTestamentFilter.all,
     required this.onTestamentFilterChanged,
+    this.correctionEnabled = false,
+    this.correctionBusy = false,
+    this.correctionRaw,
+    this.correctionText,
   });
 
   @override
@@ -341,6 +352,42 @@ class _ScripturesViewState extends State<ScripturesView> {
                       color: colors.textGold,
                     ),
                   ),
+                if (widget.correctionBusy) ...[
+                  const SizedBox(height: 2),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 10,
+                        height: 10,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.5,
+                          color: colors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'correcting…',
+                        style: GoogleFonts.firaCode(
+                          fontSize: 10,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ] else if (widget.correctionText != null &&
+                    widget.correctionText != widget.correctionRaw) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    '✦ corrected: ${widget.correctionText}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.firaCode(
+                      fontSize: 10,
+                      color: colors.emeraldLive,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -359,6 +406,17 @@ class _ScripturesViewState extends State<ScripturesView> {
             activeThumbColor: colors.primary,
             onChanged: widget.onAutoPushChanged,
           ),
+          if (widget.correctionEnabled) ...[
+            const SizedBox(width: 4),
+            Tooltip(
+              message: 'Transcript correction ON',
+              child: Icon(
+                Icons.auto_fix_high,
+                size: 14,
+                color: colors.primary.withAlpha(190),
+              ),
+            ),
+          ],
           const SizedBox(width: 4),
           GlassIconButton(
             icon: Icons.open_in_full,
