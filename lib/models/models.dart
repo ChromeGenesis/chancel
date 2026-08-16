@@ -1,0 +1,371 @@
+class VerseItem {
+  final String reference;
+  final String book;
+  final int chapter;
+  final int verse;
+  final String text;
+  final String translation;
+
+  VerseItem({
+    required this.reference,
+    required this.book,
+    required this.chapter,
+    required this.verse,
+    required this.text,
+    this.translation = 'KJV',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'reference': reference,
+    'book': book,
+    'chapter': chapter,
+    'verse': verse,
+    'text': text,
+    'translation': translation,
+  };
+
+  factory VerseItem.fromJson(Map<String, dynamic> json) => VerseItem(
+    reference: json['reference'] ?? '',
+    book: json['book'] ?? '',
+    chapter: json['chapter'] ?? 1,
+    verse: json['verse'] ?? 1,
+    text: json['text'] ?? '',
+    translation: json['translation'] ?? 'KJV',
+  );
+}
+
+class DetectedCitation {
+  final String id;
+  final String reference;
+  final String text;
+  final String time;
+  final String matchedText;
+  final String translation;
+
+  DetectedCitation({
+    required this.id,
+    required this.reference,
+    required this.text,
+    required this.time,
+    required this.matchedText,
+    this.translation = 'KJV',
+  });
+}
+
+class SongSection {
+  final String name;
+  final List<String> lines;
+
+  SongSection({required this.name, required this.lines});
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'lines': lines,
+  };
+
+  factory SongSection.fromJson(Map<String, dynamic> json) => SongSection(
+    name: json['name'] ?? '',
+    lines: (json['lines'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+  );
+}
+
+class SongItem {
+  final String id;
+  final String title;
+  final String artist;
+  final String key;
+  final String ccli;
+  final String category;
+  final List<SongSection> sections;
+
+  SongItem({
+    required this.id,
+    required this.title,
+    required this.artist,
+    this.key = 'C',
+    this.ccli = '',
+    this.category = 'Worship',
+    required this.sections,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'artist': artist,
+    'key': key,
+    'ccli': ccli,
+    'category': category,
+    'sections': sections.map((s) => s.toJson()).toList(),
+  };
+
+  factory SongItem.fromJson(Map<String, dynamic> json) => SongItem(
+    id: json['id'] ?? '',
+    title: json['title'] ?? '',
+    artist: json['artist'] ?? '',
+    key: json['key'] ?? 'C',
+    ccli: json['ccli'] ?? '',
+    category: json['category'] ?? 'Worship',
+    sections: (json['sections'] as List<dynamic>?)
+            ?.map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [],
+  );
+}
+
+class LiveSongSlidePayload {
+  final String songId;
+  final String songTitle;
+  final String songArtist;
+  final String sectionName;
+  final List<String> lines;
+  final int slideIndex;
+  final int totalSlides;
+
+  LiveSongSlidePayload({
+    required this.songId,
+    required this.songTitle,
+    required this.songArtist,
+    required this.sectionName,
+    required this.lines,
+    required this.slideIndex,
+    required this.totalSlides,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'songId': songId,
+    'songTitle': songTitle,
+    'songArtist': songArtist,
+    'sectionName': sectionName,
+    'lines': lines,
+    'slideIndex': slideIndex,
+    'totalSlides': totalSlides,
+  };
+
+  factory LiveSongSlidePayload.fromJson(Map<String, dynamic> json) =>
+      LiveSongSlidePayload(
+        songId: json['songId'] ?? '',
+        songTitle: json['songTitle'] ?? '',
+        songArtist: json['songArtist'] ?? '',
+        sectionName: json['sectionName'] ?? '',
+        lines: (json['lines'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+        slideIndex: json['slideIndex'] ?? 0,
+        totalSlides: json['totalSlides'] ?? 1,
+      );
+}
+
+class MediaItem {
+  final String id;
+  final String title;
+  final String category;
+  final String type; // 'gradient-art', 'slide', 'image'
+  final String? titleText;
+  final String? subtitleText;
+  final String? cssBackground;
+  final String? imagePath;
+  final String thumb;
+
+  MediaItem({
+    required this.id,
+    required this.title,
+    required this.category,
+    required this.type,
+    this.titleText,
+    this.subtitleText,
+    this.cssBackground,
+    this.imagePath,
+    this.thumb = 'amber',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'category': category,
+    'type': type,
+    'titleText': titleText,
+    'subtitleText': subtitleText,
+    'cssBackground': cssBackground,
+    'imagePath': imagePath,
+    'thumb': thumb,
+  };
+
+  factory MediaItem.fromJson(Map<String, dynamic> json) => MediaItem(
+    id: json['id'] ?? '',
+    title: json['title'] ?? '',
+    category: json['category'] ?? 'Announcement',
+    type: json['type'] ?? 'slide',
+    titleText: json['titleText'],
+    subtitleText: json['subtitleText'],
+    cssBackground: json['cssBackground'],
+    imagePath: json['imagePath'],
+    thumb: json['thumb'] ?? 'amber',
+  );
+}
+
+class ChurchLogoInfo {
+  final String name;
+  final String tagline;
+
+  ChurchLogoInfo({
+    this.name = 'Rhema Sanctuary',
+    this.tagline = 'Living Word of God',
+  });
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'tagline': tagline,
+  };
+
+  factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) => ChurchLogoInfo(
+    name: json['name'] ?? 'Rhema Sanctuary',
+    tagline: json['tagline'] ?? 'Living Word of God',
+  );
+}
+
+class DisplayThemeConfig {
+  final String layout; // 'fullscreen'
+  final String preset; // 'midnight', 'navy', 'emerald', 'crimson', 'transparent'
+  final String fontSize; // 'large', 'xlarge', 'huge', 'massive'
+  final String headerSize; // 'auto', 'small', 'medium', 'large', 'xlarge'
+  final String fontFamily; // 'segoe', 'georgia'
+  final String customBg;
+  final bool showTranslation;
+
+  DisplayThemeConfig({
+    this.layout = 'fullscreen',
+    this.preset = 'midnight',
+    this.fontSize = 'huge',
+    this.headerSize = 'auto',
+    this.fontFamily = 'segoe',
+    this.customBg = '',
+    this.showTranslation = true,
+  });
+
+  DisplayThemeConfig copyWith({
+    String? layout,
+    String? preset,
+    String? fontSize,
+    String? headerSize,
+    String? fontFamily,
+    String? customBg,
+    bool? showTranslation,
+  }) {
+    return DisplayThemeConfig(
+      layout: layout ?? this.layout,
+      preset: preset ?? this.preset,
+      fontSize: fontSize ?? this.fontSize,
+      headerSize: headerSize ?? this.headerSize,
+      fontFamily: fontFamily ?? this.fontFamily,
+      customBg: customBg ?? this.customBg,
+      showTranslation: showTranslation ?? this.showTranslation,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'layout': layout,
+    'preset': preset,
+    'fontSize': fontSize,
+    'headerSize': headerSize,
+    'fontFamily': fontFamily,
+    'customBg': customBg,
+    'showTranslation': showTranslation,
+  };
+
+  factory DisplayThemeConfig.fromJson(Map<String, dynamic> json) =>
+      DisplayThemeConfig(
+        layout: json['layout'] ?? 'fullscreen',
+        preset: json['preset'] ?? 'midnight',
+        fontSize: json['fontSize'] ?? 'huge',
+        headerSize: json['headerSize'] ?? 'auto',
+        fontFamily: json['fontFamily'] ?? 'segoe',
+        customBg: json['customBg'] ?? '',
+        showTranslation: json['showTranslation'] ?? true,
+      );
+}
+
+enum ContentType { scripture, song, media, logo }
+
+class DisplayState {
+  final bool isLive;
+  final bool isBlack;
+  final bool isClear;
+  final ContentType contentType;
+  final VerseItem? activeScripture;
+  final LiveSongSlidePayload? activeSongSlide;
+  final MediaItem? activeMedia;
+  final ChurchLogoInfo churchLogo;
+  final DisplayThemeConfig theme;
+
+  DisplayState({
+    this.isLive = false,
+    this.isBlack = false,
+    this.isClear = false,
+    this.contentType = ContentType.logo,
+    this.activeScripture,
+    this.activeSongSlide,
+    this.activeMedia,
+    ChurchLogoInfo? churchLogo,
+    DisplayThemeConfig? theme,
+  })  : churchLogo = churchLogo ?? ChurchLogoInfo(),
+        theme = theme ?? DisplayThemeConfig();
+
+  DisplayState copyWith({
+    bool? isLive,
+    bool? isBlack,
+    bool? isClear,
+    ContentType? contentType,
+    VerseItem? activeScripture,
+    LiveSongSlidePayload? activeSongSlide,
+    MediaItem? activeMedia,
+    ChurchLogoInfo? churchLogo,
+    DisplayThemeConfig? theme,
+  }) {
+    return DisplayState(
+      isLive: isLive ?? this.isLive,
+      isBlack: isBlack ?? this.isBlack,
+      isClear: isClear ?? this.isClear,
+      contentType: contentType ?? this.contentType,
+      activeScripture: activeScripture ?? this.activeScripture,
+      activeSongSlide: activeSongSlide ?? this.activeSongSlide,
+      activeMedia: activeMedia ?? this.activeMedia,
+      churchLogo: churchLogo ?? this.churchLogo,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'isLive': isLive,
+    'isBlack': isBlack,
+    'isClear': isClear,
+    'contentType': contentType.name,
+    'activeScripture': activeScripture?.toJson(),
+    'activeSongSlide': activeSongSlide?.toJson(),
+    'activeMedia': activeMedia?.toJson(),
+    'churchLogo': churchLogo.toJson(),
+    'theme': theme.toJson(),
+  };
+
+  factory DisplayState.fromJson(Map<String, dynamic> json) => DisplayState(
+    isLive: json['isLive'] ?? false,
+    isBlack: json['isBlack'] ?? false,
+    isClear: json['isClear'] ?? false,
+    contentType: ContentType.values.firstWhere(
+      (e) => e.name == json['contentType'],
+      orElse: () => ContentType.logo,
+    ),
+    activeScripture: json['activeScripture'] != null
+        ? VerseItem.fromJson(json['activeScripture'])
+        : null,
+    activeSongSlide: json['activeSongSlide'] != null
+        ? LiveSongSlidePayload.fromJson(json['activeSongSlide'])
+        : null,
+    activeMedia: json['activeMedia'] != null
+        ? MediaItem.fromJson(json['activeMedia'])
+        : null,
+    churchLogo: json['churchLogo'] != null
+        ? ChurchLogoInfo.fromJson(json['churchLogo'])
+        : ChurchLogoInfo(),
+    theme: json['theme'] != null
+        ? DisplayThemeConfig.fromJson(json['theme'])
+        : DisplayThemeConfig(),
+  );
+}

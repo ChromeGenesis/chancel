@@ -1,0 +1,26 @@
+# Rhema Live Desktop (Flutter)
+
+A high-performance Flutter desktop church presentation and sanctuary projection system with AI speech-to-text live citation detection, scripture lookup, worship lyrics presenter, and dual-window HDMI TV projection.
+
+## Features
+- **Operator Console**: Real-time control dashboard for scriptures, worship songs, lower thirds, and media.
+- **TV/Projector Display**: Secondary fullscreen window for sanctuary projector / HDMI displays.
+- **AI Live Scripture Detection**: Real-time microphone listening via Deepgram WebSocket API with Bible citation detection.
+- **Offline Bible Search**: Fast offline Scripture engine with KJV translation database.
+- **Dual Display Multi-Window Support**: Direct control of secondary window via `desktop_multi_window` and `window_manager`.
+
+## Getting Started
+
+### Prerequisites
+- Flutter 3.44+ SDK
+- Windows desktop development tools with C++ CMake
+
+### Running
+```bash
+# Install dependencies
+flutter pub get
+
+# Run on Windows desktop
+flutter run -d windows
+```
+

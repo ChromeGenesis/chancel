@@ -1,0 +1,177 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:record/record.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+import 'package:web_socket_channel/status.dart' as ws_status;
+
+class TranscriptItem {
+  final String text;
+  final String time;
+  final bool isFinal;
+  final double confidence;
+
+  TranscriptItem({
+    required this.text,
+    required this.time,
+    this.isFinal = true,
+    this.confidence = 1.0,
+  });
+}
+
+class DeepgramLiveService {
+  final String apiKey;
+  final void Function(TranscriptItem item) onTranscript;
+  final void Function(String interim) onInterim;
+  final void Function(double volumeLevel) onVolume;
+  final void Function(String status) onStatus;
+  final void Function(String error) onError;
+
+  AudioRecorder? _audioRecorder;
+  StreamSubscription<RecordState>? _recordSub;
+  StreamSubscription<Uint8List>? _audioStreamSub;
+  WebSocketChannel? _channel;
+  bool _isRunning = false;
+
+  bool get isRunning => _isRunning;
+
+  DeepgramLiveService({
+    required this.apiKey,
+    required this.onTranscript,
+    required this.onInterim,
+    required this.onVolume,
+    required this.onStatus,
+    required this.onError,
+  });
+
+  Future<void> start() async {
+    if (_isRunning) return;
+    if (apiKey.trim().isEmpty) {
+      onError('Please configure your Deepgram API Key in Settings.');
+      return;
+    }
+
+    try {
+      onStatus('connecting');
+
+      _audioRecorder = AudioRecorder();
+      final hasPermission = await _audioRecorder!.hasPermission();
+      if (!hasPermission) {
+        onError('Microphone permission not granted.');
+        onStatus('error');
+        return;
+      }
+
+      final wsUrl = Uri.parse(
+        'wss://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true',
+      );
+
+      _channel = WebSocketChannel.connect(
+        wsUrl,
+        protocols: ['token', apiKey.trim()],
+      );
+
+      _channel!.stream.listen(
+        (dynamic message) {
+          try {
+            final data = json.decode(message.toString());
+            if (data['channel'] != null &&
+                data['channel']['alternatives'] != null &&
+                (data['channel']['alternatives'] as List).isNotEmpty) {
+              final alt = data['channel']['alternatives'][0];
+              final transcript = alt['transcript']?.toString() ?? '';
+              final isFinal = data['is_final'] == true;
+
+              if (transcript.trim().isNotEmpty) {
+                if (isFinal) {
+                  final now = DateTime.now().toLocal().toString().substring(11, 19);
+                  onTranscript(TranscriptItem(
+                    text: transcript.trim(),
+                    time: now,
+                    isFinal: true,
+                    confidence: (alt['confidence'] as num?)?.toDouble() ?? 1.0,
+                  ));
+                } else {
+                  onInterim(transcript.trim());
+                }
+              }
+            }
+          } catch (e) {
+            debugPrint('Deepgram parse error: $e');
+          }
+        },
+        onError: (err) {
+          debugPrint('Deepgram WebSocket error: $err');
+          onError('Deepgram connection error. Check API key and internet.');
+          onStatus('error');
+          stop();
+        },
+        onDone: () {
+          onStatus('disconnected');
+          stop();
+        },
+      );
+
+      final recordConfig = const RecordConfig(
+        encoder: AudioEncoder.pcm16bits,
+        sampleRate: 16000,
+        numChannels: 1,
+      );
+
+      final audioStream = await _audioRecorder!.startStream(recordConfig);
+      _isRunning = true;
+      onStatus('connected');
+
+      _audioStreamSub = audioStream.listen((chunk) {
+        if (_isRunning && _channel != null) {
+          _channel!.sink.add(chunk);
+
+          // Calculate approximate VU volume level from PCM16 samples
+          if (chunk.isNotEmpty) {
+            int sum = 0;
+            for (int i = 0; i < chunk.length - 1; i += 2) {
+              int sample = (chunk[i] | (chunk[i + 1] << 8));
+              if (sample > 32767) sample -= 65536;
+              sum += sample.abs();
+            }
+            final avg = sum / (chunk.length / 2);
+            final level = (avg / 32768.0) * 100.0;
+            onVolume(level.clamp(0.0, 100.0));
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('Deepgram live service start error: $e');
+      onError('Failed to start microphone: $e');
+      onStatus('error');
+      stop();
+    }
+  }
+
+  Future<void> stop() async {
+    _isRunning = false;
+    await _audioStreamSub?.cancel();
+    _audioStreamSub = null;
+
+    await _recordSub?.cancel();
+    _recordSub = null;
+
+    if (_audioRecorder != null) {
+      try {
+        await _audioRecorder!.stop();
+        await _audioRecorder!.dispose();
+      } catch (e) {}
+      _audioRecorder = null;
+    }
+
+    if (_channel != null) {
+      try {
+        await _channel!.sink.close(ws_status.normalClosure);
+      } catch (e) {}
+      _channel = null;
+    }
+
+    onVolume(0.0);
+    onStatus('disconnected');
+  }
+}
