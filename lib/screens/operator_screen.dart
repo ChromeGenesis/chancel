@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../models/models.dart';
 import '../services/bible_engine.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_sync.dart';
+import '../services/display_theme_renderer.dart';
 import '../services/media_engine.dart';
 import '../services/song_engine.dart';
 import '../services/theme_service.dart';
@@ -48,10 +50,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
   // Multi-Screen State
   bool _isMultiScreen = false;
 
-  // Scripture State
+  // Scripture State & Search Performance
   final TextEditingController _scriptureSearchController = TextEditingController();
   List<VerseItem> _scriptureResults = [];
   bool _isSearchingScripture = false;
+  Timer? _searchDebounceTimer;
   String _browseBook = 'Genesis';
   int _browseChapter = 1;
   List<VerseItem> _browseVerses = [];
@@ -74,6 +77,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
     _displaySync.removeListener(_onDisplaySyncUpdate);
     _liveService?.stop();
     _scriptureSearchController.dispose();
@@ -158,16 +162,25 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
-  void _onSearchScripture(String query) async {
-    if (query.trim().length < 2) {
-      setState(() => _scriptureResults = []);
+  void _onSearchScriptureChanged(String query) {
+    _searchDebounceTimer?.cancel();
+    if (query.trim().isEmpty) {
+      setState(() {
+        _scriptureResults = [];
+        _isSearchingScripture = false;
+      });
       return;
     }
+
     setState(() => _isSearchingScripture = true);
-    final results = await BibleEngine.searchBible(query.trim(), translation: _activeTranslation);
-    setState(() {
-      _scriptureResults = results;
-      _isSearchingScripture = false;
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 150), () async {
+      final results = await BibleEngine.searchBible(query.trim(), translation: _activeTranslation);
+      if (mounted) {
+        setState(() {
+          _scriptureResults = results;
+          _isSearchingScripture = false;
+        });
+      }
     });
   }
 
@@ -338,237 +351,239 @@ class _OperatorScreenState extends State<OperatorScreen> {
         body: Column(
           children: [
             // 1. Top Master Broadcast Bar (Glassmorphic Header)
-            GlassMorphicCard(
-              borderRadius: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              style: const GlassCardStyle(
-                backgroundAlpha: 70,
-                borderAlpha: 40,
-                blurSigma: 16,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Left: Brand + AI Mic Button + Theme Switcher
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFF59E0B).withAlpha(80),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
+            RepaintBoundary(
+              child: GlassMorphicCard(
+                borderRadius: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                style: const GlassCardStyle(
+                  backgroundAlpha: 70,
+                  borderAlpha: 40,
+                  blurSigma: 16,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Left: Brand + AI Mic Button + Audio Waveform + Theme Switcher
+                    Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
                             ),
-                          ],
-                        ),
-                        child: const Center(
-                          child: Text(
-                            'Ρ',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF0F172A),
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Rhema Live',
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF59E0B).withAlpha(35),
-                                  borderRadius: BorderRadius.circular(5),
-                                  border: Border.all(color: const Color(0xFFF59E0B).withAlpha(80)),
-                                ),
-                                child: Text(
-                                  'STUDIO',
-                                  style: GoogleFonts.outfit(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 9,
-                                    color: const Color(0xFFF59E0B),
-                                  ),
-                                ),
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFFF59E0B).withAlpha(80),
+                                blurRadius: 10,
+                                offset: const Offset(0, 2),
                               ),
                             ],
                           ),
-                          Text(
-                            'Confidence Broadcast Operator',
-                            style: GoogleFonts.outfit(
-                              fontSize: 10,
-                              color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                          child: const Center(
+                            child: Text(
+                              'Ρ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF0F172A),
+                                fontSize: 18,
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(width: 18),
-
-                      // AI Speech Mic Button + Audio Visualizer
-                      Row(
-                        children: [
-                          GlassButton(
-                            icon: Icon(_isListening ? Icons.radio : Icons.mic, size: 15),
-                            label: _isListening ? 'AI Mic (Listening...)' : 'AI Mic',
-                            isDanger: _isListening,
-                            isPrimary: !_isListening,
-                            onPressed: _toggleListening,
-                          ),
-                          if (_isListening) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              height: 20,
-                              width: 32,
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEF4444).withAlpha(30),
-                                borderRadius: BorderRadius.circular(5),
-                                border: Border.all(color: const Color(0xFFEF4444).withAlpha(80)),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Container(
-                                    width: 3,
-                                    height: (_audioLevel * 14).clamp(4.0, 16.0),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFEF4444),
-                                      borderRadius: BorderRadius.circular(1.5),
-                                    ),
+                        ),
+                        const SizedBox(width: 10),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Rhema Live',
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
                                   ),
-                                  Container(
-                                    width: 3,
-                                    height: (_audioLevel * 18).clamp(6.0, 16.0),
-                                    decoration: BoxDecoration(
+                                ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B).withAlpha(35),
+                                    borderRadius: BorderRadius.circular(5),
+                                    border: Border.all(color: const Color(0xFFF59E0B).withAlpha(80)),
+                                  ),
+                                  child: Text(
+                                    'STUDIO',
+                                    style: GoogleFonts.outfit(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 9,
                                       color: const Color(0xFFF59E0B),
-                                      borderRadius: BorderRadius.circular(1.5),
                                     ),
                                   ),
-                                  Container(
-                                    width: 3,
-                                    height: (_audioLevel * 12).clamp(3.0, 16.0),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981),
-                                      borderRadius: BorderRadius.circular(1.5),
-                                    ),
-                                  ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            Text(
+                              'Confidence Broadcast Operator',
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                color: isDark ? Colors.white54 : const Color(0xFF64748B),
                               ),
                             ),
                           ],
-                        ],
-                      ),
-                      const SizedBox(width: 12),
+                        ),
+                        const SizedBox(width: 18),
 
-                      // Theme Switcher (Dark / Light / System)
-                      AnimatedBuilder(
-                        animation: AppThemeService.instance,
-                        builder: (ctx, _) {
-                          return GlassSegmentedControl<ThemeMode>(
-                            selectedValue: AppThemeService.instance.themeMode,
-                            children: const {
-                              ThemeMode.dark: Row(
-                                children: [
-                                  Icon(Icons.dark_mode, size: 13),
-                                  SizedBox(width: 4),
-                                  Text('Dark'),
-                                ],
+                        // AI Speech Mic Button + Live Meter
+                        Row(
+                          children: [
+                            GlassButton(
+                              icon: Icon(_isListening ? Icons.radio : Icons.mic, size: 15),
+                              label: _isListening ? 'AI Mic (Listening...)' : 'AI Mic',
+                              isDanger: _isListening,
+                              isPrimary: !_isListening,
+                              onPressed: _toggleListening,
+                            ),
+                            if (_isListening) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                height: 20,
+                                width: 32,
+                                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEF4444).withAlpha(30),
+                                  borderRadius: BorderRadius.circular(5),
+                                  border: Border.all(color: const Color(0xFFEF4444).withAlpha(80)),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Container(
+                                      width: 3,
+                                      height: (_audioLevel * 14).clamp(4.0, 16.0),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFEF4444),
+                                        borderRadius: BorderRadius.circular(1.5),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 3,
+                                      height: (_audioLevel * 18).clamp(6.0, 16.0),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF59E0B),
+                                        borderRadius: BorderRadius.circular(1.5),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 3,
+                                      height: (_audioLevel * 12).clamp(3.0, 16.0),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF10B981),
+                                        borderRadius: BorderRadius.circular(1.5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              ThemeMode.light: Row(
-                                children: [
-                                  Icon(Icons.light_mode, size: 13),
-                                  SizedBox(width: 4),
-                                  Text('Light'),
-                                ],
-                              ),
-                              ThemeMode.system: Row(
-                                children: [
-                                  Icon(Icons.brightness_auto, size: 13),
-                                  SizedBox(width: 4),
-                                  Text('Auto'),
-                                ],
-                              ),
-                            },
-                            onValueChanged: (mode) {
-                              AppThemeService.instance.setThemeMode(mode);
-                            },
-                          );
-                        },
-                      ),
-                    ],
-                  ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(width: 12),
 
-                  // Right: Blackout / Clear / Logo / Projector / Settings
-                  Row(
-                    children: [
-                      // Blackout Toggle
-                      GlassButton(
-                        icon: const Icon(Icons.videocam_off, size: 14),
-                        label: state.isBlack ? 'BLACK ON' : 'BLACK (F2)',
-                        isDanger: state.isBlack,
-                        color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
-                        onPressed: () => _displaySync.toggleBlack(),
-                      ),
-                      const SizedBox(width: 8),
+                        // Theme Switcher (Dark / Light / System)
+                        AnimatedBuilder(
+                          animation: AppThemeService.instance,
+                          builder: (ctx, _) {
+                            return GlassSegmentedControl<ThemeMode>(
+                              selectedValue: AppThemeService.instance.themeMode,
+                              children: const {
+                                ThemeMode.dark: Row(
+                                  children: [
+                                    Icon(Icons.dark_mode, size: 13),
+                                    SizedBox(width: 4),
+                                    Text('Dark'),
+                                  ],
+                                ),
+                                ThemeMode.light: Row(
+                                  children: [
+                                    Icon(Icons.light_mode, size: 13),
+                                    SizedBox(width: 4),
+                                    Text('Light'),
+                                  ],
+                                ),
+                                ThemeMode.system: Row(
+                                  children: [
+                                    Icon(Icons.brightness_auto, size: 13),
+                                    SizedBox(width: 4),
+                                    Text('Auto'),
+                                  ],
+                                ),
+                              },
+                              onValueChanged: (mode) {
+                                AppThemeService.instance.setThemeMode(mode);
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ),
 
-                      // Clear Text Toggle
-                      GlassButton(
-                        icon: const Icon(Icons.layers_clear, size: 14),
-                        label: state.isClear ? 'CLEAR ON' : 'CLEAR (F3)',
-                        isDanger: state.isClear,
-                        color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
-                        onPressed: () => _displaySync.toggleClear(),
-                      ),
-                      const SizedBox(width: 8),
+                    // Right: Blackout / Clear / Logo / Projector / Settings
+                    Row(
+                      children: [
+                        // Blackout Toggle
+                        GlassButton(
+                          icon: const Icon(Icons.videocam_off, size: 14),
+                          label: state.isBlack ? 'BLACK ON' : 'BLACK (F2)',
+                          isDanger: state.isBlack,
+                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                          onPressed: () => _displaySync.toggleBlack(),
+                        ),
+                        const SizedBox(width: 8),
 
-                      // Church Logo Toggle
-                      GlassButton(
-                        icon: const Icon(Icons.church, size: 14),
-                        label: 'LOGO (F4)',
-                        color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
-                        onPressed: () => _displaySync.setLogo(),
-                      ),
-                      const SizedBox(width: 8),
+                        // Clear Text Toggle
+                        GlassButton(
+                          icon: const Icon(Icons.layers_clear, size: 14),
+                          label: state.isClear ? 'CLEAR ON' : 'CLEAR (F3)',
+                          isDanger: state.isClear,
+                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                          onPressed: () => _displaySync.toggleClear(),
+                        ),
+                        const SizedBox(width: 8),
 
-                      // Projector Window Launch
-                      GlassButton(
-                        icon: const Icon(Icons.connected_tv, size: 14),
-                        label: 'PROJECT (F5)',
-                        isSuccess: true,
-                        onPressed: _launchProjectorWindow,
-                      ),
-                      const SizedBox(width: 8),
+                        // Church Logo Toggle
+                        GlassButton(
+                          icon: const Icon(Icons.church, size: 14),
+                          label: 'LOGO (F4)',
+                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                          onPressed: () => _displaySync.setLogo(),
+                        ),
+                        const SizedBox(width: 8),
 
-                      // Settings Dialog
-                      GlassIconButton(
-                        icon: Icons.settings,
-                        tooltip: 'Sanctuary Settings & AI Config',
-                        onPressed: _openSettingsDialog,
-                      ),
-                    ],
-                  ),
-                ],
+                        // Projector Window Launch
+                        GlassButton(
+                          icon: const Icon(Icons.connected_tv, size: 14),
+                          label: 'PROJECT (F5)',
+                          isSuccess: true,
+                          onPressed: _launchProjectorWindow,
+                        ),
+                        const SizedBox(width: 8),
+
+                        // Settings Dialog
+                        GlassIconButton(
+                          icon: Icons.settings,
+                          tooltip: 'Sanctuary Settings & AI Config',
+                          onPressed: _openSettingsDialog,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
 
@@ -577,79 +592,81 @@ class _OperatorScreenState extends State<OperatorScreen> {
               child: Row(
                 children: [
                   // Left Navigation Sidebar
-                  Container(
-                    width: 175,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A).withAlpha(120) : Colors.white.withAlpha(180),
-                      border: Border(
-                        right: BorderSide(
-                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15),
+                  RepaintBoundary(
+                    child: Container(
+                      width: 175,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF0F172A).withAlpha(120) : Colors.white.withAlpha(180),
+                        border: Border(
+                          right: BorderSide(
+                            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15),
+                          ),
                         ),
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(left: 6, bottom: 8),
-                          child: Text(
-                            'WORKSPACES',
-                            style: GoogleFonts.outfit(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.2,
-                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(left: 6, bottom: 8),
+                            child: Text(
+                              'WORKSPACES',
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                                color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                              ),
                             ),
                           ),
-                        ),
-                        _buildNavButton('scriptures', 'Scriptures', Icons.menu_book),
-                        const SizedBox(height: 4),
-                        _buildNavButton('ai', 'AI Speech', Icons.graphic_eq),
-                        const SizedBox(height: 4),
-                        _buildNavButton('songs', 'Songs & Hymns', Icons.queue_music),
-                        const SizedBox(height: 4),
-                        _buildNavButton('media', 'Media & Slides', Icons.slideshow),
-                        const Spacer(),
+                          _buildNavButton('scriptures', 'Scriptures', Icons.menu_book),
+                          const SizedBox(height: 4),
+                          _buildNavButton('ai', 'AI Speech', Icons.graphic_eq),
+                          const SizedBox(height: 4),
+                          _buildNavButton('songs', 'Songs & Hymns', Icons.queue_music),
+                          const SizedBox(height: 4),
+                          _buildNavButton('media', 'Media & Slides', Icons.slideshow),
+                          const Spacer(),
 
-                        // Multi-display monitor info
-                        GlassMorphicCard(
-                          padding: const EdgeInsets.all(10),
-                          borderRadius: 12,
-                          style: GlassCardStyle.compact,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(
-                                    _isMultiScreen ? Icons.desktop_windows : Icons.tv_off,
-                                    size: 13,
-                                    color: _isMultiScreen ? const Color(0xFF10B981) : Colors.amber,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _isMultiScreen ? 'Extended HDMI' : 'Single Monitor',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: isDark ? Colors.white70 : const Color(0xFF334155),
+                          // Multi-display monitor info
+                          GlassMorphicCard(
+                            padding: const EdgeInsets.all(10),
+                            borderRadius: 12,
+                            style: GlassCardStyle.compact,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      _isMultiScreen ? Icons.desktop_windows : Icons.tv_off,
+                                      size: 13,
+                                      color: _isMultiScreen ? const Color(0xFF10B981) : Colors.amber,
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                _isMultiScreen ? 'HDMI Target Connected' : 'Press F5 for Virtual Screen',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 9,
-                                  color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _isMultiScreen ? 'Extended HDMI' : 'Single Monitor',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 4),
+                                Text(
+                                  _isMultiScreen ? 'HDMI Target Connected' : 'Press F5 for Virtual Screen',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 9,
+                                    color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
 
@@ -662,223 +679,224 @@ class _OperatorScreenState extends State<OperatorScreen> {
                   ),
 
                   // Right Live Confidence Monitor & Styling Panel
-                  Container(
-                    width: 330,
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A).withAlpha(120) : Colors.white.withAlpha(180),
-                      border: Border(
-                        left: BorderSide(
-                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15),
+                  RepaintBoundary(
+                    child: Container(
+                      width: 330,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF0F172A).withAlpha(120) : Colors.white.withAlpha(180),
+                        border: Border(
+                          left: BorderSide(
+                            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15),
+                          ),
                         ),
                       ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Live Monitor Header
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.tv, size: 16, color: Color(0xFFF59E0B)),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'LIVE MONITOR',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 1.0,
-                                    color: isDark ? Colors.white70 : const Color(0xFF334155),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Live Monitor Header
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(Icons.tv, size: 16, color: Color(0xFFF59E0B)),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'LIVE MONITOR',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      letterSpacing: 1.0,
+                                      color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              // ON AIR / STANDBY Pill Toggle
+                              GestureDetector(
+                                onTap: () => _displaySync.toggleLive(),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: state.isLive && !state.isBlack && !state.isClear
+                                        ? const Color(0xFF10B981)
+                                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+                                    borderRadius: BorderRadius.circular(14),
+                                    boxShadow: state.isLive && !state.isBlack && !state.isClear
+                                        ? [
+                                            BoxShadow(
+                                              color: const Color(0xFF10B981).withAlpha(90),
+                                              blurRadius: 10,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                          ]
+                                        : null,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 6,
+                                        height: 6,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: state.isLive && !state.isBlack && !state.isClear
+                                              ? Colors.black
+                                              : Colors.white38,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        state.isLive && !state.isBlack && !state.isClear ? 'ON AIR' : 'STANDBY',
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.bold,
+                                          color: state.isLive && !state.isBlack && !state.isClear
+                                              ? Colors.black
+                                              : (isDark ? Colors.white60 : const Color(0xFF64748B)),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
-                            // ON AIR / STANDBY Pill Toggle
-                            GestureDetector(
-                              onTap: () => _displaySync.toggleLive(),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: state.isLive && !state.isBlack && !state.isClear
-                                      ? const Color(0xFF10B981)
-                                      : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
-                                  borderRadius: BorderRadius.circular(14),
-                                  boxShadow: state.isLive && !state.isBlack && !state.isClear
-                                      ? [
-                                          BoxShadow(
-                                            color: const Color(0xFF10B981).withAlpha(90),
-                                            blurRadius: 10,
-                                            offset: const Offset(0, 2),
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 6,
-                                      height: 6,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: state.isLive && !state.isBlack && !state.isClear
-                                            ? Colors.black
-                                            : Colors.white38,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      state.isLive && !state.isBlack && !state.isClear ? 'ON AIR' : 'STANDBY',
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
-                                        color: state.isLive && !state.isBlack && !state.isClear
-                                            ? Colors.black
-                                            : (isDark ? Colors.white60 : const Color(0xFF64748B)),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+
+                          // Live Confidence Box - Reflects exact Output Theme & Background
+                          Container(
+                            height: 160,
+                            width: double.infinity,
+                            decoration: DisplayThemeRenderer.getBackgroundDecoration(state, isPreview: true).copyWith(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isDark ? Colors.white.withAlpha(35) : Colors.black.withAlpha(25),
+                                width: 1.0,
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Confidence Live Preview Box with Frosted Glass
-                        GlassMorphicCard(
-                          borderRadius: 14,
-                          padding: const EdgeInsets.all(12),
-                          style: const GlassCardStyle(
-                            backgroundAlpha: 90,
-                            borderAlpha: 50,
-                            blurSigma: 12,
-                          ),
-                          child: SizedBox(
-                            height: 155,
-                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             child: Center(
                               child: _buildLiveMonitorContent(state),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
+                          const SizedBox(height: 8),
 
-                        // Verse Stepper Controls in Live Monitor
-                        if (state.contentType == ContentType.scripture && state.activeScripture != null)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              GlassButton(
-                                icon: const Icon(Icons.arrow_back, size: 13),
-                                label: 'Prev Verse',
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                fontSize: 11,
-                                onPressed: _prevVerse,
-                              ),
-                              Text(
-                                state.activeScripture!.reference,
-                                style: GoogleFonts.outfit(
+                          // Verse Stepper Controls in Live Monitor
+                          if (state.contentType == ContentType.scripture && state.activeScripture != null)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                GlassButton(
+                                  icon: const Icon(Icons.arrow_back, size: 13),
+                                  label: 'Prev Verse',
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFF59E0B),
+                                  onPressed: _prevVerse,
                                 ),
-                              ),
-                              GlassButton(
-                                icon: const Icon(Icons.arrow_forward, size: 13),
-                                label: 'Next Verse',
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                fontSize: 11,
-                                onPressed: _nextVerse,
-                              ),
+                                Text(
+                                  state.activeScripture!.reference,
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFF59E0B),
+                                  ),
+                                ),
+                                GlassButton(
+                                  icon: const Icon(Icons.arrow_forward, size: 13),
+                                  label: 'Next Verse',
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  fontSize: 11,
+                                  onPressed: _nextVerse,
+                                ),
+                              ],
+                            ),
+
+                          const SizedBox(height: 12),
+                          Divider(
+                            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(20),
+                          ),
+                          const SizedBox(height: 6),
+
+                          // Theme & Typography Controls
+                          Text(
+                            'OUTPUT STYLING & THEMES',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                              color: isDark ? Colors.white70 : const Color(0xFF475569),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Preset Theme Color Chips
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              _buildPresetChip('midnight', 'Midnight Gold'),
+                              _buildPresetChip('navy', 'Navy Sanctuary'),
+                              _buildPresetChip('emerald', 'Emerald Grace'),
+                              _buildPresetChip('crimson', 'Crimson Praise'),
                             ],
                           ),
+                          const SizedBox(height: 12),
 
-                        const SizedBox(height: 14),
-                        Divider(
-                          color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(20),
-                        ),
-                        const SizedBox(height: 8),
-
-                        // Theme & Typography Controls
-                        Text(
-                          'OUTPUT STYLING & THEMES',
-                          style: GoogleFonts.outfit(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                            color: isDark ? Colors.white70 : const Color(0xFF475569),
+                          // Font Scale Dropdown (GlassSelect)
+                          GlassSelect<String>(
+                            label: 'Screen Font Scale',
+                            value: state.theme.fontSize,
+                            items: const [
+                              GlassSelectItem(value: 'large', label: 'Large (42px)'),
+                              GlassSelectItem(value: 'xlarge', label: 'Very Large (54px)'),
+                              GlassSelectItem(value: 'huge', label: 'Huge (68px) - Recommended'),
+                              GlassSelectItem(value: 'massive', label: 'Massive (88px) - High Contrast'),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                _displaySync.updateTheme(state.theme.copyWith(fontSize: val));
+                              }
+                            },
                           ),
-                        ),
-                        const SizedBox(height: 8),
+                          const SizedBox(height: 10),
 
-                        // Preset Theme Color Chips
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            _buildPresetChip('midnight', 'Midnight Gold'),
-                            _buildPresetChip('navy', 'Navy Sanctuary'),
-                            _buildPresetChip('emerald', 'Emerald Grace'),
-                            _buildPresetChip('crimson', 'Crimson Praise'),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
+                          // Header Scale Dropdown (GlassSelect)
+                          GlassSelect<String>(
+                            label: 'Reference Header Size',
+                            value: state.theme.headerSize,
+                            items: const [
+                              GlassSelectItem(value: 'auto', label: 'Auto (Proportional)'),
+                              GlassSelectItem(value: 'small', label: 'Small Reference'),
+                              GlassSelectItem(value: 'medium', label: 'Medium Reference'),
+                              GlassSelectItem(value: 'large', label: 'Large Reference'),
+                              GlassSelectItem(value: 'xlarge', label: 'Extra Large Reference'),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                _displaySync.updateTheme(state.theme.copyWith(headerSize: val));
+                              }
+                            },
+                          ),
+                          const SizedBox(height: 10),
 
-                        // Font Scale Dropdown (GlassSelect replacing Material Dropdown)
-                        GlassSelect<String>(
-                          label: 'Screen Font Scale',
-                          value: state.theme.fontSize,
-                          items: const [
-                            GlassSelectItem(value: 'large', label: 'Large (42px)'),
-                            GlassSelectItem(value: 'xlarge', label: 'Very Large (54px)'),
-                            GlassSelectItem(value: 'huge', label: 'Huge (68px) - Recommended'),
-                            GlassSelectItem(value: 'massive', label: 'Massive (88px) - High Contrast'),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              _displaySync.updateTheme(state.theme.copyWith(fontSize: val));
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Header Scale Dropdown (GlassSelect)
-                        GlassSelect<String>(
-                          label: 'Reference Header Size',
-                          value: state.theme.headerSize,
-                          items: const [
-                            GlassSelectItem(value: 'auto', label: 'Auto (Proportional)'),
-                            GlassSelectItem(value: 'small', label: 'Small Reference'),
-                            GlassSelectItem(value: 'medium', label: 'Medium Reference'),
-                            GlassSelectItem(value: 'large', label: 'Large Reference'),
-                            GlassSelectItem(value: 'xlarge', label: 'Extra Large Reference'),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              _displaySync.updateTheme(state.theme.copyWith(headerSize: val));
-                            }
-                          },
-                        ),
-                        const SizedBox(height: 10),
-
-                        // Typography Font Family
-                        GlassSelect<String>(
-                          label: 'Typography Style',
-                          value: state.theme.fontFamily,
-                          items: const [
-                            GlassSelectItem(value: 'segoe', label: 'Modern Sans (Outfit)'),
-                            GlassSelectItem(value: 'georgia', label: 'Classic Serif (Merriweather)'),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              _displaySync.updateTheme(state.theme.copyWith(fontFamily: val));
-                            }
-                          },
-                        ),
-                      ],
+                          // Typography Font Family
+                          GlassSelect<String>(
+                            label: 'Typography Style',
+                            value: state.theme.fontFamily,
+                            items: const [
+                              GlassSelectItem(value: 'segoe', label: 'Modern Sans (Outfit)'),
+                              GlassSelectItem(value: 'georgia', label: 'Classic Serif (Merriweather)'),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                _displaySync.updateTheme(state.theme.copyWith(fontFamily: val));
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -944,7 +962,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   }
 
   Widget _buildPresetChip(String id, String label) {
-    final isSelected = _displaySync.state.theme.preset == id;
+    final isSelected = _displaySync.state.theme.preset == id && _displaySync.state.theme.customBg.isEmpty;
     return GlassChip(
       label: label,
       isSelected: isSelected,
@@ -979,7 +997,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.auto_awesome, color: Colors.white30, size: 30),
+          const Icon(Icons.auto_awesome, color: Colors.white30, size: 28),
           const SizedBox(height: 6),
           Text('Standby / Off Air', style: GoogleFonts.outfit(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 12)),
           Text('Click any verse or slide to broadcast', style: GoogleFonts.outfit(color: Colors.white30, fontSize: 10)),
@@ -987,14 +1005,42 @@ class _OperatorScreenState extends State<OperatorScreen> {
       );
     }
 
+    final theme = state.theme;
+    final baseFont = DisplayThemeRenderer.getBaseFontSize(theme.fontSize, isPreview: true);
+    final headerFont = DisplayThemeRenderer.getHeaderFontSize(theme.headerSize, baseFont, isPreview: true);
+
     if (state.contentType == ContentType.scripture && state.activeScripture != null) {
       return SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              state.activeScripture!.reference,
-              style: GoogleFonts.outfit(color: const Color(0xFFFBBF24), fontWeight: FontWeight.bold, fontSize: 13),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  state.activeScripture!.reference,
+                  style: DisplayThemeRenderer.getTextStyle(
+                    fontSize: headerFont,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFFBBF24),
+                    fontFamily: theme.fontFamily,
+                    isPreview: true,
+                  ),
+                ),
+                if (theme.showTranslation) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    state.activeScripture!.translation.toUpperCase(),
+                    style: DisplayThemeRenderer.getTextStyle(
+                      fontSize: headerFont * 0.75,
+                      fontWeight: FontWeight.bold,
+                      color: const Color(0xFFFDE68A),
+                      fontFamily: theme.fontFamily,
+                      isPreview: true,
+                    ),
+                  ),
+                ],
+              ],
             ),
             const SizedBox(height: 6),
             Text(
@@ -1002,7 +1048,14 @@ class _OperatorScreenState extends State<OperatorScreen> {
               maxLines: 4,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(color: Colors.white, fontSize: 11, height: 1.3),
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: baseFont,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                fontFamily: theme.fontFamily,
+                lineHeight: 1.3,
+                isPreview: true,
+              ),
             ),
           ],
         ),
@@ -1014,15 +1067,27 @@ class _OperatorScreenState extends State<OperatorScreen> {
           children: [
             Text(
               state.activeSongSlide!.sectionName.toUpperCase(),
-              style: GoogleFonts.outfit(color: const Color(0xFFFBBF24), fontWeight: FontWeight.bold, fontSize: 12),
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: headerFont,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFFFBBF24),
+                fontFamily: theme.fontFamily,
+                isPreview: true,
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             ...state.activeSongSlide!.lines.take(3).map(
               (l) => Text(
                 l,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.outfit(color: Colors.white, fontSize: 11),
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: baseFont,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  fontFamily: theme.fontFamily,
+                  isPreview: true,
+                ),
               ),
             ),
           ],
@@ -1036,7 +1101,13 @@ class _OperatorScreenState extends State<OperatorScreen> {
             Text(
               state.activeMedia!.titleText!,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(color: const Color(0xFFFBBF24), fontWeight: FontWeight.bold, fontSize: 13),
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: headerFont * 1.1,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFFFBBF24),
+                fontFamily: theme.fontFamily,
+                isPreview: true,
+              ),
             ),
           if (state.activeMedia!.subtitleText != null) ...[
             const SizedBox(height: 4),
@@ -1044,13 +1115,35 @@ class _OperatorScreenState extends State<OperatorScreen> {
               state.activeMedia!.subtitleText!,
               maxLines: 2,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(color: Colors.white70, fontSize: 10),
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: baseFont * 0.9,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                fontFamily: theme.fontFamily,
+                isPreview: true,
+              ),
             ),
           ],
         ],
       );
     }
-    return const Icon(Icons.church, color: Color(0xFFF59E0B), size: 36);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.church, color: Color(0xFFF59E0B), size: 36),
+        const SizedBox(height: 4),
+        Text(
+          state.churchLogo.name,
+          style: DisplayThemeRenderer.getTextStyle(
+            fontSize: headerFont,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            fontFamily: theme.fontFamily,
+            isPreview: true,
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildCenterWorkspace() {
@@ -1067,10 +1160,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
-  // SCRIPTURE TAB - Sleek Glassmorphic with NO redundant 'Go Live' buttons
+  // SCRIPTURE TAB - Instant Search & Fast Rendering
   Widget _buildScripturesTab() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isSearching = _scriptureResults.isNotEmpty;
+    final isSearching = _scriptureSearchController.text.trim().isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1078,12 +1171,12 @@ class _OperatorScreenState extends State<OperatorScreen> {
         // Top Search Bar + Book/Chapter Selectors
         Row(
           children: [
-            // Search Input
+            // Search Input with Debounce & Instant In-Memory Indexing
             Expanded(
               flex: 5,
               child: TextField(
                 controller: _scriptureSearchController,
-                onChanged: _onSearchScripture,
+                onChanged: _onSearchScriptureChanged,
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   color: isDark ? Colors.white : const Color(0xFF0F172A),
@@ -1235,32 +1328,34 @@ class _OperatorScreenState extends State<OperatorScreen> {
                           itemBuilder: (ctx, idx) {
                             final v = _chapterVerses[idx];
                             final isLive = _displaySync.state.activeScripture?.reference == v.reference;
-                            return MouseRegion(
-                              cursor: SystemMouseCursors.click,
-                              child: GestureDetector(
-                                onTap: () => _selectVerse(v),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 140),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: isLive
-                                        ? const Color(0xFFF59E0B)
-                                        : (isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10)),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
+                            return RepaintBoundary(
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: GestureDetector(
+                                  onTap: () => _selectVerse(v),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 140),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
                                       color: isLive
                                           ? const Color(0xFFF59E0B)
-                                          : (isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15)),
+                                          : (isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10)),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: isLive
+                                            ? const Color(0xFFF59E0B)
+                                            : (isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15)),
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    '${v.verse}',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11,
-                                      fontWeight: isLive ? FontWeight.bold : FontWeight.w500,
-                                      color: isLive
-                                          ? const Color(0xFF0F172A)
-                                          : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                                    child: Text(
+                                      '${v.verse}',
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 11,
+                                        fontWeight: isLive ? FontWeight.bold : FontWeight.w500,
+                                        color: isLive
+                                            ? const Color(0xFF0F172A)
+                                            : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1277,119 +1372,128 @@ class _OperatorScreenState extends State<OperatorScreen> {
           const SizedBox(height: 10),
         ],
 
-        // Verse Cards List (NO redundant button: click anywhere on verse card to project live!)
+        // Verse Cards List
         Expanded(
           child: isSearching
-              ? ListView.separated(
-                  itemCount: _scriptureResults.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (ctx, idx) {
-                    final item = _scriptureResults[idx];
-                    final isLive = _displaySync.state.activeScripture?.reference == item.reference;
-                    return GlassMorphicCard(
-                      isSelected: isLive,
-                      onTap: () => _selectVerse(item),
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF59E0B).withAlpha(40),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFF59E0B).withAlpha(90)),
-                            ),
-                            child: Text(
-                              item.reference,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFF59E0B),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
+              ? (_scriptureResults.isEmpty && !_isSearchingScripture
+                  ? Center(
+                      child: Text(
+                        'No matching verses found for "${_scriptureSearchController.text}"',
+                        style: GoogleFonts.outfit(
+                          color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                          fontSize: 13,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: _scriptureResults.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (ctx, idx) {
+                        final item = _scriptureResults[idx];
+                        final isLive = _displaySync.state.activeScripture?.reference == item.reference;
+                        return RepaintBoundary(
+                          child: GlassMorphicCard(
+                            isSelected: isLive,
+                            onTap: () => _selectVerse(item),
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  item.text,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 13,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                    height: 1.35,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B).withAlpha(40),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(color: const Color(0xFFF59E0B).withAlpha(90)),
                                   ),
+                                  child: Text(
+                                    item.reference,
+                                    style: GoogleFonts.outfit(
+                                      color: const Color(0xFFF59E0B),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    item.text,
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 13,
+                                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                GlassIconButton(
+                                  icon: Icons.copy,
+                                  size: 28,
+                                  iconSize: 14,
+                                  tooltip: 'Copy verse text',
+                                  onPressed: () => _copyVerseToClipboard(item),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          GlassIconButton(
-                            icon: Icons.copy,
-                            size: 28,
-                            iconSize: 14,
-                            tooltip: 'Copy verse text',
-                            onPressed: () => _copyVerseToClipboard(item),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                )
+                        );
+                      },
+                    ))
               : ListView.separated(
                   itemCount: _browseVerses.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (ctx, idx) {
                     final item = _browseVerses[idx];
                     final isLive = _displaySync.state.activeScripture?.reference == item.reference;
-                    return GlassMorphicCard(
-                      isSelected: isLive,
-                      onTap: () => _selectVerse(item),
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: isLive ? const Color(0xFFF59E0B) : const Color(0xFFF59E0B).withAlpha(30),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFF59E0B).withAlpha(90)),
-                            ),
-                            child: Center(
-                              child: Text(
-                                '${item.verse}',
-                                style: GoogleFonts.outfit(
-                                  color: isLive ? const Color(0xFF0F172A) : const Color(0xFFF59E0B),
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
+                    return RepaintBoundary(
+                      child: GlassMorphicCard(
+                        isSelected: isLive,
+                        onTap: () => _selectVerse(item),
+                        padding: const EdgeInsets.all(12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 32,
+                              height: 32,
+                              decoration: BoxDecoration(
+                                color: isLive ? const Color(0xFFF59E0B) : const Color(0xFFF59E0B).withAlpha(30),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: const Color(0xFFF59E0B).withAlpha(90)),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  '${item.verse}',
+                                  style: GoogleFonts.outfit(
+                                    color: isLive ? const Color(0xFF0F172A) : const Color(0xFFF59E0B),
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              item.text,
-                              style: GoogleFonts.outfit(
-                                fontSize: 13,
-                                color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                height: 1.35,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                item.text,
+                                style: GoogleFonts.outfit(
+                                  fontSize: 13,
+                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  height: 1.35,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          GlassIconButton(
-                            icon: Icons.copy,
-                            size: 28,
-                            iconSize: 14,
-                            tooltip: 'Copy verse text',
-                            onPressed: () => _copyVerseToClipboard(item),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            GlassIconButton(
+                              icon: Icons.copy,
+                              size: 28,
+                              iconSize: 14,
+                              tooltip: 'Copy verse text',
+                              onPressed: () => _copyVerseToClipboard(item),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -1408,120 +1512,122 @@ class _OperatorScreenState extends State<OperatorScreen> {
         // Live speech stream
         Expanded(
           flex: 6,
-          child: GlassMorphicCard(
-            padding: const EdgeInsets.all(14),
-            style: const GlassCardStyle(
-              backgroundAlpha: 45,
-              borderAlpha: 40,
-              blurSigma: 12,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          _isListening ? Icons.radio : Icons.mic_none,
-                          size: 16,
-                          color: _isListening ? const Color(0xFFEF4444) : Colors.amber,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Live Speech Transcript',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+          child: RepaintBoundary(
+            child: GlassMorphicCard(
+              padding: const EdgeInsets.all(14),
+              style: const GlassCardStyle(
+                backgroundAlpha: 45,
+                borderAlpha: 40,
+                blurSigma: 12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            _isListening ? Icons.radio : Icons.mic_none,
+                            size: 16,
+                            color: _isListening ? const Color(0xFFEF4444) : Colors.amber,
                           ),
-                        ),
-                      ],
-                    ),
-                    Row(
-                      children: [
-                        Text(
-                          'Auto-push spoken verses',
-                          style: GoogleFonts.outfit(
-                            fontSize: 11,
-                            color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Live Speech Transcript',
+                            style: GoogleFonts.outfit(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Switch(
-                          value: _autoPush,
-                          activeThumbColor: const Color(0xFFF59E0B),
-                          onChanged: (v) => setState(() => _autoPush = v),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: _transcriptHistory.isEmpty && _currentInterim.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.mic, size: 36, color: isDark ? Colors.white24 : Colors.black26),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Click "AI Mic" in the header to start sermon listening',
-                                style: GoogleFonts.outfit(
-                                  color: isDark ? Colors.white54 : const Color(0xFF64748B),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                        ],
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            'Auto-push spoken verses',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                            ),
                           ),
-                        )
-                      : ListView.builder(
-                          controller: _transcriptScrollController,
-                          itemCount: _transcriptHistory.length + (_currentInterim.isNotEmpty ? 1 : 0),
-                          itemBuilder: (ctx, idx) {
-                            if (idx == _transcriptHistory.length) {
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 3.0),
-                                child: Text(
-                                  '● [live] $_currentInterim',
-                                  style: GoogleFonts.firaCode(
-                                    color: const Color(0xFFFBBF24),
-                                    fontStyle: FontStyle.italic,
+                          const SizedBox(width: 6),
+                          Switch(
+                            value: _autoPush,
+                            activeThumbColor: const Color(0xFFF59E0B),
+                            onChanged: (v) => setState(() => _autoPush = v),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: _transcriptHistory.isEmpty && _currentInterim.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.mic, size: 36, color: isDark ? Colors.white24 : Colors.black26),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Click "AI Mic" in the header to start sermon listening',
+                                  style: GoogleFonts.outfit(
+                                    color: isDark ? Colors.white54 : const Color(0xFF64748B),
                                     fontSize: 12,
                                   ),
                                 ),
-                              );
-                            }
-                            final item = _transcriptHistory[idx];
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2.0),
-                              child: RichText(
-                                text: TextSpan(
-                                  children: [
-                                    TextSpan(
-                                      text: '[${item.time}] ',
-                                      style: GoogleFonts.firaCode(
-                                        color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
-                                        fontSize: 11,
-                                      ),
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: _transcriptScrollController,
+                            itemCount: _transcriptHistory.length + (_currentInterim.isNotEmpty ? 1 : 0),
+                            itemBuilder: (ctx, idx) {
+                              if (idx == _transcriptHistory.length) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 3.0),
+                                  child: Text(
+                                    '● [live] $_currentInterim',
+                                    style: GoogleFonts.firaCode(
+                                      color: const Color(0xFFFBBF24),
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 12,
                                     ),
-                                    TextSpan(
-                                      text: item.text,
-                                      style: GoogleFonts.outfit(
-                                        color: isDark ? Colors.white70 : const Color(0xFF334155),
-                                        fontSize: 12,
+                                  ),
+                                );
+                              }
+                              final item = _transcriptHistory[idx];
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                child: RichText(
+                                  text: TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: '[${item.time}] ',
+                                        style: GoogleFonts.firaCode(
+                                          color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                          fontSize: 11,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                      TextSpan(
+                                        text: item.text,
+                                        style: GoogleFonts.outfit(
+                                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1530,106 +1636,110 @@ class _OperatorScreenState extends State<OperatorScreen> {
         // Auto-detected Citations
         Expanded(
           flex: 4,
-          child: GlassMorphicCard(
-            padding: const EdgeInsets.all(14),
-            style: const GlassCardStyle(
-              backgroundAlpha: 45,
-              borderAlpha: 40,
-              blurSigma: 12,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFF59E0B)),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Detected Citations (${_detectedVerses.length})',
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: _detectedVerses.isEmpty
-                      ? Center(
-                          child: Text(
-                            'References spoken by preacher will appear here instantly',
-                            textAlign: TextAlign.center,
+          child: RepaintBoundary(
+            child: GlassMorphicCard(
+              padding: const EdgeInsets.all(14),
+              style: const GlassCardStyle(
+                backgroundAlpha: 45,
+                borderAlpha: 40,
+                blurSigma: 12,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFF59E0B)),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Detected Citations (${_detectedVerses.length})',
                             style: GoogleFonts.outfit(
-                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
-                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
                             ),
                           ),
-                        )
-                      : ListView.separated(
-                          itemCount: _detectedVerses.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (ctx, idx) {
-                            final item = _detectedVerses[idx];
-                            final isLive = _displaySync.state.activeScripture?.reference == item.reference;
-                            return GlassMorphicCard(
-                              isSelected: isLive,
-                              padding: const EdgeInsets.all(10),
-                              onTap: () {
-                                _selectVerse(VerseItem(
-                                  reference: item.reference,
-                                  book: item.reference.split(' ').first,
-                                  chapter: 1,
-                                  verse: 1,
-                                  text: item.text,
-                                ));
-                              },
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: _detectedVerses.isEmpty
+                        ? Center(
+                            child: Text(
+                              'References spoken by preacher will appear here instantly',
+                              textAlign: TextAlign.center,
+                              style: GoogleFonts.outfit(
+                                color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                fontSize: 11,
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: _detectedVerses.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 8),
+                            itemBuilder: (ctx, idx) {
+                              final item = _detectedVerses[idx];
+                              final isLive = _displaySync.state.activeScripture?.reference == item.reference;
+                              return RepaintBoundary(
+                                child: GlassMorphicCard(
+                                  isSelected: isLive,
+                                  padding: const EdgeInsets.all(10),
+                                  onTap: () {
+                                    _selectVerse(VerseItem(
+                                      reference: item.reference,
+                                      book: item.reference.split(' ').first,
+                                      chapter: 1,
+                                      verse: 1,
+                                      text: item.text,
+                                    ));
+                                  },
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        item.reference,
-                                        style: GoogleFonts.outfit(
-                                          color: const Color(0xFFF59E0B),
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                        ),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            item.reference,
+                                            style: GoogleFonts.outfit(
+                                              color: const Color(0xFFF59E0B),
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          Text(
+                                            item.time,
+                                            style: GoogleFonts.firaCode(
+                                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ],
                                       ),
+                                      const SizedBox(height: 4),
                                       Text(
-                                        item.time,
-                                        style: GoogleFonts.firaCode(
-                                          color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
-                                          fontSize: 10,
+                                        item.text,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.outfit(
+                                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                          fontSize: 11,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    item.text,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.outfit(
-                                      color: isDark ? Colors.white70 : const Color(0xFF334155),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1692,53 +1802,55 @@ class _OperatorScreenState extends State<OperatorScreen> {
                   itemBuilder: (ctx, idx) {
                     final song = filteredSongs[idx];
                     final isSelected = _selectedSong?.id == song.id;
-                    return GlassMorphicCard(
-                      isSelected: isSelected,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                      onTap: () => setState(() => _selectedSong = song),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  song.title,
-                                  style: GoogleFonts.outfit(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    return RepaintBoundary(
+                      child: GlassMorphicCard(
+                        isSelected: isSelected,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        onTap: () => setState(() => _selectedSong = song),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    song.title,
+                                    style: GoogleFonts.outfit(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                Text(
-                                  song.artist,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 10,
-                                    color: isDark ? Colors.white38 : const Color(0xFF64748B),
+                                  Text(
+                                    song.artist,
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 10,
+                                      color: isDark ? Colors.white38 : const Color(0xFF64748B),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF020617) : const Color(0xFFE2E8F0),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${song.sections.length} Slides',
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFF59E0B),
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
+                                ],
                               ),
                             ),
-                          ),
-                        ],
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF020617) : const Color(0xFFE2E8F0),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${song.sections.length} Slides',
+                                style: GoogleFonts.outfit(
+                                  color: const Color(0xFFF59E0B),
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
@@ -1761,101 +1873,105 @@ class _OperatorScreenState extends State<OperatorScreen> {
                     ),
                   ),
                 )
-              : GlassMorphicCard(
-                  padding: const EdgeInsets.all(14),
-                  style: const GlassCardStyle(
-                    backgroundAlpha: 45,
-                    borderAlpha: 40,
-                    blurSigma: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _selectedSong!.title,
-                                style: GoogleFonts.outfit(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+              : RepaintBoundary(
+                  child: GlassMorphicCard(
+                    padding: const EdgeInsets.all(14),
+                    style: const GlassCardStyle(
+                      backgroundAlpha: 45,
+                      borderAlpha: 40,
+                      blurSigma: 12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _selectedSong!.title,
+                                  style: GoogleFonts.outfit(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${_selectedSong!.artist} • Key of ${_selectedSong!.key}',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 11,
-                                  color: const Color(0xFFF59E0B),
+                                Text(
+                                  '${_selectedSong!.artist} • Key of ${_selectedSong!.key}',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 11,
+                                    color: const Color(0xFFF59E0B),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            'Click any slide to project live',
-                            style: GoogleFonts.outfit(
-                              fontSize: 10,
-                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: ListView.separated(
-                          itemCount: _selectedSong!.sections.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (ctx, idx) {
-                            final section = _selectedSong!.sections[idx];
-                            final isLive = _displaySync.state.contentType == ContentType.song &&
-                                _displaySync.state.activeSongSlide?.songId == _selectedSong!.id &&
-                                _displaySync.state.activeSongSlide?.slideIndex == idx;
-
-                            return GlassMorphicCard(
-                              isSelected: isLive,
-                              padding: const EdgeInsets.all(12),
-                              onTap: () {
-                                _displaySync.setLiveSongSlide(LiveSongSlidePayload(
-                                  songId: _selectedSong!.id,
-                                  songTitle: _selectedSong!.title,
-                                  songArtist: _selectedSong!.artist,
-                                  sectionName: section.name,
-                                  lines: section.lines,
-                                  slideIndex: idx,
-                                  totalSlides: _selectedSong!.sections.length,
-                                ));
-                              },
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    section.name.toUpperCase(),
-                                    style: GoogleFonts.outfit(
-                                      color: const Color(0xFFF59E0B),
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  ...section.lines.map(
-                                    (l) => Text(
-                                      l,
-                                      style: GoogleFonts.outfit(
-                                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            Text(
+                              'Click any slide to project live',
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
                               ),
-                            );
-                          },
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: ListView.separated(
+                            itemCount: _selectedSong!.sections.length,
+                            separatorBuilder: (_, _) => const SizedBox(height: 8),
+                            itemBuilder: (ctx, idx) {
+                              final section = _selectedSong!.sections[idx];
+                              final isLive = _displaySync.state.contentType == ContentType.song &&
+                                  _displaySync.state.activeSongSlide?.songId == _selectedSong!.id &&
+                                  _displaySync.state.activeSongSlide?.slideIndex == idx;
+
+                              return RepaintBoundary(
+                                child: GlassMorphicCard(
+                                  isSelected: isLive,
+                                  padding: const EdgeInsets.all(12),
+                                  onTap: () {
+                                    _displaySync.setLiveSongSlide(LiveSongSlidePayload(
+                                      songId: _selectedSong!.id,
+                                      songTitle: _selectedSong!.title,
+                                      songArtist: _selectedSong!.artist,
+                                      sectionName: section.name,
+                                      lines: section.lines,
+                                      slideIndex: idx,
+                                      totalSlides: _selectedSong!.sections.length,
+                                    ));
+                                  },
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        section.name.toUpperCase(),
+                                        style: GoogleFonts.outfit(
+                                          color: const Color(0xFFF59E0B),
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      ...section.lines.map(
+                                        (l) => Text(
+                                          l,
+                                          style: GoogleFonts.outfit(
+                                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
         ),
@@ -1914,85 +2030,87 @@ class _OperatorScreenState extends State<OperatorScreen> {
               final isLive = _displaySync.state.contentType == ContentType.media &&
                   _displaySync.state.activeMedia?.id == media.id;
 
-              return GlassMorphicCard(
-                isSelected: isLive,
-                padding: const EdgeInsets.all(12),
-                onTap: () => _displaySync.setLiveMedia(media),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            media.title,
-                            style: GoogleFonts.outfit(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (isLive)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
-                              borderRadius: BorderRadius.circular(4),
-                            ),
+              return RepaintBoundary(
+                child: GlassMorphicCard(
+                  isSelected: isLive,
+                  padding: const EdgeInsets.all(12),
+                  onTap: () => _displaySync.setLiveMedia(media),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
                             child: Text(
-                              'LIVE',
+                              media.title,
                               style: GoogleFonts.outfit(
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.black,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
+                                color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (isLive)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF10B981),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'LIVE',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w900,
+                                  color: Colors.black,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                    if (media.titleText != null && media.titleText!.isNotEmpty)
-                      Text(
-                        media.titleText!,
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFFFBBF24),
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        maxLines: 2,
+                        ],
                       ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        GlassButton(
-                          label: 'BG Only',
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          fontSize: 10,
-                          onPressed: () => _displaySync.setBackground(media.cssBackground ?? ''),
+                      if (media.titleText != null && media.titleText!.isNotEmpty)
+                        Text(
+                          media.titleText!,
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFFBBF24),
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 2,
                         ),
-                        Row(
-                          children: [
-                            GlassIconButton(
-                              icon: Icons.edit,
-                              size: 26,
-                              iconSize: 13,
-                              tooltip: 'Edit Slide Text',
-                              onPressed: () {
-                                SlideEditorModal.show(
-                                  context,
-                                  existingSlide: media,
-                                  onSlideSaved: () => setState(() {}),
-                                );
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ],
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          GlassButton(
+                            label: 'BG Only',
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            fontSize: 10,
+                            onPressed: () => _displaySync.setBackground(media.cssBackground ?? ''),
+                          ),
+                          Row(
+                            children: [
+                              GlassIconButton(
+                                icon: Icons.edit,
+                                size: 26,
+                                iconSize: 13,
+                                tooltip: 'Edit Slide Text',
+                                onPressed: () {
+                                  SlideEditorModal.show(
+                                    context,
+                                    existingSlide: media,
+                                    onSlideSaved: () => setState(() {}),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

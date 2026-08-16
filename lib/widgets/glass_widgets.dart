@@ -107,26 +107,33 @@ class GlassMorphicCard extends StatelessWidget {
           ]
         : boxShadow ?? style.boxShadow;
 
-    Widget content = ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: padding ?? style.padding,
-          decoration: BoxDecoration(
-            color: effectiveBg,
-            borderRadius: BorderRadius.circular(radius),
-            border: Border.all(
-              color: effectiveBorderColor,
-              width: isSelected ? 1.5 : style.borderWidth,
-            ),
-            boxShadow: effectiveShadow,
-          ),
-          child: child,
+    Widget body = AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      padding: padding ?? style.padding,
+      decoration: BoxDecoration(
+        color: effectiveBg,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: effectiveBorderColor,
+          width: isSelected ? 1.5 : style.borderWidth,
         ),
+        boxShadow: effectiveShadow,
       ),
+      child: child,
     );
+
+    Widget content = sigma > 0.1
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+              child: body,
+            ),
+          )
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: body,
+          );
 
     if (onTap != null) {
       content = MouseRegion(

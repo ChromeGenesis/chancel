@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:window_manager/window_manager.dart';
+
 import '../models/models.dart';
 import '../services/display_sync.dart';
+import '../services/display_theme_renderer.dart';
 
 class TvDisplayScreen extends StatefulWidget {
   final dynamic windowId;
@@ -17,15 +22,38 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   bool _isFullscreen = false;
   bool _showControls = false;
+  Timer? _syncPollTimer;
 
   @override
   void initState() {
     super.initState();
     _displaySync.addListener(_onStateChange);
+    _setupIpcHandler();
+    _syncPollTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+      _displaySync.reloadFromStorage();
+    });
+  }
+
+  void _setupIpcHandler() async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      await current.setWindowMethodHandler((call) async {
+        if (call.method == 'sync_display_state') {
+          final jsonMap = json.decode(call.arguments.toString()) as Map<String, dynamic>;
+          final newState = DisplayState.fromJson(jsonMap);
+          _displaySync.updateFromBroadcast(newState);
+          if (mounted) setState(() {});
+        }
+        return null;
+      });
+    } catch (e) {
+      debugPrint('IPC handler setup error: $e');
+    }
   }
 
   @override
   void dispose() {
+    _syncPollTimer?.cancel();
     _displaySync.removeListener(_onStateChange);
     super.dispose();
   }
@@ -61,120 +89,6 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     return 0.58;
   }
 
-  double _getBaseFontSize(String sizeKey) {
-    switch (sizeKey) {
-      case 'large':
-        return 42.0;
-      case 'xlarge':
-        return 54.0;
-      case 'massive':
-        return 88.0;
-      case 'huge':
-      default:
-        return 68.0;
-    }
-  }
-
-  double _getHeaderFontSize(String headerSizeKey, double baseSize) {
-    switch (headerSizeKey) {
-      case 'small':
-        return 28.0;
-      case 'medium':
-        return 38.0;
-      case 'large':
-        return 52.0;
-      case 'xlarge':
-        return 66.0;
-      case 'auto':
-      default:
-        return baseSize * 0.75;
-    }
-  }
-
-  BoxDecoration _getBackgroundDecoration(DisplayState state) {
-    if (state.isBlack) {
-      return const BoxDecoration(color: Colors.black);
-    }
-    final theme = state.theme;
-
-    switch (theme.preset) {
-      case 'navy':
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [Color(0xFF1E293B), Color(0xFF0F172A), Color(0xFF020617)],
-          ),
-        );
-      case 'emerald':
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [Color(0xFF064E3B), Color(0xFF022C22), Color(0xFF01140E)],
-          ),
-        );
-      case 'crimson':
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [Color(0xFF4C0519), Color(0xFF1F040D), Color(0xFF020617)],
-          ),
-        );
-      case 'transparent':
-        return const BoxDecoration(color: Colors.transparent);
-      case 'midnight':
-      default:
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.0,
-            colors: [Color(0xFF111827), Color(0xFF030712), Colors.black],
-          ),
-        );
-    }
-  }
-
-  TextStyle _getTextStyle({
-    required double fontSize,
-    required FontWeight fontWeight,
-    required Color color,
-    required String fontFamily,
-    double lineHeight = 1.35,
-  }) {
-    final shadows = [
-      Shadow(
-        offset: const Offset(0, 4),
-        blurRadius: 16.0,
-        color: Colors.black.withAlpha(230),
-      ),
-      Shadow(
-        offset: const Offset(0, 2),
-        blurRadius: 6.0,
-        color: Colors.black.withAlpha(242),
-      ),
-    ];
-
-    if (fontFamily == 'georgia' || fontFamily == 'serif') {
-      return GoogleFonts.merriweather(
-        fontSize: fontSize,
-        fontWeight: fontWeight,
-        color: color,
-        height: lineHeight,
-        shadows: shadows,
-      );
-    }
-
-    return GoogleFonts.outfit(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: color,
-      height: lineHeight,
-      shadows: shadows,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = _displaySync.state;
@@ -187,8 +101,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       );
     }
 
-    final baseFont = _getBaseFontSize(theme.fontSize);
-    final headerFont = _getHeaderFontSize(theme.headerSize, baseFont);
+    final baseFont = DisplayThemeRenderer.getBaseFontSize(theme.fontSize);
+    final headerFont = DisplayThemeRenderer.getHeaderFontSize(theme.headerSize, baseFont);
 
     double multiplier = 1.0;
     if (state.contentType == ContentType.scripture && state.activeScripture != null) {
@@ -209,7 +123,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         child: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: _getBackgroundDecoration(state),
+          decoration: DisplayThemeRenderer.getBackgroundDecoration(state),
           padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 48),
           child: Stack(
             children: [
@@ -280,7 +194,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               Text(
                                 state.activeScripture!.reference,
                                 textAlign: TextAlign.center,
-                                style: _getTextStyle(
+                                style: DisplayThemeRenderer.getTextStyle(
                                   fontSize: calculatedHeaderSize,
                                   fontWeight: FontWeight.bold,
                                   color: const Color(0xFFFBBF24), // Amber-400
@@ -292,7 +206,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                 const SizedBox(width: 14),
                                 Text(
                                   state.activeScripture!.translation.toUpperCase(),
-                                  style: _getTextStyle(
+                                  style: DisplayThemeRenderer.getTextStyle(
                                     fontSize: calculatedSubSize,
                                     fontWeight: FontWeight.bold,
                                     color: const Color(0xFFFDE68A), // Amber-200
@@ -306,7 +220,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           Text(
                             state.activeScripture!.text,
                             textAlign: TextAlign.center,
-                            style: _getTextStyle(
+                            style: DisplayThemeRenderer.getTextStyle(
                               fontSize: calculatedBodySize,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
@@ -326,7 +240,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               const SizedBox(width: 8),
                               Text(
                                 state.activeSongSlide!.sectionName.toUpperCase(),
-                                style: _getTextStyle(
+                                style: DisplayThemeRenderer.getTextStyle(
                                   fontSize: calculatedSubSize,
                                   fontWeight: FontWeight.w800,
                                   color: const Color(0xFFFBBF24),
@@ -352,7 +266,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               child: Text(
                                 line,
                                 textAlign: TextAlign.center,
-                                style: _getTextStyle(
+                                style: DisplayThemeRenderer.getTextStyle(
                                   fontSize: calculatedBodySize,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
@@ -381,7 +295,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                             Text(
                               state.activeMedia!.titleText!,
                               textAlign: TextAlign.center,
-                              style: _getTextStyle(
+                              style: DisplayThemeRenderer.getTextStyle(
                                 fontSize: calculatedHeaderSize * 1.1,
                                 fontWeight: FontWeight.w900,
                                 color: const Color(0xFFFBBF24),
@@ -394,7 +308,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                             Text(
                               state.activeMedia!.subtitleText!,
                               textAlign: TextAlign.center,
-                              style: _getTextStyle(
+                              style: DisplayThemeRenderer.getTextStyle(
                                 fontSize: calculatedBodySize * 0.9,
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
@@ -438,7 +352,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           const SizedBox(height: 24),
                           Text(
                             state.churchLogo.name,
-                            style: _getTextStyle(
+                            style: DisplayThemeRenderer.getTextStyle(
                               fontSize: calculatedHeaderSize,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -452,7 +366,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               fontSize: calculatedSubSize,
                               letterSpacing: 4,
                               fontWeight: FontWeight.bold,
-                              color: const Color(0xFFFBBF24),
+                              color: const Color(0xFFF59E0B),
                             ),
                           ),
                         ],

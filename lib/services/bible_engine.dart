@@ -112,17 +112,55 @@ class BibleEngine {
 
   static List<dynamic>? _cachedBibleData;
   static final Map<String, String> _verseTextCache = {};
+  static List<IndexedVerse>? _indexedVerses;
+  static final Map<String, List<VerseItem>> _chapterCache = {};
 
   static Future<List<dynamic>?> loadBibleDataset() async {
     if (_cachedBibleData != null) return _cachedBibleData;
     try {
       final jsonStr = await rootBundle.loadString('assets/bible-kjv.json');
       _cachedBibleData = json.decode(jsonStr) as List<dynamic>;
+      _buildIndex();
       return _cachedBibleData;
     } catch (e) {
       debugPrint('Error loading offline bible dataset: $e');
     }
     return null;
+  }
+
+  static void _buildIndex() {
+    if (_cachedBibleData == null || _indexedVerses != null) return;
+    final List<IndexedVerse> list = [];
+
+    for (final book in books) {
+      if (book.index >= _cachedBibleData!.length) continue;
+      final bookData = _cachedBibleData![book.index];
+      final chapters = bookData['chapters'] as List<dynamic>?;
+      if (chapters == null) continue;
+
+      for (int cIdx = 0; cIdx < chapters.length; cIdx++) {
+        final chapterVerses = chapters[cIdx] as List<dynamic>?;
+        if (chapterVerses == null) continue;
+
+        final chList = <VerseItem>[];
+        for (int vIdx = 0; vIdx < chapterVerses.length; vIdx++) {
+          final clean = cleanVerseText(chapterVerses[vIdx].toString());
+          final ref = '${book.name} ${cIdx + 1}:${vIdx + 1}';
+          final iv = IndexedVerse(
+            reference: ref,
+            book: book.name,
+            chapter: cIdx + 1,
+            verse: vIdx + 1,
+            text: clean,
+            lowerText: clean.toLowerCase(),
+          );
+          list.add(iv);
+          chList.add(iv.toVerseItem());
+        }
+        _chapterCache['${book.name}_${cIdx + 1}_KJV'] = chList;
+      }
+    }
+    _indexedVerses = list;
   }
 
   static BibleBookMeta? findBook(String? nameOrAlias) {
@@ -299,17 +337,26 @@ class BibleEngine {
   }
 
   static Future<List<VerseItem>> getChapterVerses(String bookName, int chapterNum, {String translation = 'KJV'}) async {
+    final cacheKey = '${bookName}_${chapterNum}_${translation.toUpperCase()}';
+    if (_chapterCache.containsKey(cacheKey)) {
+      return _chapterCache[cacheKey]!;
+    }
+
     final bookMeta = findBook(bookName);
     if (bookMeta == null) return [];
 
     final bible = await loadBibleDataset();
+    if (_chapterCache.containsKey(cacheKey)) {
+      return _chapterCache[cacheKey]!;
+    }
+
     if (bible != null && bookMeta.index < bible.length) {
       final bookData = bible[bookMeta.index];
       final chapters = bookData['chapters'] as List<dynamic>?;
       if (chapters != null && chapterNum - 1 < chapters.length) {
         final chapterVerses = chapters[chapterNum - 1] as List<dynamic>?;
         if (chapterVerses != null) {
-          return List.generate(chapterVerses.length, (idx) {
+          final res = List.generate(chapterVerses.length, (idx) {
             final raw = chapterVerses[idx].toString();
             return VerseItem(
               reference: '${bookMeta.name} $chapterNum:${idx + 1}',
@@ -320,6 +367,8 @@ class BibleEngine {
               translation: translation,
             );
           });
+          _chapterCache[cacheKey] = res;
+          return res;
         }
       }
     }
@@ -364,10 +413,10 @@ class BibleEngine {
   }
 
   static Future<List<VerseItem>> searchBible(String query, {String translation = 'KJV'}) async {
-    if (query.trim().isEmpty) return [];
     final trimmed = query.trim();
+    if (trimmed.isEmpty) return [];
 
-    // 1. Direct reference lookup
+    // 1. Direct reference lookup (instant)
     final parsed = parseReferenceString(trimmed);
     if (parsed != null) {
       final text = await getVerseText(parsed.reference, translation: translation);
@@ -383,45 +432,62 @@ class BibleEngine {
       ];
     }
 
-    // 2. Full text offline search
-    final bible = await loadBibleDataset();
-    if (bible == null) return [];
+    // 2. Instant memory indexed full text search
+    await loadBibleDataset();
+    if (_indexedVerses == null || _indexedVerses!.isEmpty) return [];
 
-    final keywords = trimmed.toLowerCase().split(RegExp(r'\s+')).where((w) => w.length > 1).toList();
+    final keywords = trimmed
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.length > 1)
+        .toList();
+
     if (keywords.isEmpty) return [];
 
     final List<VerseItem> results = [];
 
-    for (final book in books) {
-      if (book.index >= bible.length) continue;
-      final bookData = bible[book.index];
-      final chapters = bookData['chapters'] as List<dynamic>?;
-      if (chapters == null) continue;
-
-      for (int cIdx = 0; cIdx < chapters.length; cIdx++) {
-        final chapterVerses = chapters[cIdx] as List<dynamic>?;
-        if (chapterVerses == null) continue;
-
-        for (int vIdx = 0; vIdx < chapterVerses.length; vIdx++) {
-          final clean = cleanVerseText(chapterVerses[vIdx].toString());
-          final lower = clean.toLowerCase();
-
-          if (keywords.every((kw) => lower.contains(kw))) {
-            results.add(VerseItem(
-              reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
-              book: book.name,
-              chapter: cIdx + 1,
-              verse: vIdx + 1,
-              text: clean,
-              translation: 'KJV',
-            ));
-
-            if (results.length >= 35) return results;
-          }
+    for (final iv in _indexedVerses!) {
+      bool matches = true;
+      for (int i = 0; i < keywords.length; i++) {
+        if (!iv.lowerText.contains(keywords[i])) {
+          matches = false;
+          break;
         }
+      }
+
+      if (matches) {
+        results.add(iv.toVerseItem(translation: translation));
+        if (results.length >= 40) break;
       }
     }
 
     return results;
   }
+}
+
+class IndexedVerse {
+  final String reference;
+  final String book;
+  final int chapter;
+  final int verse;
+  final String text;
+  final String lowerText;
+
+  const IndexedVerse({
+    required this.reference,
+    required this.book,
+    required this.chapter,
+    required this.verse,
+    required this.text,
+    required this.lowerText,
+  });
+
+  VerseItem toVerseItem({String translation = 'KJV'}) => VerseItem(
+        reference: reference,
+        book: book,
+        chapter: chapter,
+        verse: verse,
+        text: text,
+        translation: translation,
+      );
 }

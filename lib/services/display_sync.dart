@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
@@ -29,13 +30,47 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   Future<void> _saveState() async {
+    final jsonStr = json.encode(_state.toJson());
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_storageKey, json.encode(_state.toJson()));
+      await prefs.setString(_storageKey, jsonStr);
     } catch (e) {
       debugPrint('Error saving display state: $e');
     }
     notifyListeners();
+    _broadcastToSubWindows(jsonStr);
+  }
+
+  Future<void> _broadcastToSubWindows(String jsonStr) async {
+    try {
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        await wc.invokeMethod('sync_display_state', jsonStr);
+      }
+    } catch (_) {
+      // Ignored if single window or IPC is not available
+    }
+  }
+
+  void updateFromBroadcast(DisplayState newState) {
+    _state = newState;
+    notifyListeners();
+  }
+
+  Future<void> reloadFromStorage() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getString(_storageKey);
+      if (saved != null) {
+        final parsed = DisplayState.fromJson(json.decode(saved));
+        if (json.encode(_state.toJson()) != saved) {
+          _state = parsed;
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      debugPrint('Error reloading display state: $e');
+    }
   }
 
   void setLiveVerse(VerseItem verse) {
