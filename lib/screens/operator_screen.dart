@@ -70,13 +70,40 @@ class _OperatorScreenState extends State<OperatorScreen> {
   @override
   void initState() {
     super.initState();
-    _loadSettings();
     _initScreens();
-    _loadBrowseChapter();
     _selectedSong = _songEngine.songs.isNotEmpty
         ? _songEngine.songs.first
         : null;
     _displaySync.addListener(_onDisplaySyncUpdate);
+    // Load settings first so _activeTranslation is correct before we load
+    // the browse chapter or kick off pre-warming.
+    _loadSettingsThenInit();
+  }
+
+  Future<void> _loadSettingsThenInit() async {
+    await _loadSettings();
+    await _loadBrowseChapter();
+    BibleEngine.preWarmTranslations(priority: _activeTranslation);
+
+    // If a verse is already live from previous state, sync it with the active translation
+    final live = _displaySync.state.activeScripture;
+    if (live != null &&
+        live.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
+      final updatedText = await BibleEngine.getVerseText(
+        live.reference,
+        translation: _activeTranslation,
+      );
+      _displaySync.setLiveVerse(
+        VerseItem(
+          reference: live.reference,
+          book: live.book,
+          chapter: live.chapter,
+          verse: live.verse,
+          text: updatedText,
+          translation: _activeTranslation,
+        ),
+      );
+    }
   }
 
   @override
@@ -196,9 +223,30 @@ class _OperatorScreenState extends State<OperatorScreen> {
     setState(() {
       _activeTranslation = newTranslation;
     });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('rhema_default_translation', newTranslation);
-    _loadBrowseChapter();
+    // Fire-and-forget — no need to await prefs before loading chapter.
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setString('rhema_default_translation', newTranslation),
+    );
+    await _loadBrowseChapter();
+
+    // If a verse is currently live or in monitor, update it to the new translation immediately.
+    final live = _displaySync.state.activeScripture;
+    if (live != null) {
+      final updatedText = await BibleEngine.getVerseText(
+        live.reference,
+        translation: newTranslation,
+      );
+      _displaySync.setLiveVerse(
+        VerseItem(
+          reference: live.reference,
+          book: live.book,
+          chapter: live.chapter,
+          verse: live.verse,
+          text: updatedText,
+          translation: newTranslation,
+        ),
+      );
+    }
   }
 
   void _toggleListening() async {
@@ -290,14 +338,34 @@ class _OperatorScreenState extends State<OperatorScreen> {
     _recentSegments.add(text);
     if (_recentSegments.length > 5) _recentSegments.removeAt(0);
 
-    final detected = BibleEngine.detectBibleReferencesFromWindow(
-      List.unmodifiable(_recentSegments),
+    final window = List<String>.unmodifiable(_recentSegments);
+
+    // 1. Reference-name detection (e.g. "John 3:16", "Genesis chapter 1").
+    final refDetected = BibleEngine.detectBibleReferencesFromWindow(window);
+
+    // 2. Content detection — always searched against KJV, because quoted
+    //    phrases in everyday speech ("For God so loved the world") are KJV
+    //    phrasing regardless of what translation is currently displayed.
+    //    The resolved reference is then fetched in _activeTranslation below.
+    final contentDetected = await BibleEngine.detectBibleReferencesFromContent(
+      window,
+      translation: 'KJV',
     );
-    for (final d in detected) {
-      final verseText = await BibleEngine.getVerseText(
-        d.reference,
-        translation: _activeTranslation,
-      );
+
+    // Merge, skipping anything already found by reference detection.
+    final refRefs = refDetected.map((d) => d.reference).toSet();
+    final allDetected = [
+      ...refDetected,
+      ...contentDetected.where((d) => !refRefs.contains(d.reference)),
+    ];
+
+    for (final d in allDetected) {
+      final verseText = d.text.isNotEmpty
+          ? d.text
+          : await BibleEngine.getVerseText(
+              d.reference,
+              translation: _activeTranslation,
+            );
       final newCitation = DetectedCitation(
         id: '${d.reference}_${DateTime.now().millisecondsSinceEpoch}',
         reference: d.reference,
@@ -365,13 +433,30 @@ class _OperatorScreenState extends State<OperatorScreen> {
       apiKey: _apiKey,
       autoPush: _autoPush,
       defaultTranslation: _activeTranslation,
-      onSave: (newKey, newAutoPush, newTranslation) {
+      onSave: (newKey, newAutoPush, newTranslation) async {
         setState(() {
           _apiKey = newKey;
           _autoPush = newAutoPush;
           _activeTranslation = newTranslation;
         });
-        _loadBrowseChapter();
+        await _loadBrowseChapter();
+        final live = _displaySync.state.activeScripture;
+        if (live != null) {
+          final updatedText = await BibleEngine.getVerseText(
+            live.reference,
+            translation: newTranslation,
+          );
+          _displaySync.setLiveVerse(
+            VerseItem(
+              reference: live.reference,
+              book: live.book,
+              chapter: live.chapter,
+              verse: live.verse,
+              text: updatedText,
+              translation: newTranslation,
+            ),
+          );
+        }
       },
     );
   }
@@ -422,7 +507,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
         return AiSpeechView(
           isListening: _isListening,
           autoPush: _autoPush,
-          onAutoPushChanged: (v) => setState(() => _autoPush = v),
+          onAutoPushChanged: (v) async {
+            setState(() => _autoPush = v);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setBool('rhema_auto_push', v);
+          },
           transcriptHistory: _transcriptHistory,
           currentInterim: _currentInterim,
           detectedVerses: _detectedVerses,

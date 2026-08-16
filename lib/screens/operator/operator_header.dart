@@ -114,7 +114,7 @@ class OperatorHeader extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    'Confidence Broadcast Operator',
+                    'Presentation',
                     style: GoogleFonts.outfit(
                       fontSize: 10,
                       color: colors.textSecondary,

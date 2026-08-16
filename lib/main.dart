@@ -64,7 +64,7 @@ void main(List<String> args) async {
       center: true,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
-      title: 'Rhema Live Sanctuary Studio',
+      title: 'Rhema Live',
     );
 
     windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -87,7 +87,7 @@ class RhemaApp extends StatelessWidget {
       animation: AppThemeService.instance,
       builder: (context, _) {
         return MaterialApp(
-          title: 'Rhema Live Sanctuary Studio',
+          title: 'Rhema Live',
           debugShowCheckedModeBanner: false,
           scrollBehavior: const SmoothDesktopScrollBehavior(),
           themeMode: AppThemeService.instance.themeMode,

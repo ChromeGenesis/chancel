@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/bible_engine.dart';
 import '../services/theme_service.dart';
 import 'glass_widgets.dart';
 
@@ -284,7 +285,7 @@ class _SettingsModalState extends State<SettingsModal> {
                                   (t) => GlassSelectItem(
                                     value: t,
                                     label:
-                                        '$t (${t == 'KJV' ? 'Offline' : 'Online'})',
+                                        '$t (${BibleEngine.offlineTranslations.contains(t) ? 'Offline' : 'Online'})',
                                   ),
                                 )
                                 .toList(),

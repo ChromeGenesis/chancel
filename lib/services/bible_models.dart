@@ -41,15 +41,42 @@ class IndexedVerse {
   final int verse;
   final String text;
   final String lowerText;
+  /// Pre-tokenized word set for O(1) whole-word lookups (no substring false positives).
+  final Set<String> words;
 
-  const IndexedVerse({
+  IndexedVerse({
     required this.reference,
     required this.book,
     required this.chapter,
     required this.verse,
     required this.text,
     required this.lowerText,
-  });
+  }) : words = _tokenize(lowerText);
+
+  static Set<String> _tokenize(String s) {
+    final set = <String>{};
+    final len = s.length;
+    int start = 0;
+    while (start < len) {
+      while (start < len) {
+        final c = s.codeUnitAt(start);
+        if ((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) break;
+        start++;
+      }
+      if (start >= len) break;
+      int end = start + 1;
+      while (end < len) {
+        final c = s.codeUnitAt(end);
+        if (!((c >= 97 && c <= 122) || (c >= 48 && c <= 57))) break;
+        end++;
+      }
+      if (end - start > 1) {
+        set.add(s.substring(start, end));
+      }
+      start = end;
+    }
+    return set;
+  }
 }
 
 const List<BibleBookMeta> kBibleBooks = [

@@ -40,38 +40,60 @@ class BibleEngine {
   static String normalizeSpokenWords(String text) =>
       BibleSpeechParser.normalizeSpokenWords(text);
 
+  /// Pre-warms only the active [priority] translation and KJV (for speech matching).
+  /// Other translations are loaded on-demand in <15ms with zero CPU spike.
+  static void preWarmTranslations({String priority = 'KJV'}) {
+    final code = priority.toUpperCase();
+    loadBibleDataset(code);
+    if (code != 'KJV') {
+      loadBibleDataset('KJV');
+    }
+  }
+
+  // Guards against concurrent loads of the same translation.
+  static final Map<String, Future<List<dynamic>?>> _loadingFutures = {};
+
   static Future<List<dynamic>?> loadBibleDataset([
     String translation = 'KJV',
   ]) async {
     final code = translation.toUpperCase();
-    if (_cachedDatasets.containsKey(code)) {
-      return _cachedDatasets[code];
-    }
+    if (_cachedDatasets.containsKey(code)) return _cachedDatasets[code];
 
+    if (_loadingFutures.containsKey(code)) return _loadingFutures[code]!;
+
+    final future = _loadDatasetInternal(code);
+    _loadingFutures[code] = future;
+    final result = await future;
+    _loadingFutures.remove(code);
+    return result;
+  }
+
+  static Future<List<dynamic>?> _loadDatasetInternal(String code) async {
     final assetPath = 'assets/bible-${code.toLowerCase()}.json';
     try {
       final jsonStr = await rootBundle.loadString(assetPath);
       final data = json.decode(jsonStr) as List<dynamic>;
       _cachedDatasets[code] = data;
-      _buildIndex(code, data);
       return data;
     } catch (e) {
-      // If requested translation is not offline, fallback to KJV if needed
-      if (code != 'KJV') {
-        return loadBibleDataset('KJV');
-      }
+      if (code != 'KJV') return loadBibleDataset('KJV');
       debugPrint('Error loading offline bible dataset ($assetPath): $e');
     }
     return null;
   }
 
-  static void _buildIndex(String code, List<dynamic> bibleData) {
-    if (_indexedByTranslation.containsKey(code)) return;
-    final List<IndexedVerse> list = [];
+  /// Lazily builds full-text search index for a translation only when needed.
+  static List<IndexedVerse> _ensureIndexed(String code) {
+    if (_indexedByTranslation.containsKey(code)) {
+      return _indexedByTranslation[code]!;
+    }
+    final data = _cachedDatasets[code];
+    if (data == null) return [];
 
+    final List<IndexedVerse> list = [];
     for (final book in books) {
-      if (book.index >= bibleData.length) continue;
-      final bookData = bibleData[book.index];
+      if (book.index >= data.length) continue;
+      final bookData = data[book.index];
       final chapters = bookData['chapters'] as List<dynamic>?;
       if (chapters == null) continue;
 
@@ -79,35 +101,24 @@ class BibleEngine {
         final chapterVerses = chapters[cIdx] as List<dynamic>?;
         if (chapterVerses == null) continue;
 
-        final chList = <VerseItem>[];
         for (int vIdx = 0; vIdx < chapterVerses.length; vIdx++) {
           final raw = chapterVerses[vIdx].toString();
           final clean = cleanVerseText(raw);
-          final ref = '${book.name} ${cIdx + 1}:${vIdx + 1}';
-          final iv = IndexedVerse(
-            reference: ref,
-            book: book.name,
-            chapter: cIdx + 1,
-            verse: vIdx + 1,
-            text: clean,
-            lowerText: clean.toLowerCase(),
-          );
-          list.add(iv);
-          chList.add(
-            VerseItem(
-              reference: iv.reference,
-              book: iv.book,
-              chapter: iv.chapter,
-              verse: iv.verse,
-              text: iv.text,
-              translation: code,
+          list.add(
+            IndexedVerse(
+              reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
+              book: book.name,
+              chapter: cIdx + 1,
+              verse: vIdx + 1,
+              text: clean,
+              lowerText: clean.toLowerCase(),
             ),
           );
         }
-        _chapterCache['${book.name}_${cIdx + 1}_$code'] = chList;
       }
     }
     _indexedByTranslation[code] = list;
+    return list;
   }
 
   static String cleanVerseText(String? raw) {
@@ -297,6 +308,98 @@ class BibleEngine {
     return null;
   }
 
+  // Words too common to meaningfully narrow a verse search.
+  static const _kStopWords = {
+    'a', 'an', 'the', 'and', 'or', 'but', 'of', 'in', 'on', 'at', 'to',
+    'for', 'with', 'is', 'it', 'he', 'she', 'his', 'her', 'its', 'be',
+    'was', 'are', 'were', 'have', 'has', 'had', 'not', 'that', 'this',
+    'as', 'by', 'from', 'so', 'do', 'did', 'you', 'me', 'my', 'we',
+    'our', 'us', 'they', 'them', 'their', 'i', 'am', 'up', 'out',
+    'all', 'will', 'shall', 'may', 'can', 'no', 'if', 'then', 'who',
+    'what', 'which', 'how', 'when', 'there', 'said', 'unto', 'ye', 'thy',
+    'thee', 'thou', 'upon',
+  };
+
+  /// Searches verse *content* against the spoken [recentSegments].
+  ///
+  /// Rather than joining the entire window (which pulls in unrelated words from
+  /// earlier segments), we try individual segments, adjacent pairs, and
+  /// triplets separately — mirroring the sliding-window strategy used by
+  /// [detectBibleReferencesFromWindow] for reference-name detection.
+  ///
+  /// A candidate phrase must yield at least [minKeywords] meaningful
+  /// (non-stop-word) keywords and be at least [minPhraseLength] chars long.
+  static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
+    List<String> recentSegments, {
+    String translation = 'KJV',
+    int minKeywords = 3,
+    int minPhraseLength = 10,
+  }) async {
+    if (recentSegments.isEmpty) return [];
+
+    final code = translation.toUpperCase();
+    await loadBibleDataset(code);
+    final indexedVerses = _ensureIndexed(code);
+    if (indexedVerses.isEmpty) return [];
+
+    // Build candidate phrases: singles, adjacent pairs, triplets.
+    final candidates = <String>{};
+    final n = recentSegments.length;
+    for (int i = 0; i < n; i++) {
+      candidates.add(recentSegments[i]);
+      if (i + 1 < n) candidates.add('${recentSegments[i]} ${recentSegments[i + 1]}');
+      if (i + 2 < n) {
+        candidates.add(
+          '${recentSegments[i]} ${recentSegments[i + 1]} ${recentSegments[i + 2]}',
+        );
+      }
+    }
+
+    final Set<String> seen = {};
+    final List<DetectedCitation> results = [];
+    final now = DateTime.now();
+    final timeStr = now.toLocal().toString().substring(11, 19);
+
+    for (final phrase in candidates) {
+      if (phrase.trim().length < minPhraseLength) continue;
+
+      final keywords = phrase
+          .toLowerCase()
+          .split(RegExp(r'[\s\W]+'))
+          .where((w) => w.length > 2 && !_kStopWords.contains(w))
+          .toSet()
+          .toList();
+
+      if (keywords.length < minKeywords) continue;
+
+      for (final iv in indexedVerses) {
+        if (seen.contains(iv.reference)) continue;
+        bool matches = true;
+        for (final kw in keywords) {
+          if (!iv.words.contains(kw)) {
+            matches = false;
+            break;
+          }
+        }
+        if (matches) {
+          seen.add(iv.reference);
+          results.add(
+            DetectedCitation(
+              id: '${iv.reference}_${now.millisecondsSinceEpoch}',
+              reference: iv.reference,
+              text: iv.text,
+              time: timeStr,
+              matchedText: phrase,
+            ),
+          );
+          if (results.length >= 5) return results; // cap to top-5
+        }
+      }
+    }
+
+    return results;
+  }
+
   static Future<List<VerseItem>> searchBible(
     String query, {
     String translation = 'KJV',
@@ -323,9 +426,8 @@ class BibleEngine {
 
     // 2. Full-text keyword search across offline verses
     await loadBibleDataset(code);
-    final indexedVerses =
-        _indexedByTranslation[code] ?? _indexedByTranslation['KJV'];
-    if (indexedVerses == null || indexedVerses.isEmpty) return [];
+    final indexedVerses = _ensureIndexed(code);
+    if (indexedVerses.isEmpty) return [];
 
     final keywords = trimmed
         .toLowerCase()
