@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as ws_status;
+import 'logger.dart';
 
 class TranscriptItem {
   final String text;
@@ -97,11 +98,11 @@ class DeepgramLiveService {
               }
             }
           } catch (e) {
-            debugPrint('Deepgram parse error: $e');
+            Logger.error('Deepgram parse error', e);
           }
         },
         onError: (err) {
-          debugPrint('Deepgram WebSocket error: $err');
+          Logger.error('Deepgram WebSocket error', err);
           onError('Deepgram connection error. Check API key and internet.');
           onStatus('error');
           stop();
@@ -141,7 +142,7 @@ class DeepgramLiveService {
         }
       });
     } catch (e) {
-      debugPrint('Deepgram live service start error: $e');
+      Logger.error('Deepgram live service start error', e);
       onError('Failed to start microphone: $e');
       onStatus('error');
       stop();
@@ -160,14 +161,18 @@ class DeepgramLiveService {
       try {
         await _audioRecorder!.stop();
         await _audioRecorder!.dispose();
-      } catch (e) {}
+      } catch (e) {
+        Logger.error('Error disposing audio recorder', e);
+      }
       _audioRecorder = null;
     }
 
     if (_channel != null) {
       try {
         await _channel!.sink.close(ws_status.normalClosure);
-      } catch (e) {}
+      } catch (e) {
+        Logger.error('Error closing websocket channel', e);
+      }
       _channel = null;
     }
 

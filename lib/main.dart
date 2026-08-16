@@ -1,31 +1,51 @@
 import 'dart:convert';
+import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:window_manager/window_manager.dart';
 import 'screens/operator_screen.dart';
 import 'screens/tv_display_screen.dart';
+import 'services/theme_service.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await windowManager.ensureInitialized();
 
-  // Multi-window dispatch
-  if (args.firstOrNull == 'multi_window') {
-    final windowId = int.parse(args[1]);
-    final argument = args[2].isEmpty ? const <String, dynamic>{} : json.decode(args[2]) as Map<String, dynamic>;
+  // Multi-window dispatch via desktop_multi_window
+  WindowController? windowController;
+  try {
+    windowController = await WindowController.fromCurrentEngine();
+  } catch (_) {}
 
-    runApp(RhemaTvApp(windowId: windowId, arguments: argument));
+  Map<String, dynamic> windowArguments = {};
+  if (windowController != null && windowController.arguments.isNotEmpty) {
+    try {
+      windowArguments = json.decode(windowController.arguments) as Map<String, dynamic>;
+    } catch (_) {}
+  }
+
+  // Also support CLI / legacy args if present
+  if (windowArguments.isEmpty && args.firstOrNull == 'multi_window' && args.length > 2 && args[2].isNotEmpty) {
+    try {
+      windowArguments = json.decode(args[2]) as Map<String, dynamic>;
+    } catch (_) {}
+  }
+
+  if (windowArguments['isTv'] == true || windowArguments['route'] == '/tv') {
+    runApp(RhemaTvApp(
+      windowController: windowController,
+      arguments: windowArguments,
+    ));
     return;
   }
 
   // Primary Operator Window Setup
-  await windowManager.ensureInitialized();
   const windowOptions = WindowOptions(
-    size: Size(1380, 840),
-    minimumSize: Size(1024, 680),
+    size: Size(1380, 860),
+    minimumSize: Size(1040, 680),
     center: true,
     backgroundColor: Colors.transparent,
     skipTaskbar: false,
-    title: 'Rhema Live Sanctuary Desktop',
+    title: 'Rhema Live Sanctuary Studio',
   );
 
   windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -41,28 +61,27 @@ class RhemaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Rhema Live Sanctuary',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF020617),
-        colorScheme: const ColorScheme.dark(
-          primary: Color(0xFFF59E0B), // Amber-500
-          surface: Color(0xFF0F172A),
-        ),
-        textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme),
-      ),
-      home: const OperatorScreen(),
+    return AnimatedBuilder(
+      animation: AppThemeService.instance,
+      builder: (context, _) {
+        return MaterialApp(
+          title: 'Rhema Live Sanctuary Studio',
+          debugShowCheckedModeBanner: false,
+          themeMode: AppThemeService.instance.themeMode,
+          theme: AppThemeService.lightTheme,
+          darkTheme: AppThemeService.darkTheme,
+          home: const OperatorScreen(),
+        );
+      },
     );
   }
 }
 
 class RhemaTvApp extends StatelessWidget {
-  final int windowId;
+  final WindowController? windowController;
   final Map<String, dynamic> arguments;
 
-  const RhemaTvApp({super.key, required this.windowId, required this.arguments});
+  const RhemaTvApp({super.key, this.windowController, required this.arguments});
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +92,7 @@ class RhemaTvApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: Colors.black,
       ),
-      home: TvDisplayScreen(windowId: windowId),
+      home: TvDisplayScreen(windowId: windowController?.windowId),
     );
   }
 }

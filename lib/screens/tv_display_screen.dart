@@ -5,9 +5,9 @@ import '../models/models.dart';
 import '../services/display_sync.dart';
 
 class TvDisplayScreen extends StatefulWidget {
-  final int windowId;
+  final dynamic windowId;
 
-  const TvDisplayScreen({super.key, this.windowId = 0});
+  const TvDisplayScreen({super.key, this.windowId});
 
   @override
   State<TvDisplayScreen> createState() => _TvDisplayScreenState();
@@ -147,12 +147,12 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       Shadow(
         offset: const Offset(0, 4),
         blurRadius: 16.0,
-        color: Colors.black.withOpacity(0.9),
+        color: Colors.black.withAlpha(230),
       ),
       Shadow(
         offset: const Offset(0, 2),
         blurRadius: 6.0,
-        color: Colors.black.withOpacity(0.95),
+        color: Colors.black.withAlpha(242),
       ),
     ];
 
@@ -339,7 +339,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                   '${state.activeSongSlide!.slideIndex + 1}/${state.activeSongSlide!.totalSlides}',
                                   style: GoogleFonts.firaCode(
                                     fontSize: calculatedSubSize * 0.8,
-                                    color: Colors.amber.withOpacity(0.6),
+                                    color: Colors.amber.withAlpha(153),
                                   ),
                                 ),
                               ],
@@ -418,7 +418,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               borderRadius: BorderRadius.circular(28),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.amber.withOpacity(0.35),
+                                  color: Colors.amber.withAlpha(89),
                                   blurRadius: 32,
                                   offset: const Offset(0, 12),
                                 ),
