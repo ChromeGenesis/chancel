@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/song_engine.dart';
@@ -76,12 +75,10 @@ class _NewSongModalState extends State<NewSongModal> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              width: 580,
-              constraints: const BoxConstraints(maxHeight: 700),
-              padding: const EdgeInsets.all(22),
+          child: Container(
+            width: 580,
+            constraints: const BoxConstraints(maxHeight: 700),
+            padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: colors.surface.withAlpha(240),
                 borderRadius: BorderRadius.circular(20),
@@ -255,7 +252,6 @@ class _NewSongModalState extends State<NewSongModal> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

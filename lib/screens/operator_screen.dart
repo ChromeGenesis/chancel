@@ -17,6 +17,7 @@ import '../services/song_engine.dart';
 import '../services/theme_service.dart';
 import '../widgets/glass_widgets.dart';
 import '../widgets/new_song_modal.dart';
+import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
 import '../widgets/slide_editor_modal.dart';
 
@@ -340,26 +341,28 @@ class _OperatorScreenState extends State<OperatorScreen> {
   @override
   Widget build(BuildContext context) {
     final state = _displaySync.state;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
 
     return KeyboardListener(
       focusNode: _keyboardFocusNode,
       autofocus: true,
       onKeyEvent: _handleKeyEvent,
       child: Scaffold(
-        backgroundColor: isDark ? const Color(0xFF020617) : const Color(0xFFF1F5F9),
-        body: Column(
-          children: [
-            // 1. Top Master Broadcast Bar (Glassmorphic Header)
-            RepaintBoundary(
-              child: GlassMorphicCard(
-                borderRadius: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                style: const GlassCardStyle(
-                  backgroundAlpha: 70,
-                  borderAlpha: 40,
-                  blurSigma: 16,
-                ),
+        backgroundColor: colors.scaffoldBackground,
+        body: SanctuaryBackground(
+          child: Column(
+            children: [
+              // 1. Top Master Broadcast Bar (Glassmorphic Header)
+              RepaintBoundary(
+                child: GlassMorphicCard(
+                  borderRadius: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  style: const GlassCardStyle(
+                    backgroundAlpha: 70,
+                    borderAlpha: 40,
+                    blurSigma: 0,
+                  ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -906,8 +909,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildNavButton(String id, String label, IconData icon) {
     final isActive = _activeTab == id;

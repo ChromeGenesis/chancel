@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/theme_service.dart';
@@ -80,7 +79,6 @@ class GlassMorphicCard extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
     final radius = borderRadius ?? style.borderRadius;
-    final sigma = blurSigma ?? style.blurSigma;
 
     final defaultBg = isDark
         ? colors.surface.withAlpha(style.backgroundAlpha + 60)
@@ -124,20 +122,11 @@ class GlassMorphicCard extends StatelessWidget {
       child: child,
     );
 
-    Widget content = sigma > 0.1
-        ? ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
-            clipBehavior: Clip.antiAlias,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-              child: body,
-            ),
-          )
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(radius),
-            clipBehavior: Clip.antiAlias,
-            child: body,
-          );
+    Widget content = ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      clipBehavior: Clip.antiAlias,
+      child: body,
+    );
 
     if (onTap != null) {
       content = MouseRegion(
@@ -861,21 +850,18 @@ class GlassTileGroup extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(borderRadius),
           clipBehavior: Clip.antiAlias,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: Container(
-              decoration: BoxDecoration(
-                color: colors.surface.withAlpha(180),
-                borderRadius: BorderRadius.circular(borderRadius),
-                border: Border.all(
-                  color: colors.borderGlass,
-                  width: 1.0,
-                ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.surface.withAlpha(180),
+              borderRadius: BorderRadius.circular(borderRadius),
+              border: Border.all(
+                color: colors.borderGlass,
+                width: 1.0,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: _buildTiles(colors),
-              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: _buildTiles(colors),
             ),
           ),
         ),

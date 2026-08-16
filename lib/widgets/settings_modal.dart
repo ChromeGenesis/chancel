@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,11 +90,9 @@ class _SettingsModalState extends State<SettingsModal> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              width: 540,
-              padding: const EdgeInsets.all(22),
+          child: Container(
+            width: 540,
+            padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: colors.surface.withAlpha(245),
                 borderRadius: BorderRadius.circular(20),
@@ -304,7 +301,6 @@ class _SettingsModalState extends State<SettingsModal> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }

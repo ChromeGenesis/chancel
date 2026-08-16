@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
@@ -139,12 +138,10 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: Container(
-              width: 580,
-              constraints: const BoxConstraints(maxHeight: 720),
-              padding: const EdgeInsets.all(22),
+          child: Container(
+            width: 580,
+            constraints: const BoxConstraints(maxHeight: 720),
+            padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
                 color: colors.surface.withAlpha(240),
                 borderRadius: BorderRadius.circular(20),
@@ -380,7 +377,6 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
             ),
           ),
         ),
-      ),
-    );
+      );
   }
 }
