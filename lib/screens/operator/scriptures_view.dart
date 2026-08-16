@@ -245,43 +245,40 @@ class _ScripturesViewState extends State<ScripturesView> {
                       onPressed: widget.onPrevVerse,
                     ),
                     const SizedBox(width: 8),
-                    Tooltip(
-                      message: 'Click to copy verse',
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: GestureDetector(
-                          onTap: () => widget.onCopyVerse(
-                            displaySync.state.activeScripture!,
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () => widget.onCopyVerse(
+                          displaySync.state.activeScripture!,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
                           ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.primary.withAlpha(45),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: colors.primary),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  displaySync.state.activeScripture!.reference,
-                                  style: GoogleFonts.outfit(
-                                    color: colors.primary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Icon(
-                                  Icons.copy,
-                                  size: 13,
+                          decoration: BoxDecoration(
+                            color: colors.primary.withAlpha(45),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: colors.primary),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                displaySync.state.activeScripture!.reference,
+                                style: GoogleFonts.outfit(
                                   color: colors.primary,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
                                 ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.copy,
+                                size: 13,
+                                color: colors.primary,
+                              ),
+                            ],
                           ),
                         ),
                       ),

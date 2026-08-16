@@ -294,9 +294,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
         onInterim: (interim) {
           if (!mounted) return;
           setState(() => _currentInterim = interim);
-          if (interim.length > 15) {
-            _handleSpeechTranscript(interim);
-          }
           _scrollTranscriptToBottom();
         },
         onVolume: (lvl) {

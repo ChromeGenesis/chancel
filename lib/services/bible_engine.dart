@@ -14,6 +14,7 @@ class BibleEngine {
 
   static final Map<String, List<dynamic>> _cachedDatasets = {};
   static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
+  static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
 
@@ -91,6 +92,8 @@ class BibleEngine {
     if (data == null) return [];
 
     final List<IndexedVerse> list = [];
+    final Map<String, List<int>> inverted = {};
+
     for (final book in books) {
       if (book.index >= data.length) continue;
       final bookData = data[book.index];
@@ -104,22 +107,34 @@ class BibleEngine {
         for (int vIdx = 0; vIdx < chapterVerses.length; vIdx++) {
           final raw = chapterVerses[vIdx].toString();
           final clean = cleanVerseText(raw);
-          list.add(
-            IndexedVerse(
-              reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
-              book: book.name,
-              bookIndex: book.index,
-              chapter: cIdx + 1,
-              verse: vIdx + 1,
-              text: clean,
-              lowerText: clean.toLowerCase(),
-            ),
+          final idx = list.length;
+          final iv = IndexedVerse(
+            reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
+            book: book.name,
+            bookIndex: book.index,
+            chapter: cIdx + 1,
+            verse: vIdx + 1,
+            text: clean,
+            lowerText: clean.toLowerCase(),
           );
+          list.add(iv);
+
+          // Build inverted index: each word → list of verse indices
+          for (final word in iv.words) {
+            (inverted[word] ??= []).add(idx);
+          }
         }
       }
     }
     _indexedByTranslation[code] = list;
+    _invertedIndexes[code] = inverted;
     return list;
+  }
+
+  /// Returns the set of verse indices containing a given word via the inverted index.
+  /// Falls back to empty list if word not found.
+  static List<int> _postingsFor(String code, String word) {
+    return _invertedIndexes[code]?[word] ?? const [];
   }
 
   static String cleanVerseText(String? raw) {
@@ -323,8 +338,8 @@ class BibleEngine {
 
   /// Searches verse *content* against the spoken [recentSegments].
   ///
-  /// Prioritizes exact phrase matches, tight sequence word order, and
-  /// high keyword density before returning top citations.
+  /// Uses the inverted index for O(postings) candidate narrowing instead of
+  /// scanning all ~31k verses. Only the small candidate set gets scored.
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
     List<String> recentSegments, {
     String translation = 'KJV',
@@ -363,7 +378,7 @@ class BibleEngine {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
 
-      final normalizedPhrase = phrase.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+      final normalizedPhrase = normalizeSpokenWords(phrase);
       final words = normalizedPhrase
           .split(RegExp(r'[\s\p{P}]+', unicode: true))
           .where((w) => w.isNotEmpty)
@@ -375,6 +390,10 @@ class BibleEngine {
 
       if (significantKeywords.length < minKeywords) continue;
 
+      // Use inverted index: intersect posting lists to find candidate verses.
+      final candidateIndices = _intersectPostings(code, significantKeywords, indexedVerses.length);
+      if (candidateIndices.isEmpty) continue;
+
       RegExp? exactPhraseRegex;
       try {
         exactPhraseRegex = RegExp(
@@ -385,7 +404,9 @@ class BibleEngine {
         exactPhraseRegex = null;
       }
 
-      for (final iv in indexedVerses) {
+      for (final idx in candidateIndices) {
+        final iv = indexedVerses[idx];
+
         // Count how many significant keywords exist in verse
         int matchedSigKeywords = 0;
         for (final kw in significantKeywords) {
@@ -436,7 +457,6 @@ class BibleEngine {
             }
           }
 
-          // More words matched in sequence -> direct proportional score boost
           score += inSequenceCount * 120.0;
 
           if (inSequenceCount >= 2 && lastPos > firstPos) {
@@ -472,14 +492,77 @@ class BibleEngine {
       }
     }
 
-    // Sort citations descending by score (most words in sequence & highest exactness first)
+    // Sort citations descending by score
     final sortedList = candidateMatches.values.toList()
       ..sort((a, b) => b.score.compareTo(a.score));
 
     return sortedList.take(5).map((e) => e.citation).toList();
   }
 
+  /// Intersects posting lists for [keywords] using the inverted index.
+  /// Starts with the shortest posting list (rarest word) and intersects
+  /// progressively. Returns the set of verse indices containing all keywords
+  /// (for strict match) or at least 75% of them (for fuzzy match).
+  static Set<int> _intersectPostings(
+    String code,
+    List<String> keywords,
+    int totalVerses,
+  ) {
+    if (keywords.isEmpty) return {};
+
+    // Sort keywords by posting list size (rarest first) for fastest pruning.
+    final sorted = keywords.toList()
+      ..sort((a, b) {
+        final la = _postingsFor(code, a).length;
+        final lb = _postingsFor(code, b).length;
+        return la.compareTo(lb);
+      });
+
+    // Start with the rarest keyword's postings.
+    final rarest = _postingsFor(code, sorted.first);
+    if (rarest.isEmpty) {
+      // If rarest word has zero hits, try fuzzy: collect union of all others
+      if (keywords.length <= 3) return {};
+      final minRequired = (keywords.length * 0.75).ceil();
+      final counts = <int, int>{};
+      for (final kw in sorted) {
+        for (final idx in _postingsFor(code, kw)) {
+          counts[idx] = (counts[idx] ?? 0) + 1;
+        }
+      }
+      return counts.entries
+          .where((e) => e.value >= minRequired)
+          .map((e) => e.key)
+          .toSet();
+    }
+
+    if (keywords.length <= 3) {
+      // Strict: all keywords must match — intersect posting lists.
+      Set<int> result = rarest.toSet();
+      for (int i = 1; i < sorted.length; i++) {
+        final postings = _postingsFor(code, sorted[i]).toSet();
+        result = result.intersection(postings);
+        if (result.isEmpty) return {};
+      }
+      return result;
+    } else {
+      // Fuzzy: count keyword hits per verse, keep those with >= 75%.
+      final minRequired = (keywords.length * 0.75).ceil();
+      final counts = <int, int>{};
+      for (final kw in sorted) {
+        for (final idx in _postingsFor(code, kw)) {
+          counts[idx] = (counts[idx] ?? 0) + 1;
+        }
+      }
+      return counts.entries
+          .where((e) => e.value >= minRequired)
+          .map((e) => e.key)
+          .toSet();
+    }
+  }
+
   /// Full-text search with relevance ranking, exact-phrase prioritization, and testament filtering.
+  /// Uses the inverted index for O(postings) candidate narrowing.
   static Future<List<VerseItem>> searchBible(
     String query, {
     String translation = 'KJV',
@@ -523,6 +606,10 @@ class BibleEngine {
 
     if (keywords.isEmpty) return [];
 
+    // Use inverted index to narrow candidates.
+    final candidateIndices = _intersectPostings(code, keywords, indexedVerses.length);
+    if (candidateIndices.isEmpty) return [];
+
     final exactPhrase = normalizedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
     RegExp? exactPhraseRegex;
     try {
@@ -536,7 +623,8 @@ class BibleEngine {
 
     final List<({IndexedVerse verse, double score})> scoredList = [];
 
-    for (final iv in indexedVerses) {
+    for (final idx in candidateIndices) {
+      final iv = indexedVerses[idx];
       if (!testament.matchesBookIndex(iv.bookIndex)) continue;
 
       int matchedKeywordCount = 0;
@@ -560,7 +648,7 @@ class BibleEngine {
       if (exactPhrase.isNotEmpty && iv.lowerText.contains(exactPhrase)) {
         score += 1000.0;
         if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
-          score += 500.0; // Word-boundary exact phrase match
+          score += 500.0;
         }
       }
 

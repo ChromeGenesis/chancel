@@ -29,7 +29,7 @@ class SidebarDisplaySelector extends StatelessWidget {
         highlightColor: Colors.transparent,
       ),
       child: PopupMenuButton<dynamic>(
-        tooltip: 'Select Output Display / Projector',
+        tooltip: '',
         offset: const Offset(0, -180),
         color: colors.surface,
         shape: RoundedRectangleBorder(

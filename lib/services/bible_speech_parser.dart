@@ -27,7 +27,8 @@ class BibleSpeechParser {
           'melchizedek',
         )
         .replaceAll(RegExp(r'\bhave\s*a\s*cook\b'), 'habakkuk')
-        .replaceAll(RegExp(r'\btester\s*mint\b'), 'testament');
+        .replaceAll(RegExp(r'\btester\s*mint\b'), 'testament')
+        .replaceAll(RegExp(r'\bhallelu(?:jah|iah)\b'), 'alleluia');
 
     // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")
     s = s.replaceAllMapped(

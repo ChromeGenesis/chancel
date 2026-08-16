@@ -514,7 +514,7 @@ class GlassSelect<T> extends StatelessWidget {
           child: PopupMenuButton<T>(
             initialValue: value,
             onSelected: onChanged,
-            tooltip: label ?? 'Select option',
+            tooltip: '',
             offset: const Offset(0, 36),
             itemBuilder: (ctx) {
               return items.map((item) {

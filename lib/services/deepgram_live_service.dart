@@ -98,32 +98,42 @@ class DeepgramLiveService {
       _channel!.stream.listen(
         (dynamic message) {
           try {
-            final data = json.decode(message.toString());
-            if (data['channel'] != null &&
-                data['channel']['alternatives'] != null &&
-                (data['channel']['alternatives'] as List).isNotEmpty) {
-              final alt = data['channel']['alternatives'][0];
-              final transcript = alt['transcript']?.toString() ?? '';
-              final isFinal = data['is_final'] == true;
+            final dynamic decoded = json.decode(message.toString());
+            if (decoded is! Map<String, dynamic>) return;
 
-              if (transcript.trim().isNotEmpty) {
-                if (isFinal) {
-                  final now = DateTime.now().toLocal().toString().substring(
-                    11,
-                    19,
-                  );
-                  onTranscript(
-                    TranscriptItem(
-                      text: transcript.trim(),
-                      time: now,
-                      isFinal: true,
-                      confidence:
-                          (alt['confidence'] as num?)?.toDouble() ?? 1.0,
-                    ),
-                  );
-                } else {
-                  onInterim(transcript.trim());
-                }
+            final msgType = decoded['type']?.toString();
+            // Ignore non-result events (e.g. SpeechStarted, Metadata, UtteranceEnd)
+            if (msgType != null && msgType != 'Results') return;
+
+            final channel = decoded['channel'];
+            if (channel is! Map<String, dynamic>) return;
+
+            final alternatives = channel['alternatives'];
+            if (alternatives is! List || alternatives.isEmpty) return;
+
+            final alt = alternatives[0];
+            if (alt is! Map<String, dynamic>) return;
+
+            final transcript = alt['transcript']?.toString() ?? '';
+            final isFinal = decoded['is_final'] == true;
+
+            if (transcript.trim().isNotEmpty) {
+              if (isFinal) {
+                final now = DateTime.now().toLocal().toString().substring(
+                  11,
+                  19,
+                );
+                onTranscript(
+                  TranscriptItem(
+                    text: transcript.trim(),
+                    time: now,
+                    isFinal: true,
+                    confidence:
+                        (alt['confidence'] as num?)?.toDouble() ?? 1.0,
+                  ),
+                );
+              } else {
+                onInterim(transcript.trim());
               }
             }
           } catch (e) {

@@ -22,7 +22,7 @@ class SidebarTranslationSelector extends StatelessWidget {
         highlightColor: Colors.transparent,
       ),
       child: PopupMenuButton<String>(
-        tooltip: 'Switch Bible Translation',
+        tooltip: '',
         offset: const Offset(0, -220),
         color: colors.surface,
         shape: RoundedRectangleBorder(
