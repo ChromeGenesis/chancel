@@ -125,6 +125,7 @@ class GlassMorphicCard extends StatelessWidget {
     Widget content = sigma > 0.1
         ? ClipRRect(
             borderRadius: BorderRadius.circular(radius),
+            clipBehavior: Clip.antiAlias,
             child: BackdropFilter(
               filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
               child: body,
@@ -132,6 +133,7 @@ class GlassMorphicCard extends StatelessWidget {
           )
         : ClipRRect(
             borderRadius: BorderRadius.circular(radius),
+            clipBehavior: Clip.antiAlias,
             child: body,
           );
 
@@ -221,43 +223,47 @@ class _GlassButtonState extends State<GlassButton> {
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: widget.padding,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(widget.borderRadius),
-            border: Border.all(color: border, width: 1.0),
-            boxShadow: _isHovered && widget.isPrimary
-                ? [
-                    BoxShadow(
-                      color: const Color(0xFFF59E0B).withAlpha(80),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (widget.icon != null) ...[
-                IconTheme(
-                  data: IconThemeData(color: text, size: widget.fontSize + 2),
-                  child: widget.icon!,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(widget.borderRadius),
+          clipBehavior: Clip.antiAlias,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: widget.padding,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(widget.borderRadius),
+              border: Border.all(color: border, width: 1.0),
+              boxShadow: _isHovered && widget.isPrimary
+                  ? [
+                      BoxShadow(
+                        color: const Color(0xFFF59E0B).withAlpha(80),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (widget.icon != null) ...[
+                  IconTheme(
+                    data: IconThemeData(color: text, size: widget.fontSize + 2),
+                    child: widget.icon!,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  widget.label,
+                  style: GoogleFonts.outfit(
+                    color: text,
+                    fontSize: widget.fontSize,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                const SizedBox(width: 6),
               ],
-              Text(
-                widget.label,
-                style: GoogleFonts.outfit(
-                  color: text,
-                  fontSize: widget.fontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -319,17 +325,21 @@ class _GlassIconButtonState extends State<GlassIconButton> {
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          width: widget.size,
-          height: widget.size,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(9.0),
-            border: Border.all(color: border, width: 1.0),
-          ),
-          child: Center(
-            child: Icon(widget.icon, size: widget.iconSize, color: iconCol),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(9.0),
+          clipBehavior: Clip.antiAlias,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(9.0),
+              border: Border.all(color: border, width: 1.0),
+            ),
+            child: Center(
+              child: Icon(widget.icon, size: widget.iconSize, color: iconCol),
+            ),
           ),
         ),
       ),
@@ -375,40 +385,44 @@ class GlassSegmentedControl<T> extends StatelessWidget {
           final isSelected = entry.key == selectedValue;
           return GestureDetector(
             onTap: () => onValueChanged(entry.key),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706))
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(7.0),
-                boxShadow: isSelected
-                    ? [
-                        BoxShadow(
-                          color: const Color(0xFFF59E0B).withAlpha(60),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: IconTheme(
-                data: IconThemeData(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7.0),
+              clipBehavior: Clip.antiAlias,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
                   color: isSelected
-                      ? (isDark ? const Color(0xFF0F172A) : Colors.white)
-                      : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                  size: 15,
+                      ? (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706))
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(7.0),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: const Color(0xFFF59E0B).withAlpha(60),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
                 ),
-                child: DefaultTextStyle(
-                  style: GoogleFonts.outfit(
+                child: IconTheme(
+                  data: IconThemeData(
                     color: isSelected
                         ? (isDark ? const Color(0xFF0F172A) : Colors.white)
                         : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    size: 15,
                   ),
-                  child: entry.value,
+                  child: DefaultTextStyle(
+                    style: GoogleFonts.outfit(
+                      color: isSelected
+                          ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+                          : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                      fontSize: 11,
+                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    ),
+                    child: entry.value,
+                  ),
                 ),
               ),
             ),
@@ -590,33 +604,37 @@ class GlassChip extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: border, width: 1.0),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                IconTheme(
-                  data: IconThemeData(color: textCol, size: 13),
-                  child: icon!,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          clipBehavior: Clip.antiAlias,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: border, width: 1.0),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  IconTheme(
+                    data: IconThemeData(color: textCol, size: 13),
+                    child: icon!,
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Text(
+                  label,
+                  style: GoogleFonts.outfit(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                    color: textCol,
+                  ),
                 ),
-                const SizedBox(width: 4),
               ],
-              Text(
-                label,
-                style: GoogleFonts.outfit(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: textCol,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -821,6 +839,7 @@ class GlassTileGroup extends StatelessWidget {
         ],
         ClipRRect(
           borderRadius: BorderRadius.circular(borderRadius),
+          clipBehavior: Clip.antiAlias,
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(

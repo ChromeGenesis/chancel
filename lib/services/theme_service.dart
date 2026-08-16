@@ -57,6 +57,7 @@ class AppThemeService extends ChangeNotifier {
       scaffoldBackgroundColor: const Color(0xFF020617),
       canvasColor: const Color(0xFF0F172A),
       cardColor: const Color(0xFF0F172A),
+      splashFactory: InkSparkle.splashFactory,
       colorScheme: const ColorScheme.dark(
         primary: Color(0xFFF59E0B), // Amber-500
         secondary: Color(0xFF10B981), // Emerald-500
@@ -71,6 +72,17 @@ class AppThemeService extends ChangeNotifier {
         color: Colors.white.withAlpha(20),
         thickness: 1,
       ),
+      cardTheme: const CardThemeData(
+        clipBehavior: Clip.antiAlias,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+      ),
       useMaterial3: true,
     );
   }
@@ -81,6 +93,7 @@ class AppThemeService extends ChangeNotifier {
       scaffoldBackgroundColor: const Color(0xFFF1F5F9),
       canvasColor: const Color(0xFFFFFFFF),
       cardColor: const Color(0xFFFFFFFF),
+      splashFactory: InkSparkle.splashFactory,
       colorScheme: const ColorScheme.light(
         primary: Color(0xFFD97706), // Amber-600
         secondary: Color(0xFF059669), // Emerald-600
@@ -94,6 +107,17 @@ class AppThemeService extends ChangeNotifier {
       dividerTheme: DividerThemeData(
         color: Colors.black.withAlpha(20),
         thickness: 1,
+      ),
+      cardTheme: const CardThemeData(
+        clipBehavior: Clip.antiAlias,
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
       ),
       useMaterial3: true,
     );
