@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
+import '../services/display_theme_renderer.dart';
 import '../services/media_engine.dart';
 import 'glass_widgets.dart';
 
@@ -211,14 +212,20 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Live Preview Box
+                          // Live Preview Box with Dynamic Gradient
                           Container(
                             height: 110,
                             width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF020617),
+                            decoration: DisplayThemeRenderer.getDecorationFromCss(_selectedBackground).copyWith(
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: const Color(0xFFF59E0B).withAlpha(100)),
+                              border: Border.all(color: const Color(0xFFF59E0B).withAlpha(150), width: 1.5),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(100),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
                             child: Center(
                               child: Padding(
