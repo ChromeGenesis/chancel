@@ -17,7 +17,16 @@ class BibleEngine {
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
 
-  static const List<String> offlineTranslations = ['KJV', 'NIV', 'BSB', 'ASV'];
+  static const List<String> offlineTranslations = [
+    'NLT',
+    'NIV',
+    'KJV',
+    'NKJV',
+    'AMP',
+    'MSG',
+    'BSB',
+    'ASV',
+  ];
 
   static BibleBookMeta? findBook(String? nameOrAlias) =>
       BibleSpeechParser.findBook(nameOrAlias);

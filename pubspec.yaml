@@ -72,6 +72,10 @@ flutter:
   assets:
     - assets/bible-kjv.json
     - assets/bible-niv.json
+    - assets/bible-nlt.json
+    - assets/bible-amp.json
+    - assets/bible-msg.json
+    - assets/bible-nkjv.json
     - assets/bible-bsb.json
     - assets/bible-asv.json
     - assets/data/worship_songs.json

@@ -35,11 +35,25 @@ class SidebarTranslationSelector extends StatelessWidget {
         itemBuilder: (ctx) => [
           _buildTranslationItem(
             ctx,
+            'NLT',
+            'New Living Translation',
+            'Offline',
+          ),
+          _buildTranslationItem(
+            ctx,
             'NIV',
             'New International Version',
             'Offline',
           ),
           _buildTranslationItem(ctx, 'KJV', 'King James Version', 'Offline'),
+          _buildTranslationItem(
+            ctx,
+            'NKJV',
+            'New King James Version',
+            'Offline',
+          ),
+          _buildTranslationItem(ctx, 'AMP', 'Amplified Bible', 'Offline'),
+          _buildTranslationItem(ctx, 'MSG', 'The Message', 'Offline'),
           _buildTranslationItem(ctx, 'BSB', 'Berean Standard Bible', 'Offline'),
           _buildTranslationItem(
             ctx,
@@ -53,13 +67,6 @@ class SidebarTranslationSelector extends StatelessWidget {
             'English Standard Version',
             'Online',
           ),
-          _buildTranslationItem(
-            ctx,
-            'NKJV',
-            'New King James Version',
-            'Online',
-          ),
-          _buildTranslationItem(ctx, 'NLT', 'New Living Translation', 'Online'),
           _buildTranslationItem(ctx, 'WEB', 'World English Bible', 'Online'),
         ],
         child: MouseRegion(

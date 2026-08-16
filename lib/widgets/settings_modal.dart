@@ -49,13 +49,15 @@ class _SettingsModalState extends State<SettingsModal> {
   late ThemeMode _selectedThemeMode;
 
   final List<String> _translations = [
+    'NLT',
     'NIV',
     'KJV',
+    'NKJV',
+    'AMP',
+    'MSG',
     'BSB',
     'ASV',
     'ESV',
-    'NKJV',
-    'NLT',
     'WEB',
   ];
 
