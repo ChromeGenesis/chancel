@@ -47,6 +47,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   final List<TranscriptItem> _transcriptHistory = [];
   String _currentInterim = '';
   final List<DetectedCitation> _detectedVerses = [];
+  BibleTestamentFilter _aiTestamentFilter = BibleTestamentFilter.all;
   DeepgramLiveService? _liveService;
   final ScrollController _transcriptScrollController = ScrollController();
   // Sliding window of recent transcript segments for cross-line citation detection.
@@ -347,7 +348,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
     final window = List<String>.unmodifiable(_recentSegments);
 
     // 1. Reference-name detection (e.g. "John 3:16", "Genesis chapter 1").
-    final refDetected = BibleEngine.detectBibleReferencesFromWindow(window);
+    final refDetected = BibleEngine.detectBibleReferencesFromWindow(
+      window,
+      testament: _aiTestamentFilter,
+    );
 
     // 2. Content detection — always searched against KJV, because quoted
     //    phrases in everyday speech ("For God so loved the world") are KJV
@@ -356,6 +360,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
     final contentDetected = await BibleEngine.detectBibleReferencesFromContent(
       window,
       translation: 'KJV',
+      testament: _aiTestamentFilter,
     );
 
     // Merge, skipping anything already found by reference detection.
@@ -523,6 +528,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
           detectedVerses: _detectedVerses,
           transcriptScrollController: _transcriptScrollController,
           onSelectVerse: _selectVerse,
+          onCopyVerse: _copyVerseToClipboard,
+          testamentFilter: _aiTestamentFilter,
+          onTestamentFilterChanged: (filter) {
+            setState(() => _aiTestamentFilter = filter);
+          },
         );
       case 'songs':
         return SongsView(

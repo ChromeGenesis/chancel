@@ -84,7 +84,9 @@ class DeepgramLiveService {
         'salvation:2',
         'commandments:2',
       ];
-      final keywordsParam = biblicalKeywords.map((k) => 'keywords=$k').join('&');
+      final keywordsParam = biblicalKeywords
+          .map((k) => 'keywords=$k')
+          .join('&');
 
       final wsUrl = Uri.parse(
         'wss://api.deepgram.com/v1/listen?model=nova-2&encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true&$keywordsParam',
@@ -128,8 +130,7 @@ class DeepgramLiveService {
                     text: transcript.trim(),
                     time: now,
                     isFinal: true,
-                    confidence:
-                        (alt['confidence'] as num?)?.toDouble() ?? 1.0,
+                    confidence: (alt['confidence'] as num?)?.toDouble() ?? 1.0,
                   ),
                 );
               } else {

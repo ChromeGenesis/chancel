@@ -45,6 +45,7 @@ dependencies:
   http: ^1.6.0
   google_fonts: ^8.2.1
   intl: ^0.20.3
+  onnxruntime: ^1.4.1
 
 dev_dependencies:
   flutter_test:
@@ -77,8 +78,12 @@ flutter:
     - assets/bible-msg.json
     - assets/bible-nkjv.json
     - assets/bible-bsb.json
-    - assets/bible-asv.json
+    - assets/data/bible_topics.json
     - assets/data/worship_songs.json
+    - assets/data/bible_vectors.bin
+    - assets/data/bible_refs.json
+    - test_embeddings/model_quantized.onnx
+    - test_embeddings/vocab.txt
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -17,6 +17,39 @@ class BibleEngine {
   static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
+  static Map<String, List<String>>? _topicIndex;
+
+  static Future<void> _ensureTopicsLoaded() async {
+    if (_topicIndex != null) return;
+    try {
+      final jsonStr = await rootBundle.loadString('assets/data/bible_topics.json');
+      final Map<String, dynamic> raw = json.decode(jsonStr);
+      _topicIndex = raw.map((k, v) => MapEntry(k.toLowerCase(), List<String>.from(v as List)));
+    } catch (e) {
+      _topicIndex = {};
+    }
+  }
+
+  static List<String> _findTopicVerses(String query) {
+    if (_topicIndex == null || _topicIndex!.isEmpty) return [];
+    final clean = query.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+    final List<String> results = [];
+
+    // Exact topic match
+    if (_topicIndex!.containsKey(clean)) {
+      results.addAll(_topicIndex![clean]!);
+    } else {
+      // Partial topic match (e.g. "walked on water" matches "walk on water")
+      final queryWords = clean.split(' ').where((w) => !_kStopWords.contains(w) && w.length > 2).toList();
+      for (final entry in _topicIndex!.entries) {
+        final topicWords = entry.key.split(' ');
+        if (queryWords.isNotEmpty && queryWords.every((qw) => topicWords.any((tw) => tw.startsWith(qw) || qw.startsWith(tw)))) {
+          results.addAll(entry.value);
+        }
+      }
+    }
+    return results;
+  }
 
   static const List<String> offlineTranslations = [
     'NLT',
@@ -33,11 +66,17 @@ class BibleEngine {
       BibleSpeechParser.findBook(nameOrAlias);
   static ParsedReference? parseReferenceString(String? refStr) =>
       BibleSpeechParser.parseReferenceString(refStr);
-  static List<DetectedCitation> detectBibleReferences(String? rawText) =>
-      BibleSpeechParser.detectBibleReferences(rawText);
+  static List<DetectedCitation> detectBibleReferences(
+    String? rawText, {
+    BibleTestamentFilter testament = BibleTestamentFilter.all,
+  }) => BibleSpeechParser.detectBibleReferences(rawText, testament: testament);
   static List<DetectedCitation> detectBibleReferencesFromWindow(
-    List<String> recentSegments,
-  ) => BibleSpeechParser.detectBibleReferencesFromWindow(recentSegments);
+    List<String> recentSegments, {
+    BibleTestamentFilter testament = BibleTestamentFilter.all,
+  }) => BibleSpeechParser.detectBibleReferencesFromWindow(
+    recentSegments,
+    testament: testament,
+  );
   static String normalizeSpokenWords(String text) =>
       BibleSpeechParser.normalizeSpokenWords(text);
 
@@ -343,6 +382,7 @@ class BibleEngine {
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
     List<String> recentSegments, {
     String translation = 'KJV',
+    BibleTestamentFilter testament = BibleTestamentFilter.all,
     int minKeywords = 2,
     int minPhraseLength = 8,
   }) async {
@@ -406,6 +446,7 @@ class BibleEngine {
 
       for (final idx in candidateIndices) {
         final iv = indexedVerses[idx];
+        if (!testament.matchesBookIndex(iv.bookIndex)) continue;
 
         // Count how many significant keywords exist in verse
         int matchedSigKeywords = 0;
@@ -593,22 +634,52 @@ class BibleEngine {
       }
     }
 
-    // 2. Full-text search with ranking across offline verses
+    // 2. Topic / Story Concept Lookup (Instant Semantic Match)
+    await _ensureTopicsLoaded();
+    final topicVerses = _findTopicVerses(trimmed);
+    final List<VerseItem> topicResults = [];
+    final Set<String> seenRefs = {};
+
+    for (final ref in topicVerses) {
+      final p = parseReferenceString(ref);
+      if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
+        final text = await getVerseText(ref, translation: code);
+        topicResults.add(
+          VerseItem(
+            reference: ref,
+            book: p.book,
+            chapter: p.chapter,
+            verse: p.verseStart,
+            text: text,
+            translation: code,
+          ),
+        );
+        seenRefs.add(ref);
+      }
+    }
+
+    // 3. Full-text search with ranking across offline verses
     await loadBibleDataset(code);
     final indexedVerses = _ensureIndexed(code);
-    if (indexedVerses.isEmpty) return [];
+    if (indexedVerses.isEmpty) return topicResults;
 
     final normalizedQuery = trimmed.toLowerCase();
-    final keywords = normalizedQuery
+    final allWords = normalizedQuery
         .split(RegExp(r'[\s\p{P}]+', unicode: true))
         .where((w) => w.isNotEmpty)
         .toList();
 
-    if (keywords.isEmpty) return [];
+    if (allWords.isEmpty) return topicResults;
+
+    // Filter out filler words for searching postings so "walked on water" matches "walked on THE water"
+    final searchKeywords = allWords
+        .where((w) => w.length > 2 && !_kStopWords.contains(w))
+        .toList();
+    final keywords = searchKeywords.isNotEmpty ? searchKeywords : allWords;
 
     // Use inverted index to narrow candidates.
     final candidateIndices = _intersectPostings(code, keywords, indexedVerses.length);
-    if (candidateIndices.isEmpty) return [];
+    if (candidateIndices.isEmpty && topicResults.isNotEmpty) return topicResults;
 
     final exactPhrase = normalizedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
     RegExp? exactPhraseRegex;
@@ -626,6 +697,7 @@ class BibleEngine {
     for (final idx in candidateIndices) {
       final iv = indexedVerses[idx];
       if (!testament.matchesBookIndex(iv.bookIndex)) continue;
+      if (seenRefs.contains(iv.reference)) continue;
 
       int matchedKeywordCount = 0;
       for (int i = 0; i < keywords.length; i++) {

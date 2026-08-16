@@ -236,12 +236,16 @@ class BibleSpeechParser {
     return null;
   }
 
-  static List<DetectedCitation> detectBibleReferences(String? rawText) {
+  static List<DetectedCitation> detectBibleReferences(
+    String? rawText, {
+    BibleTestamentFilter testament = BibleTestamentFilter.all,
+  }) {
     if (rawText == null || rawText.trim().isEmpty) return [];
     final text = normalizeSpokenWords(rawText);
     final List<DetectedCitation> detected = [];
 
     for (final book in kBibleBooks) {
+      if (!testament.matchesBookIndex(book.index)) continue;
       for (final alias in book.aliases) {
         final escaped = RegExp.escape(alias);
 
@@ -344,8 +348,9 @@ class BibleSpeechParser {
   /// [recentSegments] should be the last N raw transcript strings (oldest
   /// first). A window of 3–5 segments is recommended.
   static List<DetectedCitation> detectBibleReferencesFromWindow(
-    List<String> recentSegments,
-  ) {
+    List<String> recentSegments, {
+    BibleTestamentFilter testament = BibleTestamentFilter.all,
+  }) {
     if (recentSegments.isEmpty) return [];
 
     final Set<String> seen = {};
@@ -353,14 +358,14 @@ class BibleSpeechParser {
 
     // 1. Try each individual segment first (normal case).
     for (final seg in recentSegments) {
-      for (final d in detectBibleReferences(seg)) {
+      for (final d in detectBibleReferences(seg, testament: testament)) {
         if (seen.add(d.reference)) results.add(d);
       }
     }
 
     // 2. Try the concatenated window to catch cross-line citations.
     final window = recentSegments.join(' ');
-    for (final d in detectBibleReferences(window)) {
+    for (final d in detectBibleReferences(window, testament: testament)) {
       if (seen.add(d.reference)) results.add(d);
     }
 
@@ -368,7 +373,7 @@ class BibleSpeechParser {
     //    next) for extra robustness.
     for (int i = 0; i < recentSegments.length - 1; i++) {
       final pair = '${recentSegments[i]} ${recentSegments[i + 1]}';
-      for (final d in detectBibleReferences(pair)) {
+      for (final d in detectBibleReferences(pair, testament: testament)) {
         if (seen.add(d.reference)) results.add(d);
       }
     }

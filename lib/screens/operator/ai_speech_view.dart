@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
+import '../../services/bible_models.dart';
 import '../../services/deepgram_live_service.dart';
 import '../../services/display_sync.dart';
 import '../../services/theme_service.dart';
@@ -16,6 +18,9 @@ class AiSpeechView extends StatelessWidget {
   final List<DetectedCitation> detectedVerses;
   final ScrollController transcriptScrollController;
   final ValueChanged<VerseItem> onSelectVerse;
+  final void Function(VerseItem)? onCopyVerse;
+  final BibleTestamentFilter testamentFilter;
+  final ValueChanged<BibleTestamentFilter> onTestamentFilterChanged;
 
   const AiSpeechView({
     super.key,
@@ -27,7 +32,50 @@ class AiSpeechView extends StatelessWidget {
     required this.detectedVerses,
     required this.transcriptScrollController,
     required this.onSelectVerse,
+    this.onCopyVerse,
+    this.testamentFilter = BibleTestamentFilter.all,
+    required this.onTestamentFilterChanged,
   });
+
+  void _copyAllTranscript(BuildContext context) {
+    if (transcriptHistory.isEmpty && currentInterim.isEmpty) return;
+    final buffer = StringBuffer();
+    for (final item in transcriptHistory) {
+      buffer.writeln('[${item.time}] ${item.text}');
+    }
+    if (currentInterim.isNotEmpty) {
+      buffer.writeln('[live] $currentInterim');
+    }
+    Clipboard.setData(ClipboardData(text: buffer.toString().trim()));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Transcript copied to clipboard',
+          style: GoogleFonts.outfit(fontSize: 12),
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: const Color(0xFF0F172A),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  void _copySingleItem(BuildContext context, TranscriptItem item) {
+    Clipboard.setData(ClipboardData(text: item.text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Copied speech: "${item.text}"',
+          style: GoogleFonts.outfit(fontSize: 12),
+        ),
+        duration: const Duration(seconds: 1),
+        backgroundColor: const Color(0xFF0F172A),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +119,16 @@ class AiSpeechView extends StatelessWidget {
                               color: colors.foreground,
                             ),
                           ),
+                          if (transcriptHistory.isNotEmpty || currentInterim.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            GlassIconButton(
+                              icon: Icons.copy_rounded,
+                              tooltip: 'Copy all transcript',
+                              size: 26,
+                              iconSize: 13,
+                              onPressed: () => _copyAllTranscript(context),
+                            ),
+                          ],
                         ],
                       ),
                       Row(
@@ -115,54 +173,79 @@ class AiSpeechView extends StatelessWidget {
                               ],
                             ),
                           )
-                        : ListView.builder(
-                            controller: transcriptScrollController,
-                            itemCount:
-                                transcriptHistory.length +
-                                (currentInterim.isNotEmpty ? 1 : 0),
-                            itemBuilder: (ctx, idx) {
-                              if (idx == transcriptHistory.length) {
+                        : SelectableRegion(
+                            focusNode: FocusNode(),
+                            selectionControls: materialTextSelectionControls,
+                            child: ListView.builder(
+                              controller: transcriptScrollController,
+                              itemCount:
+                                  transcriptHistory.length +
+                                  (currentInterim.isNotEmpty ? 1 : 0),
+                              itemBuilder: (ctx, idx) {
+                                if (idx == transcriptHistory.length) {
+                                  return Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 3.0,
+                                    ),
+                                    child: Text(
+                                      '● [live] $currentInterim',
+                                      style: GoogleFonts.firaCode(
+                                        color: colors.textGold,
+                                        fontStyle: FontStyle.italic,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final item = transcriptHistory[idx];
                                 return Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    vertical: 3.0,
+                                    vertical: 2.0,
                                   ),
-                                  child: Text(
-                                    '● [live] $currentInterim',
-                                    style: GoogleFonts.firaCode(
-                                      color: colors.textGold,
-                                      fontStyle: FontStyle.italic,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                );
-                              }
-                              final item = transcriptHistory[idx];
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 2.0,
-                                ),
-                                child: RichText(
-                                  text: TextSpan(
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      TextSpan(
-                                        text: '[${item.time}] ',
-                                        style: GoogleFonts.firaCode(
-                                          color: colors.textMuted,
-                                          fontSize: 11,
+                                      Expanded(
+                                        child: RichText(
+                                          text: TextSpan(
+                                            children: [
+                                              TextSpan(
+                                                text: '[${item.time}] ',
+                                                style: GoogleFonts.firaCode(
+                                                  color: colors.textMuted,
+                                                  fontSize: 11,
+                                                ),
+                                              ),
+                                              TextSpan(
+                                                text: item.text,
+                                                style: GoogleFonts.outfit(
+                                                  color: colors.textSecondary,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
-                                      TextSpan(
-                                        text: item.text,
-                                        style: GoogleFonts.outfit(
-                                          color: colors.textSecondary,
-                                          fontSize: 12,
+                                      const SizedBox(width: 4),
+                                      InkWell(
+                                        onTap: () => _copySingleItem(context, item),
+                                        borderRadius: BorderRadius.circular(4),
+                                        hoverColor: colors.primary.withAlpha(30),
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(2.0),
+                                          child: Icon(
+                                            Icons.copy_rounded,
+                                            size: 13,
+                                            color: colors.textMuted.withAlpha(120),
+                                          ),
                                         ),
                                       ),
                                     ],
                                   ),
-                                ),
-                              );
-                            },
+                                );
+                              },
+                            ),
                           ),
                   ),
                 ],
@@ -206,6 +289,16 @@ class AiSpeechView extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                      // Testament Filter (All / OT / NT)
+                      GlassSegmentedControl<BibleTestamentFilter>(
+                        selectedValue: testamentFilter,
+                        onValueChanged: onTestamentFilterChanged,
+                        children: const {
+                          BibleTestamentFilter.all: Text('All'),
+                          BibleTestamentFilter.ot: Text('OT'),
+                          BibleTestamentFilter.nt: Text('NT'),
+                        },
                       ),
                     ],
                   ),
@@ -263,12 +356,43 @@ class AiSpeechView extends StatelessWidget {
                                             fontSize: 12,
                                           ),
                                         ),
-                                        Text(
-                                          item.time,
-                                          style: GoogleFonts.firaCode(
-                                            color: colors.textMuted,
-                                            fontSize: 10,
-                                          ),
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              item.time,
+                                              style: GoogleFonts.firaCode(
+                                                color: colors.textMuted,
+                                                fontSize: 10,
+                                              ),
+                                            ),
+                                            if (onCopyVerse != null) ...[
+                                              const SizedBox(width: 6),
+                                              InkWell(
+                                                onTap: () {
+                                                  onCopyVerse!(
+                                                    VerseItem(
+                                                      reference: item.reference,
+                                                      book: item.reference.split(' ').first,
+                                                      chapter: 1,
+                                                      verse: 1,
+                                                      text: item.text,
+                                                    ),
+                                                  );
+                                                },
+                                                borderRadius: BorderRadius.circular(4),
+                                                hoverColor: colors.primary.withAlpha(30),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(2.0),
+                                                  child: Icon(
+                                                    Icons.copy_rounded,
+                                                    size: 13,
+                                                    color: colors.textMuted.withAlpha(140),
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
                                       ],
                                     ),
