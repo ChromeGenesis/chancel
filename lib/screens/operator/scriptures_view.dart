@@ -68,20 +68,26 @@ class _ScripturesViewState extends State<ScripturesView> {
     _debounceTimer?.cancel();
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
-      setState(() {
-        _searchResults = [];
-        _isSearching = false;
-      });
+      if (_searchResults.isNotEmpty || _isSearching) {
+        setState(() {
+          _searchResults = [];
+          _isSearching = false;
+        });
+      }
       return;
     }
 
-    setState(() => _isSearching = true);
-    _debounceTimer = Timer(const Duration(milliseconds: 180), () async {
+    // Do not call setState on every keystroke, let the debounce timer do it
+    _debounceTimer = Timer(const Duration(milliseconds: 220), () async {
+      if (!mounted) return;
+      setState(() => _isSearching = true);
+      
       final results = await BibleEngine.searchBible(
         trimmed,
         translation: widget.activeTranslation,
         testament: _testamentFilter,
       );
+      
       if (mounted) {
         setState(() {
           _searchResults = results;

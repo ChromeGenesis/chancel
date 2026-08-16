@@ -370,13 +370,22 @@ class _OperatorScreenState extends State<OperatorScreen> {
       ...contentDetected.where((d) => !refRefs.contains(d.reference)),
     ];
 
+    // Process detections in ranked order
+    final newItemsToAdd = <DetectedCitation>[];
+
     for (final d in allDetected) {
+      if (_detectedVerses.any((v) => v.reference == d.reference) ||
+          newItemsToAdd.any((v) => v.reference == d.reference)) {
+        continue;
+      }
+
       final verseText = d.text.isNotEmpty
           ? d.text
           : await BibleEngine.getVerseText(
               d.reference,
               translation: _activeTranslation,
             );
+
       final newCitation = DetectedCitation(
         id: '${d.reference}_${DateTime.now().millisecondsSinceEpoch}',
         reference: d.reference,
@@ -386,20 +395,27 @@ class _OperatorScreenState extends State<OperatorScreen> {
         translation: _activeTranslation,
       );
 
+      newItemsToAdd.add(newCitation);
+    }
+
+    if (newItemsToAdd.isNotEmpty) {
       setState(() {
-        if (!_detectedVerses.any((v) => v.reference == newCitation.reference)) {
-          _detectedVerses.insert(0, newCitation);
-          if (_detectedVerses.length > 30) _detectedVerses.removeLast();
+        // Insert maintaining the top-ranked order at the head of the list
+        _detectedVerses.insertAll(0, newItemsToAdd);
+        if (_detectedVerses.length > 30) {
+          _detectedVerses.removeRange(30, _detectedVerses.length);
         }
       });
 
       if (_autoPush) {
+        // Auto-push the #1 highest-ranked detection from the batch
+        final top = newItemsToAdd.first;
         final item = VerseItem(
-          reference: newCitation.reference,
-          book: d.reference.split(' ').first,
+          reference: top.reference,
+          book: top.reference.split(' ').first,
           chapter: 1,
           verse: 1,
-          text: verseText,
+          text: top.text,
           translation: _activeTranslation,
         );
         _selectVerse(item);
@@ -494,12 +510,19 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   void _handleKeyEvent(KeyEvent event) {
     if (event is KeyDownEvent) {
+      // If the user is currently typing in an input/search field, let Left/Right arrows move the text cursor
+      final isInputFocused = FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+
       if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
           event.logicalKey == LogicalKeyboardKey.pageDown) {
-        _nextVerse();
+        if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageDown) {
+          _nextVerse();
+        }
       } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
           event.logicalKey == LogicalKeyboardKey.pageUp) {
-        _prevVerse();
+        if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
+          _prevVerse();
+        }
       } else if (event.logicalKey == LogicalKeyboardKey.f2) {
         _displaySync.toggleBlack();
       } else if (event.logicalKey == LogicalKeyboardKey.f3) {

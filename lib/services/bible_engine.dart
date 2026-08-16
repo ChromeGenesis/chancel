@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
+import 'package:onnxruntime/onnxruntime.dart';
+import '../constants/app_assets.dart';
 import '../models/models.dart';
 import 'bible_models.dart';
 import 'bible_speech_parser.dart';
@@ -19,10 +22,194 @@ class BibleEngine {
   static final Map<String, List<VerseItem>> _chapterCache = {};
   static Map<String, List<String>>? _topicIndex;
 
+  // Semantic Vector Search Runtime
+  static OrtSession? _ortSession;
+  static Map<String, int>? _vocab;
+  static Float32List? _verseVectorsFloat32;
+  static List<String>? _verseRefs;
+  static bool _isVectorEngineLoaded = false;
+  static bool _isLoadingVectors = false;
+
+  static Future<void> ensureVectorEngineLoaded() async {
+    if (_isVectorEngineLoaded || _isLoadingVectors) return;
+    _isLoadingVectors = true;
+    try {
+      // 1. Init ONNX Runtime environment
+      OrtEnv.instance.init();
+
+      // 2. Load Model Session
+      final rawModel = await rootBundle.load(AppAssets.onnxModel);
+      final sessionOptions = OrtSessionOptions();
+      _ortSession = OrtSession.fromBuffer(
+        rawModel.buffer.asUint8List(),
+        sessionOptions,
+      );
+
+      // 3. Load Vocab
+      final vocabStr = await rootBundle.loadString(AppAssets.onnxVocab);
+      final lines = vocabStr.split('\n');
+      _vocab = {};
+      for (int i = 0; i < lines.length; i++) {
+        final line = lines[i].trim();
+        if (line.isNotEmpty) _vocab![line] = i;
+      }
+
+      // 4. Load Verse Reference Index
+      final refsStr = await rootBundle.loadString(AppAssets.bibleRefsJson);
+      final List<dynamic> refsRaw = json.decode(refsStr);
+      _verseRefs = refsRaw.map((e) => e.toString()).toList();
+
+      // 5. Load Binary Vectors (float16 to float32 expansion)
+      final vectorBytes = await rootBundle.load(AppAssets.bibleVectorsBin);
+      final byteData = vectorBytes.buffer.asByteData(vectorBytes.offsetInBytes, vectorBytes.lengthInBytes);
+      final totalElements = vectorBytes.lengthInBytes ~/ 2;
+      final f32 = Float32List(totalElements);
+
+      for (int i = 0; i < totalElements; i++) {
+        final uint16 = byteData.getUint16(i * 2, Endian.little);
+        f32[i] = _halfToFloat(uint16);
+      }
+      _verseVectorsFloat32 = f32;
+      _isVectorEngineLoaded = true;
+    } catch (e) {
+      debugPrint('Vector Engine loading info/fallback: $e');
+    } finally {
+      _isLoadingVectors = false;
+    }
+  }
+
+  /// Converts IEEE 754 half-precision float (16-bit) to 32-bit float
+  static double _halfToFloat(int h) {
+    final s = (h >> 15) & 0x0001;
+    final e = (h >> 10) & 0x001f;
+    final f = h & 0x03ff;
+
+    if (e == 0) {
+      if (f == 0) {
+        return s == 1 ? -0.0 : 0.0;
+      }
+      return (s == 1 ? -1.0 : 1.0) * math.pow(2, -14) * (f / 1024.0);
+    } else if (e == 31) {
+      return f == 0
+          ? (s == 1 ? double.negativeInfinity : double.infinity)
+          : double.nan;
+    }
+    return (s == 1 ? -1.0 : 1.0) * math.pow(2, e - 15) * (1.0 + f / 1024.0);
+  }
+
+  /// Runs on-device embedding inference for a query and returns top matching verse references
+  static Future<List<String>> searchSemanticVectors(String query, {int topK = 5, double minScore = 0.45}) async {
+    await ensureVectorEngineLoaded();
+    if (!_isVectorEngineLoaded || _ortSession == null || _vocab == null || _verseVectorsFloat32 == null || _verseRefs == null) {
+      return [];
+    }
+
+    try {
+      // 1. Tokenize query
+      const maxLen = 64;
+      final clean = query.toLowerCase().replaceAll(RegExp(r'[\p{P}]+', unicode: true), ' ').trim();
+      final words = clean.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      final tokens = ['[CLS]'];
+      for (final w in words) {
+        tokens.add(_vocab!.containsKey(w) ? w : '[UNK]');
+      }
+      tokens.add('[SEP]');
+
+      final inputIds = Int64List(maxLen);
+      final attentionMask = Int64List(maxLen);
+      final tokenTypeIds = Int64List(maxLen);
+
+      for (int i = 0; i < maxLen; i++) {
+        if (i < tokens.length) {
+          inputIds[i] = _vocab![tokens[i]] ?? 100;
+          attentionMask[i] = 1;
+        } else {
+          inputIds[i] = 0;
+          attentionMask[i] = 0;
+        }
+        tokenTypeIds[i] = 0;
+      }
+
+      // 2. Execute ONNX inference
+      final inputOrt = OrtValueTensor.createTensorWithDataList(inputIds, [1, maxLen]);
+      final maskOrt = OrtValueTensor.createTensorWithDataList(attentionMask, [1, maxLen]);
+      final typeOrt = OrtValueTensor.createTensorWithDataList(tokenTypeIds, [1, maxLen]);
+      final runOptions = OrtRunOptions();
+
+      final outputs = _ortSession!.run(runOptions, {
+        'input_ids': inputOrt,
+        'attention_mask': maskOrt,
+        'token_type_ids': typeOrt,
+      });
+
+      inputOrt.release();
+      maskOrt.release();
+      typeOrt.release();
+      runOptions.release();
+
+      if (outputs.isEmpty) return [];
+
+      final tensor = outputs[0]?.value as List<dynamic>?;
+      if (tensor == null) return [];
+
+      // 3. Mean Pooling over non-padded tokens
+      const dim = 384;
+      final qVec = Float32List(dim);
+      int validTokenCount = 0;
+
+      for (int t = 0; t < maxLen && t < tokens.length; t++) {
+        validTokenCount++;
+        final tokenEmbeds = tensor[0][t] as List<dynamic>;
+        for (int d = 0; d < dim; d++) {
+          qVec[d] += (tokenEmbeds[d] as num).toDouble();
+        }
+      }
+
+      if (validTokenCount > 0) {
+        for (int d = 0; d < dim; d++) {
+          qVec[d] /= validTokenCount;
+        }
+      }
+
+      // L2 Normalize
+      double normSq = 0.0;
+      for (int d = 0; d < dim; d++) {
+        normSq += qVec[d] * qVec[d];
+      }
+      final norm = math.sqrt(normSq);
+      if (norm > 0) {
+        for (int d = 0; d < dim; d++) {
+          qVec[d] /= norm;
+        }
+      }
+
+      // 4. Dot Product Against Precomputed 31,102 Verses
+      final totalVerses = _verseRefs!.length;
+      final scores = <({int index, double score})>[];
+
+      for (int i = 0; i < totalVerses; i++) {
+        final offset = i * dim;
+        double dot = 0.0;
+        for (int d = 0; d < dim; d++) {
+          dot += _verseVectorsFloat32![offset + d] * qVec[d];
+        }
+        if (dot >= minScore) {
+          scores.add((index: i, score: dot));
+        }
+      }
+
+      scores.sort((a, b) => b.score.compareTo(a.score));
+      return scores.take(topK).map((s) => _verseRefs![s.index]).toList();
+    } catch (e) {
+      debugPrint('Semantic vector search runtime error: $e');
+      return [];
+    }
+  }
+
   static Future<void> _ensureTopicsLoaded() async {
     if (_topicIndex != null) return;
     try {
-      final jsonStr = await rootBundle.loadString('assets/data/bible_topics.json');
+      final jsonStr = await rootBundle.loadString(AppAssets.bibleTopicsJson);
       final Map<String, dynamic> raw = json.decode(jsonStr);
       _topicIndex = raw.map((k, v) => MapEntry(k.toLowerCase(), List<String>.from(v as List)));
     } catch (e) {
@@ -109,7 +296,7 @@ class BibleEngine {
   }
 
   static Future<List<dynamic>?> _loadDatasetInternal(String code) async {
-    final assetPath = 'assets/bible-${code.toLowerCase()}.json';
+    final assetPath = AppAssets.bibleTranslationJson(code);
     try {
       final jsonStr = await rootBundle.loadString(assetPath);
       final data = json.decode(jsonStr) as List<dynamic>;
@@ -170,10 +357,76 @@ class BibleEngine {
     return list;
   }
 
-  /// Returns the set of verse indices containing a given word via the inverted index.
-  /// Falls back to empty list if word not found.
+  /// Returns the set of verse indices containing a given word or its common biblical stems.
   static List<int> _postingsFor(String code, String word) {
-    return _invertedIndexes[code]?[word] ?? const [];
+    final inverted = _invertedIndexes[code];
+    if (inverted == null) return const [];
+    
+    // Direct match
+    final direct = inverted[word];
+    if (direct != null && direct.isNotEmpty) return direct;
+
+    // Stemming & morphological expansion
+    final candidates = _expandBiblicalStems(word);
+    final Set<int> merged = {};
+    for (final stem in candidates) {
+      final list = inverted[stem];
+      if (list != null) {
+        merged.addAll(list);
+      }
+    }
+    return merged.toList();
+  }
+
+  static List<String> _expandBiblicalStems(String word) {
+    final stems = <String>{};
+    final w = word.toLowerCase();
+    
+    // Morphological rules
+    if (w.endsWith('ed')) {
+      stems.add(w.substring(0, w.length - 2)); // cried -> cri (root cry)
+      stems.add('${w.substring(0, w.length - 2)}e'); // loved -> love
+      if (w.endsWith('ied')) {
+        stems.add('${w.substring(0, w.length - 3)}y'); // cried -> cry
+      }
+    }
+    if (w.endsWith('ing')) {
+      stems.add(w.substring(0, w.length - 3)); // walking -> walk
+      stems.add('${w.substring(0, w.length - 3)}e'); // making -> make
+    }
+    if (w.endsWith('eth') || w.endsWith('est')) {
+      stems.add(w.substring(0, w.length - 3)); // weepeth -> weep, walketh -> walk
+    }
+    if (w.endsWith('s') && !w.endsWith('ss')) {
+      stems.add(w.substring(0, w.length - 1)); // tears -> tear, cries -> cry
+      if (w.endsWith('ies')) {
+        stems.add('${w.substring(0, w.length - 3)}y'); // cries -> cry
+      }
+    }
+    if (w.endsWith('y')) {
+      stems.add('${w.substring(0, w.length - 1)}ied'); // cry -> cried
+      stems.add('${w.substring(0, w.length - 1)}ies'); // cry -> cries
+      stems.add('${w.substring(0, w.length - 1)}ing'); // cry -> crying
+    }
+
+    // Common Biblical synonym roots
+    if (w == 'cried' || w == 'cry' || w == 'crying' || w == 'weep' || w == 'wept' || w == 'weeping' || w == 'tears') {
+      stems.addAll(['wept', 'weep', 'weepeth', 'weeping', 'cried', 'cry', 'tears', 'bitterness', 'sorrowful']);
+    }
+    if (w == 'walked' || w == 'walk' || w == 'walking' || w == 'walketh') {
+      stems.addAll(['walk', 'walked', 'walking', 'walketh']);
+    }
+    if (w == 'loved' || w == 'love' || w == 'loving' || w == 'loveth') {
+      stems.addAll(['love', 'loved', 'loveth', 'charity']);
+    }
+    if (w == 'afraid' || w == 'fear' || w == 'scared' || w == 'terrified') {
+      stems.addAll(['fear', 'afraid', 'feareth', 'dread']);
+    }
+    if (w == 'heal' || w == 'healed' || w == 'healing' || w == 'cure' || w == 'cured') {
+      stems.addAll(['heal', 'healed', 'healeth', 'whole', 'cured']);
+    }
+
+    return stems.toList();
   }
 
   static String cleanVerseText(String? raw) {
@@ -393,18 +646,21 @@ class BibleEngine {
     final indexedVerses = _ensureIndexed(code);
     if (indexedVerses.isEmpty) return [];
 
-    // Build candidate phrases: singles, adjacent pairs, triplets.
-    final candidatePhrases = <String>{};
+    // Prioritize candidate phrases: latest single segment first, then pairs, then older segments
+    final candidatePhrases = <String>[];
     final n = recentSegments.length;
-    for (int i = 0; i < n; i++) {
-      candidatePhrases.add(recentSegments[i]);
-      if (i + 1 < n) {
-        candidatePhrases.add('${recentSegments[i]} ${recentSegments[i + 1]}');
-      }
-      if (i + 2 < n) {
-        candidatePhrases.add(
-          '${recentSegments[i]} ${recentSegments[i + 1]} ${recentSegments[i + 2]}',
-        );
+    
+    // 1. Most recent single segment (highest immediacy)
+    if (n > 0) candidatePhrases.add(recentSegments.last);
+    
+    // 2. Recent adjacent pairs (e.g. split across lines)
+    if (n >= 2) candidatePhrases.add('${recentSegments[n - 2]} ${recentSegments[n - 1]}');
+    if (n >= 3) candidatePhrases.add('${recentSegments[n - 3]} ${recentSegments[n - 2]} ${recentSegments[n - 1]}');
+
+    // 3. Other individual recent segments
+    for (int i = n - 2; i >= 0; i--) {
+      if (!candidatePhrases.contains(recentSegments[i])) {
+        candidatePhrases.add(recentSegments[i]);
       }
     }
 
@@ -414,9 +670,57 @@ class BibleEngine {
     // Map reference -> best scored citation
     final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};
 
+    await _ensureTopicsLoaded();
+
     for (final rawPhrase in candidatePhrases) {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
+
+      // 1. Check if spoken phrase matches any topic or life concept
+      final topicRefs = _findTopicVerses(phrase);
+      for (final tRef in topicRefs) {
+        final parsed = parseReferenceString(tRef);
+        if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {
+          final existing = candidateMatches[tRef];
+          if (existing == null || existing.score < 800.0) {
+            candidateMatches[tRef] = (
+              citation: DetectedCitation(
+                id: '${tRef}_${now.millisecondsSinceEpoch}',
+                reference: tRef,
+                text: '',
+                time: timeStr,
+                matchedText: phrase,
+              ),
+              score: 800.0,
+            );
+          }
+        }
+      }
+
+      // 2. On-Device Neural ONNX Vector Search for live speech phrases (Top Priority Semantic Matching)
+      if (phrase.length >= 6) {
+        final vectorMatches = await searchSemanticVectors(phrase, topK: 5, minScore: 0.48);
+        for (int vi = 0; vi < vectorMatches.length; vi++) {
+          final vRef = vectorMatches[vi];
+          final parsed = parseReferenceString(vRef);
+          if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {
+            final vectorScore = 700.0 - (vi * 40.0); // 700, 660, 620... Top priority above keyword searches
+            final existing = candidateMatches[vRef];
+            if (existing == null || existing.score < vectorScore) {
+              candidateMatches[vRef] = (
+                citation: DetectedCitation(
+                  id: '${vRef}_${now.millisecondsSinceEpoch}',
+                  reference: vRef,
+                  text: '',
+                  time: timeStr,
+                  matchedText: phrase,
+                ),
+                score: vectorScore,
+              );
+            }
+          }
+        }
+      }
 
       final normalizedPhrase = normalizeSpokenWords(phrase);
       final words = normalizedPhrase
@@ -634,17 +938,17 @@ class BibleEngine {
       }
     }
 
-    // 2. Topic / Story Concept Lookup (Instant Semantic Match)
+    // 2. Topic / Story Concept Lookup & Semantic Vector Search (Instant AI Concept Match)
     await _ensureTopicsLoaded();
     final topicVerses = _findTopicVerses(trimmed);
-    final List<VerseItem> topicResults = [];
+    final List<VerseItem> semanticResults = [];
     final Set<String> seenRefs = {};
 
     for (final ref in topicVerses) {
       final p = parseReferenceString(ref);
       if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
         final text = await getVerseText(ref, translation: code);
-        topicResults.add(
+        semanticResults.add(
           VerseItem(
             reference: ref,
             book: p.book,
@@ -658,10 +962,34 @@ class BibleEngine {
       }
     }
 
+    // Run on-device ONNX Vector search for concepts/paraphrases
+    if (trimmed.length >= 4) {
+      final vectorMatches = await searchSemanticVectors(trimmed, topK: 10, minScore: 0.48);
+      for (final ref in vectorMatches) {
+        if (!seenRefs.contains(ref)) {
+          final p = parseReferenceString(ref);
+          if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
+            final text = await getVerseText(ref, translation: code);
+            semanticResults.add(
+              VerseItem(
+                reference: ref,
+                book: p.book,
+                chapter: p.chapter,
+                verse: p.verseStart,
+                text: text,
+                translation: code,
+              ),
+            );
+            seenRefs.add(ref);
+          }
+        }
+      }
+    }
+
     // 3. Full-text search with ranking across offline verses
     await loadBibleDataset(code);
     final indexedVerses = _ensureIndexed(code);
-    if (indexedVerses.isEmpty) return topicResults;
+    if (indexedVerses.isEmpty) return semanticResults;
 
     final normalizedQuery = trimmed.toLowerCase();
     final allWords = normalizedQuery
@@ -669,7 +997,7 @@ class BibleEngine {
         .where((w) => w.isNotEmpty)
         .toList();
 
-    if (allWords.isEmpty) return topicResults;
+    if (allWords.isEmpty) return semanticResults;
 
     // Filter out filler words for searching postings so "walked on water" matches "walked on THE water"
     final searchKeywords = allWords
@@ -679,7 +1007,7 @@ class BibleEngine {
 
     // Use inverted index to narrow candidates.
     final candidateIndices = _intersectPostings(code, keywords, indexedVerses.length);
-    if (candidateIndices.isEmpty && topicResults.isNotEmpty) return topicResults;
+    if (candidateIndices.isEmpty) return semanticResults;
 
     final exactPhrase = normalizedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
     RegExp? exactPhraseRegex;
@@ -701,8 +1029,15 @@ class BibleEngine {
 
       int matchedKeywordCount = 0;
       for (int i = 0; i < keywords.length; i++) {
-        if (iv.lowerText.contains(keywords[i])) {
+        final kw = keywords[i];
+        if (iv.lowerText.contains(kw)) {
           matchedKeywordCount++;
+        } else {
+          // Check stem expansions
+          final stems = _expandBiblicalStems(kw);
+          if (stems.any((st) => iv.lowerText.contains(st))) {
+            matchedKeywordCount++;
+          }
         }
       }
 
@@ -710,7 +1045,7 @@ class BibleEngine {
       if (keywords.length <= 3) {
         if (matchedKeywordCount < keywords.length) continue;
       } else {
-        final minRequired = (keywords.length * 0.7).ceil();
+        final minRequired = (keywords.length * 0.65).ceil();
         if (matchedKeywordCount < minRequired) continue;
       }
 
@@ -789,7 +1124,7 @@ class BibleEngine {
       return a.verse.verse.compareTo(b.verse.verse);
     });
 
-    return scoredList.take(limit).map((s) {
+    final keywordItems = scoredList.take(limit).map((s) {
       return VerseItem(
         reference: s.verse.reference,
         book: s.verse.book,
@@ -799,5 +1134,7 @@ class BibleEngine {
         translation: code,
       );
     }).toList();
+
+    return [...semanticResults, ...keywordItems];
   }
 }

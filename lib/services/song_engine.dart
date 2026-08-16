@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../constants/app_assets.dart';
 import '../models/models.dart';
 
 List<SongItem> _parseSongsJson(String jsonStr) {
@@ -62,7 +63,7 @@ class SongEngine {
   Future<List<SongItem>> _loadBundledSongs() async {
     try {
       final jsonStr = await rootBundle.loadString(
-        'assets/data/worship_songs.json',
+        AppAssets.worshipSongsJson,
       );
       return await compute(_parseSongsJson, jsonStr);
     } catch (e) {

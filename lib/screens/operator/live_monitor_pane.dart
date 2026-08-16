@@ -143,7 +143,7 @@ class LiveMonitorPane extends StatelessWidget {
               children: [
                 GlassButton(
                   icon: const Icon(Icons.arrow_back, size: 13),
-                  label: 'Prev Verse',
+                  label: 'Prev',
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
@@ -161,7 +161,7 @@ class LiveMonitorPane extends StatelessWidget {
                 ),
                 GlassButton(
                   icon: const Icon(Icons.arrow_forward, size: 13),
-                  label: 'Next Verse',
+                  label: 'Next',
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 6,
@@ -286,11 +286,12 @@ class LiveMonitorPane extends StatelessWidget {
 
   double _getScriptureScale(String text) {
     final len = text.length;
-    if (len <= 100) return 1.0;
-    if (len <= 180) return 0.90;
-    if (len <= 280) return 0.80;
-    if (len <= 400) return 0.70;
-    return 0.60;
+    if (len <= 80) return 1.0;
+    if (len <= 140) return 0.88;
+    if (len <= 220) return 0.76;
+    if (len <= 320) return 0.64;
+    if (len <= 450) return 0.54;
+    return 0.46;
   }
 
   double _getSongScale(List<String> lines) {

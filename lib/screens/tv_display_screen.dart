@@ -115,11 +115,12 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
   double _getScriptureScale(String text) {
     final len = text.length;
-    if (len <= 140) return 1.0;
-    if (len <= 250) return 0.88;
-    if (len <= 380) return 0.74;
-    if (len <= 520) return 0.62;
-    return 0.50;
+    if (len <= 110) return 1.0;
+    if (len <= 190) return 0.88;
+    if (len <= 290) return 0.76;
+    if (len <= 410) return 0.65;
+    if (len <= 540) return 0.54;
+    return 0.44;
   }
 
   double _getSongScale(List<String> lines) {
