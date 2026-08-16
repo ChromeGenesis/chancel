@@ -141,15 +141,29 @@ class DisplaySyncService extends ChangeNotifier {
     _saveState();
   }
 
-  void setLogo() {
-    _state = _state.copyWith(
-      contentType: ContentType.logo,
-      isLive: true,
-      isBlack: false,
-      isClear: false,
-    );
+  void toggleLogo() {
+    if (_state.contentType == ContentType.logo && _state.isLive && !_state.isBlack && !_state.isClear) {
+      if (_state.activeScripture != null) {
+        _state = _state.copyWith(contentType: ContentType.scripture);
+      } else if (_state.activeSongSlide != null) {
+        _state = _state.copyWith(contentType: ContentType.song);
+      } else if (_state.activeMedia != null) {
+        _state = _state.copyWith(contentType: ContentType.media);
+      } else {
+        _state = _state.copyWith(isLive: false);
+      }
+    } else {
+      _state = _state.copyWith(
+        contentType: ContentType.logo,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      );
+    }
     _saveState();
   }
+
+  void setLogo() => toggleLogo();
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _state = _state.copyWith(theme: newTheme);

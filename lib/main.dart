@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
@@ -9,7 +10,14 @@ import 'services/theme_service.dart';
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Multi-window detection via desktop_multi_window
+  // 1. Initialize WindowManager for current engine
+  try {
+    await windowManager.ensureInitialized();
+  } catch (e) {
+    debugPrint('windowManager init error: $e');
+  }
+
+  // 2. Multi-window detection via desktop_multi_window
   WindowController? windowController;
   try {
     windowController = await WindowController.fromCurrentEngine();
@@ -44,9 +52,8 @@ void main(List<String> args) async {
     return;
   }
 
-  // 2. Primary Operator Window Setup (Main window engine only)
+  // 3. Primary Operator Window Setup (Main window engine only)
   try {
-    await windowManager.ensureInitialized();
     const windowOptions = WindowOptions(
       size: Size(1380, 860),
       minimumSize: Size(1040, 680),
@@ -61,7 +68,7 @@ void main(List<String> args) async {
       await windowManager.focus();
     });
   } catch (e) {
-    debugPrint('windowManager init skipped: $e');
+    debugPrint('windowManager options error: $e');
   }
 
   runApp(const RhemaApp());
@@ -78,6 +85,7 @@ class RhemaApp extends StatelessWidget {
         return MaterialApp(
           title: 'Rhema Live Sanctuary Studio',
           debugShowCheckedModeBanner: false,
+          scrollBehavior: const SmoothDesktopScrollBehavior(),
           themeMode: AppThemeService.instance.themeMode,
           theme: AppThemeService.lightTheme,
           darkTheme: AppThemeService.darkTheme,
@@ -85,6 +93,63 @@ class RhemaApp extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+class SmoothDesktopScrollPhysics extends ScrollPhysics {
+  const SmoothDesktopScrollPhysics({super.parent});
+
+  @override
+  SmoothDesktopScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return SmoothDesktopScrollPhysics(parent: buildParent(ancestor));
+  }
+
+  @override
+  double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
+    return parent?.applyPhysicsToUserOffset(position, offset) ?? offset;
+  }
+
+  @override
+  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+    final tolerance = toleranceFor(position);
+    if (position.outOfRange) {
+      return BouncingScrollSimulation(
+        spring: spring,
+        position: position.pixels,
+        velocity: velocity.clamp(-600.0, 600.0),
+        leadingExtent: position.minScrollExtent,
+        trailingExtent: position.maxScrollExtent,
+        tolerance: tolerance,
+      );
+    }
+    if (velocity.abs() < tolerance.velocity) {
+      return null;
+    }
+    // Clamp excessive Windows trackpad fling velocity to provide smooth deceleration without snapping to edges
+    final clampedVelocity = velocity.clamp(-1400.0, 1400.0);
+    return ClampingScrollSimulation(
+      position: position.pixels,
+      velocity: clampedVelocity,
+      friction: 0.015,
+      tolerance: tolerance,
+    );
+  }
+}
+
+class SmoothDesktopScrollBehavior extends MaterialScrollBehavior {
+  const SmoothDesktopScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const SmoothDesktopScrollPhysics(parent: ClampingScrollPhysics());
   }
 }
 
@@ -99,6 +164,7 @@ class RhemaTvApp extends StatelessWidget {
     return MaterialApp(
       title: 'Rhema TV Display',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const SmoothDesktopScrollBehavior(),
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: Colors.black,

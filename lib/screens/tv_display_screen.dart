@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -20,6 +21,7 @@ class TvDisplayScreen extends StatefulWidget {
 
 class _TvDisplayScreenState extends State<TvDisplayScreen> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
+  final FocusNode _focusNode = FocusNode();
   bool _isFullscreen = false;
   bool _showControls = false;
   Timer? _syncPollTimer;
@@ -29,9 +31,20 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     super.initState();
     _displaySync.addListener(_onStateChange);
     _setupIpcHandler();
+    _initWindowManager();
     _syncPollTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
       _displaySync.reloadFromStorage();
     });
+  }
+
+  void _initWindowManager() async {
+    try {
+      await windowManager.ensureInitialized();
+      final isFull = await windowManager.isFullScreen();
+      if (mounted) setState(() => _isFullscreen = isFull);
+    } catch (e) {
+      debugPrint('TV windowManager init skipped/error: $e');
+    }
   }
 
   void _setupIpcHandler() async {
@@ -55,6 +68,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   void dispose() {
     _syncPollTimer?.cancel();
     _displaySync.removeListener(_onStateChange);
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -62,12 +76,30 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (mounted) setState(() {});
   }
 
-  void _toggleFullscreen() async {
-    _isFullscreen = !_isFullscreen;
+  Future<void> _toggleFullscreen() async {
     try {
-      await windowManager.setFullScreen(_isFullscreen);
-    } catch (_) {}
-    setState(() {});
+      await windowManager.ensureInitialized();
+      final currentlyFull = await windowManager.isFullScreen();
+      final target = !currentlyFull;
+      await windowManager.setFullScreen(target);
+      if (mounted) setState(() => _isFullscreen = target);
+    } catch (e) {
+      debugPrint('Fullscreen toggle error: $e');
+      if (mounted) setState(() => _isFullscreen = !_isFullscreen);
+    }
+  }
+
+  Future<void> _exitFullscreen() async {
+    try {
+      await windowManager.ensureInitialized();
+      final currentlyFull = await windowManager.isFullScreen();
+      if (currentlyFull) {
+        await windowManager.setFullScreen(false);
+        if (mounted) setState(() => _isFullscreen = false);
+      }
+    } catch (e) {
+      debugPrint('Exit fullscreen error: $e');
+    }
   }
 
   double _getScriptureScale(String text) {
@@ -117,45 +149,56 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     final calculatedHeaderSize = (headerFont * multiplier).roundToDouble();
     final calculatedSubSize = ((headerFont * 0.5) * multiplier).roundToDouble();
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: MouseRegion(
-        onEnter: (_) => setState(() => _showControls = true),
-        onExit: (_) => setState(() => _showControls = false),
-        child: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: DisplayThemeRenderer.getBackgroundDecoration(state),
-          padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 48),
-          child: Stack(
-            children: [
-              // Fullscreen Floating Control Button
-              Positioned(
-                top: 8,
-                right: 8,
-                child: AnimatedOpacity(
-                  opacity: _showControls ? 1.0 : 0.0,
-                  duration: const Duration(milliseconds: 200),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    clipBehavior: Clip.antiAlias,
-                    child: IconButton(
-                      onPressed: _toggleFullscreen,
-                      icon: Icon(
-                        _isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
-                        color: Colors.white70,
-                      ),
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.black54,
-                        shape: RoundedRectangleBorder(
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f11): _toggleFullscreen,
+        const SingleActivator(LogicalKeyboardKey.escape): _exitFullscreen,
+      },
+      child: Focus(
+        focusNode: _focusNode,
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: GestureDetector(
+            onDoubleTap: _toggleFullscreen,
+            child: MouseRegion(
+              onEnter: (_) => setState(() => _showControls = true),
+              onExit: (_) => setState(() => _showControls = false),
+              child: Container(
+                width: double.infinity,
+                height: double.infinity,
+                decoration: DisplayThemeRenderer.getBackgroundDecoration(state),
+                padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 48),
+                child: Stack(
+                  children: [
+                    // Fullscreen Floating Control Button
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: AnimatedOpacity(
+                        opacity: _showControls ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 200),
+                        child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          side: const BorderSide(color: Colors.white12),
+                          clipBehavior: Clip.antiAlias,
+                          child: IconButton(
+                            tooltip: _isFullscreen ? 'Exit Fullscreen (Esc / F11)' : 'Fullscreen (F11)',
+                            onPressed: _toggleFullscreen,
+                            icon: Icon(
+                              _isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                              color: Colors.white70,
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: Colors.black54,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: const BorderSide(color: Colors.white12),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ),
 
               // Standby Subtle Watermark
               if (!state.isLive || state.isClear)
@@ -380,7 +423,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                     ),
                   ),
                 ),
-            ],
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
