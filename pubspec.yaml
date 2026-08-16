@@ -82,8 +82,8 @@ flutter:
     - assets/data/worship_songs.json
     - assets/data/bible_vectors.bin
     - assets/data/bible_refs.json
-    - test_embeddings/model_quantized.onnx
-    - test_embeddings/vocab.txt
+    - assets/data/model_quantized.onnx
+    - assets/data/vocab.txt
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

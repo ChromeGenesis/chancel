@@ -1,5 +1,115 @@
 {
+  "crying so much": [
+    "Psalms 34:18",
+    "Psalms 56:8",
+    "Revelation 21:4",
+    "Psalms 30:5",
+    "Matthew 5:4"
+  ],
+  "crying": [
+    "Psalms 34:18",
+    "Psalms 56:8",
+    "Revelation 21:4",
+    "Psalms 30:5",
+    "Matthew 5:4"
+  ],
+  "tears": [
+    "Psalms 56:8",
+    "Revelation 21:4",
+    "Psalms 126:5",
+    "Isaiah 25:8"
+  ],
+  "cant sleep": [
+    "Psalms 77:4",
+    "Psalms 127:2",
+    "Psalms 4:8",
+    "Proverbs 3:24"
+  ],
+  "sleepless": [
+    "Psalms 77:4",
+    "Psalms 63:6",
+    "Psalms 119:148"
+  ],
+  "anxiety": [
+    "Philippians 4:6",
+    "1 Peter 5:7",
+    "Matthew 6:34",
+    "Psalms 94:19",
+    "Proverbs 12:25"
+  ],
+  "stress": [
+    "Matthew 11:28",
+    "Philippians 4:6",
+    "John 14:27",
+    "Psalms 55:22"
+  ],
+  "tired": [
+    "Galatians 6:9",
+    "Isaiah 40:29",
+    "Isaiah 40:31",
+    "Matthew 11:28"
+  ],
+  "burnout": [
+    "Galatians 6:9",
+    "1 Kings 19:4",
+    "Psalms 73:26"
+  ],
+  "depression": [
+    "Psalms 42:11",
+    "Psalms 34:18",
+    "1 Kings 19:4",
+    "Isaiah 61:3"
+  ],
+  "broken heart": [
+    "Psalms 34:18",
+    "Psalms 147:3",
+    "Isaiah 61:1"
+  ],
+  "lonely": [
+    "Psalms 25:16",
+    "Hebrews 13:5",
+    "Psalms 68:6",
+    "Matthew 28:20"
+  ],
+  "fear": [
+    "Isaiah 41:10",
+    "2 Timothy 1:7",
+    "Psalms 23:4",
+    "Psalms 27:1",
+    "Psalms 56:3"
+  ],
+  "anger": [
+    "James 1:19",
+    "Ephesians 4:26",
+    "Proverbs 15:1",
+    "Proverbs 16:32"
+  ],
+  "gossip": [
+    "Proverbs 18:8",
+    "Proverbs 16:28",
+    "Leviticus 19:16",
+    "Proverbs 26:20"
+  ],
+  "guilt": [
+    "Romans 8:1",
+    "1 John 1:9",
+    "Psalms 51:10",
+    "Psalms 103:12"
+  ],
+  "doubt": [
+    "James 1:6",
+    "Mark 9:24",
+    "Jude 1:22",
+    "Matthew 14:31"
+  ],
   "walk on water": [
+    "Matthew 14:25",
+    "Matthew 14:29",
+    "Mark 6:48",
+    "Mark 6:49",
+    "John 6:19"
+  ],
+  "walked on water": [
     "Matthew 14:25",
     "Matthew 14:29",
     "Mark 6:48",
@@ -11,16 +121,43 @@
     "Matthew 8:26",
     "Luke 8:24"
   ],
+  "calmed the storm": [
+    "Mark 4:39",
+    "Matthew 8:26",
+    "Luke 8:24"
+  ],
+  "peace be still": [
+    "Mark 4:39",
+    "Psalms 46:10"
+  ],
   "feeding 5000": [
     "Matthew 14:19",
     "Mark 6:41",
     "Luke 9:16",
     "John 6:11"
   ],
+  "five loaves and two fish": [
+    "Matthew 14:17",
+    "Mark 6:38",
+    "Luke 9:13",
+    "John 6:9"
+  ],
   "prodigal son": [
     "Luke 15:11",
     "Luke 15:20",
     "Luke 15:24"
+  ],
+  "lost son": [
+    "Luke 15:11",
+    "Luke 15:20",
+    "Luke 15:24"
+  ],
+  "lost sheep": [
+    "Luke 15:4",
+    "Matthew 18:12"
+  ],
+  "lost coin": [
+    "Luke 15:8"
   ],
   "good samaritan": [
     "Luke 10:30",
@@ -30,7 +167,8 @@
   "beatitudes": [
     "Matthew 5:3",
     "Matthew 5:4",
-    "Matthew 5:5"
+    "Matthew 5:5",
+    "Matthew 5:6"
   ],
   "lords prayer": [
     "Matthew 6:9",
@@ -181,5 +319,35 @@
   "new heaven and new earth": [
     "Revelation 21:1",
     "Revelation 21:4"
+  ],
+  "healing": [
+    "James 5:14",
+    "1 Peter 2:24",
+    "Jeremiah 17:14",
+    "Psalms 103:3"
+  ],
+  "marriage": [
+    "Genesis 2:24",
+    "Ephesians 5:25",
+    "Proverbs 18:22",
+    "1 Corinthians 7:2"
+  ],
+  "forgiveness": [
+    "Ephesians 4:32",
+    "Colossians 3:13",
+    "Matthew 6:14",
+    "Matthew 18:22"
+  ],
+  "money": [
+    "1 Timothy 6:10",
+    "Hebrews 13:5",
+    "Matthew 6:24",
+    "Proverbs 3:9"
+  ],
+  "tithing": [
+    "Malachi 3:10",
+    "Leviticus 27:30",
+    "Proverbs 3:9",
+    "2 Corinthians 9:7"
   ]
 }
