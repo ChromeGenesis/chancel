@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/song_engine.dart';
+import '../services/theme_service.dart';
 import 'glass_widgets.dart';
 
 class NewSongModal extends StatefulWidget {
@@ -64,7 +65,8 @@ class _NewSongModalState extends State<NewSongModal> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
 
     return Center(
       child: Material(
@@ -81,10 +83,10 @@ class _NewSongModalState extends State<NewSongModal> {
               constraints: const BoxConstraints(maxHeight: 700),
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A).withAlpha(240) : Colors.white.withAlpha(245),
+                color: colors.surface.withAlpha(240),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? Colors.white.withAlpha(35) : Colors.black.withAlpha(25),
+                  color: colors.borderGlass,
                   width: 1.0,
                 ),
                 boxShadow: [

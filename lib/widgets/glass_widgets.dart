@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../services/theme_service.dart';
 
 /// Style configuration for glassmorphic cards and containers.
 class GlassCardStyle {
@@ -39,7 +40,7 @@ class GlassCardStyle {
     backgroundAlpha: 25,
     borderAlpha: 30,
     borderWidth: 0.8,
-    blurSigma: 8.0,
+    blurSigma: 0.0,
   );
 }
 
@@ -76,30 +77,31 @@ class GlassMorphicCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
     final radius = borderRadius ?? style.borderRadius;
     final sigma = blurSigma ?? style.blurSigma;
-    
-    final defaultBg = isDark 
-        ? const Color(0xFF0F172A).withAlpha(style.backgroundAlpha)
-        : Colors.white.withAlpha(style.backgroundAlpha + 100);
+
+    final defaultBg = isDark
+        ? colors.surface.withAlpha(style.backgroundAlpha + 60)
+        : Colors.white.withAlpha(style.backgroundAlpha + 160);
 
     final defaultBorder = isDark
         ? Colors.white.withAlpha(style.borderAlpha)
         : Colors.black.withAlpha(style.borderAlpha);
 
     final effectiveBorderColor = isSelected
-        ? (selectedBorderColor ?? const Color(0xFFF59E0B))
+        ? (selectedBorderColor ?? colors.goldPrimary)
         : (borderColor ?? defaultBorder);
 
     final effectiveBg = isSelected
-        ? (isDark ? const Color(0xFFF59E0B).withAlpha(35) : const Color(0xFFF59E0B).withAlpha(25))
+        ? (isDark ? colors.goldPrimary.withAlpha(40) : colors.goldPrimary.withAlpha(25))
         : (backgroundColor ?? defaultBg);
 
     final effectiveShadow = isSelected
         ? [
             BoxShadow(
-              color: const Color(0xFFF59E0B).withAlpha(45),
+              color: colors.goldGlow,
               blurRadius: 16,
               offset: const Offset(0, 4),
             ),
@@ -193,28 +195,36 @@ class _GlassButtonState extends State<GlassButton> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+    final colors = context.colors;
+    final isDark = context.isDark;
+
     Color bg;
     Color border;
     Color text;
 
     if (widget.isPrimary) {
-      bg = _isHovered ? const Color(0xFFFBBF24) : const Color(0xFFF59E0B);
-      border = const Color(0xFFF59E0B);
+      bg = _isHovered ? const Color(0xFFFBBF24) : colors.goldPrimary;
+      border = colors.goldPrimary;
       text = const Color(0xFF0F172A);
     } else if (widget.isDanger) {
-      bg = _isHovered ? const Color(0xFFEF4444).withAlpha(180) : const Color(0xFFEF4444).withAlpha(120);
-      border = const Color(0xFFEF4444);
+      bg = _isHovered
+          ? colors.roseDanger.withAlpha(180)
+          : colors.roseDanger.withAlpha(120);
+      border = colors.roseDanger;
       text = Colors.white;
     } else if (widget.isSuccess) {
-      bg = _isHovered ? const Color(0xFF10B981) : const Color(0xFF059669);
-      border = const Color(0xFF10B981);
+      bg = _isHovered ? colors.emeraldLive : const Color(0xFF059669);
+      border = colors.emeraldLive;
       text = Colors.white;
     } else {
-      bg = widget.color ?? (isDark ? Colors.white.withAlpha(_isHovered ? 40 : 20) : Colors.black.withAlpha(_isHovered ? 25 : 12));
-      border = isDark ? Colors.white.withAlpha(_isHovered ? 50 : 25) : Colors.black.withAlpha(_isHovered ? 35 : 18);
-      text = widget.textColor ?? (isDark ? Colors.white : const Color(0xFF0F172A));
+      bg = widget.color ??
+          (isDark
+              ? Colors.white.withAlpha(_isHovered ? 40 : 20)
+              : Colors.black.withAlpha(_isHovered ? 25 : 12));
+      border = isDark
+          ? Colors.white.withAlpha(_isHovered ? 50 : 25)
+          : Colors.black.withAlpha(_isHovered ? 35 : 18);
+      text = widget.textColor ?? colors.textPrimary;
     }
 
     return MouseRegion(
@@ -236,7 +246,7 @@ class _GlassButtonState extends State<GlassButton> {
               boxShadow: _isHovered && widget.isPrimary
                   ? [
                       BoxShadow(
-                        color: const Color(0xFFF59E0B).withAlpha(80),
+                        color: colors.goldGlow,
                         blurRadius: 12,
                         offset: const Offset(0, 3),
                       ),
@@ -305,19 +315,28 @@ class _GlassIconButtonState extends State<GlassIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+    final colors = context.colors;
+    final isDark = context.isDark;
+
     final bg = widget.isActive
-        ? (widget.activeColor ?? const Color(0xFFF59E0B))
-        : (widget.color ?? (isDark ? Colors.white.withAlpha(_isHovered ? 40 : 18) : Colors.black.withAlpha(_isHovered ? 25 : 10)));
+        ? (widget.activeColor ?? colors.goldPrimary)
+        : (widget.color ??
+            (isDark
+                ? Colors.white.withAlpha(_isHovered ? 40 : 18)
+                : Colors.black.withAlpha(_isHovered ? 25 : 10)));
 
     final border = widget.isActive
-        ? (widget.activeColor ?? const Color(0xFFF59E0B))
-        : (isDark ? Colors.white.withAlpha(_isHovered ? 60 : 30) : Colors.black.withAlpha(_isHovered ? 40 : 18));
+        ? (widget.activeColor ?? colors.goldPrimary)
+        : (isDark
+            ? Colors.white.withAlpha(_isHovered ? 60 : 30)
+            : Colors.black.withAlpha(_isHovered ? 40 : 18));
 
     final iconCol = widget.isActive
         ? Colors.black
-        : (widget.iconColor ?? (isDark ? (_isHovered ? Colors.white : Colors.white70) : (_isHovered ? Colors.black : Colors.black87)));
+        : (widget.iconColor ??
+            (isDark
+                ? (_isHovered ? Colors.white : Colors.white70)
+                : (_isHovered ? Colors.black : Colors.black87)));
 
     Widget btn = MouseRegion(
       cursor: widget.onPressed != null ? SystemMouseCursors.click : MouseCursor.defer,
@@ -367,7 +386,8 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
 
     return Container(
       padding: const EdgeInsets.all(3.0),
@@ -393,13 +413,13 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? (isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706))
+                      ? (isDark ? colors.goldPrimary : const Color(0xFFD97706))
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(7.0),
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: const Color(0xFFF59E0B).withAlpha(60),
+                            color: colors.goldGlow,
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
@@ -452,7 +472,8 @@ class GlassSelect<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
     final selectedItem = items.firstWhere(
       (it) => it.value == value,
       orElse: () => items.first,
@@ -466,7 +487,7 @@ class GlassSelect<T> extends StatelessWidget {
           Text(
             label!,
             style: GoogleFonts.outfit(
-              color: isDark ? Colors.white70 : const Color(0xFF475569),
+              color: colors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -476,7 +497,7 @@ class GlassSelect<T> extends StatelessWidget {
         Theme(
           data: Theme.of(context).copyWith(
             popupMenuTheme: PopupMenuThemeData(
-              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+              color: colors.surface,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
                 side: BorderSide(
@@ -504,14 +525,12 @@ class GlassSelect<T> extends StatelessWidget {
                         item.label,
                         style: GoogleFonts.outfit(
                           fontSize: 12,
-                          color: isCurrent
-                              ? const Color(0xFFF59E0B)
-                              : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                          color: isCurrent ? colors.goldPrimary : colors.textPrimary,
                           fontWeight: isCurrent ? FontWeight.bold : FontWeight.w500,
                         ),
                       ),
                       if (isCurrent)
-                        const Icon(Icons.check, size: 14, color: Color(0xFFF59E0B)),
+                        Icon(Icons.check, size: 14, color: colors.goldPrimary),
                     ],
                   ),
                 );
@@ -520,10 +539,10 @@ class GlassSelect<T> extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF020617).withAlpha(180) : Colors.white.withAlpha(220),
+                color: colors.inputBackground,
                 borderRadius: BorderRadius.circular(9),
                 border: Border.all(
-                  color: isDark ? Colors.white.withAlpha(30) : Colors.black.withAlpha(25),
+                  color: colors.inputBorder,
                   width: 1.0,
                 ),
               ),
@@ -541,7 +560,7 @@ class GlassSelect<T> extends StatelessWidget {
                         selectedItem.label,
                         style: GoogleFonts.outfit(
                           fontSize: 12,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -550,7 +569,7 @@ class GlassSelect<T> extends StatelessWidget {
                   Icon(
                     Icons.unfold_more_rounded,
                     size: 16,
-                    color: isDark ? Colors.white60 : Colors.black54,
+                    color: colors.textSecondary,
                   ),
                 ],
               ),
@@ -586,19 +605,18 @@ class GlassChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
 
     final bg = isSelected
-        ? const Color(0xFFF59E0B).withAlpha(45)
+        ? colors.goldPrimary.withAlpha(45)
         : (isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10));
 
     final border = isSelected
-        ? const Color(0xFFF59E0B)
+        ? colors.goldPrimary
         : (isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(18));
 
-    final textCol = isSelected
-        ? const Color(0xFFF59E0B)
-        : (isDark ? Colors.white70 : const Color(0xFF475569));
+    final textCol = isSelected ? colors.goldPrimary : colors.textSecondary;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -649,37 +667,37 @@ InputDecoration glassInputDecoration({
   Widget? prefixIcon,
   Widget? suffixIcon,
 }) {
-  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final colors = context.colors;
 
   return InputDecoration(
     hintText: hintText,
     hintStyle: GoogleFonts.outfit(
-      color: isDark ? Colors.white38 : Colors.black38,
+      color: colors.textMuted,
       fontSize: 12,
     ),
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     filled: true,
-    fillColor: isDark ? const Color(0xFF020617).withAlpha(180) : Colors.white.withAlpha(230),
+    fillColor: colors.inputBackground,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(
-        color: isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(20),
+        color: colors.inputBorder,
         width: 1.0,
       ),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(
-        color: isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(20),
+        color: colors.inputBorder,
         width: 1.0,
       ),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
-      borderSide: const BorderSide(
-        color: Color(0xFFF59E0B),
+      borderSide: BorderSide(
+        color: colors.goldPrimary,
         width: 1.5,
       ),
     ),
@@ -717,6 +735,7 @@ class _GlassTileState extends State<GlassTile> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final bgAlpha = _isPressed ? 45 : (_isHovered ? 25 : 0);
 
     return MouseRegion(
@@ -743,7 +762,7 @@ class _GlassTileState extends State<GlassTile> {
                     alignment: Alignment.center,
                     child: IconTheme(
                       data: IconThemeData(
-                        color: Colors.amber.withAlpha(220),
+                        color: colors.goldPrimary,
                         size: 18,
                       ),
                       child: widget.prefix!,
@@ -758,8 +777,8 @@ class _GlassTileState extends State<GlassTile> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     DefaultTextStyle(
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -769,7 +788,7 @@ class _GlassTileState extends State<GlassTile> {
                       const SizedBox(height: 2),
                       DefaultTextStyle(
                         style: TextStyle(
-                          color: Colors.white.withAlpha(140),
+                          color: colors.textMuted,
                           fontSize: 12,
                           fontWeight: FontWeight.w300,
                         ),
@@ -782,8 +801,8 @@ class _GlassTileState extends State<GlassTile> {
               if (widget.details != null) ...[
                 const SizedBox(width: 8),
                 DefaultTextStyle(
-                  style: const TextStyle(
-                    color: Colors.amber,
+                  style: TextStyle(
+                    color: colors.goldPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -819,6 +838,8 @@ class GlassTileGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -828,7 +849,7 @@ class GlassTileGroup extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: DefaultTextStyle(
               style: TextStyle(
-                color: Colors.white.withAlpha(200),
+                color: colors.textSecondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 0.5,
@@ -844,16 +865,16 @@ class GlassTileGroup extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A).withAlpha(180),
+                color: colors.surface.withAlpha(180),
                 borderRadius: BorderRadius.circular(borderRadius),
                 border: Border.all(
-                  color: Colors.white.withAlpha(30),
+                  color: colors.borderGlass,
                   width: 1.0,
                 ),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
-                children: _buildTiles(),
+                children: _buildTiles(colors),
               ),
             ),
           ),
@@ -862,7 +883,7 @@ class GlassTileGroup extends StatelessWidget {
     );
   }
 
-  List<Widget> _buildTiles() {
+  List<Widget> _buildTiles(RhemaColors colors) {
     final items = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       items.add(children[i]);
@@ -872,7 +893,7 @@ class GlassTileGroup extends StatelessWidget {
             height: 1,
             thickness: 0.5,
             indent: 48,
-            color: Colors.white.withAlpha(20),
+            color: colors.divider,
           ),
         );
       }

@@ -80,7 +80,8 @@ class _SettingsModalState extends State<SettingsModal> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
 
     return Center(
       child: Material(
@@ -96,10 +97,10 @@ class _SettingsModalState extends State<SettingsModal> {
               width: 540,
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A).withAlpha(245) : Colors.white.withAlpha(245),
+                color: colors.surface.withAlpha(245),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? Colors.white.withAlpha(35) : Colors.black.withAlpha(25),
+                  color: colors.borderGlass,
                   width: 1.0,
                 ),
                 boxShadow: [

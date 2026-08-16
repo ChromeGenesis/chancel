@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/media_engine.dart';
+import '../services/theme_service.dart';
 import 'glass_widgets.dart';
 
 class SlideEditorModal extends StatefulWidget {
@@ -122,7 +123,8 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.colors;
+    final isDark = context.isDark;
 
     return Center(
       child: Material(
@@ -139,10 +141,10 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
               constraints: const BoxConstraints(maxHeight: 720),
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A).withAlpha(240) : Colors.white.withAlpha(245),
+                color: colors.surface.withAlpha(240),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isDark ? Colors.white.withAlpha(35) : Colors.black.withAlpha(25),
+                  color: colors.borderGlass,
                   width: 1.0,
                 ),
                 boxShadow: [
