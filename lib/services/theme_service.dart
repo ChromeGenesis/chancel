@@ -290,6 +290,16 @@ class AppThemeService extends ChangeNotifier {
       useMaterial3: true,
     );
   }
+
+  static const RhemaColors fallbackDark = darkColors;
+  static const RhemaColors fallbackLight = lightColors;
+}
+
+extension RhemaColorsExt on RhemaColors {
+  Color get primary => goldPrimary;
+  Color get foreground => textPrimary;
+  Color get background => scaffoldBackground;
+  Color get border => isDark ? Colors.white : Colors.black;
 }
 
 extension RhemaThemeExtension on BuildContext {
@@ -298,6 +308,7 @@ extension RhemaThemeExtension on BuildContext {
       (Theme.of(this).brightness == Brightness.dark
           ? AppThemeService.darkColors
           : AppThemeService.lightColors);
+  RhemaColors get cs => colors;
   ThemeData get theme => Theme.of(this);
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   bool get isLight => Theme.of(this).brightness == Brightness.light;

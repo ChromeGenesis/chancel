@@ -32,20 +32,16 @@ class OperatorSidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
+    final colors = context.colors;
 
     return Container(
       width: 175,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF0F172A).withAlpha(120)
-            : Colors.white.withAlpha(180),
+        color: colors.surface.withAlpha(context.isDark ? 120 : 180),
         border: Border(
           right: BorderSide(
-            color: isDark
-                ? Colors.white.withAlpha(20)
-                : Colors.black.withAlpha(15),
+            color: colors.border.withAlpha(context.isDark ? 20 : 15),
           ),
         ),
       ),
@@ -61,7 +57,7 @@ class OperatorSidebar extends StatelessWidget {
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.2,
-                color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                color: colors.textMuted,
               ),
             ),
           ),
@@ -105,7 +101,7 @@ class OperatorSidebar extends StatelessWidget {
     IconData icon,
   ) {
     final isActive = activeTab == id;
-    final isDark = context.isDark;
+    final colors = context.colors;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -116,15 +112,13 @@ class OperatorSidebar extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
             color: isActive
-                ? const Color(0xFFF59E0B)
-                : (isDark
-                      ? Colors.white.withAlpha(0)
-                      : Colors.black.withAlpha(0)),
+                ? colors.primary
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: isActive
                 ? [
                     BoxShadow(
-                      color: const Color(0xFFF59E0B).withAlpha(80),
+                      color: colors.primary.withAlpha(80),
                       blurRadius: 10,
                       offset: const Offset(0, 2),
                     ),
@@ -137,8 +131,8 @@ class OperatorSidebar extends StatelessWidget {
                 icon,
                 size: 16,
                 color: isActive
-                    ? const Color(0xFF0F172A)
-                    : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                    ? colors.scaffoldBackground
+                    : colors.textSecondary,
               ),
               const SizedBox(width: 8),
               Text(
@@ -147,8 +141,8 @@ class OperatorSidebar extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                   color: isActive
-                      ? const Color(0xFF0F172A)
-                      : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                      ? colors.scaffoldBackground
+                      : colors.foreground,
                 ),
               ),
             ],

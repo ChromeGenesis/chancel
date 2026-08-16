@@ -37,7 +37,7 @@ class _SongsViewState extends State<SongsView> {
   @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
-    final isDark = context.isDark;
+    final colors = context.colors;
     final filteredSongs = _songEngine.songs
         .where(
           (s) =>
@@ -65,15 +65,15 @@ class _SongsViewState extends State<SongsView> {
                       onChanged: (_) => setState(() {}),
                       style: GoogleFonts.outfit(
                         fontSize: 12,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        color: colors.foreground,
                       ),
                       decoration: glassInputDecoration(
                         context: context,
                         hintText: 'Search songs & hymns...',
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search,
                           size: 16,
-                          color: Color(0xFFF59E0B),
+                          color: colors.primary,
                         ),
                       ),
                     ),
@@ -121,9 +121,7 @@ class _SongsViewState extends State<SongsView> {
                                   style: GoogleFonts.outfit(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12,
-                                    color: isDark
-                                        ? Colors.white
-                                        : const Color(0xFF0F172A),
+                                    color: colors.foreground,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -131,9 +129,7 @@ class _SongsViewState extends State<SongsView> {
                                   song.artist,
                                   style: GoogleFonts.outfit(
                                     fontSize: 10,
-                                    color: isDark
-                                        ? Colors.white38
-                                        : const Color(0xFF64748B),
+                                    color: colors.textMuted,
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -146,15 +142,13 @@ class _SongsViewState extends State<SongsView> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: isDark
-                                  ? const Color(0xFF020617)
-                                  : const Color(0xFFE2E8F0),
+                              color: colors.surfaceVariant,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               '${song.sections.length} Slides',
                               style: GoogleFonts.outfit(
-                                color: const Color(0xFFF59E0B),
+                                color: colors.primary,
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -179,7 +173,7 @@ class _SongsViewState extends State<SongsView> {
                   child: Text(
                     'Select a song from library',
                     style: GoogleFonts.outfit(
-                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                      color: colors.textMuted,
                     ),
                   ),
                 )
@@ -204,16 +198,14 @@ class _SongsViewState extends State<SongsView> {
                                 style: GoogleFonts.outfit(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
+                                  color: colors.foreground,
                                 ),
                               ),
                               Text(
                                 '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
                                 style: GoogleFonts.outfit(
                                   fontSize: 11,
-                                  color: const Color(0xFFF59E0B),
+                                  color: colors.primary,
                                 ),
                               ),
                             ],
@@ -222,9 +214,7 @@ class _SongsViewState extends State<SongsView> {
                             'Click any slide to project live',
                             style: GoogleFonts.outfit(
                               fontSize: 10,
-                              color: isDark
-                                  ? Colors.white38
-                                  : const Color(0xFF94A3B8),
+                              color: colors.textMuted,
                             ),
                           ),
                         ],
@@ -267,7 +257,7 @@ class _SongsViewState extends State<SongsView> {
                                   Text(
                                     section.name.toUpperCase(),
                                     style: GoogleFonts.outfit(
-                                      color: const Color(0xFFF59E0B),
+                                      color: colors.primary,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 11,
                                     ),
@@ -277,9 +267,7 @@ class _SongsViewState extends State<SongsView> {
                                     (l) => Text(
                                       l,
                                       style: GoogleFonts.outfit(
-                                        color: isDark
-                                            ? Colors.white
-                                            : const Color(0xFF0F172A),
+                                        color: colors.foreground,
                                         fontSize: 12,
                                       ),
                                     ),

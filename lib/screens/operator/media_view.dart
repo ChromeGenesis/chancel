@@ -18,7 +18,7 @@ class MediaView extends StatelessWidget {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final mediaEngine = MediaEngine.instance;
-    final isDark = context.isDark;
+    final colors = context.colors;
     final list = mediaEngine.mediaList;
 
     return Column(
@@ -28,14 +28,14 @@ class MediaView extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.slideshow, size: 18, color: Color(0xFFF59E0B)),
+                Icon(Icons.slideshow, size: 18, color: colors.primary),
                 const SizedBox(width: 8),
                 Text(
                   'Sanctuary Backgrounds & Announcement Slides (${list.length})',
                   style: GoogleFonts.outfit(
                     fontWeight: FontWeight.bold,
                     fontSize: 13,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    color: colors.foreground,
                   ),
                 ),
               ],
@@ -78,16 +78,14 @@ class MediaView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isLive
-                            ? const Color(0xFFF59E0B)
-                            : (isDark
-                                  ? Colors.white.withAlpha(45)
-                                  : Colors.black.withAlpha(25)),
+                            ? colors.primary
+                            : colors.border.withAlpha(context.isDark ? 45 : 25),
                         width: isLive ? 2.0 : 1.0,
                       ),
                       boxShadow: isLive
                           ? [
                               BoxShadow(
-                                color: const Color(0xFFF59E0B).withAlpha(90),
+                                color: colors.primary.withAlpha(90),
                                 blurRadius: 16,
                                 offset: const Offset(0, 4),
                               ),

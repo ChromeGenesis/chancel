@@ -84,7 +84,7 @@ class _ScripturesViewState extends State<ScripturesView> {
   @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
-    final isDark = context.isDark;
+    final colors = context.colors;
     final isSearchMode = _searchController.text.trim().isNotEmpty;
 
     return Column(
@@ -101,26 +101,26 @@ class _ScripturesViewState extends State<ScripturesView> {
                 onChanged: _onSearchChanged,
                 style: GoogleFonts.outfit(
                   fontSize: 13,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  color: colors.foreground,
                 ),
                 decoration: glassInputDecoration(
                   context: context,
                   hintText:
                       "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
                     size: 18,
-                    color: Color(0xFFF59E0B),
+                    color: colors.primary,
                   ),
                   suffixIcon: _isSearching
-                      ? const Padding(
-                          padding: EdgeInsets.all(12),
+                      ? Padding(
+                          padding: const EdgeInsets.all(12),
                           child: SizedBox(
                             width: 14,
                             height: 14,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Color(0xFFF59E0B),
+                              color: colors.primary,
                             ),
                           ),
                         )
@@ -221,14 +221,14 @@ class _ScripturesViewState extends State<ScripturesView> {
                         vertical: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withAlpha(45),
+                        color: colors.primary.withAlpha(45),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFF59E0B)),
+                        border: Border.all(color: colors.primary),
                       ),
                       child: Text(
                         displaySync.state.activeScripture!.reference,
                         style: GoogleFonts.outfit(
-                          color: const Color(0xFFF59E0B),
+                          color: colors.primary,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                         ),
@@ -273,17 +273,13 @@ class _ScripturesViewState extends State<ScripturesView> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: isLive
-                                        ? const Color(0xFFF59E0B)
-                                        : (isDark
-                                              ? Colors.white.withAlpha(15)
-                                              : Colors.black.withAlpha(10)),
+                                        ? colors.primary
+                                        : colors.border.withAlpha(context.isDark ? 15 : 10),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: isLive
-                                          ? const Color(0xFFF59E0B)
-                                          : (isDark
-                                                ? Colors.white.withAlpha(20)
-                                                : Colors.black.withAlpha(15)),
+                                          ? colors.primary
+                                          : colors.border.withAlpha(context.isDark ? 20 : 15),
                                     ),
                                   ),
                                   child: Text(
@@ -294,10 +290,8 @@ class _ScripturesViewState extends State<ScripturesView> {
                                           ? FontWeight.bold
                                           : FontWeight.w500,
                                       color: isLive
-                                          ? const Color(0xFF0F172A)
-                                          : (isDark
-                                                ? Colors.white70
-                                                : const Color(0xFF334155)),
+                                          ? colors.scaffoldBackground
+                                          : colors.textSecondary,
                                     ),
                                   ),
                                 ),
@@ -324,9 +318,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                           child: Text(
                             'No matching verses found for "${_searchController.text}"',
                             style: GoogleFonts.outfit(
-                              color: isDark
-                                  ? Colors.white38
-                                  : const Color(0xFF94A3B8),
+                              color: colors.textMuted,
                               fontSize: 13,
                             ),
                           ),
@@ -353,20 +345,16 @@ class _ScripturesViewState extends State<ScripturesView> {
                                       vertical: 4,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFFF59E0B,
-                                      ).withAlpha(40),
+                                      color: colors.primary.withAlpha(40),
                                       borderRadius: BorderRadius.circular(6),
                                       border: Border.all(
-                                        color: const Color(
-                                          0xFFF59E0B,
-                                        ).withAlpha(90),
+                                        color: colors.primary.withAlpha(90),
                                       ),
                                     ),
                                     child: Text(
                                       item.reference,
                                       style: GoogleFonts.outfit(
-                                        color: const Color(0xFFF59E0B),
+                                        color: colors.primary,
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),
@@ -378,9 +366,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                                       item.text,
                                       style: GoogleFonts.outfit(
                                         fontSize: 13,
-                                        color: isDark
-                                            ? Colors.white
-                                            : const Color(0xFF0F172A),
+                                        color: colors.foreground,
                                         height: 1.35,
                                       ),
                                     ),
@@ -419,11 +405,11 @@ class _ScripturesViewState extends State<ScripturesView> {
                               height: 32,
                               decoration: BoxDecoration(
                                 color: isLive
-                                    ? const Color(0xFFF59E0B)
-                                    : const Color(0xFFF59E0B).withAlpha(30),
+                                    ? colors.primary
+                                    : colors.primary.withAlpha(30),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: const Color(0xFFF59E0B).withAlpha(90),
+                                  color: colors.primary.withAlpha(90),
                                 ),
                               ),
                               child: Center(
@@ -431,8 +417,8 @@ class _ScripturesViewState extends State<ScripturesView> {
                                   '${item.verse}',
                                   style: GoogleFonts.outfit(
                                     color: isLive
-                                        ? const Color(0xFF0F172A)
-                                        : const Color(0xFFF59E0B),
+                                        ? colors.scaffoldBackground
+                                        : colors.primary,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
                                   ),
@@ -445,9 +431,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                                 item.text,
                                 style: GoogleFonts.outfit(
                                   fontSize: 13,
-                                  color: isDark
-                                      ? Colors.white
-                                      : const Color(0xFF0F172A),
+                                  color: colors.foreground,
                                   height: 1.35,
                                 ),
                               ),

@@ -21,7 +21,7 @@ class SidebarDisplaySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
+    final colors = context.colors;
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -31,13 +31,11 @@ class SidebarDisplaySelector extends StatelessWidget {
       child: PopupMenuButton<dynamic>(
         tooltip: 'Select Output Display / Projector',
         offset: const Offset(0, -180),
-        color: isDark ? const Color(0xFF0F172A) : Colors.white,
+        color: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: isDark
-                ? Colors.white.withAlpha(25)
-                : Colors.black.withAlpha(15),
+            color: colors.border.withAlpha(context.isDark ? 25 : 15),
           ),
         ),
         onSelected: (val) {
@@ -47,22 +45,18 @@ class SidebarDisplaySelector extends StatelessWidget {
             onSelectDisplay?.call(val);
           }
         },
-        itemBuilder: (ctx) => _buildMenuItems(ctx, isDark),
+        itemBuilder: (ctx) => _buildMenuItems(ctx),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isDark
-                  ? const Color(0xFF020617).withAlpha(100)
-                  : Colors.black.withAlpha(8),
+              color: colors.scaffoldBackground.withAlpha(context.isDark ? 100 : 20),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isMultiScreen
-                    ? const Color(0xFF10B981).withAlpha(80)
-                    : (isDark
-                          ? Colors.white.withAlpha(20)
-                          : Colors.black.withAlpha(15)),
+                    ? colors.emeraldLive.withAlpha(80)
+                    : colors.border.withAlpha(context.isDark ? 20 : 15),
               ),
             ),
             child: Column(
@@ -74,8 +68,8 @@ class SidebarDisplaySelector extends StatelessWidget {
                       Icons.desktop_windows,
                       size: 13,
                       color: isMultiScreen
-                          ? const Color(0xFF10B981)
-                          : Colors.amber,
+                          ? colors.emeraldLive
+                          : colors.primary,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -86,16 +80,14 @@ class SidebarDisplaySelector extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? Colors.white70
-                              : const Color(0xFF334155),
+                          color: colors.textSecondary,
                         ),
                       ),
                     ),
                     Icon(
                       Icons.unfold_more,
                       size: 12,
-                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                      color: colors.textMuted,
                     ),
                   ],
                 ),
@@ -109,8 +101,8 @@ class SidebarDisplaySelector extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 9,
                     color: isMultiScreen
-                        ? const Color(0xFF10B981)
-                        : (isDark ? Colors.white38 : const Color(0xFF64748B)),
+                        ? colors.emeraldLive
+                        : colors.textMuted,
                   ),
                 ),
               ],
@@ -121,10 +113,8 @@ class SidebarDisplaySelector extends StatelessWidget {
     );
   }
 
-  List<PopupMenuEntry<dynamic>> _buildMenuItems(
-    BuildContext context,
-    bool isDark,
-  ) {
+  List<PopupMenuEntry<dynamic>> _buildMenuItems(BuildContext context) {
+    final colors = context.colors;
     final items = <PopupMenuEntry<dynamic>>[];
     if (availableDisplays.isEmpty) {
       items.add(
@@ -134,7 +124,7 @@ class SidebarDisplaySelector extends StatelessWidget {
             '1 Screen Detected',
             style: GoogleFonts.outfit(
               fontSize: 11,
-              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              color: colors.textSecondary,
             ),
           ),
         ),
@@ -161,8 +151,8 @@ class SidebarDisplaySelector extends StatelessWidget {
                       : Icons.radio_button_unchecked,
                   size: 13,
                   color: isSelected
-                      ? const Color(0xFF10B981)
-                      : (isDark ? Colors.white30 : Colors.black26),
+                      ? colors.emeraldLive
+                      : colors.border.withAlpha(context.isDark ? 30 : 26),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -178,19 +168,15 @@ class SidebarDisplaySelector extends StatelessWidget {
                               ? FontWeight.bold
                               : FontWeight.w600,
                           color: isSelected
-                              ? const Color(0xFF10B981)
-                              : (isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A)),
+                              ? colors.emeraldLive
+                              : colors.foreground,
                         ),
                       ),
                       Text(
                         res,
                         style: GoogleFonts.outfit(
                           fontSize: 9,
-                          color: isDark
-                              ? Colors.white38
-                              : const Color(0xFF94A3B8),
+                          color: colors.textMuted,
                         ),
                       ),
                     ],
@@ -203,7 +189,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                       vertical: 1.5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withAlpha(25),
+                      color: colors.emeraldLive.withAlpha(25),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
@@ -211,7 +197,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 8,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFF10B981),
+                        color: colors.emeraldLive,
                       ),
                     ),
                   ),
@@ -232,7 +218,7 @@ class SidebarDisplaySelector extends StatelessWidget {
             Icon(
               Icons.refresh,
               size: 12,
-              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+              color: colors.textSecondary,
             ),
             const SizedBox(width: 8),
             Text(
@@ -240,7 +226,7 @@ class SidebarDisplaySelector extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: isDark ? Colors.white70 : const Color(0xFF475569),
+                color: colors.textSecondary,
               ),
             ),
           ],

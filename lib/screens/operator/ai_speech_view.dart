@@ -32,7 +32,7 @@ class AiSpeechView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
-    final isDark = context.isDark;
+    final colors = context.colors;
 
     return Row(
       children: [
@@ -59,8 +59,8 @@ class AiSpeechView extends StatelessWidget {
                             isListening ? Icons.radio : Icons.mic_none,
                             size: 16,
                             color: isListening
-                                ? const Color(0xFFEF4444)
-                                : Colors.amber,
+                                ? colors.roseDanger
+                                : colors.primary,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -68,9 +68,7 @@ class AiSpeechView extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF0F172A),
+                              color: colors.foreground,
                             ),
                           ),
                         ],
@@ -81,15 +79,13 @@ class AiSpeechView extends StatelessWidget {
                             'Auto-push spoken verses',
                             style: GoogleFonts.outfit(
                               fontSize: 11,
-                              color: isDark
-                                  ? Colors.white60
-                                  : const Color(0xFF64748B),
+                              color: colors.textSecondary,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Switch(
                             value: autoPush,
-                            activeThumbColor: const Color(0xFFF59E0B),
+                            activeThumbColor: colors.primary,
                             onChanged: onAutoPushChanged,
                           ),
                         ],
@@ -106,17 +102,13 @@ class AiSpeechView extends StatelessWidget {
                                 Icon(
                                   Icons.mic,
                                   size: 36,
-                                  color: isDark
-                                      ? Colors.white24
-                                      : Colors.black26,
+                                  color: colors.textMuted.withAlpha(80),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'Click "AI Mic" in the header to start sermon listening',
                                   style: GoogleFonts.outfit(
-                                    color: isDark
-                                        ? Colors.white54
-                                        : const Color(0xFF64748B),
+                                    color: colors.textSecondary,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -137,7 +129,7 @@ class AiSpeechView extends StatelessWidget {
                                   child: Text(
                                     '● [live] $currentInterim',
                                     style: GoogleFonts.firaCode(
-                                      color: const Color(0xFFFBBF24),
+                                      color: colors.textGold,
                                       fontStyle: FontStyle.italic,
                                       fontSize: 12,
                                     ),
@@ -155,18 +147,14 @@ class AiSpeechView extends StatelessWidget {
                                       TextSpan(
                                         text: '[${item.time}] ',
                                         style: GoogleFonts.firaCode(
-                                          color: isDark
-                                              ? Colors.white38
-                                              : const Color(0xFF94A3B8),
+                                          color: colors.textMuted,
                                           fontSize: 11,
                                         ),
                                       ),
                                       TextSpan(
                                         text: item.text,
                                         style: GoogleFonts.outfit(
-                                          color: isDark
-                                              ? Colors.white70
-                                              : const Color(0xFF334155),
+                                          color: colors.textSecondary,
                                           fontSize: 12,
                                         ),
                                       ),
@@ -203,10 +191,10 @@ class AiSpeechView extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.auto_awesome,
                             size: 16,
-                            color: Color(0xFFF59E0B),
+                            color: colors.primary,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -214,9 +202,7 @@ class AiSpeechView extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: isDark
-                                  ? Colors.white
-                                  : const Color(0xFF0F172A),
+                              color: colors.foreground,
                             ),
                           ),
                         ],
@@ -231,9 +217,7 @@ class AiSpeechView extends StatelessWidget {
                               'References spoken by preacher will appear here instantly',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.outfit(
-                                color: isDark
-                                    ? Colors.white38
-                                    : const Color(0xFF94A3B8),
+                                color: colors.textMuted,
                                 fontSize: 11,
                               ),
                             ),
@@ -274,7 +258,7 @@ class AiSpeechView extends StatelessWidget {
                                         Text(
                                           item.reference,
                                           style: GoogleFonts.outfit(
-                                            color: const Color(0xFFF59E0B),
+                                            color: colors.primary,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 12,
                                           ),
@@ -282,9 +266,7 @@ class AiSpeechView extends StatelessWidget {
                                         Text(
                                           item.time,
                                           style: GoogleFonts.firaCode(
-                                            color: isDark
-                                                ? Colors.white38
-                                                : const Color(0xFF94A3B8),
+                                            color: colors.textMuted,
                                             fontSize: 10,
                                           ),
                                         ),
@@ -296,9 +278,7 @@ class AiSpeechView extends StatelessWidget {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.outfit(
-                                        color: isDark
-                                            ? Colors.white70
-                                            : const Color(0xFF334155),
+                                        color: colors.textSecondary,
                                         fontSize: 11,
                                       ),
                                     ),

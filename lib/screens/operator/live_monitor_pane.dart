@@ -21,20 +21,16 @@ class LiveMonitorPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final state = displaySync.state;
-    final isDark = context.isDark;
+    final colors = context.colors;
 
     return Container(
       width: 330,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark
-            ? const Color(0xFF0F172A).withAlpha(120)
-            : Colors.white.withAlpha(180),
+        color: colors.surface.withAlpha(context.isDark ? 120 : 180),
         border: Border(
           left: BorderSide(
-            color: isDark
-                ? Colors.white.withAlpha(20)
-                : Colors.black.withAlpha(15),
+            color: colors.border.withAlpha(context.isDark ? 20 : 15),
           ),
         ),
       ),
@@ -47,7 +43,7 @@ class LiveMonitorPane extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(Icons.tv, size: 16, color: Color(0xFFF59E0B)),
+                  Icon(Icons.tv, size: 16, color: colors.primary),
                   const SizedBox(width: 6),
                   Text(
                     'LIVE MONITOR',
@@ -55,7 +51,7 @@ class LiveMonitorPane extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.0,
-                      color: isDark ? Colors.white70 : const Color(0xFF334155),
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -71,15 +67,13 @@ class LiveMonitorPane extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: state.isLive && !state.isBlack && !state.isClear
-                        ? const Color(0xFF10B981)
-                        : (isDark
-                              ? const Color(0xFF1E293B)
-                              : const Color(0xFFE2E8F0)),
+                        ? colors.emeraldLive
+                        : colors.surfaceVariant,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: state.isLive && !state.isBlack && !state.isClear
                         ? [
                             BoxShadow(
-                              color: const Color(0xFF10B981).withAlpha(90),
+                              color: colors.emeraldLive.withAlpha(90),
                               blurRadius: 10,
                               offset: const Offset(0, 2),
                             ),
@@ -93,10 +87,9 @@ class LiveMonitorPane extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color:
-                              state.isLive && !state.isBlack && !state.isClear
-                              ? Colors.black
-                              : Colors.white38,
+                          color: state.isLive && !state.isBlack && !state.isClear
+                              ? colors.liveBadgeText
+                              : colors.textMuted,
                         ),
                       ),
                       const SizedBox(width: 5),
@@ -107,12 +100,9 @@ class LiveMonitorPane extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color:
-                              state.isLive && !state.isBlack && !state.isClear
-                              ? Colors.black
-                              : (isDark
-                                    ? Colors.white60
-                                    : const Color(0xFF64748B)),
+                          color: state.isLive && !state.isBlack && !state.isClear
+                              ? colors.liveBadgeText
+                              : colors.textMuted,
                         ),
                       ),
                     ],
@@ -127,19 +117,16 @@ class LiveMonitorPane extends StatelessWidget {
           Container(
             height: 175,
             width: double.infinity,
-            decoration:
-                DisplayThemeRenderer.getBackgroundDecoration(
-                  state,
-                  isPreview: true,
-                ).copyWith(
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.white.withAlpha(35)
-                        : Colors.black.withAlpha(25),
-                    width: 1.0,
-                  ),
-                ),
+            decoration: DisplayThemeRenderer.getBackgroundDecoration(
+              state,
+              isPreview: true,
+            ).copyWith(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: colors.border.withAlpha(context.isDark ? 35 : 25),
+                width: 1.0,
+              ),
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Center(child: _buildLiveMonitorContent(state)),
           ),
@@ -166,7 +153,7 @@ class LiveMonitorPane extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: const Color(0xFFF59E0B),
+                    color: colors.primary,
                   ),
                 ),
                 GlassButton(
@@ -184,9 +171,7 @@ class LiveMonitorPane extends StatelessWidget {
 
           const SizedBox(height: 12),
           Divider(
-            color: isDark
-                ? Colors.white.withAlpha(20)
-                : Colors.black.withAlpha(20),
+            color: colors.border.withAlpha(20),
           ),
           const SizedBox(height: 6),
 
@@ -197,7 +182,7 @@ class LiveMonitorPane extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.8,
-              color: isDark ? Colors.white70 : const Color(0xFF475569),
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(height: 8),

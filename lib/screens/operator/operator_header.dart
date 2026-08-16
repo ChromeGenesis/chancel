@@ -26,7 +26,7 @@ class OperatorHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final state = displaySync.state;
-    final isDark = context.isDark;
+    final colors = context.colors;
     final isLogoActive =
         state.isLive &&
         state.contentType == ContentType.logo &&
@@ -51,24 +51,24 @@ class OperatorHeader extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
+                  gradient: LinearGradient(
+                    colors: [colors.goldPrimary, colors.textGold],
                   ),
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFFF59E0B).withAlpha(80),
+                      color: colors.goldGlow,
                       blurRadius: 10,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
                     'Ρ',
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFF0F172A),
+                      color: colors.scaffoldBackground,
                       fontSize: 18,
                     ),
                   ),
@@ -86,9 +86,7 @@ class OperatorHeader extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
-                          color: isDark
-                              ? Colors.white
-                              : const Color(0xFF0F172A),
+                          color: colors.foreground,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -98,10 +96,10 @@ class OperatorHeader extends StatelessWidget {
                           vertical: 1,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B).withAlpha(35),
+                          color: colors.primary.withAlpha(35),
                           borderRadius: BorderRadius.circular(5),
                           border: Border.all(
-                            color: const Color(0xFFF59E0B).withAlpha(80),
+                            color: colors.primary.withAlpha(80),
                           ),
                         ),
                         child: Text(
@@ -109,7 +107,7 @@ class OperatorHeader extends StatelessWidget {
                           style: GoogleFonts.outfit(
                             fontWeight: FontWeight.w800,
                             fontSize: 9,
-                            color: const Color(0xFFF59E0B),
+                            color: colors.primary,
                           ),
                         ),
                       ),
@@ -119,7 +117,7 @@ class OperatorHeader extends StatelessWidget {
                     'Confidence Broadcast Operator',
                     style: GoogleFonts.outfit(
                       fontSize: 10,
-                      color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -146,10 +144,10 @@ class OperatorHeader extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withAlpha(30),
+                        color: colors.roseDanger.withAlpha(30),
                         borderRadius: BorderRadius.circular(5),
                         border: Border.all(
-                          color: const Color(0xFFEF4444).withAlpha(80),
+                          color: colors.roseDanger.withAlpha(80),
                         ),
                       ),
                       child: Row(
@@ -160,7 +158,7 @@ class OperatorHeader extends StatelessWidget {
                             width: 3,
                             height: (audioLevel * 14).clamp(4.0, 16.0),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFEF4444),
+                              color: colors.roseDanger,
                               borderRadius: BorderRadius.circular(1.5),
                             ),
                           ),
@@ -168,7 +166,7 @@ class OperatorHeader extends StatelessWidget {
                             width: 3,
                             height: (audioLevel * 18).clamp(6.0, 16.0),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF59E0B),
+                              color: colors.primary,
                               borderRadius: BorderRadius.circular(1.5),
                             ),
                           ),
@@ -176,7 +174,7 @@ class OperatorHeader extends StatelessWidget {
                             width: 3,
                             height: (audioLevel * 12).clamp(3.0, 16.0),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
+                              color: colors.emeraldLive,
                               borderRadius: BorderRadius.circular(1.5),
                             ),
                           ),
@@ -234,9 +232,7 @@ class OperatorHeader extends StatelessWidget {
                 icon: const Icon(Icons.videocam_off, size: 14),
                 label: state.isBlack ? 'BLACK ON' : 'BLACK (F2)',
                 isDanger: state.isBlack,
-                color: isDark
-                    ? Colors.white.withAlpha(20)
-                    : Colors.black.withAlpha(10),
+                color: colors.border.withAlpha(context.isDark ? 20 : 10),
                 onPressed: () => displaySync.toggleBlack(),
               ),
               const SizedBox(width: 8),
@@ -246,9 +242,7 @@ class OperatorHeader extends StatelessWidget {
                 icon: const Icon(Icons.layers_clear, size: 14),
                 label: state.isClear ? 'CLEAR ON' : 'CLEAR (F3)',
                 isDanger: state.isClear,
-                color: isDark
-                    ? Colors.white.withAlpha(20)
-                    : Colors.black.withAlpha(10),
+                color: colors.border.withAlpha(context.isDark ? 20 : 10),
                 onPressed: () => displaySync.toggleClear(),
               ),
               const SizedBox(width: 8),
@@ -258,9 +252,7 @@ class OperatorHeader extends StatelessWidget {
                 icon: const Icon(Icons.church, size: 14),
                 label: isLogoActive ? 'LOGO ON' : 'LOGO (F4)',
                 isDanger: isLogoActive,
-                color: isDark
-                    ? Colors.white.withAlpha(20)
-                    : Colors.black.withAlpha(10),
+                color: colors.border.withAlpha(context.isDark ? 20 : 10),
                 onPressed: () => displaySync.toggleLogo(),
               ),
               const SizedBox(width: 8),
