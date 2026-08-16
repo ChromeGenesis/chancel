@@ -7,11 +7,11 @@ import '../../services/display_theme_renderer.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 
-class ConfidencePreviewPane extends StatelessWidget {
+class LiveMonitorPane extends StatelessWidget {
   final VoidCallback onPrevVerse;
   final VoidCallback onNextVerse;
 
-  const ConfidencePreviewPane({
+  const LiveMonitorPane({
     super.key,
     required this.onPrevVerse,
     required this.onNextVerse,

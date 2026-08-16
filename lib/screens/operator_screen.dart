@@ -17,7 +17,7 @@ import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
 
 import 'operator/ai_speech_view.dart';
-import 'operator/confidence_preview_pane.dart';
+import 'operator/live_monitor_pane.dart';
 import 'operator/media_view.dart';
 import 'operator/operator_header.dart';
 import 'operator/operator_sidebar.dart';
@@ -412,7 +412,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
                     ),
 
                     // Right Live Confidence Monitor & Styling Panel
-                    ConfidencePreviewPane(
+                    LiveMonitorPane(
                       onPrevVerse: _prevVerse,
                       onNextVerse: _nextVerse,
                     ),
