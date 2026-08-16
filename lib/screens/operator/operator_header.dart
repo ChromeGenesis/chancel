@@ -44,7 +44,7 @@ class OperatorHeader extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Left: Brand + AI Mic Button + Audio Waveform + Theme Switcher
+          // Left: Brand + AI Mic Control
           Row(
             children: [
               Container(
@@ -124,107 +124,16 @@ class OperatorHeader extends StatelessWidget {
               ),
               const SizedBox(width: 18),
 
-              // AI Speech Mic Button + Live Meter
-              Row(
-                children: [
-                  GlassButton(
-                    icon: Icon(isListening ? Icons.radio : Icons.mic, size: 15),
-                    label: isListening ? 'AI Mic (Listening...)' : 'AI Mic',
-                    isDanger: isListening,
-                    isPrimary: !isListening,
-                    onPressed: onToggleListening,
-                  ),
-                  if (isListening) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      height: 20,
-                      width: 32,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.roseDanger.withAlpha(30),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(
-                          color: colors.roseDanger.withAlpha(80),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Container(
-                            width: 3,
-                            height: (audioLevel * 14).clamp(4.0, 16.0),
-                            decoration: BoxDecoration(
-                              color: colors.roseDanger,
-                              borderRadius: BorderRadius.circular(1.5),
-                            ),
-                          ),
-                          Container(
-                            width: 3,
-                            height: (audioLevel * 18).clamp(6.0, 16.0),
-                            decoration: BoxDecoration(
-                              color: colors.primary,
-                              borderRadius: BorderRadius.circular(1.5),
-                            ),
-                          ),
-                          Container(
-                            width: 3,
-                            height: (audioLevel * 12).clamp(3.0, 16.0),
-                            decoration: BoxDecoration(
-                              color: colors.emeraldLive,
-                              borderRadius: BorderRadius.circular(1.5),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(width: 12),
-
-              // Theme Switcher (Dark / Light / Auto)
-              AnimatedBuilder(
-                animation: AppThemeService.instance,
-                builder: (ctx, _) {
-                  return GlassSegmentedControl<ThemeMode>(
-                    selectedValue: AppThemeService.instance.themeMode,
-                    children: const {
-                      ThemeMode.dark: Row(
-                        children: [
-                          Icon(Icons.dark_mode, size: 13),
-                          SizedBox(width: 4),
-                          Text('Dark'),
-                        ],
-                      ),
-                      ThemeMode.light: Row(
-                        children: [
-                          Icon(Icons.light_mode, size: 13),
-                          SizedBox(width: 4),
-                          Text('Light'),
-                        ],
-                      ),
-                      ThemeMode.system: Row(
-                        children: [
-                          Icon(Icons.brightness_auto, size: 13),
-                          SizedBox(width: 4),
-                          Text('Auto'),
-                        ],
-                      ),
-                    },
-                    onValueChanged: (mode) {
-                      AppThemeService.instance.setThemeMode(mode);
-                    },
-                  );
-                },
+              // AI Speech Mic Button + Live Meter (pulsing pill + equalizer)
+              _MicControl(
+                isListening: isListening,
+                audioLevel: audioLevel,
+                onPressed: onToggleListening,
               ),
             ],
           ),
 
-          // Right: Blackout / Clear / Logo / Projector / Settings
+          // Right: Black / Logo / Projector / Settings
           Row(
             children: [
               // Blackout Toggle
@@ -234,16 +143,6 @@ class OperatorHeader extends StatelessWidget {
                 isDanger: state.isBlack,
                 color: colors.border.withAlpha(context.isDark ? 20 : 10),
                 onPressed: () => displaySync.toggleBlack(),
-              ),
-              const SizedBox(width: 8),
-
-              // Clear Text Toggle
-              GlassButton(
-                icon: const Icon(Icons.layers_clear, size: 14),
-                label: state.isClear ? 'CLEAR ON' : 'CLEAR (F3)',
-                isDanger: state.isClear,
-                color: colors.border.withAlpha(context.isDark ? 20 : 10),
-                onPressed: () => displaySync.toggleClear(),
               ),
               const SizedBox(width: 8),
 
@@ -276,6 +175,165 @@ class OperatorHeader extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Pulsing AI-mic pill with an animated 5-bar equalizer. The pulse ring only
+/// runs while listening; the equalizer bars respond to the live audio level.
+class _MicControl extends StatefulWidget {
+  final bool isListening;
+  final double audioLevel;
+  final VoidCallback onPressed;
+
+  const _MicControl({
+    required this.isListening,
+    required this.audioLevel,
+    required this.onPressed,
+  });
+
+  @override
+  State<_MicControl> createState() => _MicControlState();
+}
+
+class _MicControlState extends State<_MicControl>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  );
+
+  static const List<double> _barScales = [0.55, 0.9, 1.0, 0.7, 0.45];
+
+  @override
+  void didUpdateWidget(_MicControl old) {
+    super.didUpdateWidget(old);
+    if (widget.isListening && !old.isListening) {
+      _pulse.repeat();
+    } else if (!widget.isListening && old.isListening) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final listening = widget.isListening;
+    final level = widget.audioLevel.clamp(0.0, 1.0);
+
+    return Row(
+      children: [
+        // Circular mic button with pulsing ring while listening
+        SizedBox(
+          width: 48,
+          height: 48,
+          child: AnimatedBuilder(
+            animation: _pulse,
+            builder: (ctx, _) {
+              final t = _pulse.value; // 0..1
+              return Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (listening)
+                    Container(
+                      width: 40 + 8 * t,
+                      height: 40 + 8 * t,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: colors.roseDanger.withAlpha(
+                            ((1 - t) * 150).toInt(),
+                          ),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  Tooltip(
+                    message: listening ? 'Stop AI Mic' : 'Start AI Mic',
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: widget.onPressed,
+                        customBorder: const CircleBorder(),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: listening
+                                ? LinearGradient(
+                                    colors: [
+                                      colors.roseDanger,
+                                      colors.roseDanger.withAlpha(180),
+                                    ],
+                                  )
+                                : LinearGradient(
+                                    colors: [
+                                      colors.primary.withAlpha(160),
+                                      colors.primary.withAlpha(70),
+                                    ],
+                                  ),
+                            border: Border.all(
+                              color: listening
+                                  ? colors.roseDanger
+                                  : colors.primary.withAlpha(120),
+                            ),
+                            boxShadow: listening
+                                ? [
+                                    BoxShadow(
+                                      color: colors.roseDanger.withAlpha(90),
+                                      blurRadius: 14,
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Icon(
+                            listening ? Icons.graphic_eq : Icons.mic,
+                            size: 18,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+        // Animated 5-bar equalizer
+        if (listening) ...[
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 46,
+            height: 22,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final scale in _barScales)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 110),
+                    width: 4,
+                    height: (2 + 18 * level * scale).clamp(2.0, 20.0),
+                    decoration: BoxDecoration(
+                      color: colors.roseDanger.withAlpha(200),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

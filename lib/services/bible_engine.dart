@@ -97,8 +97,13 @@ class BibleEngine {
     return (s == 1 ? -1.0 : 1.0) * math.pow(2, e - 15) * (1.0 + f / 1024.0);
   }
 
-  /// Runs on-device embedding inference for a query and returns top matching verse references
-  static Future<List<String>> searchSemanticVectors(String query, {int topK = 5, double minScore = 0.45}) async {
+  /// Runs on-device embedding inference for a query and returns top matching
+  /// verse references together with their cosine similarity scores.
+  static Future<List<({String reference, double score})>> searchSemanticVectors(
+    String query, {
+    int topK = 5,
+    double minScore = 0.45,
+  }) async {
     await ensureVectorEngineLoaded();
     if (!_isVectorEngineLoaded || _ortSession == null || _vocab == null || _verseVectorsFloat32 == null || _verseRefs == null) {
       return [];
@@ -199,7 +204,10 @@ class BibleEngine {
       }
 
       scores.sort((a, b) => b.score.compareTo(a.score));
-      return scores.take(topK).map((s) => _verseRefs![s.index]).toList();
+      return scores
+          .take(topK)
+          .map((s) => (reference: _verseRefs![s.index], score: s.score))
+          .toList();
     } catch (e) {
       debugPrint('Semantic vector search runtime error: $e');
       return [];
@@ -646,22 +654,31 @@ class BibleEngine {
     final indexedVerses = _ensureIndexed(code);
     if (indexedVerses.isEmpty) return [];
 
-    // Prioritize candidate phrases: latest single segment first, then pairs, then older segments
-    final candidatePhrases = <String>[];
-    final n = recentSegments.length;
-    
-    // 1. Most recent single segment (highest immediacy)
-    if (n > 0) candidatePhrases.add(recentSegments.last);
-    
-    // 2. Recent adjacent pairs (e.g. split across lines)
-    if (n >= 2) candidatePhrases.add('${recentSegments[n - 2]} ${recentSegments[n - 1]}');
-    if (n >= 3) candidatePhrases.add('${recentSegments[n - 3]} ${recentSegments[n - 2]} ${recentSegments[n - 1]}');
+    // ── Current utterance unit (never the whole rolling window) ──────────
+    // Deepgram splits at silence boundaries, not sentence boundaries, so a
+    // single quote/reference can arrive across 2–3 consecutive lines. We only
+    // pull in the immediately preceding line(s) when the latest line looks
+    // like a continuation; a self-contained line is its own unit and is never
+    // blended with older talk from a different topic/conversation.
+    final unit = _buildUtteranceUnit(recentSegments);
 
-    // 3. Other individual recent segments
-    for (int i = n - 2; i >= 0; i--) {
-      if (!candidatePhrases.contains(recentSegments[i])) {
-        candidatePhrases.add(recentSegments[i]);
+    // Candidate phrases, run through the deterministic misrecognition
+    // corrections so every tier — semantic, topic, keyword — searches on the
+    // intended words, not the misheard ones. (Previously these corrections
+    // only reached the keyword tier.)
+    final candidatePhrases = <String>[];
+    void addPhrase(String raw) {
+      final corrected = BibleSpeechParser.correctMisrecognitions(raw.trim());
+      if (corrected.isNotEmpty && !candidatePhrases.contains(corrected)) {
+        candidatePhrases.add(corrected);
       }
+    }
+
+    addPhrase(unit.last); // latest line alone
+    if (unit.length >= 2) {
+      // Adjacent pair, then the full merged continuation.
+      addPhrase('${unit[unit.length - 2]} ${unit.last}');
+      addPhrase(unit.join(' '));
     }
 
     final now = DateTime.now();
@@ -670,57 +687,61 @@ class BibleEngine {
     // Map reference -> best scored citation
     final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};
 
-    await _ensureTopicsLoaded();
+    void addMatch(String ref, String phrase, double score) {
+      final parsed = parseReferenceString(ref);
+      if (parsed == null || !testament.matchesBookIndex(parsed.bookMeta.index)) {
+        return;
+      }
+      final existing = candidateMatches[ref];
+      if (existing == null || score > existing.score) {
+        candidateMatches[ref] = (
+          citation: DetectedCitation(
+            id: '${ref}_${now.millisecondsSinceEpoch}',
+            reference: ref,
+            text: '',
+            time: timeStr,
+            matchedText: phrase,
+          ),
+          score: score,
+        );
+      }
+    }
 
+    // ── TIER 1: Semantic ONNX vector search ──────────────────────────────
+    // Consulted first and given highest precedence. Scores are scaled by the
+    // model's own cosine similarity (5000 + 5000·cosine ⇒ always ≥ 5000), so
+    // they outrank every topic/keyword hit. If a merged continuation phrase
+    // is diluted by unrelated context, its cosine drops and the cleaner
+    // latest-line phrase naturally wins — ONNX itself arbitrates whether the
+    // line merge was real.
     for (final rawPhrase in candidatePhrases) {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
-
-      // 1. Check if spoken phrase matches any topic or life concept
-      final topicRefs = _findTopicVerses(phrase);
-      for (final tRef in topicRefs) {
-        final parsed = parseReferenceString(tRef);
-        if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {
-          final existing = candidateMatches[tRef];
-          if (existing == null || existing.score < 800.0) {
-            candidateMatches[tRef] = (
-              citation: DetectedCitation(
-                id: '${tRef}_${now.millisecondsSinceEpoch}',
-                reference: tRef,
-                text: '',
-                time: timeStr,
-                matchedText: phrase,
-              ),
-              score: 800.0,
-            );
-          }
-        }
+      final vectorMatches = await searchSemanticVectors(phrase, topK: 5, minScore: 0.48);
+      for (final m in vectorMatches) {
+        addMatch(m.reference, phrase, 5000.0 + 5000.0 * m.score);
       }
+    }
 
-      // 2. On-Device Neural ONNX Vector Search for live speech phrases (Top Priority Semantic Matching)
-      if (phrase.length >= 6) {
-        final vectorMatches = await searchSemanticVectors(phrase, topK: 5, minScore: 0.48);
-        for (int vi = 0; vi < vectorMatches.length; vi++) {
-          final vRef = vectorMatches[vi];
-          final parsed = parseReferenceString(vRef);
-          if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {
-            final vectorScore = 700.0 - (vi * 40.0); // 700, 660, 620... Top priority above keyword searches
-            final existing = candidateMatches[vRef];
-            if (existing == null || existing.score < vectorScore) {
-              candidateMatches[vRef] = (
-                citation: DetectedCitation(
-                  id: '${vRef}_${now.millisecondsSinceEpoch}',
-                  reference: vRef,
-                  text: '',
-                  time: timeStr,
-                  matchedText: phrase,
-                ),
-                score: vectorScore,
-              );
-            }
-          }
-        }
+    // ── TIER 2: Topic / life-concept lookup ──────────────────────────────
+    // Curated concept→verse map; fills gaps semantic didn't surface.
+    await _ensureTopicsLoaded();
+    for (final rawPhrase in candidatePhrases) {
+      final phrase = rawPhrase.trim();
+      if (phrase.length < minPhraseLength) continue;
+      for (final tRef in _findTopicVerses(phrase)) {
+        addMatch(tRef, phrase, 4000.0);
       }
+    }
+
+    // ── TIER 3: Keyword full-text search ─────────────────────────────────
+    // Runs only on the current unit (never on older, self-contained lines)
+    // and only adds references semantic/topic did not already surface. Its
+    // score is capped below the topic tier so an exact-phrase keyword hit can
+    // never outrank the current utterance's semantic match.
+    for (final rawPhrase in candidatePhrases) {
+      final phrase = rawPhrase.trim();
+      if (phrase.length < minPhraseLength) continue;
 
       final normalizedPhrase = normalizeSpokenWords(phrase);
       final words = normalizedPhrase
@@ -819,20 +840,9 @@ class BibleEngine {
           score += density * 100.0;
         }
 
+        // Keyword tier is capped below topic (4000) and semantic (5000+).
         if (score > 200.0) {
-          final existing = candidateMatches[iv.reference];
-          if (existing == null || score > existing.score) {
-            candidateMatches[iv.reference] = (
-              citation: DetectedCitation(
-                id: '${iv.reference}_${now.millisecondsSinceEpoch}',
-                reference: iv.reference,
-                text: iv.text,
-                time: timeStr,
-                matchedText: phrase,
-              ),
-              score: score,
-            );
-          }
+          addMatch(iv.reference, phrase, score.clamp(0.0, 3999.0));
         }
       }
     }
@@ -842,6 +852,35 @@ class BibleEngine {
       ..sort((a, b) => b.score.compareTo(a.score));
 
     return sortedList.take(5).map((e) => e.citation).toList();
+  }
+
+  /// Builds the current utterance unit from the rolling window of transcript
+  /// segments (oldest first).
+  ///
+  /// Deepgram emits a final result at every silence boundary, so a single
+  /// sentence or reference can be split across 2–3 consecutive lines. We
+  /// extend backwards from the latest segment only while the boundary looks
+  /// like a genuine split (the latest line is a fragment). A self-contained
+  /// line is its own unit and is never blended with older talk, so unrelated
+  /// conversation can't leak into the search and corrupt citations.
+  static List<String> _buildUtteranceUnit(List<String> recentSegments) {
+    final segments =
+        recentSegments.where((s) => s.trim().isNotEmpty).toList();
+    if (segments.isEmpty) return [];
+
+    final unit = <String>[segments.last];
+
+    // Latest line is self-contained → it is its own unit. No blending.
+    if (!BibleSpeechParser.isSpokenFragment(segments.last)) return unit;
+
+    // Latest line is a fragment → pull in the immediately preceding line(s)
+    // it may continue (at most 2 extra). Stop walking back once we hit a
+    // self-contained line, so unrelated older talk stays out of the unit.
+    for (int i = segments.length - 2; i >= 0 && unit.length < 3; i--) {
+      unit.insert(0, segments[i]);
+      if (!BibleSpeechParser.isSpokenFragment(segments[i])) break;
+    }
+    return unit;
   }
 
   /// Intersects posting lists for [keywords] using the inverted index.
@@ -965,7 +1004,8 @@ class BibleEngine {
     // Run on-device ONNX Vector search for concepts/paraphrases
     if (trimmed.length >= 4) {
       final vectorMatches = await searchSemanticVectors(trimmed, topK: 10, minScore: 0.48);
-      for (final ref in vectorMatches) {
+      for (final m in vectorMatches) {
+        final ref = m.reference;
         if (!seenRefs.contains(ref)) {
           final p = parseReferenceString(ref);
           if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {

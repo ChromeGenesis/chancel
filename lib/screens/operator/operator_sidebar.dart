@@ -66,8 +66,6 @@ class OperatorSidebar extends StatelessWidget {
           // Nav Buttons
           _buildNavButton(context, 'scriptures', 'Scriptures', Icons.menu_book),
           const SizedBox(height: 4),
-          _buildNavButton(context, 'ai', 'AI Speech', Icons.graphic_eq),
-          const SizedBox(height: 4),
           _buildNavButton(context, 'songs', 'Song Lyrics', Icons.library_music),
           const SizedBox(height: 4),
           _buildNavButton(context, 'media', 'Media Deck', Icons.slideshow),

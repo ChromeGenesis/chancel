@@ -13,11 +13,41 @@ class BibleSpeechParser {
     return null;
   }
 
-  static String normalizeSpokenWords(String text) {
-    String s = text.toLowerCase();
+  /// Returns true when [text] reads like a fragment of a longer utterance —
+  /// i.e. Deepgram split a single sentence/reference across consecutive lines
+  /// and this line continues the one before it.
+  ///
+  /// Used to decide how far back to look for cross-line citations without
+  /// dragging in unrelated talk: a self-contained line is its own unit, while
+  /// a fragment may be merged with the immediately preceding line(s).
+  static bool isSpokenFragment(String text) {
+    final t = text.trim();
+    if (t.isEmpty) return false;
 
-    // 0. Correct common biblical speech-to-text acoustic misrecognitions
-    s = s
+    // 1. No sentence-final punctuation → the utterance continues.
+    //    (Deepgram smart_format adds terminal punctuation to finished lines.)
+    if (!RegExp(r'[.!?]["' "'" r'”)]*\s*$').hasMatch(t)) return true;
+
+    // 2. Short line ending in a number → likely the tail of a split
+    //    reference (e.g. "verse 22", "3 10") that needs the book/verse from
+    //    the preceding line to make sense.
+    if (t.length <= 30 &&
+        RegExp(r'\d{1,3}\s*$', caseSensitive: false).hasMatch(t)) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /// Corrects common speech-to-text acoustic misrecognitions of biblical
+  /// words (e.g. Deepgram hearing "farmer mint" for "firmament").
+  ///
+  /// Deterministic and offline. Applied to the text that feeds the search
+  /// engines (all tiers) — never to the verbatim transcript the operator
+  /// sees, which must stay faithful to what was actually said.
+  static String correctMisrecognitions(String text) {
+    return text
+        .toLowerCase()
         .replaceAll(
           RegExp(r'\bfarmer\s*mint\b|\bfarm\s*a\s*mint\b|\bfarma\s*ment\b'),
           'firmament',
@@ -28,7 +58,18 @@ class BibleSpeechParser {
         )
         .replaceAll(RegExp(r'\bhave\s*a\s*cook\b'), 'habakkuk')
         .replaceAll(RegExp(r'\btester\s*mint\b'), 'testament')
-        .replaceAll(RegExp(r'\bhallelu(?:jah|iah)\b'), 'alleluia');
+        .replaceAll(RegExp(r'\bhallelu(?:jah|iah)\b'), 'alleluia')
+        // "Jacob's so called face to face" ← "Jacob saw God face to face"
+        // (Genesis 32:30). Guarded to the Jacob idiom so ordinary uses of
+        // "so-called" in speech are left untouched.
+        .replaceAll(
+          RegExp(r"\bjacob'?s\s+so\s*-?\s*called\b"),
+          'jacob saw god',
+        );
+  }
+
+  static String normalizeSpokenWords(String text) {
+    String s = correctMisrecognitions(text);
 
     // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")
     s = s.replaceAllMapped(

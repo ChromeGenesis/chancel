@@ -13,10 +13,10 @@ import '../services/deepgram_live_service.dart';
 import '../services/display_sync.dart';
 import '../services/song_engine.dart';
 import '../services/theme_service.dart';
+import '../services/transcript_corrector.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
 
-import 'operator/ai_speech_view.dart';
 import 'operator/live_monitor_pane.dart';
 import 'operator/media_view.dart';
 import 'operator/operator_header.dart';
@@ -49,9 +49,21 @@ class _OperatorScreenState extends State<OperatorScreen> {
   final List<DetectedCitation> _detectedVerses = [];
   BibleTestamentFilter _aiTestamentFilter = BibleTestamentFilter.all;
   DeepgramLiveService? _liveService;
-  final ScrollController _transcriptScrollController = ScrollController();
-  // Sliding window of recent transcript segments for cross-line citation detection.
+  // Rolling window of recent transcript segments. Used ONLY for structural
+  // reference detection (book/number splits across lines) and as raw input to
+  // content detection, which internally extracts the current utterance unit
+  // so older, self-contained lines never pollute the search.
   final List<String> _recentSegments = [];
+  // Parallel bookkeeping so async LLM corrections can be mapped back onto
+  // the rolling window by sequence id, then re-detected without duplicates.
+  final List<int> _segmentSeqs = [];
+  final List<String> _correctedSegments = [];
+  int _nextSegmentSeq = 0;
+  // Lines queued for the async correction batch (raw + their sequence ids).
+  final List<String> _pendingCorrection = [];
+  final List<int> _pendingCorrectionSeqs = [];
+  Timer? _correctionFlushTimer;
+  static const int _correctionBatchSize = 6;
 
   // Multi-Screen State
   bool _isMultiScreen = false;
@@ -110,7 +122,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void dispose() {
     _displaySync.removeListener(_onDisplaySyncUpdate);
     _liveService?.stop();
-    _transcriptScrollController.dispose();
+    _correctionFlushTimer?.cancel();
     _keyboardFocusNode.dispose();
     super.dispose();
   }
@@ -127,6 +139,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
       _activeTranslation =
           prefs.getString('rhema_default_translation') ?? 'KJV';
     });
+    // Push the transcript-correction config into the service.
+    TranscriptCorrector.apiKey =
+        prefs.getString('rhema_correction_key') ?? '';
+    TranscriptCorrector.baseUrl = prefs.getString('rhema_correction_base_url') ??
+        TranscriptCorrector.defaultBaseUrl;
+    TranscriptCorrector.model = prefs.getString('rhema_correction_model') ??
+        TranscriptCorrector.defaultModel;
+    TranscriptCorrector.enabled =
+        prefs.getBool('rhema_correction_enabled') ?? false;
   }
 
   Future<void> _initScreens() async {
@@ -290,12 +311,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
             if (_transcriptHistory.length > 80) _transcriptHistory.removeAt(0);
           });
           _handleSpeechTranscript(item.text);
-          _scrollTranscriptToBottom();
         },
         onInterim: (interim) {
           if (!mounted) return;
           setState(() => _currentInterim = interim);
-          _scrollTranscriptToBottom();
         },
         onVolume: (lvl) {
           if (mounted) setState(() => _audioLevel = lvl);
@@ -326,30 +345,41 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
-  void _scrollTranscriptToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_transcriptScrollController.hasClients) {
-        _transcriptScrollController.animateTo(
-          _transcriptScrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
-
   void _handleSpeechTranscript(String text) async {
     // Keep a rolling window of the last 5 transcript segments so that
     // citations split across consecutive lines (e.g. "Mark" then "3 22")
-    // are still detected.
+    // are still detected. Reference detection below only looks at the last
+    // 3 lines; content detection pulls in at most the immediately preceding
+    // fragment, never the whole window.
     _recentSegments.add(text);
-    if (_recentSegments.length > 5) _recentSegments.removeAt(0);
+    _correctedSegments.add(text);
+    _segmentSeqs.add(_nextSegmentSeq++);
+    if (_recentSegments.length > 5) {
+      _recentSegments.removeAt(0);
+      _correctedSegments.removeAt(0);
+      _segmentSeqs.removeAt(0);
+    }
 
-    final window = List<String>.unmodifiable(_recentSegments);
+    // Detect immediately on the raw window (as today), then queue the line
+    // for async correction which re-detects on the corrected text.
+    await _detectCitations(List<String>.unmodifiable(_recentSegments));
+    _queueCorrection(text);
+  }
 
+  /// Runs reference + content detection over [window] (raw or corrected) and
+  /// merges the results into [_detectedVerses], deduped by reference.
+  Future<void> _detectCitations(List<String> window) async {
     // 1. Reference-name detection (e.g. "John 3:16", "Genesis chapter 1").
+    //    Structural refs legitimately split across lines ("Mark" / "3 22"),
+    //    so we allow a tight window of the last 3 lines — old talk stays out.
+    //    Misrecognition corrections fix misheard book names ("have a cook"
+    //    → "habakkuk") without touching the verbatim transcript shown.
+    final correctedWindow =
+        window.map(BibleSpeechParser.correctMisrecognitions).toList();
     final refDetected = BibleEngine.detectBibleReferencesFromWindow(
-      window,
+      correctedWindow.length > 3
+          ? correctedWindow.sublist(correctedWindow.length - 3)
+          : correctedWindow,
       testament: _aiTestamentFilter,
     );
 
@@ -423,6 +453,49 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
+  /// Queues a raw line for the async LLM correction pass. Lines are batched
+  /// (up to [_correctionBatchSize]) or flushed after a short idle so each LLM
+  /// call has enough lines to correct while staying responsive.
+  void _queueCorrection(String text) {
+    if (!TranscriptCorrector.enabled) return;
+    _pendingCorrection.add(text);
+    _pendingCorrectionSeqs.add(_nextSegmentSeq - 1);
+    _correctionFlushTimer?.cancel();
+    if (_pendingCorrection.length >= _correctionBatchSize) {
+      _flushCorrection();
+    } else {
+      _correctionFlushTimer = Timer(
+        const Duration(milliseconds: 2500),
+        _flushCorrection,
+      );
+    }
+  }
+
+  /// Sends the pending batch to [TranscriptCorrector], maps the corrected
+  /// lines back onto the rolling window by sequence id, then re-runs citation
+  /// detection on the corrected text. Dedupe in [_detectedVerses] keeps
+  /// citations from appearing twice.
+  Future<void> _flushCorrection() async {
+    _correctionFlushTimer?.cancel();
+    if (_pendingCorrection.isEmpty) return;
+    final rawLines = List<String>.from(_pendingCorrection);
+    final seqs = List<int>.from(_pendingCorrectionSeqs);
+    _pendingCorrection.clear();
+    _pendingCorrectionSeqs.clear();
+
+    final corrected = await TranscriptCorrector.correctLines(rawLines);
+    if (corrected.isEmpty || corrected.length != rawLines.length) return;
+    if (!mounted) return;
+
+    setState(() {
+      for (int i = 0; i < corrected.length; i++) {
+        final idx = _segmentSeqs.indexOf(seqs[i]);
+        if (idx != -1) _correctedSegments[idx] = corrected[i];
+      }
+    });
+    await _detectCitations(List<String>.unmodifiable(_correctedSegments));
+  }
+
   void _launchProjectorWindow() async {
     try {
       await _initScreens();
@@ -460,18 +533,22 @@ class _OperatorScreenState extends State<OperatorScreen> {
       apiKey: _apiKey,
       autoPush: _autoPush,
       defaultTranslation: _activeTranslation,
-      onSave: (newKey, newAutoPush, newTranslation) async {
+      correctionKey: TranscriptCorrector.apiKey,
+      correctionBaseUrl: TranscriptCorrector.baseUrl,
+      correctionModel: TranscriptCorrector.model,
+      correctionEnabled: TranscriptCorrector.enabled,
+      onSave: (result) async {
         setState(() {
-          _apiKey = newKey;
-          _autoPush = newAutoPush;
-          _activeTranslation = newTranslation;
+          _apiKey = result.deepgramKey;
+          _autoPush = result.autoPush;
+          _activeTranslation = result.translation;
         });
         await _loadBrowseChapter();
         final live = _displaySync.state.activeScripture;
         if (live != null) {
           final updatedText = await BibleEngine.getVerseText(
             live.reference,
-            translation: newTranslation,
+            translation: result.translation,
           );
           _displaySync.setLiveVerse(
             VerseItem(
@@ -480,7 +557,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
               chapter: live.chapter,
               verse: live.verse,
               text: updatedText,
-              translation: newTranslation,
+              translation: result.translation,
             ),
           );
         }
@@ -525,8 +602,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
         }
       } else if (event.logicalKey == LogicalKeyboardKey.f2) {
         _displaySync.toggleBlack();
-      } else if (event.logicalKey == LogicalKeyboardKey.f3) {
-        _displaySync.toggleClear();
       } else if (event.logicalKey == LogicalKeyboardKey.f4) {
         _displaySync.toggleLogo();
       } else if (event.logicalKey == LogicalKeyboardKey.f5) {
@@ -537,26 +612,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   Widget _buildCenterWorkspace() {
     switch (_activeTab) {
-      case 'ai':
-        return AiSpeechView(
-          isListening: _isListening,
-          autoPush: _autoPush,
-          onAutoPushChanged: (v) async {
-            setState(() => _autoPush = v);
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setBool('rhema_auto_push', v);
-          },
-          transcriptHistory: _transcriptHistory,
-          currentInterim: _currentInterim,
-          detectedVerses: _detectedVerses,
-          transcriptScrollController: _transcriptScrollController,
-          onSelectVerse: _selectVerse,
-          onCopyVerse: _copyVerseToClipboard,
-          testamentFilter: _aiTestamentFilter,
-          onTestamentFilterChanged: (filter) {
-            setState(() => _aiTestamentFilter = filter);
-          },
-        );
       case 'songs':
         return SongsView(
           selectedSong: _selectedSong,
@@ -590,6 +645,20 @@ class _OperatorScreenState extends State<OperatorScreen> {
             _loadBrowseChapter();
           },
           onCopyVerse: _copyVerseToClipboard,
+          isListening: _isListening,
+          autoPush: _autoPush,
+          onAutoPushChanged: (v) async {
+            setState(() => _autoPush = v);
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.setBool('rhema_auto_push', v);
+          },
+          transcriptHistory: _transcriptHistory,
+          currentInterim: _currentInterim,
+          detectedVerses: _detectedVerses,
+          testamentFilter: _aiTestamentFilter,
+          onTestamentFilterChanged: (filter) {
+            setState(() => _aiTestamentFilter = filter);
+          },
         );
     }
   }
