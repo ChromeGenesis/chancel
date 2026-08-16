@@ -16,6 +16,19 @@ class BibleSpeechParser {
   static String normalizeSpokenWords(String text) {
     String s = text.toLowerCase();
 
+    // 0. Correct common biblical speech-to-text acoustic misrecognitions
+    s = s
+        .replaceAll(
+          RegExp(r'\bfarmer\s*mint\b|\bfarm\s*a\s*mint\b|\bfarma\s*ment\b'),
+          'firmament',
+        )
+        .replaceAll(
+          RegExp(r'\bmilk\s*is\s*a\s*deck\b|\bmel\s*keys\s*a\s*deck\b'),
+          'melchizedek',
+        )
+        .replaceAll(RegExp(r'\bhave\s*a\s*cook\b'), 'habakkuk')
+        .replaceAll(RegExp(r'\btester\s*mint\b'), 'testament');
+
     // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")
     s = s.replaceAllMapped(
       RegExp(r'([a-z]{3,})(\d+)'),

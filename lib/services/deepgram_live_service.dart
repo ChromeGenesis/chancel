@@ -66,8 +66,28 @@ class DeepgramLiveService {
         return;
       }
 
+      // Boost specialized biblical vocabulary in Deepgram acoustic model
+      // (prevents mishearing e.g. "firmament" as "farmer mint")
+      const biblicalKeywords = [
+        'firmament:3',
+        'covenant:2',
+        'Melchizedek:3',
+        'Habakkuk:3',
+        'Zephaniah:3',
+        'righteousness:2',
+        'sanctification:2',
+        'tithes:2',
+        'offerings:2',
+        'propitiation:3',
+        'tabernacle:2',
+        'resurrection:2',
+        'salvation:2',
+        'commandments:2',
+      ];
+      final keywordsParam = biblicalKeywords.map((k) => 'keywords=$k').join('&');
+
       final wsUrl = Uri.parse(
-        'wss://api.deepgram.com/v1/listen?model=nova-2&encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true',
+        'wss://api.deepgram.com/v1/listen?model=nova-2&encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true&$keywordsParam',
       );
 
       _channel = IOWebSocketChannel.connect(

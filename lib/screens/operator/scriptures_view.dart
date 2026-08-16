@@ -13,7 +13,6 @@ class ScripturesView extends StatefulWidget {
   final ValueChanged<VerseItem> onSelectVerse;
   final VoidCallback onPrevVerse;
   final VoidCallback onNextVerse;
-  final List<VerseItem> recentVerses;
   final String browseBook;
   final int browseChapter;
   final List<VerseItem> browseVerses;
@@ -27,7 +26,6 @@ class ScripturesView extends StatefulWidget {
     required this.onSelectVerse,
     required this.onPrevVerse,
     required this.onNextVerse,
-    required this.recentVerses,
     required this.browseBook,
     required this.browseChapter,
     required this.browseVerses,
@@ -46,6 +44,17 @@ class _ScripturesViewState extends State<ScripturesView> {
   List<VerseItem> _searchResults = [];
   bool _isSearching = false;
   Timer? _debounceTimer;
+  BibleTestamentFilter _testamentFilter = BibleTestamentFilter.all;
+
+  @override
+  void didUpdateWidget(ScripturesView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeTranslation != widget.activeTranslation) {
+      if (_searchController.text.trim().isNotEmpty) {
+        _onSearchChanged(_searchController.text);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -71,6 +80,7 @@ class _ScripturesViewState extends State<ScripturesView> {
       final results = await BibleEngine.searchBible(
         trimmed,
         translation: widget.activeTranslation,
+        testament: _testamentFilter,
       );
       if (mounted) {
         setState(() {
@@ -81,16 +91,45 @@ class _ScripturesViewState extends State<ScripturesView> {
     });
   }
 
+  void _onTestamentChanged(BibleTestamentFilter filter) {
+    if (_testamentFilter == filter) return;
+    setState(() {
+      _testamentFilter = filter;
+    });
+
+    if (_searchController.text.trim().isNotEmpty) {
+      _onSearchChanged(_searchController.text);
+    } else {
+      final currentBook = BibleEngine.findBook(widget.browseBook);
+      if (currentBook != null && !filter.matchesBookIndex(currentBook.index)) {
+        final newBook = filter == BibleTestamentFilter.nt ? 'Matthew' : 'Genesis';
+        widget.onChapterChanged(newBook, 1);
+      }
+    }
+  }
+
+  List<BibleBookMeta> get _filteredBooks {
+    switch (_testamentFilter) {
+      case BibleTestamentFilter.all:
+        return BibleEngine.books;
+      case BibleTestamentFilter.ot:
+        return BibleEngine.books.where((b) => b.isOldTestament).toList();
+      case BibleTestamentFilter.nt:
+        return BibleEngine.books.where((b) => b.isNewTestament).toList();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
     final isSearchMode = _searchController.text.trim().isNotEmpty;
+    final booksList = _filteredBooks;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Top Search Bar + Book/Chapter Selectors
+        // Top Search Bar + Testament Filter + Book/Chapter Selectors
         Row(
           children: [
             // Search Input with Debounce & Instant In-Memory Indexing
@@ -128,14 +167,28 @@ class _ScripturesViewState extends State<ScripturesView> {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
+
+            // Testament Filter (All / OT / NT)
+            GlassSegmentedControl<BibleTestamentFilter>(
+              selectedValue: _testamentFilter,
+              onValueChanged: _onTestamentChanged,
+              children: const {
+                BibleTestamentFilter.all: Text('All'),
+                BibleTestamentFilter.ot: Text('OT'),
+                BibleTestamentFilter.nt: Text('NT'),
+              },
+            ),
+            const SizedBox(width: 8),
 
             // Book Selector
             SizedBox(
-              width: 150,
+              width: 140,
               child: GlassSelect<String>(
-                value: widget.browseBook,
-                items: BibleEngine.books
+                value: booksList.any((b) => b.name == widget.browseBook)
+                    ? widget.browseBook
+                    : booksList.first.name,
+                items: booksList
                     .map((b) => GlassSelectItem(value: b.name, label: b.name))
                     .toList(),
                 onChanged: (val) {
@@ -149,7 +202,7 @@ class _ScripturesViewState extends State<ScripturesView> {
 
             // Chapter Selector
             SizedBox(
-              width: 90,
+              width: 85,
               child: GlassSelect<int>(
                 value: widget.browseChapter,
                 items: List.generate(
@@ -167,29 +220,6 @@ class _ScripturesViewState extends State<ScripturesView> {
           ],
         ),
         const SizedBox(height: 10),
-
-        // Recent Verses Chip Strip
-        if (widget.recentVerses.isNotEmpty) ...[
-          SizedBox(
-            height: 28,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: widget.recentVerses.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 6),
-              itemBuilder: (ctx, idx) {
-                final v = widget.recentVerses[idx];
-                final isLive =
-                    displaySync.state.activeScripture?.reference == v.reference;
-                return GlassChip(
-                  label: v.reference,
-                  isSelected: isLive,
-                  onTap: () => widget.onSelectVerse(v),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 10),
-        ],
 
         // Stepper Bar: Prev / Current / Next + Quick Verse Hop
         if (displaySync.state.contentType == ContentType.scripture &&
@@ -215,22 +245,44 @@ class _ScripturesViewState extends State<ScripturesView> {
                       onPressed: widget.onPrevVerse,
                     ),
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withAlpha(45),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: colors.primary),
-                      ),
-                      child: Text(
-                        displaySync.state.activeScripture!.reference,
-                        style: GoogleFonts.outfit(
-                          color: colors.primary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
+                    Tooltip(
+                      message: 'Click to copy verse',
+                      child: MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: () => widget.onCopyVerse(
+                            displaySync.state.activeScripture!,
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.primary.withAlpha(45),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: colors.primary),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  displaySync.state.activeScripture!.reference,
+                                  style: GoogleFonts.outfit(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  Icons.copy,
+                                  size: 13,
+                                  color: colors.primary,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),

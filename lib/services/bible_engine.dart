@@ -108,6 +108,7 @@ class BibleEngine {
             IndexedVerse(
               reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
               book: book.name,
+              bookIndex: book.index,
               chapter: cIdx + 1,
               verse: vIdx + 1,
               text: clean,
@@ -322,18 +323,13 @@ class BibleEngine {
 
   /// Searches verse *content* against the spoken [recentSegments].
   ///
-  /// Rather than joining the entire window (which pulls in unrelated words from
-  /// earlier segments), we try individual segments, adjacent pairs, and
-  /// triplets separately — mirroring the sliding-window strategy used by
-  /// [detectBibleReferencesFromWindow] for reference-name detection.
-  ///
-  /// A candidate phrase must yield at least [minKeywords] meaningful
-  /// (non-stop-word) keywords and be at least [minPhraseLength] chars long.
+  /// Prioritizes exact phrase matches, tight sequence word order, and
+  /// high keyword density before returning top citations.
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
     List<String> recentSegments, {
     String translation = 'KJV',
-    int minKeywords = 3,
-    int minPhraseLength = 10,
+    int minKeywords = 2,
+    int minPhraseLength = 8,
   }) async {
     if (recentSegments.isEmpty) return [];
 
@@ -343,66 +339,152 @@ class BibleEngine {
     if (indexedVerses.isEmpty) return [];
 
     // Build candidate phrases: singles, adjacent pairs, triplets.
-    final candidates = <String>{};
+    final candidatePhrases = <String>{};
     final n = recentSegments.length;
     for (int i = 0; i < n; i++) {
-      candidates.add(recentSegments[i]);
-      if (i + 1 < n) candidates.add('${recentSegments[i]} ${recentSegments[i + 1]}');
+      candidatePhrases.add(recentSegments[i]);
+      if (i + 1 < n) {
+        candidatePhrases.add('${recentSegments[i]} ${recentSegments[i + 1]}');
+      }
       if (i + 2 < n) {
-        candidates.add(
+        candidatePhrases.add(
           '${recentSegments[i]} ${recentSegments[i + 1]} ${recentSegments[i + 2]}',
         );
       }
     }
 
-    final Set<String> seen = {};
-    final List<DetectedCitation> results = [];
     final now = DateTime.now();
     final timeStr = now.toLocal().toString().substring(11, 19);
 
-    for (final phrase in candidates) {
-      if (phrase.trim().length < minPhraseLength) continue;
+    // Map reference -> best scored citation
+    final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};
 
-      final keywords = phrase
-          .toLowerCase()
-          .split(RegExp(r'[\s\W]+'))
-          .where((w) => w.length > 2 && !_kStopWords.contains(w))
-          .toSet()
+    for (final rawPhrase in candidatePhrases) {
+      final phrase = rawPhrase.trim();
+      if (phrase.length < minPhraseLength) continue;
+
+      final normalizedPhrase = phrase.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+      final words = normalizedPhrase
+          .split(RegExp(r'[\s\p{P}]+', unicode: true))
+          .where((w) => w.isNotEmpty)
           .toList();
 
-      if (keywords.length < minKeywords) continue;
+      final significantKeywords = words
+          .where((w) => w.length > 2 && !_kStopWords.contains(w))
+          .toList();
+
+      if (significantKeywords.length < minKeywords) continue;
+
+      RegExp? exactPhraseRegex;
+      try {
+        exactPhraseRegex = RegExp(
+          r'\b' + RegExp.escape(normalizedPhrase) + r'\b',
+          caseSensitive: false,
+        );
+      } catch (_) {
+        exactPhraseRegex = null;
+      }
 
       for (final iv in indexedVerses) {
-        if (seen.contains(iv.reference)) continue;
-        bool matches = true;
-        for (final kw in keywords) {
-          if (!iv.words.contains(kw)) {
-            matches = false;
-            break;
+        // Count how many significant keywords exist in verse
+        int matchedSigKeywords = 0;
+        for (final kw in significantKeywords) {
+          if (iv.lowerText.contains(kw)) {
+            matchedSigKeywords++;
           }
         }
-        if (matches) {
-          seen.add(iv.reference);
-          results.add(
-            DetectedCitation(
-              id: '${iv.reference}_${now.millisecondsSinceEpoch}',
-              reference: iv.reference,
-              text: iv.text,
-              time: timeStr,
-              matchedText: phrase,
-            ),
-          );
-          if (results.length >= 5) return results; // cap to top-5
+
+        // Must match at least 75% of significant keywords (or all if <= 3 keywords)
+        final minRequired = significantKeywords.length <= 3
+            ? significantKeywords.length
+            : (significantKeywords.length * 0.75).ceil();
+
+        if (matchedSigKeywords < minRequired) continue;
+
+        double score = 0.0;
+
+        // 1. Exact Full Spoken Phrase Match
+        if (iv.lowerText.contains(normalizedPhrase)) {
+          score += 1500.0;
+          if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
+            score += 500.0;
+          }
+        }
+
+        // 2. Keyword coverage
+        score += (matchedSigKeywords / significantKeywords.length) * 400.0;
+
+        // 3. Whole-word token matches
+        int wholeWords = 0;
+        for (final kw in significantKeywords) {
+          if (iv.words.contains(kw)) wholeWords++;
+        }
+        score += wholeWords * 80.0;
+
+        // 4. Sequential Word Order & In-Sequence Matches
+        if (words.length > 1) {
+          int lastPos = 0;
+          int firstPos = -1;
+          int inSequenceCount = 0;
+
+          for (final w in words) {
+            final pos = iv.lowerText.indexOf(w, lastPos);
+            if (pos != -1) {
+              if (firstPos == -1) firstPos = pos;
+              lastPos = pos + w.length;
+              inSequenceCount++;
+            }
+          }
+
+          // More words matched in sequence -> direct proportional score boost
+          score += inSequenceCount * 120.0;
+
+          if (inSequenceCount >= 2 && lastPos > firstPos) {
+            final span = lastPos - firstPos;
+            if (span > 0) {
+              final proximity = (normalizedPhrase.length / span).clamp(0.0, 1.0);
+              score += 200.0 * proximity;
+            }
+          }
+        }
+
+        // 5. Verse brevity / density bonus
+        if (iv.lowerText.isNotEmpty) {
+          final density = (normalizedPhrase.length / iv.lowerText.length).clamp(0.0, 1.0);
+          score += density * 100.0;
+        }
+
+        if (score > 200.0) {
+          final existing = candidateMatches[iv.reference];
+          if (existing == null || score > existing.score) {
+            candidateMatches[iv.reference] = (
+              citation: DetectedCitation(
+                id: '${iv.reference}_${now.millisecondsSinceEpoch}',
+                reference: iv.reference,
+                text: iv.text,
+                time: timeStr,
+                matchedText: phrase,
+              ),
+              score: score,
+            );
+          }
         }
       }
     }
 
-    return results;
+    // Sort citations descending by score (most words in sequence & highest exactness first)
+    final sortedList = candidateMatches.values.toList()
+      ..sort((a, b) => b.score.compareTo(a.score));
+
+    return sortedList.take(5).map((e) => e.citation).toList();
   }
 
+  /// Full-text search with relevance ranking, exact-phrase prioritization, and testament filtering.
   static Future<List<VerseItem>> searchBible(
     String query, {
     String translation = 'KJV',
+    BibleTestamentFilter testament = BibleTestamentFilter.all,
+    int limit = 50,
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
@@ -411,58 +493,151 @@ class BibleEngine {
     // 1. Direct reference lookup (instant)
     final parsed = parseReferenceString(trimmed);
     if (parsed != null) {
-      final text = await getVerseText(parsed.reference, translation: code);
-      return [
-        VerseItem(
-          reference: parsed.reference,
-          book: parsed.book,
-          chapter: parsed.chapter,
-          verse: parsed.verseStart,
-          text: text,
-          translation: code,
-        ),
-      ];
+      if (testament.matchesBookIndex(parsed.bookMeta.index)) {
+        final text = await getVerseText(parsed.reference, translation: code);
+        return [
+          VerseItem(
+            reference: parsed.reference,
+            book: parsed.book,
+            chapter: parsed.chapter,
+            verse: parsed.verseStart,
+            text: text,
+            translation: code,
+          ),
+        ];
+      } else {
+        return [];
+      }
     }
 
-    // 2. Full-text keyword search across offline verses
+    // 2. Full-text search with ranking across offline verses
     await loadBibleDataset(code);
     final indexedVerses = _ensureIndexed(code);
     if (indexedVerses.isEmpty) return [];
 
-    final keywords = trimmed
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.length > 1)
+    final normalizedQuery = trimmed.toLowerCase();
+    final keywords = normalizedQuery
+        .split(RegExp(r'[\s\p{P}]+', unicode: true))
+        .where((w) => w.isNotEmpty)
         .toList();
 
     if (keywords.isEmpty) return [];
 
-    final List<VerseItem> results = [];
+    final exactPhrase = normalizedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
+    RegExp? exactPhraseRegex;
+    try {
+      exactPhraseRegex = RegExp(
+        r'\b' + RegExp.escape(exactPhrase) + r'\b',
+        caseSensitive: false,
+      );
+    } catch (_) {
+      exactPhraseRegex = null;
+    }
+
+    final List<({IndexedVerse verse, double score})> scoredList = [];
 
     for (final iv in indexedVerses) {
-      bool matches = true;
+      if (!testament.matchesBookIndex(iv.bookIndex)) continue;
+
+      int matchedKeywordCount = 0;
       for (int i = 0; i < keywords.length; i++) {
-        if (!iv.lowerText.contains(keywords[i])) {
-          matches = false;
-          break;
+        if (iv.lowerText.contains(keywords[i])) {
+          matchedKeywordCount++;
         }
       }
 
-      if (matches) {
-        results.add(
-          VerseItem(
-            reference: iv.reference,
-            book: iv.book,
-            chapter: iv.chapter,
-            verse: iv.verse,
-            text: iv.text,
-            translation: code,
-          ),
-        );
-        if (results.length >= 40) break;
+      // Filter out non-matching verses
+      if (keywords.length <= 3) {
+        if (matchedKeywordCount < keywords.length) continue;
+      } else {
+        final minRequired = (keywords.length * 0.7).ceil();
+        if (matchedKeywordCount < minRequired) continue;
+      }
+
+      double score = 0.0;
+
+      // 1. Exact phrase match bonus (Top priority)
+      if (exactPhrase.isNotEmpty && iv.lowerText.contains(exactPhrase)) {
+        score += 1000.0;
+        if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
+          score += 500.0; // Word-boundary exact phrase match
+        }
+      }
+
+      // 2. Keyword completeness score
+      if (matchedKeywordCount == keywords.length) {
+        score += 300.0;
+      } else {
+        score += (matchedKeywordCount / keywords.length) * 150.0;
+      }
+
+      // 3. Whole-word token matches
+      int wholeWords = 0;
+      for (final kw in keywords) {
+        if (iv.words.contains(kw)) {
+          wholeWords++;
+        }
+      }
+      score += wholeWords * 60.0;
+
+      // 4. Sequential word order and proximity bonus
+      if (keywords.length > 1) {
+        int lastPos = 0;
+        int firstPos = -1;
+        bool inOrder = true;
+        for (final kw in keywords) {
+          final pos = iv.lowerText.indexOf(kw, lastPos);
+          if (pos == -1) {
+            inOrder = false;
+            break;
+          }
+          if (firstPos == -1) firstPos = pos;
+          lastPos = pos + kw.length;
+        }
+
+        if (inOrder && lastPos > firstPos) {
+          score += 150.0;
+          final span = lastPos - firstPos;
+          if (span > 0) {
+            final proximityRatio = (exactPhrase.length / span).clamp(0.0, 1.0);
+            score += 120.0 * proximityRatio;
+          }
+        }
+      }
+
+      // 5. Verse density bonus (fewer filler characters relative to query)
+      if (iv.lowerText.isNotEmpty) {
+        final density = (exactPhrase.length / iv.lowerText.length).clamp(0.0, 1.0);
+        score += density * 50.0;
+      }
+
+      if (score > 0) {
+        scoredList.add((verse: iv, score: score));
       }
     }
 
-    return results;
+    // Sort descending by score, tie-breaking by canonical order
+    scoredList.sort((a, b) {
+      final cmp = b.score.compareTo(a.score);
+      if (cmp != 0) return cmp;
+      if (a.verse.bookIndex != b.verse.bookIndex) {
+        return a.verse.bookIndex.compareTo(b.verse.bookIndex);
+      }
+      if (a.verse.chapter != b.verse.chapter) {
+        return a.verse.chapter.compareTo(b.verse.chapter);
+      }
+      return a.verse.verse.compareTo(b.verse.verse);
+    });
+
+    return scoredList.take(limit).map((s) {
+      return VerseItem(
+        reference: s.verse.reference,
+        book: s.verse.book,
+        chapter: s.verse.chapter,
+        verse: s.verse.verse,
+        text: s.verse.text,
+        translation: code,
+      );
+    }).toList();
   }
 }

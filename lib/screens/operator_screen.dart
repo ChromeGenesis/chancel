@@ -62,7 +62,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
   int _browseChapter = 1;
   List<VerseItem> _browseVerses = [];
   List<VerseItem> _chapterVerses = [];
-  final List<VerseItem> _recentVerses = [];
 
   // Song State
   SongItem? _selectedSong;
@@ -182,14 +181,24 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
-  void _selectVerse(VerseItem verse) {
-    _displaySync.setLiveVerse(verse);
-    _loadChapterForVerse(verse.reference);
-    setState(() {
-      _recentVerses.removeWhere((v) => v.reference == verse.reference);
-      _recentVerses.insert(0, verse);
-      if (_recentVerses.length > 10) _recentVerses.removeLast();
-    });
+  void _selectVerse(VerseItem verse) async {
+    VerseItem verseToPush = verse;
+    if (verse.translation != _activeTranslation) {
+      final updatedText = await BibleEngine.getVerseText(
+        verse.reference,
+        translation: _activeTranslation,
+      );
+      verseToPush = VerseItem(
+        reference: verse.reference,
+        book: verse.book,
+        chapter: verse.chapter,
+        verse: verse.verse,
+        text: updatedText,
+        translation: _activeTranslation,
+      );
+    }
+    _displaySync.setLiveVerse(verseToPush);
+    _loadChapterForVerse(verseToPush.reference);
   }
 
   void _nextVerse() async {
@@ -539,7 +548,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
           onSelectVerse: _selectVerse,
           onPrevVerse: _prevVerse,
           onNextVerse: _nextVerse,
-          recentVerses: _recentVerses,
           browseBook: _browseBook,
           browseChapter: _browseChapter,
           browseVerses: _browseVerses,

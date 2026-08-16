@@ -1,3 +1,31 @@
+enum BibleTestamentFilter {
+  all,
+  ot,
+  nt;
+
+  String get label {
+    switch (this) {
+      case BibleTestamentFilter.all:
+        return 'All';
+      case BibleTestamentFilter.ot:
+        return 'OT';
+      case BibleTestamentFilter.nt:
+        return 'NT';
+    }
+  }
+
+  bool matchesBookIndex(int bookIndex) {
+    switch (this) {
+      case BibleTestamentFilter.all:
+        return true;
+      case BibleTestamentFilter.ot:
+        return bookIndex < 39;
+      case BibleTestamentFilter.nt:
+        return bookIndex >= 39;
+    }
+  }
+}
+
 class BibleBookMeta {
   final String name;
   final List<String> aliases;
@@ -12,6 +40,9 @@ class BibleBookMeta {
     required this.abbrev,
     required this.index,
   });
+
+  bool get isOldTestament => index < 39;
+  bool get isNewTestament => index >= 39;
 }
 
 class ParsedReference {
@@ -37,6 +68,7 @@ class ParsedReference {
 class IndexedVerse {
   final String reference;
   final String book;
+  final int bookIndex;
   final int chapter;
   final int verse;
   final String text;
@@ -47,6 +79,7 @@ class IndexedVerse {
   IndexedVerse({
     required this.reference,
     required this.book,
+    required this.bookIndex,
     required this.chapter,
     required this.verse,
     required this.text,

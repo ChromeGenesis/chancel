@@ -4,6 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 
+List<SongItem> _parseSongsJson(String jsonStr) {
+  final List<dynamic> raw = json.decode(jsonStr);
+  return raw
+      .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
+      .toList();
+}
+
 class SongEngine {
   static final SongEngine instance = SongEngine._();
   static const String _storageKey = 'rhema_songs_database';
@@ -57,10 +64,7 @@ class SongEngine {
       final jsonStr = await rootBundle.loadString(
         'assets/data/worship_songs.json',
       );
-      final List<dynamic> raw = json.decode(jsonStr);
-      return raw
-          .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return await compute(_parseSongsJson, jsonStr);
     } catch (e) {
       debugPrint('Error loading bundled worship_songs.json: $e');
       return [];
