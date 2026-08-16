@@ -836,6 +836,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
                             spacing: 6,
                             runSpacing: 6,
                             children: [
+                              _buildPresetChip('vantablack', 'Vantablack'),
                               _buildPresetChip('midnight', 'Midnight Gold'),
                               _buildPresetChip('navy', 'Navy Sanctuary'),
                               _buildPresetChip('emerald', 'Emerald Grace'),

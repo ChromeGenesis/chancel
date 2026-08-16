@@ -1,137 +1,155 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
+import 'css_gradient_parser.dart';
+
+/// Strongly-typed theme preset descriptor for sanctuary projection.
+class DisplayPreset {
+  final String id;
+  final String label;
+  final String description;
+  final BoxDecoration decoration;
+  final Color primaryAccent;
+  final Color headerColor;
+
+  const DisplayPreset({
+    required this.id,
+    required this.label,
+    required this.description,
+    required this.decoration,
+    required this.primaryAccent,
+    required this.headerColor,
+  });
+}
 
 class DisplayThemeRenderer {
-  static BoxDecoration getDecorationForMedia(MediaItem media) {
-    return getDecorationFromCss(media.cssBackground ?? '', thumb: media.thumb);
-  }
-
-  static BoxDecoration getDecorationFromCss(String css, {String? thumb}) {
-    final bg = css.toLowerCase();
-    final t = (thumb ?? '').toLowerCase();
-
-    // 1. Amber / Cathedral Stained Glass / Golden Sabbath / Tithes
-    if (bg.contains('217, 119, 6') ||
-        bg.contains('245, 158, 11') ||
-        bg.contains('amber') ||
-        t == 'amber' ||
-        bg.contains('#451a03') ||
-        bg.contains('golden')) {
-      return const BoxDecoration(
+  /// Preset Registry containing all official Sanctuary presets including Vantablack OLED.
+  static const Map<String, DisplayPreset> presets = {
+    'vantablack': DisplayPreset(
+      id: 'vantablack',
+      label: 'Vantablack',
+      description: 'Pure Obsidian OLED with luminous gold/amber text contrast',
+      decoration: BoxDecoration(
+        color: Color(0xFF000000),
         gradient: RadialGradient(
-          center: Alignment(0.0, -0.4),
+          center: Alignment(0.0, -0.3),
+          radius: 1.35,
+          colors: [
+            Color(0xFF111111), // Subtle center lift
+            Color(0xFF050505),
+            Color(0xFF000000), // Pure OLED black
+          ],
+          stops: [0.0, 0.45, 1.0],
+        ),
+      ),
+      primaryAccent: Color(0xFFF59E0B),
+      headerColor: Color(0xFFFDE68A),
+    ),
+    'midnight': DisplayPreset(
+      id: 'midnight',
+      label: 'Midnight Gold',
+      description: 'Warm amber glow radiating into deep obsidian slate',
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0.0, -0.3),
           radius: 1.25,
           colors: [
-            Color(0xFFD97706), // Amber-600 vivid center
-            Color(0xFF92400E), // Amber-800
-            Color(0xFF1E1B4B), // Indigo-950
+            Color(0xFFD97706), // Amber-600
+            Color(0xFF1F2937), // Gray-800
+            Color(0xFF111827), // Gray-900
+            Color(0xFF030712), // Gray-950
+            Colors.black,
+          ],
+          stops: [0.0, 0.3, 0.6, 0.85, 1.0],
+        ),
+      ),
+      primaryAccent: Color(0xFFF59E0B),
+      headerColor: Color(0xFFFBBF24),
+    ),
+    'navy': DisplayPreset(
+      id: 'navy',
+      label: 'Navy Sanctuary',
+      description: 'Deep sapphire radiating into midnight slate',
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0.0, -0.3),
+          radius: 1.25,
+          colors: [
+            Color(0xFF1D4ED8), // Blue-700
+            Color(0xFF1E293B), // Slate-800
+            Color(0xFF0F172A), // Slate-900
             Color(0xFF020617), // Slate-950
           ],
-          stops: [0.0, 0.45, 0.8, 1.0],
+          stops: [0.0, 0.4, 0.75, 1.0],
         ),
-      );
-    }
-
-    // 2. Emerald Living Waters / Emerald Grace
-    if (bg.contains('#022c22') ||
-        bg.contains('16, 185, 129') ||
-        bg.contains('emerald') ||
-        t == 'emerald' ||
-        bg.contains('#064e3b')) {
-      return const BoxDecoration(
+      ),
+      primaryAccent: Color(0xFF60A5FA),
+      headerColor: Color(0xFF93C5FD),
+    ),
+    'emerald': DisplayPreset(
+      id: 'emerald',
+      label: 'Emerald Grace',
+      description: 'Living waters emerald radiating into deep forest',
+      decoration: BoxDecoration(
         gradient: RadialGradient(
-          center: Alignment(0.3, -0.4),
+          center: Alignment(0.2, -0.3),
           radius: 1.25,
           colors: [
-            Color(0xFF059669), // Emerald-600 vivid
+            Color(0xFF059669), // Emerald-600
             Color(0xFF065F46), // Emerald-800
             Color(0xFF022C22), // Emerald-950
             Color(0xFF01140E),
           ],
           stops: [0.0, 0.45, 0.8, 1.0],
         ),
-      );
-    }
-
-    // 3. Royal Burgundy Glory / Crimson Praise
-    if (bg.contains('#4c0519') ||
-        bg.contains('225, 29, 72') ||
-        bg.contains('rose') ||
-        t == 'rose' ||
-        bg.contains('crimson') ||
-        bg.contains('#1f040d') ||
-        bg.contains('burgundy')) {
-      return const BoxDecoration(
+      ),
+      primaryAccent: Color(0xFF34D399),
+      headerColor: Color(0xFF6EE7B7),
+    ),
+    'crimson': DisplayPreset(
+      id: 'crimson',
+      label: 'Crimson Praise',
+      description: 'Royal praise burgundy radiating into midnight wine',
+      decoration: BoxDecoration(
         gradient: RadialGradient(
           center: Alignment(0.0, -0.3),
           radius: 1.25,
           colors: [
-            Color(0xFFBE123C), // Rose-700 vivid
+            Color(0xFFBE123C), // Rose-700
             Color(0xFF881337), // Rose-900
             Color(0xFF4C0519), // Rose-950
             Color(0xFF020617),
           ],
           stops: [0.0, 0.45, 0.8, 1.0],
         ),
-      );
-    }
-
-    // 4. Midnight Worship Rays / Sky Blue / Navy
-    if (bg.contains('56, 189, 248') ||
-        bg.contains('#082f49') ||
-        bg.contains('blue') ||
-        t == 'blue' ||
-        bg.contains('navy') ||
-        bg.contains('#1e293b')) {
-      return const BoxDecoration(
-        gradient: RadialGradient(
-          center: Alignment(0.0, -0.5),
-          radius: 1.3,
-          colors: [
-            Color(0xFF0284C7), // Sky-600 vivid
-            Color(0xFF0369A1), // Sky-700
-            Color(0xFF082F49), // Sky-950
-            Color(0xFF020617),
-          ],
-          stops: [0.0, 0.4, 0.75, 1.0],
-        ),
-      );
-    }
-
-    // 5. Indigo / Welcome Slide / Custom Linear
-    if (bg.contains('#1e1b4b') || t == 'indigo' || bg.contains('indigo')) {
-      return const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF3730A3), // Indigo-800 vivid
-            Color(0xFF1E1B4B), // Indigo-950
-            Color(0xFF0F172A), // Slate-900
-            Color(0xFF020617), // Slate-950
-          ],
-          stops: [0.0, 0.4, 0.75, 1.0],
-        ),
-      );
-    }
-
-    // Default Sanctuary Slate / Midnight
-    return const BoxDecoration(
-      gradient: RadialGradient(
-        center: Alignment(0.0, -0.3),
-        radius: 1.25,
-        colors: [
-          Color(0xFF475569), // Slate-600
-          Color(0xFF1E293B), // Slate-800
-          Color(0xFF0F172A), // Slate-900
-          Color(0xFF020617), // Slate-950
-        ],
-        stops: [0.0, 0.35, 0.7, 1.0],
       ),
-    );
+      primaryAccent: Color(0xFFFB7185),
+      headerColor: Color(0xFFFDA4AF),
+    ),
+    'transparent': DisplayPreset(
+      id: 'transparent',
+      label: 'Transparent (OBS)',
+      description: 'Transparent alpha channel for ATEM / vMix broadcast keying',
+      decoration: BoxDecoration(color: Colors.transparent),
+      primaryAccent: Color(0xFFF59E0B),
+      headerColor: Color(0xFFFBBF24),
+    ),
+  };
+
+  /// Obtains the decoration for any media item using real CSS gradient parsing.
+  static BoxDecoration getDecorationForMedia(MediaItem media) {
+    if (media.cssBackground != null && media.cssBackground!.trim().isNotEmpty) {
+      return CssGradientParser.parse(media.cssBackground!);
+    }
+    return presets['midnight']!.decoration;
   }
 
+  /// Obtains the decoration directly from a CSS string.
+  static BoxDecoration getDecorationFromCss(String css) {
+    return CssGradientParser.parse(css);
+  }
+
+  /// Obtains the active background decoration for the display state.
   static BoxDecoration getBackgroundDecoration(DisplayState state, {bool isPreview = false}) {
     if (state.isBlack) {
       return const BoxDecoration(color: Colors.black);
@@ -139,74 +157,15 @@ class DisplayThemeRenderer {
 
     final theme = state.theme;
 
-    // 1. Custom Background (from Media Tab or custom gradient)
+    // 1. Custom Background (via Media tab or custom CSS string)
     if (theme.customBg.isNotEmpty) {
-      return getDecorationFromCss(theme.customBg);
+      return CssGradientParser.parse(theme.customBg);
     }
 
-    // 2. Theme Presets (Midnight, Navy, Emerald, Crimson)
-    switch (theme.preset.toLowerCase()) {
-      case 'navy':
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.0, -0.3),
-            radius: 1.25,
-            colors: [
-              Color(0xFF1D4ED8), // Blue-700
-              Color(0xFF1E293B), // Slate-800
-              Color(0xFF0F172A), // Slate-900
-              Color(0xFF020617), // Slate-950
-            ],
-            stops: [0.0, 0.4, 0.75, 1.0],
-          ),
-        );
-      case 'emerald':
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.2, -0.3),
-            radius: 1.25,
-            colors: [
-              Color(0xFF059669), // Emerald-600
-              Color(0xFF065F46), // Emerald-800
-              Color(0xFF022C22), // Emerald-950
-              Color(0xFF01140E),
-            ],
-            stops: [0.0, 0.45, 0.8, 1.0],
-          ),
-        );
-      case 'crimson':
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.0, -0.3),
-            radius: 1.25,
-            colors: [
-              Color(0xFFBE123C), // Rose-700
-              Color(0xFF881337), // Rose-900
-              Color(0xFF4C0519), // Rose-950
-              Color(0xFF020617),
-            ],
-            stops: [0.0, 0.45, 0.8, 1.0],
-          ),
-        );
-      case 'transparent':
-        return const BoxDecoration(color: Colors.transparent);
-      case 'midnight':
-      default:
-        return const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0.0, -0.3),
-            radius: 1.25,
-            colors: [
-              Color(0xFFD97706), // Amber-600 subtle top glow
-              Color(0xFF1F2937), // Gray-800
-              Color(0xFF111827), // Gray-900
-              Color(0xFF030712), // Gray-950
-              Colors.black,
-            ],
-            stops: [0.0, 0.3, 0.6, 0.85, 1.0],
-          ),
-        );
-    }
+    // 2. Preset lookup from registry
+    final presetKey = theme.preset.toLowerCase().trim();
+    final preset = presets[presetKey] ?? presets['midnight']!;
+    return preset.decoration;
   }
 
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {

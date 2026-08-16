@@ -45,6 +45,11 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
 
   final List<Map<String, String>> _backgroundPresets = [
     {
+      'id': 'vantablack',
+      'name': 'Vantablack OLED',
+      'css': 'radial-gradient(circle at 50% 30%, #111111 0%, #000000 100%)',
+    },
+    {
       'id': 'midnight-gold',
       'name': 'Midnight Gold',
       'css': 'radial-gradient(circle at 50% 30%, rgba(217, 119, 6, 0.35), transparent 70%), linear-gradient(135deg, #020617 0%, #0f172a 50%, #1e1b4b 100%)',
