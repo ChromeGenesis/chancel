@@ -8,9 +8,8 @@ import 'services/theme_service.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
 
-  // Multi-window dispatch via desktop_multi_window
+  // 1. Multi-window dispatch via desktop_multi_window FIRST
   WindowController? windowController;
   try {
     windowController = await WindowController.fromCurrentEngine();
@@ -23,14 +22,18 @@ void main(List<String> args) async {
     } catch (_) {}
   }
 
-  // Also support CLI / legacy args if present
-  if (windowArguments.isEmpty && args.firstOrNull == 'multi_window' && args.length > 2 && args[2].isNotEmpty) {
-    try {
-      windowArguments = json.decode(args[2]) as Map<String, dynamic>;
-    } catch (_) {}
+  // Support CLI / legacy multi_window args
+  if (windowArguments.isEmpty && args.isNotEmpty && args[0] == 'multi_window') {
+    if (args.length > 2 && args[2].isNotEmpty) {
+      try {
+        windowArguments = json.decode(args[2]) as Map<String, dynamic>;
+      } catch (_) {}
+    }
   }
 
-  if (windowArguments['isTv'] == true || windowArguments['route'] == '/tv') {
+  // If sub-window, run TV display immediately without main window manager setup
+  final isSubWindow = windowController != null || (args.isNotEmpty && args[0] == 'multi_window');
+  if (isSubWindow || windowArguments['isTv'] == true || windowArguments['route'] == '/tv') {
     runApp(RhemaTvApp(
       windowController: windowController,
       arguments: windowArguments,
@@ -38,20 +41,25 @@ void main(List<String> args) async {
     return;
   }
 
-  // Primary Operator Window Setup
-  const windowOptions = WindowOptions(
-    size: Size(1380, 860),
-    minimumSize: Size(1040, 680),
-    center: true,
-    backgroundColor: Colors.transparent,
-    skipTaskbar: false,
-    title: 'Rhema Live Sanctuary Studio',
-  );
+  // 2. Primary Operator Window Setup (Main window engine only)
+  try {
+    await windowManager.ensureInitialized();
+    const windowOptions = WindowOptions(
+      size: Size(1380, 860),
+      minimumSize: Size(1040, 680),
+      center: true,
+      backgroundColor: Colors.transparent,
+      skipTaskbar: false,
+      title: 'Rhema Live Sanctuary Studio',
+    );
 
-  windowManager.waitUntilReadyToShow(windowOptions, () async {
-    await windowManager.show();
-    await windowManager.focus();
-  });
+    windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  } catch (e) {
+    debugPrint('windowManager init skipped: $e');
+  }
 
   runApp(const RhemaApp());
 }

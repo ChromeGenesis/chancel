@@ -64,7 +64,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
   void _toggleFullscreen() async {
     _isFullscreen = !_isFullscreen;
-    await windowManager.setFullScreen(_isFullscreen);
+    try {
+      await windowManager.setFullScreen(_isFullscreen);
+    } catch (_) {}
     setState(() {});
   }
 
