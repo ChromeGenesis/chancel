@@ -169,7 +169,10 @@ class RhemaTvApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: Colors.black,
       ),
-      home: TvDisplayScreen(windowId: windowController?.windowId),
+      home: TvDisplayScreen(
+        windowId: windowController?.windowId,
+        arguments: arguments,
+      ),
     );
   }
 }

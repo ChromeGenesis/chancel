@@ -12,8 +12,9 @@ import '../services/display_theme_renderer.dart';
 
 class TvDisplayScreen extends StatefulWidget {
   final dynamic windowId;
+  final Map<String, dynamic>? arguments;
 
-  const TvDisplayScreen({super.key, this.windowId});
+  const TvDisplayScreen({super.key, this.windowId, this.arguments});
 
   @override
   State<TvDisplayScreen> createState() => _TvDisplayScreenState();
@@ -40,8 +41,15 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   void _initWindowManager() async {
     try {
       await windowManager.ensureInitialized();
-      final isFull = await windowManager.isFullScreen();
-      if (mounted) setState(() => _isFullscreen = isFull);
+      if (widget.arguments != null && widget.arguments!['targetX'] != null) {
+        final x = (widget.arguments!['targetX'] as num).toDouble();
+        final y = (widget.arguments!['targetY'] as num).toDouble();
+        final w = (widget.arguments!['targetWidth'] as num?)?.toDouble() ?? 1920;
+        final h = (widget.arguments!['targetHeight'] as num?)?.toDouble() ?? 1080;
+        await windowManager.setBounds(Rect.fromLTWH(x, y, w, h));
+      }
+      await windowManager.setFullScreen(true);
+      if (mounted) setState(() => _isFullscreen = true);
     } catch (e) {
       debugPrint('TV windowManager init skipped/error: $e');
     }

@@ -52,6 +52,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   // Multi-Screen State
   bool _isMultiScreen = false;
+  List<Display> _availableDisplays = [];
+  Display? _selectedDisplay;
 
   // Scripture State
   String _browseBook = 'Genesis';
@@ -100,7 +102,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
       final displays = await screenRetriever.getAllDisplays();
       if (mounted) {
         setState(() {
+          _availableDisplays = displays;
           _isMultiScreen = displays.length > 1;
+          if (_selectedDisplay == null || !displays.any((d) => d.id == _selectedDisplay!.id)) {
+            _selectedDisplay = displays.length > 1 ? displays[1] : (displays.isNotEmpty ? displays.first : null);
+          }
         });
       }
     } catch (e) {
@@ -163,13 +169,25 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
+  Future<void> _changeTranslation(String newTranslation) async {
+    if (_activeTranslation == newTranslation) return;
+    setState(() {
+      _activeTranslation = newTranslation;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('rhema_default_translation', newTranslation);
+    _loadBrowseChapter();
+  }
+
   void _toggleListening() async {
     if (_isListening) {
       await _liveService?.stop();
-      setState(() {
-        _isListening = false;
-        _audioLevel = 0.0;
-      });
+      if (mounted) {
+        setState(() {
+          _isListening = false;
+          _audioLevel = 0.0;
+        });
+      }
     } else {
       if (_apiKey.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -182,6 +200,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       _liveService = DeepgramLiveService(
         apiKey: _apiKey,
         onTranscript: (item) {
+          if (!mounted) return;
           setState(() {
             _transcriptHistory.add(item);
             if (_transcriptHistory.length > 80) _transcriptHistory.removeAt(0);
@@ -190,21 +209,39 @@ class _OperatorScreenState extends State<OperatorScreen> {
           _scrollTranscriptToBottom();
         },
         onInterim: (interim) {
+          if (!mounted) return;
           setState(() => _currentInterim = interim);
           if (interim.length > 15) {
             _handleSpeechTranscript(interim);
           }
           _scrollTranscriptToBottom();
         },
-        onVolume: (lvl) => setState(() => _audioLevel = lvl),
+        onVolume: (lvl) {
+          if (mounted) setState(() => _audioLevel = lvl);
+        },
         onStatus: (st) => debugPrint('Deepgram Status: $st'),
-        onError: (err) => ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(err), backgroundColor: Colors.redAccent),
-        ),
+        onError: (err) {
+          if (!mounted) return;
+          setState(() {
+            _isListening = false;
+            _audioLevel = 0.0;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(err), backgroundColor: Colors.redAccent),
+          );
+        },
+        onStopped: () {
+          if (mounted) {
+            setState(() {
+              _isListening = false;
+              _audioLevel = 0.0;
+            });
+          }
+        },
       );
 
       await _liveService!.start();
-      setState(() => _isListening = true);
+      if (mounted) setState(() => _isListening = true);
     }
   }
 
@@ -257,10 +294,20 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _launchProjectorWindow() async {
     try {
       await _initScreens();
+      final targetDisplay = _selectedDisplay ??
+          (_availableDisplays.length > 1
+              ? _availableDisplays[1]
+              : (_availableDisplays.isNotEmpty ? _availableDisplays.first : null));
+
       final window = await WindowController.create(WindowConfiguration(
         arguments: json.encode({
           'route': '/tv',
           'isTv': true,
+          'targetDisplayId': targetDisplay?.id,
+          'targetX': targetDisplay?.visiblePosition?.dx ?? 0.0,
+          'targetY': targetDisplay?.visiblePosition?.dy ?? 0.0,
+          'targetWidth': targetDisplay?.size.width ?? 1920.0,
+          'targetHeight': targetDisplay?.size.height ?? 1080.0,
         }),
       ));
 
@@ -401,6 +448,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
                       onSelectTab: (tab) => setState(() => _activeTab = tab),
                       isMultiScreen: _isMultiScreen,
                       activeTranslation: _activeTranslation,
+                      onSelectTranslation: _changeTranslation,
+                      availableDisplays: _availableDisplays,
+                      selectedDisplay: _selectedDisplay,
+                      onSelectDisplay: (d) => setState(() => _selectedDisplay = d),
+                      onRescanDisplays: _initScreens,
                     ),
 
                     // Center Active Workspace Tab

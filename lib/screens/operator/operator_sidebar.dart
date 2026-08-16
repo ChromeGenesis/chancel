@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:screen_retriever/screen_retriever.dart';
 
 import '../../services/theme_service.dart';
+import 'sidebar_display_selector.dart';
+import 'sidebar_translation_selector.dart';
 
 class OperatorSidebar extends StatelessWidget {
   final String activeTab;
   final ValueChanged<String> onSelectTab;
   final bool isMultiScreen;
   final String activeTranslation;
+  final ValueChanged<String>? onSelectTranslation;
+  final List<Display> availableDisplays;
+  final Display? selectedDisplay;
+  final ValueChanged<Display>? onSelectDisplay;
+  final VoidCallback? onRescanDisplays;
 
   const OperatorSidebar({
     super.key,
@@ -15,6 +23,11 @@ class OperatorSidebar extends StatelessWidget {
     required this.onSelectTab,
     required this.isMultiScreen,
     required this.activeTranslation,
+    this.onSelectTranslation,
+    this.availableDisplays = const [],
+    this.selectedDisplay,
+    this.onSelectDisplay,
+    this.onRescanDisplays,
   });
 
   @override
@@ -61,74 +74,20 @@ class OperatorSidebar extends StatelessWidget {
 
           const Spacer(),
 
-          // Multi-Screen Status indicator
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF020617).withAlpha(100) : Colors.black.withAlpha(8),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.desktop_windows,
-                      size: 13,
-                      color: isMultiScreen ? const Color(0xFF10B981) : Colors.amber,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      isMultiScreen ? '2 Screens Active' : 'Single Monitor',
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white70 : const Color(0xFF334155),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  isMultiScreen ? 'Projector connected' : 'TV sub-window ready',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    color: isDark ? Colors.white38 : const Color(0xFF64748B),
-                  ),
-                ),
-              ],
-            ),
+          // Multi-Screen Status & Target Display Selector
+          SidebarDisplaySelector(
+            isMultiScreen: isMultiScreen,
+            availableDisplays: availableDisplays,
+            selectedDisplay: selectedDisplay,
+            onSelectDisplay: onSelectDisplay,
+            onRescanDisplays: onRescanDisplays,
           ),
           const SizedBox(height: 8),
 
-          // Translation & Bible Status
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF020617).withAlpha(100) : Colors.black.withAlpha(8),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10),
-              ),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.bolt, size: 13, color: Color(0xFFF59E0B)),
-                const SizedBox(width: 6),
-                Text(
-                  'Bible: $activeTranslation',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: const Color(0xFFF59E0B),
-                  ),
-                ),
-              ],
-            ),
+          // Translation & Bible Status Switcher
+          SidebarTranslationSelector(
+            activeTranslation: activeTranslation,
+            onSelectTranslation: onSelectTranslation,
           ),
         ],
       ),

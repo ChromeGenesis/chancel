@@ -1,0 +1,267 @@
+import '../models/models.dart';
+import 'bible_models.dart';
+
+class BibleSpeechParser {
+  static BibleBookMeta? findBook(String? nameOrAlias) {
+    if (nameOrAlias == null || nameOrAlias.trim().isEmpty) return null;
+    final clean = nameOrAlias.trim().toLowerCase();
+    for (final book in kBibleBooks) {
+      if (book.name.toLowerCase() == clean) return book;
+      if (book.abbrev.toLowerCase() == clean) return book;
+      if (book.aliases.any((a) => a.toLowerCase() == clean)) return book;
+    }
+    return null;
+  }
+
+  static String normalizeSpokenWords(String text) {
+    String s = text.toLowerCase();
+
+    // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")
+    s = s.replaceAllMapped(RegExp(r'([a-z]{3,})(\d+)'), (m) => '${m.group(1)} ${m.group(2)}');
+
+    // 2. Normalize punctuation & structural spoken keywords
+    s = s
+        .replaceAll(RegExp(r'[,;]'), ' ')
+        .replaceAll(RegExp(r'\bfirst\b|\b1st\b'), '1')
+        .replaceAll(RegExp(r'\bsecond\b|\b2nd\b'), '2')
+        .replaceAll(RegExp(r'\bthird\b|\b3rd\b'), '3')
+        .replaceAll(RegExp(r'\bfourth\b|\b4th\b'), '4')
+        .replaceAll(RegExp(r'\bfifth\b|\b5th\b'), '5')
+        .replaceAll(RegExp(r'\bchapter\b|\bchap\b|\bch\b\.?'), ' ')
+        .replaceAll(RegExp(r'\bverses?\b|\bver\b\.?|\bv\b\.?'), ':')
+        .replaceAll(RegExp(r'\bthrough\b|\bthru\b|\bto\b|\btill\b|\buntil\b'), '-')
+        .replaceAll(RegExp(r'\band\b'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ');
+
+    // 3. Convert spoken word numbers (e.g. "three ten" -> "3 10", "twenty three" -> "23")
+    s = _convertSpokenNumberWords(s);
+
+    return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
+  static String _convertSpokenNumberWords(String text) {
+    final tens = {
+      'twenty': 20,
+      'thirty': 30,
+      'forty': 40,
+      'fourty': 40,
+      'fifty': 50,
+      'sixty': 60,
+      'seventy': 70,
+      'eighty': 80,
+      'ninety': 90,
+    };
+    final units = {
+      'zero': 0,
+      'one': 1,
+      'two': 2,
+      'three': 3,
+      'four': 4,
+      'five': 5,
+      'six': 6,
+      'seven': 7,
+      'eight': 8,
+      'nine': 9,
+      'ten': 10,
+      'eleven': 11,
+      'twelve': 12,
+      'thirteen': 13,
+      'fourteen': 14,
+      'fifteen': 15,
+      'sixteen': 16,
+      'seventeen': 17,
+      'eighteen': 18,
+      'nineteen': 19,
+    };
+
+    String s = text;
+
+    for (final t in tens.entries) {
+      for (final u in units.entries) {
+        if (u.value > 0 && u.value < 10) {
+          final comp = t.value + u.value;
+          s = s.replaceAll(RegExp('\\b${t.key}[-\\s]+${u.key}\\b'), '$comp');
+        }
+      }
+      s = s.replaceAll(RegExp('\\b${t.key}\\b'), '${t.value}');
+    }
+
+    for (final u in units.entries) {
+      s = s.replaceAll(RegExp('\\b${u.key}\\b'), '${u.value}');
+    }
+
+    s = s.replaceAllMapped(RegExp(r'\b(\d{1,2})\s*hundred\s*(\d{1,2})?\b'), (m) {
+      final h = int.parse(m.group(1)!);
+      final rest = m.group(2) != null ? int.parse(m.group(2)!) : 0;
+      return '${h * 100 + rest}';
+    });
+    s = s.replaceAll(RegExp(r'\bhundred\b'), '100');
+
+    return s;
+  }
+
+  static ({int chapter, int verseStart})? disambiguateChapterVerse(BibleBookMeta book, String digits) {
+    if (digits.length == 3) {
+      final ch1 = int.tryParse(digits.substring(0, 1)) ?? 0;
+      final v1 = int.tryParse(digits.substring(1)) ?? 0;
+      final ch2 = int.tryParse(digits.substring(0, 2)) ?? 0;
+      final v2 = int.tryParse(digits.substring(2)) ?? 0;
+
+      if (ch2 > book.chapters && ch1 > 0 && ch1 <= book.chapters && v1 > 0 && v1 <= 176) {
+        return (chapter: ch1, verseStart: v1);
+      }
+      if (ch2 > 0 && ch2 <= book.chapters && v2 > 0 && v2 <= 176) {
+        return (chapter: ch2, verseStart: v2);
+      }
+      if (ch1 > 0 && ch1 <= book.chapters && v1 > 0 && v1 <= 176) {
+        return (chapter: ch1, verseStart: v1);
+      }
+    } else if (digits.length == 4) {
+      final ch2 = int.tryParse(digits.substring(0, 2)) ?? 0;
+      final v2 = int.tryParse(digits.substring(2)) ?? 0;
+      if (ch2 > 0 && ch2 <= book.chapters && v2 > 0 && v2 <= 176) {
+        return (chapter: ch2, verseStart: v2);
+      }
+      final ch1 = int.tryParse(digits.substring(0, 1)) ?? 0;
+      final v3 = int.tryParse(digits.substring(1)) ?? 0;
+      if (ch1 > 0 && ch1 <= book.chapters && v3 > 0 && v3 <= 176) {
+        return (chapter: ch1, verseStart: v3);
+      }
+    } else if (digits.length == 5 || digits.length == 6) {
+      final ch3 = int.tryParse(digits.substring(0, 3)) ?? 0;
+      final v3 = int.tryParse(digits.substring(3)) ?? 0;
+      if (ch3 > 0 && ch3 <= book.chapters && v3 > 0 && v3 <= 176) {
+        return (chapter: ch3, verseStart: v3);
+      }
+    } else if (digits.length == 2) {
+      final ch1 = int.tryParse(digits.substring(0, 1)) ?? 0;
+      final v1 = int.tryParse(digits.substring(1, 2)) ?? 0;
+      if (ch1 > 0 && ch1 <= book.chapters && v1 > 0 && v1 <= 176) {
+        return (chapter: ch1, verseStart: v1);
+      }
+    }
+    return null;
+  }
+
+  static ParsedReference? parseReferenceString(String? refStr) {
+    if (refStr == null || refStr.trim().isEmpty) return null;
+    final normalized = normalizeSpokenWords(refStr);
+
+    final regex = RegExp(r'^(.+?)\s+(\d+)(?:[:.,\s]+(\d+))?(?:\s*-\s*(\d+))?$');
+    final match = regex.firstMatch(normalized);
+    if (match != null) {
+      final bookStr = match.group(1)?.trim() ?? '';
+      final bookMeta = findBook(bookStr);
+      if (bookMeta != null) {
+        final chapter = int.tryParse(match.group(2) ?? '') ?? 1;
+        final verseStart = match.group(3) != null ? int.tryParse(match.group(3)!) ?? 1 : 1;
+        final verseEnd = match.group(4) != null ? int.tryParse(match.group(4)!) : null;
+        final hasExplicitVerse = match.group(3) != null;
+
+        final ref = hasExplicitVerse
+            ? (verseEnd != null
+                ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
+                : '${bookMeta.name} $chapter:$verseStart')
+            : '${bookMeta.name} $chapter:$verseStart';
+
+        return ParsedReference(
+          book: bookMeta.name,
+          bookMeta: bookMeta,
+          chapter: chapter,
+          verseStart: verseStart,
+          verseEnd: verseEnd,
+          hasExplicitVerse: hasExplicitVerse,
+          reference: ref,
+        );
+      }
+    }
+
+    final undelimitedMatch = RegExp(r'^(.+?)\s+(\d{2,6})$').firstMatch(normalized);
+    if (undelimitedMatch != null) {
+      final bookStr = undelimitedMatch.group(1)?.trim() ?? '';
+      final digits = undelimitedMatch.group(2) ?? '';
+      final bookMeta = findBook(bookStr);
+      if (bookMeta != null) {
+        final split = disambiguateChapterVerse(bookMeta, digits);
+        if (split != null) {
+          final ref = '${bookMeta.name} ${split.chapter}:${split.verseStart}';
+          return ParsedReference(
+            book: bookMeta.name,
+            bookMeta: bookMeta,
+            chapter: split.chapter,
+            verseStart: split.verseStart,
+            verseEnd: null,
+            hasExplicitVerse: true,
+            reference: ref,
+          );
+        }
+      }
+    }
+
+    return null;
+  }
+
+  static List<DetectedCitation> detectBibleReferences(String? rawText) {
+    if (rawText == null || rawText.trim().isEmpty) return [];
+    final text = normalizeSpokenWords(rawText);
+    final List<DetectedCitation> detected = [];
+
+    for (final book in kBibleBooks) {
+      for (final alias in book.aliases) {
+        final escaped = RegExp.escape(alias);
+
+        // 1. Standard explicit & spaced format: (e.g. "malachi 3:10", "malachi 3 10", "malachi 3:10-12")
+        final regexStandard = RegExp(
+          '\\b$escaped\\s*[:.,]?\\s*(\\d{1,3})(?:\\s*[:.,\\s]\\s*|\\s+)(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?',
+          caseSensitive: false,
+        );
+
+        for (final match in regexStandard.allMatches(text)) {
+          final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
+          final verseStart = int.tryParse(match.group(2) ?? '') ?? 0;
+          final verseEnd = match.group(3) != null ? int.tryParse(match.group(3)!) : null;
+
+          if (chapter > 0 && chapter <= book.chapters && verseStart > 0 && verseStart <= 176) {
+            final verseRef = verseEnd != null
+                ? '${book.name} $chapter:$verseStart-$verseEnd'
+                : '${book.name} $chapter:$verseStart';
+
+            if (!detected.any((d) => d.reference == verseRef)) {
+              detected.add(DetectedCitation(
+                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                reference: verseRef,
+                text: '',
+                time: DateTime.now().toLocal().toString().substring(11, 19),
+                matchedText: match.group(0) ?? '',
+              ));
+            }
+          }
+        }
+
+        // 2. Undelimited numeric format: (e.g. "malachi 310" -> Malachi 3:10)
+        final regexUndelimited = RegExp(
+          '\\b$escaped\\s*[:.,]?\\s*(\\d{2,6})\\b',
+          caseSensitive: false,
+        );
+
+        for (final match in regexUndelimited.allMatches(text)) {
+          final digits = match.group(1) ?? '';
+          final split = disambiguateChapterVerse(book, digits);
+          if (split != null) {
+            final verseRef = '${book.name} ${split.chapter}:${split.verseStart}';
+            if (!detected.any((d) => d.reference == verseRef)) {
+              detected.add(DetectedCitation(
+                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                reference: verseRef,
+                text: '',
+                time: DateTime.now().toLocal().toString().substring(11, 19),
+                matchedText: match.group(0) ?? '',
+              ));
+            }
+          }
+        }
+      }
+    }
+    return detected;
+  }
+}

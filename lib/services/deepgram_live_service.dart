@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as ws_status;
 import 'logger.dart';
@@ -27,6 +28,7 @@ class DeepgramLiveService {
   final void Function(double volumeLevel) onVolume;
   final void Function(String status) onStatus;
   final void Function(String error) onError;
+  final VoidCallback? onStopped;
 
   AudioRecorder? _audioRecorder;
   StreamSubscription<RecordState>? _recordSub;
@@ -43,6 +45,7 @@ class DeepgramLiveService {
     required this.onVolume,
     required this.onStatus,
     required this.onError,
+    this.onStopped,
   });
 
   Future<void> start() async {
@@ -64,12 +67,14 @@ class DeepgramLiveService {
       }
 
       final wsUrl = Uri.parse(
-        'wss://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true',
+        'wss://api.deepgram.com/v1/listen?model=nova-2&encoding=linear16&sample_rate=16000&channels=1&smart_format=true&interim_results=true&punctuate=true&utterance_end_ms=1000&vad_events=true',
       );
 
-      _channel = WebSocketChannel.connect(
+      _channel = IOWebSocketChannel.connect(
         wsUrl,
-        protocols: ['token', apiKey.trim()],
+        headers: {
+          'Authorization': 'Token ${apiKey.trim()}',
+        },
       );
 
       _channel!.stream.listen(
@@ -150,6 +155,7 @@ class DeepgramLiveService {
   }
 
   Future<void> stop() async {
+    if (!_isRunning && _audioRecorder == null && _channel == null) return;
     _isRunning = false;
     await _audioStreamSub?.cancel();
     _audioStreamSub = null;
@@ -178,5 +184,6 @@ class DeepgramLiveService {
 
     onVolume(0.0);
     onStatus('disconnected');
+    onStopped?.call();
   }
 }
