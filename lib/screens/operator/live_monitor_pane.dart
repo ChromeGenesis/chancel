@@ -27,10 +27,14 @@ class LiveMonitorPane extends StatelessWidget {
       width: 330,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A).withAlpha(120) : Colors.white.withAlpha(180),
+        color: isDark
+            ? const Color(0xFF0F172A).withAlpha(120)
+            : Colors.white.withAlpha(180),
         border: Border(
           left: BorderSide(
-            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15),
+            color: isDark
+                ? Colors.white.withAlpha(20)
+                : Colors.black.withAlpha(15),
           ),
         ),
       ),
@@ -61,11 +65,16 @@ class LiveMonitorPane extends StatelessWidget {
                 onTap: () => displaySync.toggleLive(),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 160),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: state.isLive && !state.isBlack && !state.isClear
                         ? const Color(0xFF10B981)
-                        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0)),
+                        : (isDark
+                              ? const Color(0xFF1E293B)
+                              : const Color(0xFFE2E8F0)),
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: state.isLive && !state.isBlack && !state.isClear
                         ? [
@@ -84,20 +93,26 @@ class LiveMonitorPane extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: state.isLive && !state.isBlack && !state.isClear
+                          color:
+                              state.isLive && !state.isBlack && !state.isClear
                               ? Colors.black
                               : Colors.white38,
                         ),
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        state.isLive && !state.isBlack && !state.isClear ? 'ON AIR' : 'STANDBY',
+                        state.isLive && !state.isBlack && !state.isClear
+                            ? 'ON AIR'
+                            : 'STANDBY',
                         style: GoogleFonts.outfit(
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
-                          color: state.isLive && !state.isBlack && !state.isClear
+                          color:
+                              state.isLive && !state.isBlack && !state.isClear
                               ? Colors.black
-                              : (isDark ? Colors.white60 : const Color(0xFF64748B)),
+                              : (isDark
+                                    ? Colors.white60
+                                    : const Color(0xFF64748B)),
                         ),
                       ),
                     ],
@@ -112,29 +127,37 @@ class LiveMonitorPane extends StatelessWidget {
           Container(
             height: 175,
             width: double.infinity,
-            decoration: DisplayThemeRenderer.getBackgroundDecoration(state, isPreview: true).copyWith(
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isDark ? Colors.white.withAlpha(35) : Colors.black.withAlpha(25),
-                width: 1.0,
-              ),
-            ),
+            decoration:
+                DisplayThemeRenderer.getBackgroundDecoration(
+                  state,
+                  isPreview: true,
+                ).copyWith(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.white.withAlpha(35)
+                        : Colors.black.withAlpha(25),
+                    width: 1.0,
+                  ),
+                ),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Center(
-              child: _buildLiveMonitorContent(state),
-            ),
+            child: Center(child: _buildLiveMonitorContent(state)),
           ),
           const SizedBox(height: 8),
 
           // Verse Stepper Controls in Live Monitor
-          if (state.contentType == ContentType.scripture && state.activeScripture != null)
+          if (state.contentType == ContentType.scripture &&
+              state.activeScripture != null)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 GlassButton(
                   icon: const Icon(Icons.arrow_back, size: 13),
                   label: 'Prev Verse',
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   fontSize: 11,
                   onPressed: onPrevVerse,
                 ),
@@ -149,7 +172,10 @@ class LiveMonitorPane extends StatelessWidget {
                 GlassButton(
                   icon: const Icon(Icons.arrow_forward, size: 13),
                   label: 'Next Verse',
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   fontSize: 11,
                   onPressed: onNextVerse,
                 ),
@@ -158,7 +184,9 @@ class LiveMonitorPane extends StatelessWidget {
 
           const SizedBox(height: 12),
           Divider(
-            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(20),
+            color: isDark
+                ? Colors.white.withAlpha(20)
+                : Colors.black.withAlpha(20),
           ),
           const SizedBox(height: 6),
 
@@ -195,8 +223,14 @@ class LiveMonitorPane extends StatelessWidget {
             items: const [
               GlassSelectItem(value: 'large', label: 'Large (42px)'),
               GlassSelectItem(value: 'xlarge', label: 'Very Large (54px)'),
-              GlassSelectItem(value: 'huge', label: 'Huge (68px) - Recommended'),
-              GlassSelectItem(value: 'massive', label: 'Massive (88px) - High Contrast'),
+              GlassSelectItem(
+                value: 'huge',
+                label: 'Huge (68px) - Recommended',
+              ),
+              GlassSelectItem(
+                value: 'massive',
+                label: 'Massive (88px) - High Contrast',
+              ),
             ],
             onChanged: (val) {
               if (val != null) {
@@ -231,7 +265,10 @@ class LiveMonitorPane extends StatelessWidget {
             value: state.theme.fontFamily,
             items: const [
               GlassSelectItem(value: 'segoe', label: 'Modern Sans (Outfit)'),
-              GlassSelectItem(value: 'georgia', label: 'Classic Serif (Merriweather)'),
+              GlassSelectItem(
+                value: 'georgia',
+                label: 'Classic Serif (Merriweather)',
+              ),
             ],
             onChanged: (val) {
               if (val != null) {
@@ -244,12 +281,20 @@ class LiveMonitorPane extends StatelessWidget {
     );
   }
 
-  Widget _buildPresetChip(DisplaySyncService displaySync, String id, String label) {
-    final isSelected = displaySync.state.theme.preset == id && displaySync.state.theme.customBg.isEmpty;
+  Widget _buildPresetChip(
+    DisplaySyncService displaySync,
+    String id,
+    String label,
+  ) {
+    final isSelected =
+        displaySync.state.theme.preset == id &&
+        displaySync.state.theme.customBg.isEmpty;
     return GlassChip(
       label: label,
       isSelected: isSelected,
-      onTap: () => displaySync.updateTheme(displaySync.state.theme.copyWith(preset: id, customBg: '')),
+      onTap: () => displaySync.updateTheme(
+        displaySync.state.theme.copyWith(preset: id, customBg: ''),
+      ),
     );
   }
 
@@ -283,7 +328,11 @@ class LiveMonitorPane extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'BLACKOUT ACTIVE',
-            style: GoogleFonts.outfit(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 12),
+            style: GoogleFonts.outfit(
+              color: Colors.redAccent,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
           ),
           Text(
             'Press F2 to restore projection',
@@ -300,7 +349,11 @@ class LiveMonitorPane extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'BACKGROUND ONLY',
-            style: GoogleFonts.outfit(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12),
+            style: GoogleFonts.outfit(
+              color: Colors.amber,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
           ),
           Text(
             'Press F3 to restore text',
@@ -317,7 +370,11 @@ class LiveMonitorPane extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Standby / Off Air',
-            style: GoogleFonts.outfit(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 12),
+            style: GoogleFonts.outfit(
+              color: Colors.white54,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
           ),
           Text(
             'Click any verse or slide to broadcast',
@@ -328,21 +385,32 @@ class LiveMonitorPane extends StatelessWidget {
     }
 
     final theme = state.theme;
-    final baseFont = DisplayThemeRenderer.getBaseFontSize(theme.fontSize, isPreview: true);
-    final headerFont = DisplayThemeRenderer.getHeaderFontSize(theme.headerSize, baseFont, isPreview: true);
+    final baseFont = DisplayThemeRenderer.getBaseFontSize(
+      theme.fontSize,
+      isPreview: true,
+    );
+    final headerFont = DisplayThemeRenderer.getHeaderFontSize(
+      theme.headerSize,
+      baseFont,
+      isPreview: true,
+    );
 
     double multiplier = 1.0;
-    if (state.contentType == ContentType.scripture && state.activeScripture != null) {
+    if (state.contentType == ContentType.scripture &&
+        state.activeScripture != null) {
       multiplier = _getScriptureScale(state.activeScripture!.text);
-    } else if (state.contentType == ContentType.song && state.activeSongSlide != null) {
+    } else if (state.contentType == ContentType.song &&
+        state.activeSongSlide != null) {
       multiplier = _getSongScale(state.activeSongSlide!.lines);
     }
 
     final calculatedBodySize = (baseFont * multiplier).roundToDouble();
     final calculatedHeaderSize = (headerFont * multiplier).roundToDouble();
-    final calculatedSubSize = ((headerFont * 0.75) * multiplier).roundToDouble();
+    final calculatedSubSize = ((headerFont * 0.75) * multiplier)
+        .roundToDouble();
 
-    if (state.contentType == ContentType.scripture && state.activeScripture != null) {
+    if (state.contentType == ContentType.scripture &&
+        state.activeScripture != null) {
       return SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -394,7 +462,8 @@ class LiveMonitorPane extends StatelessWidget {
           ),
         ),
       );
-    } else if (state.contentType == ContentType.song && state.activeSongSlide != null) {
+    } else if (state.contentType == ContentType.song &&
+        state.activeSongSlide != null) {
       return SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -442,14 +511,16 @@ class LiveMonitorPane extends StatelessWidget {
           ),
         ),
       );
-    } else if (state.contentType == ContentType.media && state.activeMedia != null) {
+    } else if (state.contentType == ContentType.media &&
+        state.activeMedia != null) {
       return SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (state.activeMedia!.titleText != null && state.activeMedia!.titleText!.isNotEmpty)
+              if (state.activeMedia!.titleText != null &&
+                  state.activeMedia!.titleText!.isNotEmpty)
                 Text(
                   state.activeMedia!.titleText!,
                   textAlign: TextAlign.center,
@@ -461,7 +532,8 @@ class LiveMonitorPane extends StatelessWidget {
                     isPreview: true,
                   ),
                 ),
-              if (state.activeMedia!.subtitleText != null && state.activeMedia!.subtitleText!.isNotEmpty) ...[
+              if (state.activeMedia!.subtitleText != null &&
+                  state.activeMedia!.subtitleText!.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
                   state.activeMedia!.subtitleText!,

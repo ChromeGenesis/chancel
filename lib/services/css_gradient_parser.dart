@@ -46,10 +46,14 @@ class CssGradientParser {
   static Gradient? _parseGradient(String css) {
     try {
       // Find radial-gradient or linear-gradient
-      final radialMatch =
-          RegExp(r'radial-gradient\((.+)\)', caseSensitive: false).firstMatch(css);
-      final linearMatch =
-          RegExp(r'linear-gradient\((.+)\)', caseSensitive: false).firstMatch(css);
+      final radialMatch = RegExp(
+        r'radial-gradient\((.+)\)',
+        caseSensitive: false,
+      ).firstMatch(css);
+      final linearMatch = RegExp(
+        r'linear-gradient\((.+)\)',
+        caseSensitive: false,
+      ).firstMatch(css);
 
       if (radialMatch != null) {
         return _parseRadial(radialMatch.group(1)!);
@@ -71,7 +75,9 @@ class CssGradientParser {
 
     // Check if the first argument defines position/geometry
     final first = parts.first.trim().toLowerCase();
-    if (first.contains('at ') || first.contains('circle') || first.contains('ellipse')) {
+    if (first.contains('at ') ||
+        first.contains('circle') ||
+        first.contains('ellipse')) {
       center = _parseRadialCenter(first);
       colorStartIndex = 1;
     }
@@ -92,7 +98,9 @@ class CssGradientParser {
       center: center,
       radius: 1.25,
       colors: colorStops.colors,
-      stops: colorStops.stops.length == colorStops.colors.length ? colorStops.stops : null,
+      stops: colorStops.stops.length == colorStops.colors.length
+          ? colorStops.stops
+          : null,
     );
   }
 
@@ -128,7 +136,9 @@ class CssGradientParser {
       begin: begin,
       end: end,
       colors: colorStops.colors,
-      stops: colorStops.stops.length == colorStops.colors.length ? colorStops.stops : null,
+      stops: colorStops.stops.length == colorStops.colors.length
+          ? colorStops.stops
+          : null,
     );
   }
 
@@ -156,14 +166,22 @@ class CssGradientParser {
   }
 
   static (Alignment, Alignment) _parseLinearDirection(String dir) {
-    if (dir.contains('to right')) return (Alignment.centerLeft, Alignment.centerRight);
-    if (dir.contains('to left')) return (Alignment.centerRight, Alignment.centerLeft);
-    if (dir.contains('to bottom right')) return (Alignment.topLeft, Alignment.bottomRight);
-    if (dir.contains('to bottom left')) return (Alignment.topRight, Alignment.bottomLeft);
-    if (dir.contains('to top right')) return (Alignment.bottomLeft, Alignment.topRight);
-    if (dir.contains('to top left')) return (Alignment.bottomRight, Alignment.topLeft);
-    if (dir.contains('to top')) return (Alignment.bottomCenter, Alignment.topCenter);
-    if (dir.contains('to bottom')) return (Alignment.topCenter, Alignment.bottomCenter);
+    if (dir.contains('to right'))
+      return (Alignment.centerLeft, Alignment.centerRight);
+    if (dir.contains('to left'))
+      return (Alignment.centerRight, Alignment.centerLeft);
+    if (dir.contains('to bottom right'))
+      return (Alignment.topLeft, Alignment.bottomRight);
+    if (dir.contains('to bottom left'))
+      return (Alignment.topRight, Alignment.bottomLeft);
+    if (dir.contains('to top right'))
+      return (Alignment.bottomLeft, Alignment.topRight);
+    if (dir.contains('to top left'))
+      return (Alignment.bottomRight, Alignment.topLeft);
+    if (dir.contains('to top'))
+      return (Alignment.bottomCenter, Alignment.topCenter);
+    if (dir.contains('to bottom'))
+      return (Alignment.topCenter, Alignment.bottomCenter);
 
     // Degree matching
     final degMatch = RegExp(r'(\d+)deg').firstMatch(dir);

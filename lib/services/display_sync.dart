@@ -99,9 +99,7 @@ class DisplaySyncService extends ChangeNotifier {
     _state = _state.copyWith(
       contentType: ContentType.media,
       activeMedia: media,
-      theme: _state.theme.copyWith(
-        customBg: media.cssBackground ?? '',
-      ),
+      theme: _state.theme.copyWith(customBg: media.cssBackground ?? ''),
       isLive: true,
       isBlack: false,
       isClear: false,
@@ -110,9 +108,7 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setBackground(String bg) {
-    _state = _state.copyWith(
-      theme: _state.theme.copyWith(customBg: bg),
-    );
+    _state = _state.copyWith(theme: _state.theme.copyWith(customBg: bg));
     _saveState();
   }
 
@@ -126,23 +122,20 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void toggleBlack() {
-    _state = _state.copyWith(
-      isBlack: !_state.isBlack,
-      isClear: false,
-    );
+    _state = _state.copyWith(isBlack: !_state.isBlack, isClear: false);
     _saveState();
   }
 
   void toggleClear() {
-    _state = _state.copyWith(
-      isClear: !_state.isClear,
-      isBlack: false,
-    );
+    _state = _state.copyWith(isClear: !_state.isClear, isBlack: false);
     _saveState();
   }
 
   void toggleLogo() {
-    if (_state.contentType == ContentType.logo && _state.isLive && !_state.isBlack && !_state.isClear) {
+    if (_state.contentType == ContentType.logo &&
+        _state.isLive &&
+        !_state.isBlack &&
+        !_state.isClear) {
       if (_state.activeScripture != null) {
         _state = _state.copyWith(contentType: ContentType.scripture);
       } else if (_state.activeSongSlide != null) {

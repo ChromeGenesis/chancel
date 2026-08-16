@@ -22,7 +22,9 @@ class MediaEngine {
       final saved = prefs.getString(_storageKey);
       if (saved != null) {
         final List<dynamic> list = json.decode(saved);
-        _mediaList = list.map((e) => MediaItem.fromJson(e as Map<String, dynamic>)).toList();
+        _mediaList = list
+            .map((e) => MediaItem.fromJson(e as Map<String, dynamic>))
+            .toList();
       }
     } catch (e) {
       debugPrint('Error loading media: $e');
@@ -82,7 +84,8 @@ class MediaEngine {
       title: 'Cathedral Stained Glass',
       category: 'Background',
       type: 'gradient-art',
-      cssBackground: 'radial-gradient(circle at 50% 30%, rgba(217, 119, 6, 0.35), transparent 70%), linear-gradient(135deg, #020617 0%, #0f172a 50%, #1e1b4b 100%)',
+      cssBackground:
+          'radial-gradient(circle at 50% 30%, rgba(217, 119, 6, 0.35), transparent 70%), linear-gradient(135deg, #020617 0%, #0f172a 50%, #1e1b4b 100%)',
       thumb: 'amber',
     ),
     MediaItem(
@@ -90,7 +93,8 @@ class MediaEngine {
       title: 'Midnight Worship Rays',
       category: 'Background',
       type: 'gradient-art',
-      cssBackground: 'radial-gradient(ellipse at top, rgba(56, 189, 248, 0.25), transparent 60%), linear-gradient(180deg, #030712 0%, #082f49 70%, #020617 100%)',
+      cssBackground:
+          'radial-gradient(ellipse at top, rgba(56, 189, 248, 0.25), transparent 60%), linear-gradient(180deg, #030712 0%, #082f49 70%, #020617 100%)',
       thumb: 'blue',
     ),
     MediaItem(
@@ -98,7 +102,8 @@ class MediaEngine {
       title: 'Emerald Living Waters',
       category: 'Background',
       type: 'gradient-art',
-      cssBackground: 'radial-gradient(circle at top right, rgba(16, 185, 129, 0.25), transparent 60%), linear-gradient(135deg, #022c22 0%, #064e3b 50%, #020617 100%)',
+      cssBackground:
+          'radial-gradient(circle at top right, rgba(16, 185, 129, 0.25), transparent 60%), linear-gradient(135deg, #022c22 0%, #064e3b 50%, #020617 100%)',
       thumb: 'emerald',
     ),
     MediaItem(
@@ -106,7 +111,8 @@ class MediaEngine {
       title: 'Royal Burgundy Glory',
       category: 'Background',
       type: 'gradient-art',
-      cssBackground: 'radial-gradient(circle at 50% 20%, rgba(225, 29, 72, 0.25), transparent 70%), linear-gradient(135deg, #4c0519 0%, #1f040d 60%, #020617 100%)',
+      cssBackground:
+          'radial-gradient(circle at 50% 20%, rgba(225, 29, 72, 0.25), transparent 70%), linear-gradient(135deg, #4c0519 0%, #1f040d 60%, #020617 100%)',
       thumb: 'rose',
     ),
     MediaItem(
@@ -114,7 +120,8 @@ class MediaEngine {
       title: 'Golden Sabbath Glow',
       category: 'Background',
       type: 'gradient-art',
-      cssBackground: 'radial-gradient(ellipse at bottom, rgba(245, 158, 11, 0.3), transparent 70%), linear-gradient(180deg, #0f172a 0%, #1e1b4b 50%, #451a03 100%)',
+      cssBackground:
+          'radial-gradient(ellipse at bottom, rgba(245, 158, 11, 0.3), transparent 70%), linear-gradient(180deg, #0f172a 0%, #1e1b4b 50%, #451a03 100%)',
       thumb: 'amber',
     ),
     MediaItem(
@@ -124,7 +131,8 @@ class MediaEngine {
       type: 'slide',
       titleText: 'WELCOME TO WORSHIP',
       subtitleText: 'We are blessed to have you in God’s house today',
-      cssBackground: 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #020617 100%)',
+      cssBackground:
+          'linear-gradient(135deg, #0f172a 0%, #1e1b4b 60%, #020617 100%)',
       thumb: 'indigo',
     ),
     MediaItem(
@@ -134,7 +142,8 @@ class MediaEngine {
       type: 'slide',
       titleText: 'TITHES & OFFERINGS',
       subtitleText: '"God loveth a cheerful giver" — 2 Corinthians 9:7',
-      cssBackground: 'radial-gradient(circle at top, rgba(245, 158, 11, 0.3), transparent 70%), linear-gradient(135deg, #0f172a 0%, #020617 100%)',
+      cssBackground:
+          'radial-gradient(circle at top, rgba(245, 158, 11, 0.3), transparent 70%), linear-gradient(135deg, #0f172a 0%, #020617 100%)',
       thumb: 'amber',
     ),
   ];

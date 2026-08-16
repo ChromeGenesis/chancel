@@ -27,7 +27,11 @@ class OperatorHeader extends StatelessWidget {
     final displaySync = DisplaySyncService.instance;
     final state = displaySync.state;
     final isDark = context.isDark;
-    final isLogoActive = state.isLive && state.contentType == ContentType.logo && !state.isBlack && !state.isClear;
+    final isLogoActive =
+        state.isLive &&
+        state.contentType == ContentType.logo &&
+        !state.isBlack &&
+        !state.isClear;
 
     return GlassMorphicCard(
       borderRadius: 0,
@@ -82,16 +86,23 @@ class OperatorHeader extends StatelessWidget {
                         style: GoogleFonts.outfit(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
-                          color: isDark ? Colors.white : const Color(0xFF0F172A),
+                          color: isDark
+                              ? Colors.white
+                              : const Color(0xFF0F172A),
                         ),
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF59E0B).withAlpha(35),
                           borderRadius: BorderRadius.circular(5),
-                          border: Border.all(color: const Color(0xFFF59E0B).withAlpha(80)),
+                          border: Border.all(
+                            color: const Color(0xFFF59E0B).withAlpha(80),
+                          ),
                         ),
                         child: Text(
                           'STUDIO',
@@ -130,11 +141,16 @@ class OperatorHeader extends StatelessWidget {
                     Container(
                       height: 20,
                       width: 32,
-                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFEF4444).withAlpha(30),
                         borderRadius: BorderRadius.circular(5),
-                        border: Border.all(color: const Color(0xFFEF4444).withAlpha(80)),
+                        border: Border.all(
+                          color: const Color(0xFFEF4444).withAlpha(80),
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -218,7 +234,9 @@ class OperatorHeader extends StatelessWidget {
                 icon: const Icon(Icons.videocam_off, size: 14),
                 label: state.isBlack ? 'BLACK ON' : 'BLACK (F2)',
                 isDanger: state.isBlack,
-                color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                color: isDark
+                    ? Colors.white.withAlpha(20)
+                    : Colors.black.withAlpha(10),
                 onPressed: () => displaySync.toggleBlack(),
               ),
               const SizedBox(width: 8),
@@ -228,7 +246,9 @@ class OperatorHeader extends StatelessWidget {
                 icon: const Icon(Icons.layers_clear, size: 14),
                 label: state.isClear ? 'CLEAR ON' : 'CLEAR (F3)',
                 isDanger: state.isClear,
-                color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                color: isDark
+                    ? Colors.white.withAlpha(20)
+                    : Colors.black.withAlpha(10),
                 onPressed: () => displaySync.toggleClear(),
               ),
               const SizedBox(width: 8),
@@ -238,7 +258,9 @@ class OperatorHeader extends StatelessWidget {
                 icon: const Icon(Icons.church, size: 14),
                 label: isLogoActive ? 'LOGO ON' : 'LOGO (F4)',
                 isDanger: isLogoActive,
-                color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(10),
+                color: isDark
+                    ? Colors.white.withAlpha(20)
+                    : Colors.black.withAlpha(10),
                 onPressed: () => displaySync.toggleLogo(),
               ),
               const SizedBox(width: 8),

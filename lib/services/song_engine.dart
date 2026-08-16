@@ -26,7 +26,9 @@ class SongEngine {
       final saved = prefs.getString(_storageKey);
       if (saved != null) {
         final List<dynamic> list = json.decode(saved);
-        _songs = list.map((e) => SongItem.fromJson(e as Map<String, dynamic>)).toList();
+        _songs = list
+            .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
+            .toList();
       }
     } catch (e) {
       debugPrint('Error loading songs: $e');
@@ -43,7 +45,11 @@ class SongEngine {
     }
   }
 
-  SongItem addSong({required String title, required String artist, required String lyrics}) {
+  SongItem addSong({
+    required String title,
+    required String artist,
+    required String lyrics,
+  }) {
     final sections = _parseLyricsToSections(lyrics);
     final newSong = SongItem(
       id: 'song-${DateTime.now().millisecondsSinceEpoch}',
@@ -68,7 +74,12 @@ class SongEngine {
 
       if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
         if (currentLines.isNotEmpty) {
-          sections.add(SongSection(name: currentSectionName, lines: List.from(currentLines)));
+          sections.add(
+            SongSection(
+              name: currentSectionName,
+              lines: List.from(currentLines),
+            ),
+          );
           currentLines.clear();
         }
         currentSectionName = trimmed.substring(1, trimmed.length - 1);
@@ -83,7 +94,7 @@ class SongEngine {
 
     return sections.isEmpty
         ? [
-            SongSection(name: 'Verse 1', lines: [lyrics])
+            SongSection(name: 'Verse 1', lines: [lyrics]),
           ]
         : sections;
   }
@@ -97,30 +108,42 @@ class SongEngine {
       ccli: '22025',
       category: 'Hymn',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'Amazing grace! How sweet the sound',
-          'That saved a wretch like me!',
-          'I once was lost, but now am found;',
-          'Was blind, but now I see.',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          "'Twas grace that taught my heart to fear,",
-          'And grace my fears relieved;',
-          'How precious did that grace appear',
-          'The hour I first believed.',
-        ]),
-        SongSection(name: 'Verse 3', lines: [
-          'Through many dangers, toils and snares,',
-          'I have already come;',
-          "'Tis grace hath brought me safe thus far,",
-          'And grace will lead me home.',
-        ]),
-        SongSection(name: 'Verse 4', lines: [
-          'When we’ve been there ten thousand years,',
-          'Bright shining as the sun,',
-          'We’ve no less days to sing God’s praise',
-          'Than when we’d first begun.',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Amazing grace! How sweet the sound',
+            'That saved a wretch like me!',
+            'I once was lost, but now am found;',
+            'Was blind, but now I see.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            "'Twas grace that taught my heart to fear,",
+            'And grace my fears relieved;',
+            'How precious did that grace appear',
+            'The hour I first believed.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'Through many dangers, toils and snares,',
+            'I have already come;',
+            "'Tis grace hath brought me safe thus far,",
+            'And grace will lead me home.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 4',
+          lines: [
+            'When we’ve been there ten thousand years,',
+            'Bright shining as the sun,',
+            'We’ve no less days to sing God’s praise',
+            'Than when we’d first begun.',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -131,30 +154,42 @@ class SongEngine {
       ccli: '14181',
       category: 'Hymn',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'O Lord my God, when I in awesome wonder',
-          'Consider all the worlds Thy hands have made',
-          'I see the stars, I hear the rolling thunder',
-          'Thy power throughout the universe displayed',
-        ]),
-        SongSection(name: 'Chorus', lines: [
-          'Then sings my soul, my Saviour God, to Thee,',
-          'How great Thou art! How great Thou art!',
-          'Then sings my soul, my Saviour God, to Thee,',
-          'How great Thou art! How great Thou art!',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'And when I think that God, His Son not sparing',
-          'Sent Him to die, I scarce can take it in',
-          'That on the Cross, my burden gladly bearing',
-          'He bled and died to take away my sin',
-        ]),
-        SongSection(name: 'Verse 3', lines: [
-          'When Christ shall come, with shout of acclamation',
-          'And take me home, what joy shall fill my heart',
-          'Then I shall bow, in humble adoration',
-          'And then proclaim: "My God, how great Thou art!"',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'O Lord my God, when I in awesome wonder',
+            'Consider all the worlds Thy hands have made',
+            'I see the stars, I hear the rolling thunder',
+            'Thy power throughout the universe displayed',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'Then sings my soul, my Saviour God, to Thee,',
+            'How great Thou art! How great Thou art!',
+            'Then sings my soul, my Saviour God, to Thee,',
+            'How great Thou art! How great Thou art!',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'And when I think that God, His Son not sparing',
+            'Sent Him to die, I scarce can take it in',
+            'That on the Cross, my burden gladly bearing',
+            'He bled and died to take away my sin',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'When Christ shall come, with shout of acclamation',
+            'And take me home, what joy shall fill my heart',
+            'Then I shall bow, in humble adoration',
+            'And then proclaim: "My God, how great Thou art!"',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -165,30 +200,42 @@ class SongEngine {
       ccli: '7117726',
       category: 'Worship',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'I love You, Lord, for Your mercy never fails me',
-          'All my days, I’ve been held in Your hands',
-          'From the moment that I wake up until I lay my head',
-          'Oh, I will sing of the goodness of God',
-        ]),
-        SongSection(name: 'Chorus', lines: [
-          'All my life You have been faithful',
-          'All my life You have been so, so good',
-          'With every breath that I am able',
-          'Oh, I will sing of the goodness of God',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'I love Your voice, You have led me through the fire',
-          'In darkest night, You are close like no other',
-          'I’ve known You as a Father, I’ve known You as a Friend',
-          'And I have lived in the goodness of God',
-        ]),
-        SongSection(name: 'Bridge', lines: [
-          'Your goodness is running after, it’s running after me',
-          'Your goodness is running after, it’s running after me',
-          'With my life laid down, I’m surrendered now, I give You everything',
-          'Your goodness is running after, it’s running after me',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'I love You, Lord, for Your mercy never fails me',
+            'All my days, I’ve been held in Your hands',
+            'From the moment that I wake up until I lay my head',
+            'Oh, I will sing of the goodness of God',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'All my life You have been faithful',
+            'All my life You have been so, so good',
+            'With every breath that I am able',
+            'Oh, I will sing of the goodness of God',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'I love Your voice, You have led me through the fire',
+            'In darkest night, You are close like no other',
+            'I’ve known You as a Father, I’ve known You as a Friend',
+            'And I have lived in the goodness of God',
+          ],
+        ),
+        SongSection(
+          name: 'Bridge',
+          lines: [
+            'Your goodness is running after, it’s running after me',
+            'Your goodness is running after, it’s running after me',
+            'With my life laid down, I’m surrendered now, I give You everything',
+            'Your goodness is running after, it’s running after me',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -199,29 +246,41 @@ class SongEngine {
       ccli: '7115744',
       category: 'Worship',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'You are here, moving in our midst',
-          'I worship You, I worship You',
-          'You are here, working in this place',
-          'I worship You, I worship You',
-        ]),
-        SongSection(name: 'Chorus', lines: [
-          'You are Way Maker, Miracle Worker',
-          'Promise Keeper, Light in the darkness',
-          'My God, that is who You are',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'You are here, touching every heart',
-          'I worship You, I worship You',
-          'You are here, healing every heart',
-          'I worship You, I worship You',
-        ]),
-        SongSection(name: 'Bridge', lines: [
-          'Even when I don’t see it, You’re working',
-          'Even when I don’t feel it, You’re working',
-          'You never stop, You never stop working',
-          'You never stop, You never stop working',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'You are here, moving in our midst',
+            'I worship You, I worship You',
+            'You are here, working in this place',
+            'I worship You, I worship You',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'You are Way Maker, Miracle Worker',
+            'Promise Keeper, Light in the darkness',
+            'My God, that is who You are',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'You are here, touching every heart',
+            'I worship You, I worship You',
+            'You are here, healing every heart',
+            'I worship You, I worship You',
+          ],
+        ),
+        SongSection(
+          name: 'Bridge',
+          lines: [
+            'Even when I don’t see it, You’re working',
+            'Even when I don’t feel it, You’re working',
+            'You never stop, You never stop working',
+            'You never stop, You never stop working',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -232,30 +291,42 @@ class SongEngine {
       ccli: '6016351',
       category: 'Worship',
       sections: [
-        SongSection(name: 'Chorus', lines: [
-          'Bless the Lord, O my soul, O my soul',
-          'Worship His holy name',
-          'Sing like never before, O my soul',
-          'I’ll worship Your holy name',
-        ]),
-        SongSection(name: 'Verse 1', lines: [
-          'The sun comes up, it’s a new day dawning',
-          'It’s time to sing Your song again',
-          'Whatever may pass, and whatever lies before me',
-          'Let me be singing when the evening comes',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'You’re rich in love, and You’re slow to anger',
-          'Your name is great, and Your heart is kind',
-          'For all Your goodness I will keep on singing',
-          'Ten thousand reasons for my heart to find',
-        ]),
-        SongSection(name: 'Verse 3', lines: [
-          'And on that day when my strength is failing',
-          'The end draws near and my time has come',
-          'Still my soul will sing Your praise unending',
-          'Ten thousand years and then forevermore',
-        ]),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'Bless the Lord, O my soul, O my soul',
+            'Worship His holy name',
+            'Sing like never before, O my soul',
+            'I’ll worship Your holy name',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'The sun comes up, it’s a new day dawning',
+            'It’s time to sing Your song again',
+            'Whatever may pass, and whatever lies before me',
+            'Let me be singing when the evening comes',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'You’re rich in love, and You’re slow to anger',
+            'Your name is great, and Your heart is kind',
+            'For all Your goodness I will keep on singing',
+            'Ten thousand reasons for my heart to find',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'And on that day when my strength is failing',
+            'The end draws near and my time has come',
+            'Still my soul will sing Your praise unending',
+            'Ten thousand years and then forevermore',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -266,30 +337,42 @@ class SongEngine {
       ccli: '3350395',
       category: 'Hymn',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'In Christ alone my hope is found,',
-          'He is my light, my strength, my song;',
-          'This Cornerstone, this solid Ground,',
-          'Firm through the fiercest drought and storm.',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'In Christ alone! Who took on flesh,',
-          'Fullness of God in helpless babe!',
-          'This gift of love and righteousness,',
-          'Scorned by the ones He came to save.',
-        ]),
-        SongSection(name: 'Verse 3', lines: [
-          'There in the ground His body lay,',
-          'Light of the world by darkness slain:',
-          'Then bursting forth in glorious Day',
-          'Up from the grave He rose again!',
-        ]),
-        SongSection(name: 'Verse 4', lines: [
-          'No guilt in life, no fear in death,',
-          'This is the power of Christ in me;',
-          'From life’s first cry to final breath,',
-          'Jesus commands my destiny.',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'In Christ alone my hope is found,',
+            'He is my light, my strength, my song;',
+            'This Cornerstone, this solid Ground,',
+            'Firm through the fiercest drought and storm.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'In Christ alone! Who took on flesh,',
+            'Fullness of God in helpless babe!',
+            'This gift of love and righteousness,',
+            'Scorned by the ones He came to save.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'There in the ground His body lay,',
+            'Light of the world by darkness slain:',
+            'Then bursting forth in glorious Day',
+            'Up from the grave He rose again!',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 4',
+          lines: [
+            'No guilt in life, no fear in death,',
+            'This is the power of Christ in me;',
+            'From life’s first cry to final breath,',
+            'Jesus commands my destiny.',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -300,30 +383,42 @@ class SongEngine {
       ccli: '18706',
       category: 'Hymn',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'Great is Thy faithfulness, O God my Father,',
-          'There is no shadow of turning with Thee;',
-          'Thou changest not, Thy compassions, they fail not',
-          'As Thou hast been Thou forever wilt be.',
-        ]),
-        SongSection(name: 'Chorus', lines: [
-          'Great is Thy faithfulness! Great is Thy faithfulness!',
-          'Morning by morning new mercies I see;',
-          'All I have needed Thy hand hath provided—',
-          'Great is Thy faithfulness, Lord, unto me!',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'Summer and winter, and springtime and harvest,',
-          'Sun, moon and stars in their courses above,',
-          'Join with all nature in manifold witness',
-          'To Thy great faithfulness, mercy and love.',
-        ]),
-        SongSection(name: 'Verse 3', lines: [
-          'Pardon for sin and a peace that endureth,',
-          'Thine own dear presence to cheer and to guide;',
-          'Strength for today and bright hope for tomorrow,',
-          'Blessings all mine, with ten thousand beside!',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Great is Thy faithfulness, O God my Father,',
+            'There is no shadow of turning with Thee;',
+            'Thou changest not, Thy compassions, they fail not',
+            'As Thou hast been Thou forever wilt be.',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'Great is Thy faithfulness! Great is Thy faithfulness!',
+            'Morning by morning new mercies I see;',
+            'All I have needed Thy hand hath provided—',
+            'Great is Thy faithfulness, Lord, unto me!',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'Summer and winter, and springtime and harvest,',
+            'Sun, moon and stars in their courses above,',
+            'Join with all nature in manifold witness',
+            'To Thy great faithfulness, mercy and love.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'Pardon for sin and a peace that endureth,',
+            'Thine own dear presence to cheer and to guide;',
+            'Strength for today and bright hope for tomorrow,',
+            'Blessings all mine, with ten thousand beside!',
+          ],
+        ),
       ],
     ),
     SongItem(
@@ -334,29 +429,41 @@ class SongEngine {
       ccli: '25376',
       category: 'Hymn',
       sections: [
-        SongSection(name: 'Verse 1', lines: [
-          'When peace like a river, attendeth my way,',
-          'When sorrows like sea billows roll;',
-          'Whatever my lot, Thou hast taught me to say,',
-          'It is well, it is well, with my soul.',
-        ]),
-        SongSection(name: 'Chorus', lines: [
-          'It is well (It is well),',
-          'With my soul (With my soul),',
-          'It is well, it is well with my soul.',
-        ]),
-        SongSection(name: 'Verse 2', lines: [
-          'Though Satan should buffet, though trials should come,',
-          'Let this blest assurance control,',
-          'That Christ has regarded my helpless estate,',
-          'And hath shed His own blood for my soul.',
-        ]),
-        SongSection(name: 'Verse 3', lines: [
-          'And Lord, haste the day when my faith shall be sight,',
-          'The clouds be rolled back as a scroll;',
-          'The trump shall resound, and the Lord shall descend,',
-          'Even so, it is well with my soul.',
-        ]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'When peace like a river, attendeth my way,',
+            'When sorrows like sea billows roll;',
+            'Whatever my lot, Thou hast taught me to say,',
+            'It is well, it is well, with my soul.',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'It is well (It is well),',
+            'With my soul (With my soul),',
+            'It is well, it is well with my soul.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'Though Satan should buffet, though trials should come,',
+            'Let this blest assurance control,',
+            'That Christ has regarded my helpless estate,',
+            'And hath shed His own blood for my soul.',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'And Lord, haste the day when my faith shall be sight,',
+            'The clouds be rolled back as a scroll;',
+            'The trump shall resound, and the Lord shall descend,',
+            'Even so, it is well with my soul.',
+          ],
+        ),
       ],
     ),
   ];

@@ -35,7 +35,9 @@ class SidebarDisplaySelector extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(15),
+            color: isDark
+                ? Colors.white.withAlpha(25)
+                : Colors.black.withAlpha(15),
           ),
         ),
         onSelected: (val) {
@@ -51,10 +53,16 @@ class SidebarDisplaySelector extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF020617).withAlpha(100) : Colors.black.withAlpha(8),
+              color: isDark
+                  ? const Color(0xFF020617).withAlpha(100)
+                  : Colors.black.withAlpha(8),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: isMultiScreen ? const Color(0xFF10B981).withAlpha(80) : (isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15)),
+                color: isMultiScreen
+                    ? const Color(0xFF10B981).withAlpha(80)
+                    : (isDark
+                          ? Colors.white.withAlpha(20)
+                          : Colors.black.withAlpha(15)),
               ),
             ),
             child: Column(
@@ -65,16 +73,22 @@ class SidebarDisplaySelector extends StatelessWidget {
                     Icon(
                       Icons.desktop_windows,
                       size: 13,
-                      color: isMultiScreen ? const Color(0xFF10B981) : Colors.amber,
+                      color: isMultiScreen
+                          ? const Color(0xFF10B981)
+                          : Colors.amber,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        isMultiScreen ? '${availableDisplays.length} Screens Active' : 'Single Monitor',
+                        isMultiScreen
+                            ? '${availableDisplays.length} Screens Active'
+                            : 'Single Monitor',
                         style: GoogleFonts.outfit(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                          color: isDark
+                              ? Colors.white70
+                              : const Color(0xFF334155),
                         ),
                       ),
                     ),
@@ -89,10 +103,14 @@ class SidebarDisplaySelector extends StatelessWidget {
                 Text(
                   selectedDisplay != null
                       ? 'Target: ${selectedDisplay!.size.width.toInt()}x${selectedDisplay!.size.height.toInt()}'
-                      : (isMultiScreen ? 'Projector connected' : 'TV sub-window ready'),
+                      : (isMultiScreen
+                            ? 'Projector connected'
+                            : 'TV sub-window ready'),
                   style: GoogleFonts.outfit(
                     fontSize: 9,
-                    color: isMultiScreen ? const Color(0xFF10B981) : (isDark ? Colors.white38 : const Color(0xFF64748B)),
+                    color: isMultiScreen
+                        ? const Color(0xFF10B981)
+                        : (isDark ? Colors.white38 : const Color(0xFF64748B)),
                   ),
                 ),
               ],
@@ -103,7 +121,10 @@ class SidebarDisplaySelector extends StatelessWidget {
     );
   }
 
-  List<PopupMenuEntry<dynamic>> _buildMenuItems(BuildContext context, bool isDark) {
+  List<PopupMenuEntry<dynamic>> _buildMenuItems(
+    BuildContext context,
+    bool isDark,
+  ) {
     final items = <PopupMenuEntry<dynamic>>[];
     if (availableDisplays.isEmpty) {
       items.add(
@@ -111,7 +132,10 @@ class SidebarDisplaySelector extends StatelessWidget {
           enabled: false,
           child: Text(
             '1 Screen Detected',
-            style: GoogleFonts.outfit(fontSize: 11, color: isDark ? Colors.white60 : const Color(0xFF64748B)),
+            style: GoogleFonts.outfit(
+              fontSize: 11,
+              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+            ),
           ),
         ),
       );
@@ -120,7 +144,9 @@ class SidebarDisplaySelector extends StatelessWidget {
         final d = availableDisplays[i];
         final isSelected = selectedDisplay?.id == d.id;
         final isSecondary = i > 0;
-        final label = i == 0 ? 'Display 1 (Primary)' : 'Display ${i + 1} (Projector/TV)';
+        final label = i == 0
+            ? 'Display 1 (Primary)'
+            : 'Display ${i + 1} (Projector/TV)';
         final res = '${d.size.width.toInt()}x${d.size.height.toInt()}';
 
         items.add(
@@ -130,9 +156,13 @@ class SidebarDisplaySelector extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
+                  isSelected
+                      ? Icons.check_circle
+                      : Icons.radio_button_unchecked,
                   size: 13,
-                  color: isSelected ? const Color(0xFF10B981) : (isDark ? Colors.white30 : Colors.black26),
+                  color: isSelected
+                      ? const Color(0xFF10B981)
+                      : (isDark ? Colors.white30 : Colors.black26),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -144,15 +174,23 @@ class SidebarDisplaySelector extends StatelessWidget {
                         label,
                         style: GoogleFonts.outfit(
                           fontSize: 11,
-                          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                          color: isSelected ? const Color(0xFF10B981) : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                          fontWeight: isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFF10B981)
+                              : (isDark
+                                    ? Colors.white
+                                    : const Color(0xFF0F172A)),
                         ),
                       ),
                       Text(
                         res,
                         style: GoogleFonts.outfit(
                           fontSize: 9,
-                          color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                          color: isDark
+                              ? Colors.white38
+                              : const Color(0xFF94A3B8),
                         ),
                       ),
                     ],
@@ -160,7 +198,10 @@ class SidebarDisplaySelector extends StatelessWidget {
                 ),
                 if (isSecondary)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1.5,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF10B981).withAlpha(25),
                       borderRadius: BorderRadius.circular(4),
@@ -188,7 +229,11 @@ class SidebarDisplaySelector extends StatelessWidget {
         height: 32,
         child: Row(
           children: [
-            Icon(Icons.refresh, size: 12, color: isDark ? Colors.white60 : const Color(0xFF64748B)),
+            Icon(
+              Icons.refresh,
+              size: 12,
+              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+            ),
             const SizedBox(width: 8),
             Text(
               'Rescan Displays',

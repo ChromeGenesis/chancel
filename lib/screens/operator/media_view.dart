@@ -12,10 +12,7 @@ import '../../widgets/slide_editor_modal.dart';
 class MediaView extends StatelessWidget {
   final VoidCallback onRefresh;
 
-  const MediaView({
-    super.key,
-    required this.onRefresh,
-  });
+  const MediaView({super.key, required this.onRefresh});
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +62,8 @@ class MediaView extends StatelessWidget {
             itemCount: list.length,
             itemBuilder: (ctx, idx) {
               final media = list[idx];
-              final isLive = displaySync.state.contentType == ContentType.media &&
+              final isLive =
+                  displaySync.state.contentType == ContentType.media &&
                   displaySync.state.activeMedia?.id == media.id;
               final bgDec = DisplayThemeRenderer.getDecorationForMedia(media);
 
@@ -81,7 +79,9 @@ class MediaView extends StatelessWidget {
                       border: Border.all(
                         color: isLive
                             ? const Color(0xFFF59E0B)
-                            : (isDark ? Colors.white.withAlpha(45) : Colors.black.withAlpha(25)),
+                            : (isDark
+                                  ? Colors.white.withAlpha(45)
+                                  : Colors.black.withAlpha(25)),
                         width: isLive ? 2.0 : 1.0,
                       ),
                       boxShadow: isLive
@@ -117,7 +117,11 @@ class MediaView extends StatelessWidget {
                                     fontSize: 12,
                                     color: Colors.white,
                                     shadows: const [
-                                      Shadow(color: Colors.black87, blurRadius: 4, offset: Offset(0, 1)),
+                                      Shadow(
+                                        color: Colors.black87,
+                                        blurRadius: 4,
+                                        offset: Offset(0, 1),
+                                      ),
                                     ],
                                   ),
                                   overflow: TextOverflow.ellipsis,
@@ -125,13 +129,18 @@ class MediaView extends StatelessWidget {
                               ),
                               if (isLive)
                                 Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: const Color(0xFF10B981),
                                     borderRadius: BorderRadius.circular(4),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: const Color(0xFF10B981).withAlpha(120),
+                                        color: const Color(
+                                          0xFF10B981,
+                                        ).withAlpha(120),
                                         blurRadius: 6,
                                       ),
                                     ],
@@ -147,7 +156,8 @@ class MediaView extends StatelessWidget {
                                 ),
                             ],
                           ),
-                          if (media.titleText != null && media.titleText!.isNotEmpty)
+                          if (media.titleText != null &&
+                              media.titleText!.isNotEmpty)
                             Text(
                               media.titleText!,
                               textAlign: TextAlign.center,
@@ -156,7 +166,11 @@ class MediaView extends StatelessWidget {
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 shadows: const [
-                                  Shadow(color: Colors.black, blurRadius: 6, offset: Offset(0, 2)),
+                                  Shadow(
+                                    color: Colors.black,
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
                                 ],
                               ),
                               maxLines: 2,
@@ -166,9 +180,14 @@ class MediaView extends StatelessWidget {
                             children: [
                               GlassButton(
                                 label: 'BG Only',
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
                                 fontSize: 10,
-                                onPressed: () => displaySync.setBackground(media.cssBackground ?? ''),
+                                onPressed: () => displaySync.setBackground(
+                                  media.cssBackground ?? '',
+                                ),
                               ),
                               GlassIconButton(
                                 icon: Icons.edit,

@@ -28,27 +28,69 @@ class SidebarTranslationSelector extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(15),
+            color: isDark
+                ? Colors.white.withAlpha(25)
+                : Colors.black.withAlpha(15),
           ),
         ),
         onSelected: onSelectTranslation,
         itemBuilder: (ctx) => [
-          _buildTranslationItem(ctx, 'KJV', 'King James Version', 'Offline', isDark),
-          _buildTranslationItem(ctx, 'NIV', 'New International Version', 'Online', isDark),
-          _buildTranslationItem(ctx, 'ESV', 'English Standard Version', 'Online', isDark),
-          _buildTranslationItem(ctx, 'NKJV', 'New King James Version', 'Online', isDark),
-          _buildTranslationItem(ctx, 'NLT', 'New Living Translation', 'Online', isDark),
-          _buildTranslationItem(ctx, 'WEB', 'World English Bible', 'Online', isDark),
+          _buildTranslationItem(
+            ctx,
+            'KJV',
+            'King James Version',
+            'Offline',
+            isDark,
+          ),
+          _buildTranslationItem(
+            ctx,
+            'NIV',
+            'New International Version',
+            'Online',
+            isDark,
+          ),
+          _buildTranslationItem(
+            ctx,
+            'ESV',
+            'English Standard Version',
+            'Online',
+            isDark,
+          ),
+          _buildTranslationItem(
+            ctx,
+            'NKJV',
+            'New King James Version',
+            'Online',
+            isDark,
+          ),
+          _buildTranslationItem(
+            ctx,
+            'NLT',
+            'New Living Translation',
+            'Online',
+            isDark,
+          ),
+          _buildTranslationItem(
+            ctx,
+            'WEB',
+            'World English Bible',
+            'Online',
+            isDark,
+          ),
         ],
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF020617).withAlpha(100) : Colors.black.withAlpha(8),
+              color: isDark
+                  ? const Color(0xFF020617).withAlpha(100)
+                  : Colors.black.withAlpha(8),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: isDark ? const Color(0xFFF59E0B).withAlpha(70) : const Color(0xFFF59E0B).withAlpha(110),
+                color: isDark
+                    ? const Color(0xFFF59E0B).withAlpha(70)
+                    : const Color(0xFFF59E0B).withAlpha(110),
               ),
             ),
             child: Row(
@@ -94,7 +136,9 @@ class SidebarTranslationSelector extends StatelessWidget {
           Icon(
             isSelected ? Icons.check_circle : Icons.radio_button_unchecked,
             size: 13,
-            color: isSelected ? const Color(0xFFF59E0B) : (isDark ? Colors.white30 : Colors.black26),
+            color: isSelected
+                ? const Color(0xFFF59E0B)
+                : (isDark ? Colors.white30 : Colors.black26),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -103,7 +147,9 @@ class SidebarTranslationSelector extends StatelessWidget {
               style: GoogleFonts.outfit(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: isSelected ? const Color(0xFFF59E0B) : (isDark ? Colors.white : const Color(0xFF0F172A)),
+                color: isSelected
+                    ? const Color(0xFFF59E0B)
+                    : (isDark ? Colors.white : const Color(0xFF0F172A)),
               ),
             ),
           ),
@@ -112,7 +158,9 @@ class SidebarTranslationSelector extends StatelessWidget {
             decoration: BoxDecoration(
               color: badge == 'Offline'
                   ? const Color(0xFF10B981).withAlpha(30)
-                  : (isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10)),
+                  : (isDark
+                        ? Colors.white.withAlpha(15)
+                        : Colors.black.withAlpha(10)),
               borderRadius: BorderRadius.circular(4),
             ),
             child: Text(

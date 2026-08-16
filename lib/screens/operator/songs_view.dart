@@ -39,9 +39,15 @@ class _SongsViewState extends State<SongsView> {
     final displaySync = DisplaySyncService.instance;
     final isDark = context.isDark;
     final filteredSongs = _songEngine.songs
-        .where((s) =>
-            s.title.toLowerCase().contains(_searchController.text.toLowerCase()) ||
-            s.artist.toLowerCase().contains(_searchController.text.toLowerCase()))
+        .where(
+          (s) =>
+              s.title.toLowerCase().contains(
+                _searchController.text.toLowerCase(),
+              ) ||
+              s.artist.toLowerCase().contains(
+                _searchController.text.toLowerCase(),
+              ),
+        )
         .toList();
 
     return Row(
@@ -64,7 +70,11 @@ class _SongsViewState extends State<SongsView> {
                       decoration: glassInputDecoration(
                         context: context,
                         hintText: 'Search songs & hymns...',
-                        prefixIcon: const Icon(Icons.search, size: 16, color: Color(0xFFF59E0B)),
+                        prefixIcon: const Icon(
+                          Icons.search,
+                          size: 16,
+                          color: Color(0xFFF59E0B),
+                        ),
                       ),
                     ),
                   ),
@@ -73,10 +83,13 @@ class _SongsViewState extends State<SongsView> {
                     icon: Icons.add,
                     tooltip: 'Add Custom Song',
                     onPressed: () {
-                      NewSongModal.show(context, onSongAdded: () {
-                        widget.onSongAdded();
-                        if (mounted) setState(() {});
-                      });
+                      NewSongModal.show(
+                        context,
+                        onSongAdded: () {
+                          widget.onSongAdded();
+                          if (mounted) setState(() {});
+                        },
+                      );
                     },
                   ),
                 ],
@@ -91,7 +104,10 @@ class _SongsViewState extends State<SongsView> {
                     final isSelected = widget.selectedSong?.id == song.id;
                     return GlassMorphicCard(
                       isSelected: isSelected,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       onTap: () => widget.onSelectSong(song),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -105,7 +121,9 @@ class _SongsViewState extends State<SongsView> {
                                   style: GoogleFonts.outfit(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 12,
-                                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -113,7 +131,9 @@ class _SongsViewState extends State<SongsView> {
                                   song.artist,
                                   style: GoogleFonts.outfit(
                                     fontSize: 10,
-                                    color: isDark ? Colors.white38 : const Color(0xFF64748B),
+                                    color: isDark
+                                        ? Colors.white38
+                                        : const Color(0xFF64748B),
                                   ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -121,9 +141,14 @@ class _SongsViewState extends State<SongsView> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF020617) : const Color(0xFFE2E8F0),
+                              color: isDark
+                                  ? const Color(0xFF020617)
+                                  : const Color(0xFFE2E8F0),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
@@ -179,7 +204,9 @@ class _SongsViewState extends State<SongsView> {
                                 style: GoogleFonts.outfit(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A),
                                 ),
                               ),
                               Text(
@@ -195,7 +222,9 @@ class _SongsViewState extends State<SongsView> {
                             'Click any slide to project live',
                             style: GoogleFonts.outfit(
                               fontSize: 10,
-                              color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                              color: isDark
+                                  ? Colors.white38
+                                  : const Color(0xFF94A3B8),
                             ),
                           ),
                         ],
@@ -207,23 +236,30 @@ class _SongsViewState extends State<SongsView> {
                           separatorBuilder: (_, _) => const SizedBox(height: 8),
                           itemBuilder: (ctx, idx) {
                             final section = widget.selectedSong!.sections[idx];
-                            final isLive = displaySync.state.contentType == ContentType.song &&
-                                displaySync.state.activeSongSlide?.songId == widget.selectedSong!.id &&
-                                displaySync.state.activeSongSlide?.slideIndex == idx;
+                            final isLive =
+                                displaySync.state.contentType ==
+                                    ContentType.song &&
+                                displaySync.state.activeSongSlide?.songId ==
+                                    widget.selectedSong!.id &&
+                                displaySync.state.activeSongSlide?.slideIndex ==
+                                    idx;
 
                             return GlassMorphicCard(
                               isSelected: isLive,
                               padding: const EdgeInsets.all(12),
                               onTap: () {
-                                displaySync.setLiveSongSlide(LiveSongSlidePayload(
-                                  songId: widget.selectedSong!.id,
-                                  songTitle: widget.selectedSong!.title,
-                                  songArtist: widget.selectedSong!.artist,
-                                  sectionName: section.name,
-                                  lines: section.lines,
-                                  slideIndex: idx,
-                                  totalSlides: widget.selectedSong!.sections.length,
-                                ));
+                                displaySync.setLiveSongSlide(
+                                  LiveSongSlidePayload(
+                                    songId: widget.selectedSong!.id,
+                                    songTitle: widget.selectedSong!.title,
+                                    songArtist: widget.selectedSong!.artist,
+                                    sectionName: section.name,
+                                    lines: section.lines,
+                                    slideIndex: idx,
+                                    totalSlides:
+                                        widget.selectedSong!.sections.length,
+                                  ),
+                                );
                               },
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +277,9 @@ class _SongsViewState extends State<SongsView> {
                                     (l) => Text(
                                       l,
                                       style: GoogleFonts.outfit(
-                                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A),
                                         fontSize: 12,
                                       ),
                                     ),

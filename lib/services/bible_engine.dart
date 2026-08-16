@@ -17,10 +17,14 @@ class BibleEngine {
   static List<IndexedVerse>? _indexedVerses;
   static final Map<String, List<VerseItem>> _chapterCache = {};
 
-  static BibleBookMeta? findBook(String? nameOrAlias) => BibleSpeechParser.findBook(nameOrAlias);
-  static ParsedReference? parseReferenceString(String? refStr) => BibleSpeechParser.parseReferenceString(refStr);
-  static List<DetectedCitation> detectBibleReferences(String? rawText) => BibleSpeechParser.detectBibleReferences(rawText);
-  static String normalizeSpokenWords(String text) => BibleSpeechParser.normalizeSpokenWords(text);
+  static BibleBookMeta? findBook(String? nameOrAlias) =>
+      BibleSpeechParser.findBook(nameOrAlias);
+  static ParsedReference? parseReferenceString(String? refStr) =>
+      BibleSpeechParser.parseReferenceString(refStr);
+  static List<DetectedCitation> detectBibleReferences(String? rawText) =>
+      BibleSpeechParser.detectBibleReferences(rawText);
+  static String normalizeSpokenWords(String text) =>
+      BibleSpeechParser.normalizeSpokenWords(text);
 
   static Future<List<dynamic>?> loadBibleDataset() async {
     if (_cachedBibleData != null) return _cachedBibleData;
@@ -63,14 +67,16 @@ class BibleEngine {
             lowerText: clean.toLowerCase(),
           );
           list.add(iv);
-          chList.add(VerseItem(
-            reference: iv.reference,
-            book: iv.book,
-            chapter: iv.chapter,
-            verse: iv.verse,
-            text: iv.text,
-            translation: 'KJV',
-          ));
+          chList.add(
+            VerseItem(
+              reference: iv.reference,
+              book: iv.book,
+              chapter: iv.chapter,
+              verse: iv.verse,
+              text: iv.text,
+              translation: 'KJV',
+            ),
+          );
         }
         _chapterCache['${book.name}_${cIdx + 1}_KJV'] = chList;
       }
@@ -82,7 +88,13 @@ class BibleEngine {
     if (raw == null) return '';
     return raw
         .replaceAll(RegExp(r'\{[^{}]*:[^{}]*\}'), '')
-        .replaceAll(RegExp(r'\{\s*(?:Heb|Gr|that is|or|i\.e\.|meaning)\b[^{}]*\}', caseSensitive: false), '')
+        .replaceAll(
+          RegExp(
+            r'\{\s*(?:Heb|Gr|that is|or|i\.e\.|meaning)\b[^{}]*\}',
+            caseSensitive: false,
+          ),
+          '',
+        )
         .replaceAllMapped(RegExp(r'\{([^{}]+)\}'), (m) => m.group(1) ?? '')
         .replaceAll(RegExp(r'[{}]'), '')
         .replaceAll(RegExp(r'\s+([.,;:!?])'), r'\1')
@@ -90,7 +102,10 @@ class BibleEngine {
         .trim();
   }
 
-  static Future<String> getVerseText(String reference, {String translation = 'KJV'}) async {
+  static Future<String> getVerseText(
+    String reference, {
+    String translation = 'KJV',
+  }) async {
     final cacheKey = '${reference}_$translation'.toUpperCase();
     if (_verseTextCache.containsKey(cacheKey)) {
       return _verseTextCache[cacheKey]!;
@@ -111,7 +126,9 @@ class BibleEngine {
           final chapterVerses = chapters[parsed.chapter - 1] as List<dynamic>?;
           if (chapterVerses != null) {
             final vStart = parsed.verseStart - 1;
-            final vEnd = parsed.verseEnd != null ? parsed.verseEnd! - 1 : vStart;
+            final vEnd = parsed.verseEnd != null
+                ? parsed.verseEnd! - 1
+                : vStart;
             final List<String> verses = [];
 
             for (int i = vStart; i <= vEnd && i < chapterVerses.length; i++) {
@@ -134,11 +151,15 @@ class BibleEngine {
     try {
       final encoded = Uri.encodeComponent(reference);
       final trans = translation.toLowerCase();
-      final res = await http.get(Uri.parse('https://bible-api.com/$encoded?translation=$trans'));
+      final res = await http.get(
+        Uri.parse('https://bible-api.com/$encoded?translation=$trans'),
+      );
       if (res.statusCode == 200) {
         final jsonMap = json.decode(res.body);
         if (jsonMap['text'] != null) {
-          final clean = cleanVerseText(jsonMap['text'].toString().replaceAll('\n', ' '));
+          final clean = cleanVerseText(
+            jsonMap['text'].toString().replaceAll('\n', ' '),
+          );
           _verseTextCache[cacheKey] = clean;
           return clean;
         }
@@ -150,7 +171,11 @@ class BibleEngine {
     return reference;
   }
 
-  static Future<List<VerseItem>> getChapterVerses(String bookName, int chapterNum, {String translation = 'KJV'}) async {
+  static Future<List<VerseItem>> getChapterVerses(
+    String bookName,
+    int chapterNum, {
+    String translation = 'KJV',
+  }) async {
     final cacheKey = '${bookName}_${chapterNum}_${translation.toUpperCase()}';
     if (_chapterCache.containsKey(cacheKey)) {
       return _chapterCache[cacheKey]!;
@@ -189,17 +214,28 @@ class BibleEngine {
     return [];
   }
 
-  static Future<VerseItem?> getNextVerse(String currentRef, {String translation = 'KJV'}) async {
+  static Future<VerseItem?> getNextVerse(
+    String currentRef, {
+    String translation = 'KJV',
+  }) async {
     final parsed = parseReferenceString(currentRef);
     if (parsed == null) return null;
 
-    final chapterVerses = await getChapterVerses(parsed.book, parsed.chapter, translation: translation);
+    final chapterVerses = await getChapterVerses(
+      parsed.book,
+      parsed.chapter,
+      translation: translation,
+    );
     final nextVerseNum = parsed.verseStart + 1;
 
     if (nextVerseNum <= chapterVerses.length) {
       return chapterVerses[nextVerseNum - 1];
     } else if (parsed.chapter < parsed.bookMeta.chapters) {
-      final nextChVerses = await getChapterVerses(parsed.book, parsed.chapter + 1, translation: translation);
+      final nextChVerses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter + 1,
+        translation: translation,
+      );
       if (nextChVerses.isNotEmpty) {
         return nextChVerses.first;
       }
@@ -207,18 +243,29 @@ class BibleEngine {
     return null;
   }
 
-  static Future<VerseItem?> getPrevVerse(String currentRef, {String translation = 'KJV'}) async {
+  static Future<VerseItem?> getPrevVerse(
+    String currentRef, {
+    String translation = 'KJV',
+  }) async {
     final parsed = parseReferenceString(currentRef);
     if (parsed == null) return null;
 
     if (parsed.verseStart > 1) {
-      final chapterVerses = await getChapterVerses(parsed.book, parsed.chapter, translation: translation);
+      final chapterVerses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter,
+        translation: translation,
+      );
       final prevVerseNum = parsed.verseStart - 1;
       if (prevVerseNum - 1 < chapterVerses.length) {
         return chapterVerses[prevVerseNum - 1];
       }
     } else if (parsed.chapter > 1) {
-      final prevChVerses = await getChapterVerses(parsed.book, parsed.chapter - 1, translation: translation);
+      final prevChVerses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter - 1,
+        translation: translation,
+      );
       if (prevChVerses.isNotEmpty) {
         return prevChVerses.last;
       }
@@ -226,14 +273,20 @@ class BibleEngine {
     return null;
   }
 
-  static Future<List<VerseItem>> searchBible(String query, {String translation = 'KJV'}) async {
+  static Future<List<VerseItem>> searchBible(
+    String query, {
+    String translation = 'KJV',
+  }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
 
     // 1. Direct reference lookup (instant)
     final parsed = parseReferenceString(trimmed);
     if (parsed != null) {
-      final text = await getVerseText(parsed.reference, translation: translation);
+      final text = await getVerseText(
+        parsed.reference,
+        translation: translation,
+      );
       return [
         VerseItem(
           reference: parsed.reference,
@@ -242,7 +295,7 @@ class BibleEngine {
           verse: parsed.verseStart,
           text: text,
           translation: translation,
-        )
+        ),
       ];
     }
 
@@ -270,14 +323,16 @@ class BibleEngine {
       }
 
       if (matches) {
-        results.add(VerseItem(
-          reference: iv.reference,
-          book: iv.book,
-          chapter: iv.chapter,
-          verse: iv.verse,
-          text: iv.text,
-          translation: translation,
-        ));
+        results.add(
+          VerseItem(
+            reference: iv.reference,
+            book: iv.book,
+            chapter: iv.chapter,
+            verse: iv.verse,
+            text: iv.text,
+            translation: translation,
+          ),
+        );
         if (results.length >= 40) break;
       }
     }

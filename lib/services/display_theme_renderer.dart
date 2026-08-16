@@ -150,7 +150,10 @@ class DisplayThemeRenderer {
   }
 
   /// Obtains the active background decoration for the display state.
-  static BoxDecoration getBackgroundDecoration(DisplayState state, {bool isPreview = false}) {
+  static BoxDecoration getBackgroundDecoration(
+    DisplayState state, {
+    bool isPreview = false,
+  }) {
     if (state.isBlack) {
       return const BoxDecoration(color: Colors.black);
     }
@@ -183,7 +186,11 @@ class DisplayThemeRenderer {
     }
   }
 
-  static double getHeaderFontSize(String headerSizeKey, double baseSize, {bool isPreview = false}) {
+  static double getHeaderFontSize(
+    String headerSizeKey,
+    double baseSize, {
+    bool isPreview = false,
+  }) {
     final scale = isPreview ? 0.22 : 1.0;
     switch (headerSizeKey.toLowerCase()) {
       case 'small':
@@ -229,7 +236,8 @@ class DisplayThemeRenderer {
             ),
           ];
 
-    if (fontFamily.toLowerCase() == 'georgia' || fontFamily.toLowerCase() == 'serif') {
+    if (fontFamily.toLowerCase() == 'georgia' ||
+        fontFamily.toLowerCase() == 'serif') {
       return GoogleFonts.merriweather(
         fontSize: fontSize,
         fontWeight: fontWeight,

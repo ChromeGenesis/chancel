@@ -72,9 +72,7 @@ class DeepgramLiveService {
 
       _channel = IOWebSocketChannel.connect(
         wsUrl,
-        headers: {
-          'Authorization': 'Token ${apiKey.trim()}',
-        },
+        headers: {'Authorization': 'Token ${apiKey.trim()}'},
       );
 
       _channel!.stream.listen(
@@ -90,13 +88,19 @@ class DeepgramLiveService {
 
               if (transcript.trim().isNotEmpty) {
                 if (isFinal) {
-                  final now = DateTime.now().toLocal().toString().substring(11, 19);
-                  onTranscript(TranscriptItem(
-                    text: transcript.trim(),
-                    time: now,
-                    isFinal: true,
-                    confidence: (alt['confidence'] as num?)?.toDouble() ?? 1.0,
-                  ));
+                  final now = DateTime.now().toLocal().toString().substring(
+                    11,
+                    19,
+                  );
+                  onTranscript(
+                    TranscriptItem(
+                      text: transcript.trim(),
+                      time: now,
+                      isFinal: true,
+                      confidence:
+                          (alt['confidence'] as num?)?.toDouble() ?? 1.0,
+                    ),
+                  );
                 } else {
                   onInterim(transcript.trim());
                 }

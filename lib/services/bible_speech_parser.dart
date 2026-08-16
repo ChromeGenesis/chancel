@@ -17,7 +17,10 @@ class BibleSpeechParser {
     String s = text.toLowerCase();
 
     // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")
-    s = s.replaceAllMapped(RegExp(r'([a-z]{3,})(\d+)'), (m) => '${m.group(1)} ${m.group(2)}');
+    s = s.replaceAllMapped(
+      RegExp(r'([a-z]{3,})(\d+)'),
+      (m) => '${m.group(1)} ${m.group(2)}',
+    );
 
     // 2. Normalize punctuation & structural spoken keywords
     s = s
@@ -29,7 +32,10 @@ class BibleSpeechParser {
         .replaceAll(RegExp(r'\bfifth\b|\b5th\b'), '5')
         .replaceAll(RegExp(r'\bchapter\b|\bchap\b|\bch\b\.?'), ' ')
         .replaceAll(RegExp(r'\bverses?\b|\bver\b\.?|\bv\b\.?'), ':')
-        .replaceAll(RegExp(r'\bthrough\b|\bthru\b|\bto\b|\btill\b|\buntil\b'), '-')
+        .replaceAll(
+          RegExp(r'\bthrough\b|\bthru\b|\bto\b|\btill\b|\buntil\b'),
+          '-',
+        )
         .replaceAll(RegExp(r'\band\b'), ' ')
         .replaceAll(RegExp(r'\s+'), ' ');
 
@@ -90,7 +96,9 @@ class BibleSpeechParser {
       s = s.replaceAll(RegExp('\\b${u.key}\\b'), '${u.value}');
     }
 
-    s = s.replaceAllMapped(RegExp(r'\b(\d{1,2})\s*hundred\s*(\d{1,2})?\b'), (m) {
+    s = s.replaceAllMapped(RegExp(r'\b(\d{1,2})\s*hundred\s*(\d{1,2})?\b'), (
+      m,
+    ) {
       final h = int.parse(m.group(1)!);
       final rest = m.group(2) != null ? int.parse(m.group(2)!) : 0;
       return '${h * 100 + rest}';
@@ -100,14 +108,21 @@ class BibleSpeechParser {
     return s;
   }
 
-  static ({int chapter, int verseStart})? disambiguateChapterVerse(BibleBookMeta book, String digits) {
+  static ({int chapter, int verseStart})? disambiguateChapterVerse(
+    BibleBookMeta book,
+    String digits,
+  ) {
     if (digits.length == 3) {
       final ch1 = int.tryParse(digits.substring(0, 1)) ?? 0;
       final v1 = int.tryParse(digits.substring(1)) ?? 0;
       final ch2 = int.tryParse(digits.substring(0, 2)) ?? 0;
       final v2 = int.tryParse(digits.substring(2)) ?? 0;
 
-      if (ch2 > book.chapters && ch1 > 0 && ch1 <= book.chapters && v1 > 0 && v1 <= 176) {
+      if (ch2 > book.chapters &&
+          ch1 > 0 &&
+          ch1 <= book.chapters &&
+          v1 > 0 &&
+          v1 <= 176) {
         return (chapter: ch1, verseStart: v1);
       }
       if (ch2 > 0 && ch2 <= book.chapters && v2 > 0 && v2 <= 176) {
@@ -154,14 +169,18 @@ class BibleSpeechParser {
       final bookMeta = findBook(bookStr);
       if (bookMeta != null) {
         final chapter = int.tryParse(match.group(2) ?? '') ?? 1;
-        final verseStart = match.group(3) != null ? int.tryParse(match.group(3)!) ?? 1 : 1;
-        final verseEnd = match.group(4) != null ? int.tryParse(match.group(4)!) : null;
+        final verseStart = match.group(3) != null
+            ? int.tryParse(match.group(3)!) ?? 1
+            : 1;
+        final verseEnd = match.group(4) != null
+            ? int.tryParse(match.group(4)!)
+            : null;
         final hasExplicitVerse = match.group(3) != null;
 
         final ref = hasExplicitVerse
             ? (verseEnd != null
-                ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
-                : '${bookMeta.name} $chapter:$verseStart')
+                  ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
+                  : '${bookMeta.name} $chapter:$verseStart')
             : '${bookMeta.name} $chapter:$verseStart';
 
         return ParsedReference(
@@ -176,7 +195,9 @@ class BibleSpeechParser {
       }
     }
 
-    final undelimitedMatch = RegExp(r'^(.+?)\s+(\d{2,6})$').firstMatch(normalized);
+    final undelimitedMatch = RegExp(
+      r'^(.+?)\s+(\d{2,6})$',
+    ).firstMatch(normalized);
     if (undelimitedMatch != null) {
       final bookStr = undelimitedMatch.group(1)?.trim() ?? '';
       final digits = undelimitedMatch.group(2) ?? '';
@@ -219,21 +240,28 @@ class BibleSpeechParser {
         for (final match in regexStandard.allMatches(text)) {
           final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
           final verseStart = int.tryParse(match.group(2) ?? '') ?? 0;
-          final verseEnd = match.group(3) != null ? int.tryParse(match.group(3)!) : null;
+          final verseEnd = match.group(3) != null
+              ? int.tryParse(match.group(3)!)
+              : null;
 
-          if (chapter > 0 && chapter <= book.chapters && verseStart > 0 && verseStart <= 176) {
+          if (chapter > 0 &&
+              chapter <= book.chapters &&
+              verseStart > 0 &&
+              verseStart <= 176) {
             final verseRef = verseEnd != null
                 ? '${book.name} $chapter:$verseStart-$verseEnd'
                 : '${book.name} $chapter:$verseStart';
 
             if (!detected.any((d) => d.reference == verseRef)) {
-              detected.add(DetectedCitation(
-                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
-                reference: verseRef,
-                text: '',
-                time: DateTime.now().toLocal().toString().substring(11, 19),
-                matchedText: match.group(0) ?? '',
-              ));
+              detected.add(
+                DetectedCitation(
+                  id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                  reference: verseRef,
+                  text: '',
+                  time: DateTime.now().toLocal().toString().substring(11, 19),
+                  matchedText: match.group(0) ?? '',
+                ),
+              );
             }
           }
         }
@@ -248,15 +276,18 @@ class BibleSpeechParser {
           final digits = match.group(1) ?? '';
           final split = disambiguateChapterVerse(book, digits);
           if (split != null) {
-            final verseRef = '${book.name} ${split.chapter}:${split.verseStart}';
+            final verseRef =
+                '${book.name} ${split.chapter}:${split.verseStart}';
             if (!detected.any((d) => d.reference == verseRef)) {
-              detected.add(DetectedCitation(
-                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
-                reference: verseRef,
-                text: '',
-                time: DateTime.now().toLocal().toString().substring(11, 19),
-                matchedText: match.group(0) ?? '',
-              ));
+              detected.add(
+                DetectedCitation(
+                  id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                  reference: verseRef,
+                  text: '',
+                  time: DateTime.now().toLocal().toString().substring(11, 19),
+                  matchedText: match.group(0) ?? '',
+                ),
+              );
             }
           }
         }

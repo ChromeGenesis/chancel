@@ -36,7 +36,9 @@ class SanctuaryBackground extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      isDark ? colors.goldPrimary.withAlpha(35) : colors.goldPrimary.withAlpha(20),
+                      isDark
+                          ? colors.goldPrimary.withAlpha(35)
+                          : colors.goldPrimary.withAlpha(20),
                       colors.goldPrimary.withAlpha(0),
                     ],
                     stops: const [0.0, 1.0],
@@ -82,7 +84,9 @@ class SanctuaryBackground extends StatelessWidget {
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
-                      isDark ? colors.emeraldLive.withAlpha(18) : colors.emeraldLive.withAlpha(10),
+                      isDark
+                          ? colors.emeraldLive.withAlpha(18)
+                          : colors.emeraldLive.withAlpha(10),
                       colors.emeraldLive.withAlpha(0),
                     ],
                     stops: const [0.0, 1.0],

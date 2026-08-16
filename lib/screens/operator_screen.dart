@@ -71,7 +71,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
     _loadSettings();
     _initScreens();
     _loadBrowseChapter();
-    _selectedSong = _songEngine.songs.isNotEmpty ? _songEngine.songs.first : null;
+    _selectedSong = _songEngine.songs.isNotEmpty
+        ? _songEngine.songs.first
+        : null;
     _displaySync.addListener(_onDisplaySyncUpdate);
   }
 
@@ -93,7 +95,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
     setState(() {
       _apiKey = prefs.getString('rhema_deepgram_key') ?? '';
       _autoPush = prefs.getBool('rhema_auto_push') ?? false;
-      _activeTranslation = prefs.getString('rhema_default_translation') ?? 'KJV';
+      _activeTranslation =
+          prefs.getString('rhema_default_translation') ?? 'KJV';
     });
   }
 
@@ -104,8 +107,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
         setState(() {
           _availableDisplays = displays;
           _isMultiScreen = displays.length > 1;
-          if (_selectedDisplay == null || !displays.any((d) => d.id == _selectedDisplay!.id)) {
-            _selectedDisplay = displays.length > 1 ? displays[1] : (displays.isNotEmpty ? displays.first : null);
+          if (_selectedDisplay == null ||
+              !displays.any((d) => d.id == _selectedDisplay!.id)) {
+            _selectedDisplay = displays.length > 1
+                ? displays[1]
+                : (displays.isNotEmpty ? displays.first : null);
           }
         });
       }
@@ -115,7 +121,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
   }
 
   Future<void> _loadBrowseChapter() async {
-    final verses = await BibleEngine.getChapterVerses(_browseBook, _browseChapter, translation: _activeTranslation);
+    final verses = await BibleEngine.getChapterVerses(
+      _browseBook,
+      _browseChapter,
+      translation: _activeTranslation,
+    );
     if (mounted) {
       setState(() {
         _browseVerses = verses;
@@ -127,7 +137,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
   Future<void> _loadChapterForVerse(String ref) async {
     final parsed = BibleEngine.parseReferenceString(ref);
     if (parsed != null) {
-      final verses = await BibleEngine.getChapterVerses(parsed.book, parsed.chapter, translation: _activeTranslation);
+      final verses = await BibleEngine.getChapterVerses(
+        parsed.book,
+        parsed.chapter,
+        translation: _activeTranslation,
+      );
       if (mounted) {
         setState(() {
           _browseBook = parsed.book;
@@ -152,7 +166,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _nextVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
-      final next = await BibleEngine.getNextVerse(active.reference, translation: _activeTranslation);
+      final next = await BibleEngine.getNextVerse(
+        active.reference,
+        translation: _activeTranslation,
+      );
       if (next != null) {
         _selectVerse(next);
       }
@@ -162,7 +179,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _prevVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
-      final prev = await BibleEngine.getPrevVerse(active.reference, translation: _activeTranslation);
+      final prev = await BibleEngine.getPrevVerse(
+        active.reference,
+        translation: _activeTranslation,
+      );
       if (prev != null) {
         _selectVerse(prev);
       }
@@ -191,7 +211,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
     } else {
       if (_apiKey.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please add your Deepgram API Key in Settings first.')),
+          const SnackBar(
+            content: Text(
+              'Please add your Deepgram API Key in Settings first.',
+            ),
+          ),
         );
         _openSettingsDialog();
         return;
@@ -260,7 +284,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _handleSpeechTranscript(String text) async {
     final detected = BibleEngine.detectBibleReferences(text);
     for (final d in detected) {
-      final verseText = await BibleEngine.getVerseText(d.reference, translation: _activeTranslation);
+      final verseText = await BibleEngine.getVerseText(
+        d.reference,
+        translation: _activeTranslation,
+      );
       final newCitation = DetectedCitation(
         id: '${d.reference}_${DateTime.now().millisecondsSinceEpoch}',
         reference: d.reference,
@@ -294,22 +321,27 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _launchProjectorWindow() async {
     try {
       await _initScreens();
-      final targetDisplay = _selectedDisplay ??
+      final targetDisplay =
+          _selectedDisplay ??
           (_availableDisplays.length > 1
               ? _availableDisplays[1]
-              : (_availableDisplays.isNotEmpty ? _availableDisplays.first : null));
+              : (_availableDisplays.isNotEmpty
+                    ? _availableDisplays.first
+                    : null));
 
-      final window = await WindowController.create(WindowConfiguration(
-        arguments: json.encode({
-          'route': '/tv',
-          'isTv': true,
-          'targetDisplayId': targetDisplay?.id,
-          'targetX': targetDisplay?.visiblePosition?.dx ?? 0.0,
-          'targetY': targetDisplay?.visiblePosition?.dy ?? 0.0,
-          'targetWidth': targetDisplay?.size.width ?? 1920.0,
-          'targetHeight': targetDisplay?.size.height ?? 1080.0,
-        }),
-      ));
+      final window = await WindowController.create(
+        WindowConfiguration(
+          arguments: json.encode({
+            'route': '/tv',
+            'isTv': true,
+            'targetDisplayId': targetDisplay?.id,
+            'targetX': targetDisplay?.visiblePosition?.dx ?? 0.0,
+            'targetY': targetDisplay?.visiblePosition?.dy ?? 0.0,
+            'targetWidth': targetDisplay?.size.width ?? 1920.0,
+            'targetHeight': targetDisplay?.size.height ?? 1080.0,
+          }),
+        ),
+      );
 
       await window.show();
     } catch (e) {
@@ -335,10 +367,17 @@ class _OperatorScreenState extends State<OperatorScreen> {
   }
 
   void _copyVerseToClipboard(VerseItem verse) {
-    Clipboard.setData(ClipboardData(text: '${verse.reference} (${verse.translation})\n"${verse.text}"'));
+    Clipboard.setData(
+      ClipboardData(
+        text: '${verse.reference} (${verse.translation})\n"${verse.text}"',
+      ),
+    );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Copied "${verse.reference}" to clipboard', style: GoogleFonts.outfit(fontSize: 12)),
+        content: Text(
+          'Copied "${verse.reference}" to clipboard',
+          style: GoogleFonts.outfit(fontSize: 12),
+        ),
         duration: const Duration(seconds: 2),
         backgroundColor: const Color(0xFF0F172A),
         behavior: SnackBarBehavior.floating,
@@ -349,9 +388,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   void _handleKeyEvent(KeyEvent event) {
     if (event is KeyDownEvent) {
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight || event.logicalKey == LogicalKeyboardKey.pageDown) {
+      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+          event.logicalKey == LogicalKeyboardKey.pageDown) {
         _nextVerse();
-      } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft || event.logicalKey == LogicalKeyboardKey.pageUp) {
+      } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+          event.logicalKey == LogicalKeyboardKey.pageUp) {
         _prevVerse();
       } else if (event.logicalKey == LogicalKeyboardKey.f2) {
         _displaySync.toggleBlack();
@@ -384,14 +425,14 @@ class _OperatorScreenState extends State<OperatorScreen> {
           onSelectSong: (song) => setState(() => _selectedSong = song),
           onSongAdded: () {
             setState(() {
-              _selectedSong = _songEngine.songs.isNotEmpty ? _songEngine.songs.first : null;
+              _selectedSong = _songEngine.songs.isNotEmpty
+                  ? _songEngine.songs.first
+                  : null;
             });
           },
         );
       case 'media':
-        return MediaView(
-          onRefresh: () => setState(() {}),
-        );
+        return MediaView(onRefresh: () => setState(() {}));
       case 'scriptures':
       default:
         return ScripturesView(
@@ -451,7 +492,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
                       onSelectTranslation: _changeTranslation,
                       availableDisplays: _availableDisplays,
                       selectedDisplay: _selectedDisplay,
-                      onSelectDisplay: (d) => setState(() => _selectedDisplay = d),
+                      onSelectDisplay: (d) =>
+                          setState(() => _selectedDisplay = d),
                       onRescanDisplays: _initScreens,
                     ),
 

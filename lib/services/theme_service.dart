@@ -95,10 +95,17 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
   }
 
   @override
-  ThemeExtension<RhemaColors> lerp(ThemeExtension<RhemaColors>? other, double t) {
+  ThemeExtension<RhemaColors> lerp(
+    ThemeExtension<RhemaColors>? other,
+    double t,
+  ) {
     if (other is! RhemaColors) return this;
     return RhemaColors(
-      scaffoldBackground: Color.lerp(scaffoldBackground, other.scaffoldBackground, t)!,
+      scaffoldBackground: Color.lerp(
+        scaffoldBackground,
+        other.scaffoldBackground,
+        t,
+      )!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceGlass: Color.lerp(surfaceGlass, other.surfaceGlass, t)!,
       surfaceVariant: Color.lerp(surfaceVariant, other.surfaceVariant, t)!,
@@ -115,7 +122,11 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
       divider: Color.lerp(divider, other.divider, t)!,
       inputBackground: Color.lerp(inputBackground, other.inputBackground, t)!,
       inputBorder: Color.lerp(inputBorder, other.inputBorder, t)!,
-      liveBadgeBackground: Color.lerp(liveBadgeBackground, other.liveBadgeBackground, t)!,
+      liveBadgeBackground: Color.lerp(
+        liveBadgeBackground,
+        other.liveBadgeBackground,
+        t,
+      )!,
       liveBadgeText: Color.lerp(liveBadgeText, other.liveBadgeText, t)!,
       isDark: t < 0.5 ? isDark : other.isDark,
     );
@@ -162,8 +173,8 @@ class AppThemeService extends ChangeNotifier {
       final modeStr = mode == ThemeMode.light
           ? 'light'
           : mode == ThemeMode.system
-              ? 'system'
-              : 'dark';
+          ? 'system'
+          : 'dark';
       await prefs.setString(_storageKey, modeStr);
     } catch (e) {
       debugPrint('Error saving theme mode: $e');
@@ -233,13 +244,8 @@ class AppThemeService extends ChangeNotifier {
         onSurface: darkColors.textPrimary,
       ),
       textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme),
-      dividerTheme: DividerThemeData(
-        color: darkColors.divider,
-        thickness: 1,
-      ),
-      cardTheme: const CardThemeData(
-        clipBehavior: Clip.antiAlias,
-      ),
+      dividerTheme: DividerThemeData(color: darkColors.divider, thickness: 1),
+      cardTheme: const CardThemeData(clipBehavior: Clip.antiAlias),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         surfaceTintColor: Colors.transparent,
@@ -270,13 +276,8 @@ class AppThemeService extends ChangeNotifier {
         onSurface: lightColors.textPrimary,
       ),
       textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
-      dividerTheme: DividerThemeData(
-        color: lightColors.divider,
-        thickness: 1,
-      ),
-      cardTheme: const CardThemeData(
-        clipBehavior: Clip.antiAlias,
-      ),
+      dividerTheme: DividerThemeData(color: lightColors.divider, thickness: 1),
+      cardTheme: const CardThemeData(clipBehavior: Clip.antiAlias),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         surfaceTintColor: Colors.transparent,

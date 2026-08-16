@@ -38,10 +38,14 @@ class OperatorSidebar extends StatelessWidget {
       width: 175,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A).withAlpha(120) : Colors.white.withAlpha(180),
+        color: isDark
+            ? const Color(0xFF0F172A).withAlpha(120)
+            : Colors.white.withAlpha(180),
         border: Border(
           right: BorderSide(
-            color: isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15),
+            color: isDark
+                ? Colors.white.withAlpha(20)
+                : Colors.black.withAlpha(15),
           ),
         ),
       ),
@@ -94,7 +98,12 @@ class OperatorSidebar extends StatelessWidget {
     );
   }
 
-  Widget _buildNavButton(BuildContext context, String id, String label, IconData icon) {
+  Widget _buildNavButton(
+    BuildContext context,
+    String id,
+    String label,
+    IconData icon,
+  ) {
     final isActive = activeTab == id;
     final isDark = context.isDark;
 
@@ -108,7 +117,9 @@ class OperatorSidebar extends StatelessWidget {
           decoration: BoxDecoration(
             color: isActive
                 ? const Color(0xFFF59E0B)
-                : (isDark ? Colors.white.withAlpha(0) : Colors.black.withAlpha(0)),
+                : (isDark
+                      ? Colors.white.withAlpha(0)
+                      : Colors.black.withAlpha(0)),
             borderRadius: BorderRadius.circular(10),
             boxShadow: isActive
                 ? [

@@ -44,8 +44,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       if (widget.arguments != null && widget.arguments!['targetX'] != null) {
         final x = (widget.arguments!['targetX'] as num).toDouble();
         final y = (widget.arguments!['targetY'] as num).toDouble();
-        final w = (widget.arguments!['targetWidth'] as num?)?.toDouble() ?? 1920;
-        final h = (widget.arguments!['targetHeight'] as num?)?.toDouble() ?? 1080;
+        final w =
+            (widget.arguments!['targetWidth'] as num?)?.toDouble() ?? 1920;
+        final h =
+            (widget.arguments!['targetHeight'] as num?)?.toDouble() ?? 1080;
         await windowManager.setBounds(Rect.fromLTWH(x, y, w, h));
       }
       await windowManager.setFullScreen(true);
@@ -60,7 +62,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       final current = await WindowController.fromCurrentEngine();
       await current.setWindowMethodHandler((call) async {
         if (call.method == 'sync_display_state') {
-          final jsonMap = json.decode(call.arguments.toString()) as Map<String, dynamic>;
+          final jsonMap =
+              json.decode(call.arguments.toString()) as Map<String, dynamic>;
           final newState = DisplayState.fromJson(jsonMap);
           _displaySync.updateFromBroadcast(newState);
           if (mounted) setState(() {});
@@ -144,12 +147,17 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
 
     final baseFont = DisplayThemeRenderer.getBaseFontSize(theme.fontSize);
-    final headerFont = DisplayThemeRenderer.getHeaderFontSize(theme.headerSize, baseFont);
+    final headerFont = DisplayThemeRenderer.getHeaderFontSize(
+      theme.headerSize,
+      baseFont,
+    );
 
     double multiplier = 1.0;
-    if (state.contentType == ContentType.scripture && state.activeScripture != null) {
+    if (state.contentType == ContentType.scripture &&
+        state.activeScripture != null) {
       multiplier = _getScriptureScale(state.activeScripture!.text);
-    } else if (state.contentType == ContentType.song && state.activeSongSlide != null) {
+    } else if (state.contentType == ContentType.song &&
+        state.activeSongSlide != null) {
       multiplier = _getSongScale(state.activeSongSlide!.lines);
     }
 
@@ -176,7 +184,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                 width: double.infinity,
                 height: double.infinity,
                 decoration: DisplayThemeRenderer.getBackgroundDecoration(state),
-                padding: const EdgeInsets.symmetric(horizontal: 64, vertical: 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 64,
+                  vertical: 48,
+                ),
                 child: Stack(
                   children: [
                     // Fullscreen Floating Control Button
@@ -190,10 +201,14 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           borderRadius: BorderRadius.circular(12),
                           clipBehavior: Clip.antiAlias,
                           child: IconButton(
-                            tooltip: _isFullscreen ? 'Exit Fullscreen (Esc / F11)' : 'Fullscreen (F11)',
+                            tooltip: _isFullscreen
+                                ? 'Exit Fullscreen (Esc / F11)'
+                                : 'Fullscreen (F11)',
                             onPressed: _toggleFullscreen,
                             icon: Icon(
-                              _isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                              _isFullscreen
+                                  ? Icons.fullscreen_exit
+                                  : Icons.fullscreen,
                               color: Colors.white70,
                             ),
                             style: IconButton.styleFrom(
@@ -208,229 +223,254 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                       ),
                     ),
 
-              // Standby Subtle Watermark
-              if (!state.isLive || state.isClear)
-                Center(
-                  child: Opacity(
-                    opacity: 0.12,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.auto_awesome, size: 72, color: Colors.amber),
-                        const SizedBox(height: 16),
-                        Text(
-                          'RHEMA SANCTUARY',
-                          style: GoogleFonts.outfit(
-                            fontSize: 20,
-                            letterSpacing: 6,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // Live Content Render
-              if (state.isLive && !state.isClear)
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1400),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        // 1. Scripture Render
-                        if (state.contentType == ContentType.scripture &&
-                            state.activeScripture != null) ...[
-                          Row(
+                    // Standby Subtle Watermark
+                    if (!state.isLive || state.isClear)
+                      Center(
+                        child: Opacity(
+                          opacity: 0.12,
+                          child: Column(
                             mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
                             children: [
+                              const Icon(
+                                Icons.auto_awesome,
+                                size: 72,
+                                color: Colors.amber,
+                              ),
+                              const SizedBox(height: 16),
                               Text(
-                                state.activeScripture!.reference,
-                                textAlign: TextAlign.center,
-                                style: DisplayThemeRenderer.getTextStyle(
-                                  fontSize: calculatedHeaderSize,
+                                'RHEMA SANCTUARY',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 20,
+                                  letterSpacing: 6,
                                   fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFBBF24), // Amber-400
-                                  fontFamily: theme.fontFamily,
-                                  lineHeight: 1.1,
+                                  color: Colors.white,
                                 ),
                               ),
-                              if (theme.showTranslation) ...[
-                                const SizedBox(width: 14),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                    // Live Content Render
+                    if (state.isLive && !state.isClear)
+                      Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 1400),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              // 1. Scripture Render
+                              if (state.contentType == ContentType.scripture &&
+                                  state.activeScripture != null) ...[
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.baseline,
+                                  textBaseline: TextBaseline.alphabetic,
+                                  children: [
+                                    Text(
+                                      state.activeScripture!.reference,
+                                      textAlign: TextAlign.center,
+                                      style: DisplayThemeRenderer.getTextStyle(
+                                        fontSize: calculatedHeaderSize,
+                                        fontWeight: FontWeight.bold,
+                                        color: const Color(
+                                          0xFFFBBF24,
+                                        ), // Amber-400
+                                        fontFamily: theme.fontFamily,
+                                        lineHeight: 1.1,
+                                      ),
+                                    ),
+                                    if (theme.showTranslation) ...[
+                                      const SizedBox(width: 14),
+                                      Text(
+                                        state.activeScripture!.translation
+                                            .toUpperCase(),
+                                        style:
+                                            DisplayThemeRenderer.getTextStyle(
+                                              fontSize: calculatedSubSize,
+                                              fontWeight: FontWeight.bold,
+                                              color: const Color(
+                                                0xFFFDE68A,
+                                              ), // Amber-200
+                                              fontFamily: theme.fontFamily,
+                                            ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 28),
                                 Text(
-                                  state.activeScripture!.translation.toUpperCase(),
+                                  state.activeScripture!.text,
+                                  textAlign: TextAlign.center,
                                   style: DisplayThemeRenderer.getTextStyle(
-                                    fontSize: calculatedSubSize,
+                                    fontSize: calculatedBodySize,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                    fontFamily: theme.fontFamily,
+                                    lineHeight: 1.38,
+                                  ),
+                                ),
+                              ],
+
+                              // 2. Song Lyrics Render
+                              if (state.contentType == ContentType.song &&
+                                  state.activeSongSlide != null) ...[
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.music_note,
+                                      color: Color(0xFFFBBF24),
+                                      size: 24,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      state.activeSongSlide!.sectionName
+                                          .toUpperCase(),
+                                      style: DisplayThemeRenderer.getTextStyle(
+                                        fontSize: calculatedSubSize,
+                                        fontWeight: FontWeight.w800,
+                                        color: const Color(0xFFFBBF24),
+                                        fontFamily: theme.fontFamily,
+                                      ),
+                                    ),
+                                    if (state.activeSongSlide!.totalSlides >
+                                        1) ...[
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        '${state.activeSongSlide!.slideIndex + 1}/${state.activeSongSlide!.totalSlides}',
+                                        style: GoogleFonts.firaCode(
+                                          fontSize: calculatedSubSize * 0.8,
+                                          color: Colors.amber.withAlpha(153),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 24),
+                                ...state.activeSongSlide!.lines.map(
+                                  (line) => Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 4.0,
+                                    ),
+                                    child: Text(
+                                      line,
+                                      textAlign: TextAlign.center,
+                                      style: DisplayThemeRenderer.getTextStyle(
+                                        fontSize: calculatedBodySize,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white,
+                                        fontFamily: theme.fontFamily,
+                                        lineHeight: 1.3,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
+                                  style: GoogleFonts.outfit(
+                                    fontSize: 15,
+                                    letterSpacing: 2,
+                                    color: Colors.white38,
+                                  ),
+                                ),
+                              ],
+
+                              // 3. Media / Announcements Render
+                              if (state.contentType == ContentType.media &&
+                                  state.activeMedia != null) ...[
+                                if (state.activeMedia!.titleText != null &&
+                                    state.activeMedia!.titleText!.isNotEmpty)
+                                  Text(
+                                    state.activeMedia!.titleText!,
+                                    textAlign: TextAlign.center,
+                                    style: DisplayThemeRenderer.getTextStyle(
+                                      fontSize: calculatedHeaderSize * 1.1,
+                                      fontWeight: FontWeight.w900,
+                                      color: const Color(0xFFFBBF24),
+                                      fontFamily: theme.fontFamily,
+                                    ),
+                                  ),
+                                if (state.activeMedia!.subtitleText != null &&
+                                    state
+                                        .activeMedia!
+                                        .subtitleText!
+                                        .isNotEmpty) ...[
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    state.activeMedia!.subtitleText!,
+                                    textAlign: TextAlign.center,
+                                    style: DisplayThemeRenderer.getTextStyle(
+                                      fontSize: calculatedBodySize * 0.9,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                      fontFamily: theme.fontFamily,
+                                    ),
+                                  ),
+                                ],
+                              ],
+
+                              // 4. Church Logo Render
+                              if (state.contentType == ContentType.logo) ...[
+                                Container(
+                                  width: 100,
+                                  height: 100,
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFFD97706),
+                                        Color(0xFFF59E0B),
+                                      ],
+                                      begin: Alignment.bottomLeft,
+                                      end: Alignment.topRight,
+                                    ),
+                                    borderRadius: BorderRadius.circular(28),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: Colors.amber.withAlpha(89),
+                                        blurRadius: 32,
+                                        offset: const Offset(0, 12),
+                                      ),
+                                    ],
+                                  ),
+                                  child: const Center(
+                                    child: Text(
+                                      'Ρ',
+                                      style: TextStyle(
+                                        fontSize: 54,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFF0F172A),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                Text(
+                                  state.churchLogo.name,
+                                  style: DisplayThemeRenderer.getTextStyle(
+                                    fontSize: calculatedHeaderSize,
                                     fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFFDE68A), // Amber-200
+                                    color: Colors.white,
                                     fontFamily: theme.fontFamily,
                                   ),
                                 ),
-                              ],
-                            ],
-                          ),
-                          const SizedBox(height: 28),
-                          Text(
-                            state.activeScripture!.text,
-                            textAlign: TextAlign.center,
-                            style: DisplayThemeRenderer.getTextStyle(
-                              fontSize: calculatedBodySize,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              fontFamily: theme.fontFamily,
-                              lineHeight: 1.38,
-                            ),
-                          ),
-                        ],
-
-                        // 2. Song Lyrics Render
-                        if (state.contentType == ContentType.song &&
-                            state.activeSongSlide != null) ...[
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.music_note, color: Color(0xFFFBBF24), size: 24),
-                              const SizedBox(width: 8),
-                              Text(
-                                state.activeSongSlide!.sectionName.toUpperCase(),
-                                style: DisplayThemeRenderer.getTextStyle(
-                                  fontSize: calculatedSubSize,
-                                  fontWeight: FontWeight.w800,
-                                  color: const Color(0xFFFBBF24),
-                                  fontFamily: theme.fontFamily,
-                                ),
-                              ),
-                              if (state.activeSongSlide!.totalSlides > 1) ...[
-                                const SizedBox(width: 10),
+                                const SizedBox(height: 8),
                                 Text(
-                                  '${state.activeSongSlide!.slideIndex + 1}/${state.activeSongSlide!.totalSlides}',
-                                  style: GoogleFonts.firaCode(
-                                    fontSize: calculatedSubSize * 0.8,
-                                    color: Colors.amber.withAlpha(153),
+                                  state.churchLogo.tagline.toUpperCase(),
+                                  style: GoogleFonts.outfit(
+                                    fontSize: calculatedSubSize,
+                                    letterSpacing: 4,
+                                    fontWeight: FontWeight.bold,
+                                    color: const Color(0xFFF59E0B),
                                   ),
                                 ),
                               ],
                             ],
                           ),
-                          const SizedBox(height: 24),
-                          ...state.activeSongSlide!.lines.map(
-                            (line) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4.0),
-                              child: Text(
-                                line,
-                                textAlign: TextAlign.center,
-                                style: DisplayThemeRenderer.getTextStyle(
-                                  fontSize: calculatedBodySize,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  fontFamily: theme.fontFamily,
-                                  lineHeight: 1.3,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
-                            style: GoogleFonts.outfit(
-                              fontSize: 15,
-                              letterSpacing: 2,
-                              color: Colors.white38,
-                            ),
-                          ),
-                        ],
-
-                        // 3. Media / Announcements Render
-                        if (state.contentType == ContentType.media &&
-                            state.activeMedia != null) ...[
-                          if (state.activeMedia!.titleText != null &&
-                              state.activeMedia!.titleText!.isNotEmpty)
-                            Text(
-                              state.activeMedia!.titleText!,
-                              textAlign: TextAlign.center,
-                              style: DisplayThemeRenderer.getTextStyle(
-                                fontSize: calculatedHeaderSize * 1.1,
-                                fontWeight: FontWeight.w900,
-                                color: const Color(0xFFFBBF24),
-                                fontFamily: theme.fontFamily,
-                              ),
-                            ),
-                          if (state.activeMedia!.subtitleText != null &&
-                              state.activeMedia!.subtitleText!.isNotEmpty) ...[
-                            const SizedBox(height: 20),
-                            Text(
-                              state.activeMedia!.subtitleText!,
-                              textAlign: TextAlign.center,
-                              style: DisplayThemeRenderer.getTextStyle(
-                                fontSize: calculatedBodySize * 0.9,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                fontFamily: theme.fontFamily,
-                              ),
-                            ),
-                          ],
-                        ],
-
-                        // 4. Church Logo Render
-                        if (state.contentType == ContentType.logo) ...[
-                          Container(
-                            width: 100,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
-                                begin: Alignment.bottomLeft,
-                                end: Alignment.topRight,
-                              ),
-                              borderRadius: BorderRadius.circular(28),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.amber.withAlpha(89),
-                                  blurRadius: 32,
-                                  offset: const Offset(0, 12),
-                                ),
-                              ],
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Ρ',
-                                style: TextStyle(
-                                  fontSize: 54,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF0F172A),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            state.churchLogo.name,
-                            style: DisplayThemeRenderer.getTextStyle(
-                              fontSize: calculatedHeaderSize,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                              fontFamily: theme.fontFamily,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            state.churchLogo.tagline.toUpperCase(),
-                            style: GoogleFonts.outfit(
-                              fontSize: calculatedSubSize,
-                              letterSpacing: 4,
-                              fontWeight: FontWeight.bold,
-                              color: const Color(0xFFF59E0B),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
+                        ),
+                      ),
                   ],
                 ),
               ),

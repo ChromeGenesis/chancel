@@ -58,14 +58,13 @@ class SongSection {
 
   SongSection({required this.name, required this.lines});
 
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'lines': lines,
-  };
+  Map<String, dynamic> toJson() => {'name': name, 'lines': lines};
 
   factory SongSection.fromJson(Map<String, dynamic> json) => SongSection(
     name: json['name'] ?? '',
-    lines: (json['lines'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+    lines:
+        (json['lines'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
+        [],
   );
 }
 
@@ -105,7 +104,8 @@ class SongItem {
     key: json['key'] ?? 'C',
     ccli: json['ccli'] ?? '',
     category: json['category'] ?? 'Worship',
-    sections: (json['sections'] as List<dynamic>?)
+    sections:
+        (json['sections'] as List<dynamic>?)
             ?.map((e) => SongSection.fromJson(e as Map<String, dynamic>))
             .toList() ??
         [],
@@ -147,7 +147,11 @@ class LiveSongSlidePayload {
         songTitle: json['songTitle'] ?? '',
         songArtist: json['songArtist'] ?? '',
         sectionName: json['sectionName'] ?? '',
-        lines: (json['lines'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+        lines:
+            (json['lines'] as List<dynamic>?)
+                ?.map((e) => e.toString())
+                .toList() ??
+            [],
         slideIndex: json['slideIndex'] ?? 0,
         totalSlides: json['totalSlides'] ?? 1,
       );
@@ -210,10 +214,7 @@ class ChurchLogoInfo {
     this.tagline = 'Living Word of God',
   });
 
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'tagline': tagline,
-  };
+  Map<String, dynamic> toJson() => {'name': name, 'tagline': tagline};
 
   factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) => ChurchLogoInfo(
     name: json['name'] ?? 'Rhema Sanctuary',
@@ -223,7 +224,8 @@ class ChurchLogoInfo {
 
 class DisplayThemeConfig {
   final String layout; // 'fullscreen'
-  final String preset; // 'midnight', 'navy', 'emerald', 'crimson', 'transparent'
+  final String
+  preset; // 'midnight', 'navy', 'emerald', 'crimson', 'transparent'
   final String fontSize; // 'large', 'xlarge', 'huge', 'massive'
   final String headerSize; // 'auto', 'small', 'medium', 'large', 'xlarge'
   final String fontFamily; // 'segoe', 'georgia'
@@ -305,8 +307,8 @@ class DisplayState {
     this.activeMedia,
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
-  })  : churchLogo = churchLogo ?? ChurchLogoInfo(),
-        theme = theme ?? DisplayThemeConfig();
+  }) : churchLogo = churchLogo ?? ChurchLogoInfo(),
+       theme = theme ?? DisplayThemeConfig();
 
   DisplayState copyWith({
     bool? isLive,

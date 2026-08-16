@@ -26,7 +26,8 @@ void main(List<String> args) async {
   Map<String, dynamic> windowArguments = {};
   if (windowController != null && windowController.arguments.isNotEmpty) {
     try {
-      windowArguments = json.decode(windowController.arguments) as Map<String, dynamic>;
+      windowArguments =
+          json.decode(windowController.arguments) as Map<String, dynamic>;
     } catch (_) {}
   }
 
@@ -40,15 +41,18 @@ void main(List<String> args) async {
   }
 
   // A window is a sub-window ONLY if it is spawned with multi_window args, or has isTv / /tv arguments
-  final isSubWindow = (args.isNotEmpty && args[0] == 'multi_window') ||
+  final isSubWindow =
+      (args.isNotEmpty && args[0] == 'multi_window') ||
       windowArguments['isTv'] == true ||
       windowArguments['route'] == '/tv';
 
   if (isSubWindow) {
-    runApp(RhemaTvApp(
-      windowController: windowController,
-      arguments: windowArguments,
-    ));
+    runApp(
+      RhemaTvApp(
+        windowController: windowController,
+        arguments: windowArguments,
+      ),
+    );
     return;
   }
 
@@ -110,7 +114,10 @@ class SmoothDesktopScrollPhysics extends ScrollPhysics {
   }
 
   @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
     final tolerance = toleranceFor(position);
     if (position.outOfRange) {
       return BouncingScrollSimulation(
@@ -141,11 +148,11 @@ class SmoothDesktopScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {

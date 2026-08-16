@@ -58,7 +58,9 @@ class AiSpeechView extends StatelessWidget {
                           Icon(
                             isListening ? Icons.radio : Icons.mic_none,
                             size: 16,
-                            color: isListening ? const Color(0xFFEF4444) : Colors.amber,
+                            color: isListening
+                                ? const Color(0xFFEF4444)
+                                : Colors.amber,
                           ),
                           const SizedBox(width: 6),
                           Text(
@@ -66,7 +68,9 @@ class AiSpeechView extends StatelessWidget {
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
                             ),
                           ),
                         ],
@@ -77,7 +81,9 @@ class AiSpeechView extends StatelessWidget {
                             'Auto-push spoken verses',
                             style: GoogleFonts.outfit(
                               fontSize: 11,
-                              color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                              color: isDark
+                                  ? Colors.white60
+                                  : const Color(0xFF64748B),
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -97,12 +103,20 @@ class AiSpeechView extends StatelessWidget {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.mic, size: 36, color: isDark ? Colors.white24 : Colors.black26),
+                                Icon(
+                                  Icons.mic,
+                                  size: 36,
+                                  color: isDark
+                                      ? Colors.white24
+                                      : Colors.black26,
+                                ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'Click "AI Mic" in the header to start sermon listening',
                                   style: GoogleFonts.outfit(
-                                    color: isDark ? Colors.white54 : const Color(0xFF64748B),
+                                    color: isDark
+                                        ? Colors.white54
+                                        : const Color(0xFF64748B),
                                     fontSize: 12,
                                   ),
                                 ),
@@ -111,11 +125,15 @@ class AiSpeechView extends StatelessWidget {
                           )
                         : ListView.builder(
                             controller: transcriptScrollController,
-                            itemCount: transcriptHistory.length + (currentInterim.isNotEmpty ? 1 : 0),
+                            itemCount:
+                                transcriptHistory.length +
+                                (currentInterim.isNotEmpty ? 1 : 0),
                             itemBuilder: (ctx, idx) {
                               if (idx == transcriptHistory.length) {
                                 return Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 3.0),
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 3.0,
+                                  ),
                                   child: Text(
                                     '● [live] $currentInterim',
                                     style: GoogleFonts.firaCode(
@@ -128,21 +146,27 @@ class AiSpeechView extends StatelessWidget {
                               }
                               final item = transcriptHistory[idx];
                               return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 2.0,
+                                ),
                                 child: RichText(
                                   text: TextSpan(
                                     children: [
                                       TextSpan(
                                         text: '[${item.time}] ',
                                         style: GoogleFonts.firaCode(
-                                          color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                          color: isDark
+                                              ? Colors.white38
+                                              : const Color(0xFF94A3B8),
                                           fontSize: 11,
                                         ),
                                       ),
                                       TextSpan(
                                         text: item.text,
                                         style: GoogleFonts.outfit(
-                                          color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                          color: isDark
+                                              ? Colors.white70
+                                              : const Color(0xFF334155),
                                           fontSize: 12,
                                         ),
                                       ),
@@ -179,14 +203,20 @@ class AiSpeechView extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.auto_awesome, size: 16, color: Color(0xFFF59E0B)),
+                          const Icon(
+                            Icons.auto_awesome,
+                            size: 16,
+                            color: Color(0xFFF59E0B),
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             'Detected Citations (${detectedVerses.length})',
                             style: GoogleFonts.outfit(
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
-                              color: isDark ? Colors.white : const Color(0xFF0F172A),
+                              color: isDark
+                                  ? Colors.white
+                                  : const Color(0xFF0F172A),
                             ),
                           ),
                         ],
@@ -201,34 +231,45 @@ class AiSpeechView extends StatelessWidget {
                               'References spoken by preacher will appear here instantly',
                               textAlign: TextAlign.center,
                               style: GoogleFonts.outfit(
-                                color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                color: isDark
+                                    ? Colors.white38
+                                    : const Color(0xFF94A3B8),
                                 fontSize: 11,
                               ),
                             ),
                           )
                         : ListView.separated(
                             itemCount: detectedVerses.length,
-                            separatorBuilder: (_, _) => const SizedBox(height: 8),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
                             itemBuilder: (ctx, idx) {
                               final item = detectedVerses[idx];
-                              final isLive = displaySync.state.activeScripture?.reference == item.reference;
+                              final isLive =
+                                  displaySync
+                                      .state
+                                      .activeScripture
+                                      ?.reference ==
+                                  item.reference;
                               return GlassMorphicCard(
                                 isSelected: isLive,
                                 padding: const EdgeInsets.all(10),
                                 onTap: () {
-                                  onSelectVerse(VerseItem(
-                                    reference: item.reference,
-                                    book: item.reference.split(' ').first,
-                                    chapter: 1,
-                                    verse: 1,
-                                    text: item.text,
-                                  ));
+                                  onSelectVerse(
+                                    VerseItem(
+                                      reference: item.reference,
+                                      book: item.reference.split(' ').first,
+                                      chapter: 1,
+                                      verse: 1,
+                                      text: item.text,
+                                    ),
+                                  );
                                 },
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
                                           item.reference,
@@ -241,7 +282,9 @@ class AiSpeechView extends StatelessWidget {
                                         Text(
                                           item.time,
                                           style: GoogleFonts.firaCode(
-                                            color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                                            color: isDark
+                                                ? Colors.white38
+                                                : const Color(0xFF94A3B8),
                                             fontSize: 10,
                                           ),
                                         ),
@@ -253,7 +296,9 @@ class AiSpeechView extends StatelessWidget {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: GoogleFonts.outfit(
-                                        color: isDark ? Colors.white70 : const Color(0xFF334155),
+                                        color: isDark
+                                            ? Colors.white70
+                                            : const Color(0xFF334155),
                                         fontSize: 11,
                                       ),
                                     ),

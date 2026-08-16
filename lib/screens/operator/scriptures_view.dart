@@ -68,7 +68,10 @@ class _ScripturesViewState extends State<ScripturesView> {
 
     setState(() => _isSearching = true);
     _debounceTimer = Timer(const Duration(milliseconds: 180), () async {
-      final results = await BibleEngine.searchBible(trimmed, translation: widget.activeTranslation);
+      final results = await BibleEngine.searchBible(
+        trimmed,
+        translation: widget.activeTranslation,
+      );
       if (mounted) {
         setState(() {
           _searchResults = results;
@@ -102,15 +105,23 @@ class _ScripturesViewState extends State<ScripturesView> {
                 ),
                 decoration: glassInputDecoration(
                   context: context,
-                  hintText: "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
-                  prefixIcon: const Icon(Icons.search, size: 18, color: Color(0xFFF59E0B)),
+                  hintText:
+                      "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 18,
+                    color: Color(0xFFF59E0B),
+                  ),
                   suffixIcon: _isSearching
                       ? const Padding(
                           padding: EdgeInsets.all(12),
                           child: SizedBox(
                             width: 14,
                             height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF59E0B)),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFFF59E0B),
+                            ),
                           ),
                         )
                       : null,
@@ -143,7 +154,8 @@ class _ScripturesViewState extends State<ScripturesView> {
                 value: widget.browseChapter,
                 items: List.generate(
                   BibleEngine.findBook(widget.browseBook)?.chapters ?? 1,
-                  (idx) => GlassSelectItem(value: idx + 1, label: 'Ch ${idx + 1}'),
+                  (idx) =>
+                      GlassSelectItem(value: idx + 1, label: 'Ch ${idx + 1}'),
                 ),
                 onChanged: (val) {
                   if (val != null) {
@@ -166,7 +178,8 @@ class _ScripturesViewState extends State<ScripturesView> {
               separatorBuilder: (_, _) => const SizedBox(width: 6),
               itemBuilder: (ctx, idx) {
                 final v = widget.recentVerses[idx];
-                final isLive = displaySync.state.activeScripture?.reference == v.reference;
+                final isLive =
+                    displaySync.state.activeScripture?.reference == v.reference;
                 return GlassChip(
                   label: v.reference,
                   isSelected: isLive,
@@ -203,7 +216,10 @@ class _ScripturesViewState extends State<ScripturesView> {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF59E0B).withAlpha(45),
                         borderRadius: BorderRadius.circular(8),
@@ -242,33 +258,46 @@ class _ScripturesViewState extends State<ScripturesView> {
                           separatorBuilder: (_, _) => const SizedBox(width: 4),
                           itemBuilder: (ctx, idx) {
                             final v = widget.chapterVerses[idx];
-                            final isLive = displaySync.state.activeScripture?.reference == v.reference;
+                            final isLive =
+                                displaySync.state.activeScripture?.reference ==
+                                v.reference;
                             return MouseRegion(
                               cursor: SystemMouseCursors.click,
                               child: GestureDetector(
                                 onTap: () => widget.onSelectVerse(v),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 140),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: isLive
                                         ? const Color(0xFFF59E0B)
-                                        : (isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10)),
+                                        : (isDark
+                                              ? Colors.white.withAlpha(15)
+                                              : Colors.black.withAlpha(10)),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: isLive
                                           ? const Color(0xFFF59E0B)
-                                          : (isDark ? Colors.white.withAlpha(20) : Colors.black.withAlpha(15)),
+                                          : (isDark
+                                                ? Colors.white.withAlpha(20)
+                                                : Colors.black.withAlpha(15)),
                                     ),
                                   ),
                                   child: Text(
                                     '${v.verse}',
                                     style: GoogleFonts.outfit(
                                       fontSize: 11,
-                                      fontWeight: isLive ? FontWeight.bold : FontWeight.w500,
+                                      fontWeight: isLive
+                                          ? FontWeight.bold
+                                          : FontWeight.w500,
                                       color: isLive
                                           ? const Color(0xFF0F172A)
-                                          : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                                          : (isDark
+                                                ? Colors.white70
+                                                : const Color(0xFF334155)),
                                     ),
                                   ),
                                 ),
@@ -291,76 +320,93 @@ class _ScripturesViewState extends State<ScripturesView> {
             controller: _scrollController,
             child: isSearchMode
                 ? (_searchResults.isEmpty && !_isSearching
-                    ? Center(
-                        child: Text(
-                          'No matching verses found for "${_searchController.text}"',
-                          style: GoogleFonts.outfit(
-                            color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
-                            fontSize: 13,
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
-                        controller: _scrollController,
-                        itemCount: _searchResults.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (ctx, idx) {
-                          final item = _searchResults[idx];
-                          final isLive = displaySync.state.activeScripture?.reference == item.reference;
-                          return GlassMorphicCard(
-                            isSelected: isLive,
-                            onTap: () => widget.onSelectVerse(item),
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF59E0B).withAlpha(40),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(color: const Color(0xFFF59E0B).withAlpha(90)),
-                                  ),
-                                  child: Text(
-                                    item.reference,
-                                    style: GoogleFonts.outfit(
-                                      color: const Color(0xFFF59E0B),
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    item.text,
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 13,
-                                      color: isDark ? Colors.white : const Color(0xFF0F172A),
-                                      height: 1.35,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                GlassIconButton(
-                                  icon: Icons.copy,
-                                  size: 28,
-                                  iconSize: 14,
-                                  tooltip: 'Copy verse text',
-                                  onPressed: () => widget.onCopyVerse(item),
-                                ),
-                              ],
+                      ? Center(
+                          child: Text(
+                            'No matching verses found for "${_searchController.text}"',
+                            style: GoogleFonts.outfit(
+                              color: isDark
+                                  ? Colors.white38
+                                  : const Color(0xFF94A3B8),
+                              fontSize: 13,
                             ),
-                          );
-                        },
-                      ))
+                          ),
+                        )
+                      : ListView.separated(
+                          controller: _scrollController,
+                          itemCount: _searchResults.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (ctx, idx) {
+                            final item = _searchResults[idx];
+                            final isLive =
+                                displaySync.state.activeScripture?.reference ==
+                                item.reference;
+                            return GlassMorphicCard(
+                              isSelected: isLive,
+                              onTap: () => widget.onSelectVerse(item),
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(
+                                        0xFFF59E0B,
+                                      ).withAlpha(40),
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: const Color(
+                                          0xFFF59E0B,
+                                        ).withAlpha(90),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      item.reference,
+                                      style: GoogleFonts.outfit(
+                                        color: const Color(0xFFF59E0B),
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      item.text,
+                                      style: GoogleFonts.outfit(
+                                        fontSize: 13,
+                                        color: isDark
+                                            ? Colors.white
+                                            : const Color(0xFF0F172A),
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  GlassIconButton(
+                                    icon: Icons.copy,
+                                    size: 28,
+                                    iconSize: 14,
+                                    tooltip: 'Copy verse text',
+                                    onPressed: () => widget.onCopyVerse(item),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ))
                 : ListView.separated(
                     controller: _scrollController,
                     itemCount: widget.browseVerses.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (ctx, idx) {
                       final item = widget.browseVerses[idx];
-                      final isLive = displaySync.state.activeScripture?.reference == item.reference;
+                      final isLive =
+                          displaySync.state.activeScripture?.reference ==
+                          item.reference;
                       return GlassMorphicCard(
                         isSelected: isLive,
                         onTap: () => widget.onSelectVerse(item),
@@ -372,15 +418,21 @@ class _ScripturesViewState extends State<ScripturesView> {
                               width: 32,
                               height: 32,
                               decoration: BoxDecoration(
-                                color: isLive ? const Color(0xFFF59E0B) : const Color(0xFFF59E0B).withAlpha(30),
+                                color: isLive
+                                    ? const Color(0xFFF59E0B)
+                                    : const Color(0xFFF59E0B).withAlpha(30),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFF59E0B).withAlpha(90)),
+                                border: Border.all(
+                                  color: const Color(0xFFF59E0B).withAlpha(90),
+                                ),
                               ),
                               child: Center(
                                 child: Text(
                                   '${item.verse}',
                                   style: GoogleFonts.outfit(
-                                    color: isLive ? const Color(0xFF0F172A) : const Color(0xFFF59E0B),
+                                    color: isLive
+                                        ? const Color(0xFF0F172A)
+                                        : const Color(0xFFF59E0B),
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
                                   ),
@@ -393,7 +445,9 @@ class _ScripturesViewState extends State<ScripturesView> {
                                 item.text,
                                 style: GoogleFonts.outfit(
                                   fontSize: 13,
-                                  color: isDark ? Colors.white : const Color(0xFF0F172A),
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A),
                                   height: 1.35,
                                 ),
                               ),
