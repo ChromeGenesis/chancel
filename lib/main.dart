@@ -9,7 +9,7 @@ import 'services/theme_service.dart';
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Multi-window dispatch via desktop_multi_window FIRST
+  // 1. Multi-window detection via desktop_multi_window
   WindowController? windowController;
   try {
     windowController = await WindowController.fromCurrentEngine();
@@ -31,9 +31,12 @@ void main(List<String> args) async {
     }
   }
 
-  // If sub-window, run TV display immediately without main window manager setup
-  final isSubWindow = windowController != null || (args.isNotEmpty && args[0] == 'multi_window');
-  if (isSubWindow || windowArguments['isTv'] == true || windowArguments['route'] == '/tv') {
+  // A window is a sub-window ONLY if it is spawned with multi_window args, or has isTv / /tv arguments
+  final isSubWindow = (args.isNotEmpty && args[0] == 'multi_window') ||
+      windowArguments['isTv'] == true ||
+      windowArguments['route'] == '/tv';
+
+  if (isSubWindow) {
     runApp(RhemaTvApp(
       windowController: windowController,
       arguments: windowArguments,
