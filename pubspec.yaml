@@ -46,6 +46,7 @@ dependencies:
   google_fonts: ^8.2.1
   intl: ^0.20.3
   onnxruntime: ^1.4.1
+  flutter_secure_storage: ^11.0.0
 
 dev_dependencies:
   flutter_test:

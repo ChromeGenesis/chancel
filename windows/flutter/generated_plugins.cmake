@@ -5,6 +5,7 @@
 list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
   desktop_multi_window
+  flutter_secure_storage_windows
   record_windows
   screen_retriever_windows
   window_manager

@@ -1,0 +1,332 @@
+part of 'bible_engine.dart';
+
+/// Owns loading, indexing, and verse/chapter retrieval for the offline
+/// translation datasets (KJV, NIV, BSB, … plus the network fallback).
+class _BibleDataset {
+  static final Map<String, List<dynamic>> _cachedDatasets = {};
+  static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
+  static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
+  static final Map<String, String> _verseTextCache = {};
+  static final Map<String, List<VerseItem>> _chapterCache = {};
+
+  // Guards against concurrent loads of the same translation.
+  static final Map<String, Future<List<dynamic>?>> _loadingFutures = {};
+
+  static Future<List<dynamic>?> loadBibleDataset([
+    String translation = 'KJV',
+  ]) async {
+    final code = translation.toUpperCase();
+    if (_cachedDatasets.containsKey(code)) return _cachedDatasets[code];
+
+    if (_loadingFutures.containsKey(code)) return _loadingFutures[code]!;
+
+    final future = _loadDatasetInternal(code);
+    _loadingFutures[code] = future;
+    final result = await future;
+    _loadingFutures.remove(code);
+    return result;
+  }
+
+  static Future<List<dynamic>?> _loadDatasetInternal(String code) async {
+    final assetPath = AppAssets.bibleTranslationJson(code);
+    try {
+      final jsonStr = await rootBundle.loadString(assetPath);
+      final data = json.decode(jsonStr) as List<dynamic>;
+      _cachedDatasets[code] = data;
+      return data;
+    } catch (e) {
+      if (code != 'KJV') return loadBibleDataset('KJV');
+      debugPrint('Error loading offline bible dataset ($assetPath): $e');
+    }
+    return null;
+  }
+
+  /// Lazily builds full-text search index for a translation only when needed.
+  static List<IndexedVerse> _ensureIndexed(String code) {
+    if (_indexedByTranslation.containsKey(code)) {
+      return _indexedByTranslation[code]!;
+    }
+    final data = _cachedDatasets[code];
+    if (data == null) return [];
+
+    final List<IndexedVerse> list = [];
+    final Map<String, List<int>> inverted = {};
+
+    for (final book in BibleEngine.books) {
+      if (book.index >= data.length) continue;
+      final bookData = data[book.index];
+      final chapters = bookData['chapters'] as List<dynamic>?;
+      if (chapters == null) continue;
+
+      for (int cIdx = 0; cIdx < chapters.length; cIdx++) {
+        final chapterVerses = chapters[cIdx] as List<dynamic>?;
+        if (chapterVerses == null) continue;
+
+        for (int vIdx = 0; vIdx < chapterVerses.length; vIdx++) {
+          final raw = chapterVerses[vIdx].toString();
+          final clean = BibleEngine.cleanVerseText(raw);
+          final idx = list.length;
+          final iv = IndexedVerse(
+            reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
+            book: book.name,
+            bookIndex: book.index,
+            chapter: cIdx + 1,
+            verse: vIdx + 1,
+            text: clean,
+            lowerText: clean.toLowerCase(),
+          );
+          list.add(iv);
+
+          // Build inverted index: each word → list of verse indices
+          for (final word in iv.words) {
+            (inverted[word] ??= []).add(idx);
+          }
+        }
+      }
+    }
+    _indexedByTranslation[code] = list;
+    _invertedIndexes[code] = inverted;
+    return list;
+  }
+
+  /// Returns the set of verse indices containing a given word or its common biblical stems.
+  static List<int> _postingsFor(String code, String word) {
+    final inverted = _invertedIndexes[code];
+    if (inverted == null) return const [];
+
+    // Direct match
+    final direct = inverted[word];
+    if (direct != null && direct.isNotEmpty) return direct;
+
+    // Stemming & morphological expansion
+    final candidates = _expandBiblicalStems(word);
+    final Set<int> merged = {};
+    for (final stem in candidates) {
+      final list = inverted[stem];
+      if (list != null) {
+        merged.addAll(list);
+      }
+    }
+    return merged.toList();
+  }
+
+  static List<String> _expandBiblicalStems(String word) {
+    final stems = <String>{};
+    final w = word.toLowerCase();
+
+    // Morphological rules
+    if (w.endsWith('ed')) {
+      stems.add(w.substring(0, w.length - 2)); // cried -> cri (root cry)
+      stems.add('${w.substring(0, w.length - 2)}e'); // loved -> love
+      if (w.endsWith('ied')) {
+        stems.add('${w.substring(0, w.length - 3)}y'); // cried -> cry
+      }
+    }
+    if (w.endsWith('ing')) {
+      stems.add(w.substring(0, w.length - 3)); // walking -> walk
+      stems.add('${w.substring(0, w.length - 3)}e'); // making -> make
+    }
+    if (w.endsWith('eth') || w.endsWith('est')) {
+      stems.add(w.substring(0, w.length - 3)); // weepeth -> weep, walketh -> walk
+    }
+    if (w.endsWith('s') && !w.endsWith('ss')) {
+      stems.add(w.substring(0, w.length - 1)); // tears -> tear, cries -> cry
+      if (w.endsWith('ies')) {
+        stems.add('${w.substring(0, w.length - 3)}y'); // cries -> cry
+      }
+    }
+    if (w.endsWith('y')) {
+      stems.add('${w.substring(0, w.length - 1)}ied'); // cry -> cried
+      stems.add('${w.substring(0, w.length - 1)}ies'); // cry -> cries
+      stems.add('${w.substring(0, w.length - 1)}ing'); // cry -> crying
+    }
+
+    // Common Biblical synonym roots
+    if (w == 'cried' || w == 'cry' || w == 'crying' || w == 'weep' || w == 'wept' || w == 'weeping' || w == 'tears') {
+      stems.addAll(['wept', 'weep', 'weepeth', 'weeping', 'cried', 'cry', 'tears', 'bitterness', 'sorrowful']);
+    }
+    if (w == 'walked' || w == 'walk' || w == 'walking' || w == 'walketh') {
+      stems.addAll(['walk', 'walked', 'walking', 'walketh']);
+    }
+    if (w == 'loved' || w == 'love' || w == 'loving' || w == 'loveth') {
+      stems.addAll(['love', 'loved', 'loveth', 'charity']);
+    }
+    if (w == 'afraid' || w == 'fear' || w == 'scared' || w == 'terrified') {
+      stems.addAll(['fear', 'afraid', 'feareth', 'dread']);
+    }
+    if (w == 'heal' || w == 'healed' || w == 'healing' || w == 'cure' || w == 'cured') {
+      stems.addAll(['heal', 'healed', 'healeth', 'whole', 'cured']);
+    }
+
+    return stems.toList();
+  }
+
+  static Future<String> getVerseText(
+    String reference, {
+    String translation = 'KJV',
+  }) async {
+    final code = translation.toUpperCase();
+    final cacheKey = '${reference}_$code';
+    if (_verseTextCache.containsKey(cacheKey)) {
+      return _verseTextCache[cacheKey]!;
+    }
+
+    final parsed = BibleEngine.parseReferenceString(reference);
+    if (parsed == null) return reference;
+
+    final bookMeta = parsed.bookMeta;
+
+    // 1. Check offline datasets (KJV, NIV, BSB, ASV, etc.)
+    final bible = await loadBibleDataset(code);
+    if (bible != null && bookMeta.index < bible.length) {
+      final bookData = bible[bookMeta.index];
+      final chapters = bookData['chapters'] as List<dynamic>?;
+      if (chapters != null && parsed.chapter - 1 < chapters.length) {
+        final chapterVerses = chapters[parsed.chapter - 1] as List<dynamic>?;
+        if (chapterVerses != null) {
+          final vStart = parsed.verseStart - 1;
+          final vEnd = parsed.verseEnd != null ? parsed.verseEnd! - 1 : vStart;
+          final List<String> verses = [];
+
+          for (int i = vStart; i <= vEnd && i < chapterVerses.length; i++) {
+            final raw = chapterVerses[i].toString();
+            final clean = BibleEngine.cleanVerseText(raw);
+            verses.add(parsed.verseEnd != null ? '${i + 1}. $clean' : clean);
+          }
+
+          if (verses.isNotEmpty) {
+            final result = verses.join(' ');
+            _verseTextCache[cacheKey] = result;
+            return result;
+          }
+        }
+      }
+    }
+
+    // 2. Fallback network API for other translations
+    try {
+      final encoded = Uri.encodeComponent(reference);
+      final trans = code.toLowerCase();
+      final res = await http.get(
+        Uri.parse('https://bible-api.com/$encoded?translation=$trans'),
+      );
+      if (res.statusCode == 200) {
+        final jsonMap = json.decode(res.body);
+        if (jsonMap['text'] != null) {
+          final clean = BibleEngine.cleanVerseText(
+            jsonMap['text'].toString().replaceAll('\n', ' '),
+          );
+          _verseTextCache[cacheKey] = clean;
+          return clean;
+        }
+      }
+    } catch (e) {
+      debugPrint('Bible API error: $e');
+    }
+
+    return reference;
+  }
+
+  static Future<List<VerseItem>> getChapterVerses(
+    String bookName,
+    int chapterNum, {
+    String translation = 'KJV',
+  }) async {
+    final code = translation.toUpperCase();
+    final cacheKey = '${bookName}_${chapterNum}_$code';
+    if (_chapterCache.containsKey(cacheKey)) {
+      return _chapterCache[cacheKey]!;
+    }
+
+    final bookMeta = BibleEngine.findBook(bookName);
+    if (bookMeta == null) return [];
+
+    final bible = await loadBibleDataset(code);
+    if (_chapterCache.containsKey(cacheKey)) {
+      return _chapterCache[cacheKey]!;
+    }
+
+    if (bible != null && bookMeta.index < bible.length) {
+      final bookData = bible[bookMeta.index];
+      final chapters = bookData['chapters'] as List<dynamic>?;
+      if (chapters != null && chapterNum - 1 < chapters.length) {
+        final chapterVerses = chapters[chapterNum - 1] as List<dynamic>?;
+        if (chapterVerses != null) {
+          final res = List.generate(chapterVerses.length, (idx) {
+            final raw = chapterVerses[idx].toString();
+            return VerseItem(
+              reference: '${bookMeta.name} $chapterNum:${idx + 1}',
+              book: bookMeta.name,
+              chapter: chapterNum,
+              verse: idx + 1,
+              text: BibleEngine.cleanVerseText(raw),
+              translation: code,
+            );
+          });
+          _chapterCache[cacheKey] = res;
+          return res;
+        }
+      }
+    }
+    return [];
+  }
+
+  static Future<VerseItem?> getNextVerse(
+    String currentRef, {
+    String translation = 'KJV',
+  }) async {
+    final parsed = BibleEngine.parseReferenceString(currentRef);
+    if (parsed == null) return null;
+
+    final chapterVerses = await getChapterVerses(
+      parsed.book,
+      parsed.chapter,
+      translation: translation,
+    );
+    final nextVerseNum = parsed.verseStart + 1;
+
+    if (nextVerseNum <= chapterVerses.length) {
+      return chapterVerses[nextVerseNum - 1];
+    } else if (parsed.chapter < parsed.bookMeta.chapters) {
+      final nextChVerses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter + 1,
+        translation: translation,
+      );
+      if (nextChVerses.isNotEmpty) {
+        return nextChVerses.first;
+      }
+    }
+    return null;
+  }
+
+  static Future<VerseItem?> getPrevVerse(
+    String currentRef, {
+    String translation = 'KJV',
+  }) async {
+    final parsed = BibleEngine.parseReferenceString(currentRef);
+    if (parsed == null) return null;
+
+    if (parsed.verseStart > 1) {
+      final chapterVerses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter,
+        translation: translation,
+      );
+      final prevVerseNum = parsed.verseStart - 1;
+      if (prevVerseNum - 1 < chapterVerses.length) {
+        return chapterVerses[prevVerseNum - 1];
+      }
+    } else if (parsed.chapter > 1) {
+      final prevChVerses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter - 1,
+        translation: translation,
+      );
+      if (prevChVerses.isNotEmpty) {
+        return prevChVerses.last;
+      }
+    }
+    return null;
+  }
+}

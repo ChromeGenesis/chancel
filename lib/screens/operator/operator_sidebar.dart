@@ -131,14 +131,18 @@ class OperatorSidebar extends StatelessWidget {
                     : colors.textSecondary,
               ),
               const SizedBox(width: 8),
-              Text(
-                label,
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: isActive
-                      ? colors.scaffoldBackground
-                      : colors.foreground,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.outfit(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                    color: isActive
+                        ? colors.scaffoldBackground
+                        : colors.foreground,
+                  ),
                 ),
               ),
             ],

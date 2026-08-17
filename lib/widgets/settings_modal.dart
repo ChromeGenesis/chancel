@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/bible_engine.dart';
+import '../services/secure_settings.dart';
 import '../services/theme_service.dart';
 import '../services/transcript_corrector.dart';
 import 'glass_widgets.dart';
+import 'settings_correction_section.dart';
 
 /// Everything saved from the settings modal.
 typedef SettingsResult = ({
@@ -81,27 +83,6 @@ class _SettingsModalState extends State<SettingsModal> {
   late String _correctionProvider;
   late ThemeMode _selectedThemeMode;
 
-  static const Map<String, ({String baseUrl, String model})>
-      _providerPresets = {
-    'Groq': (
-      baseUrl: 'https://api.groq.com/openai/v1',
-      model: 'llama-3.3-70b-versatile',
-    ),
-    'Gemini': (
-      baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-      model: 'gemini-2.5-flash-lite',
-    ),
-    'OpenRouter': (
-      baseUrl: 'https://openrouter.ai/api/v1',
-      model: 'meta-llama/llama-3.3-70b-instruct:free',
-    ),
-    'DeepSeek': (
-      baseUrl: 'https://api.deepseek.com/v1',
-      model: 'deepseek-chat',
-    ),
-    'Custom': (baseUrl: '', model: ''),
-  };
-
   final List<String> _translations = [
     'NLT',
     'NIV',
@@ -129,25 +110,10 @@ class _SettingsModalState extends State<SettingsModal> {
     _correctionModelController =
         TextEditingController(text: widget.correctionModel);
     _correctionEnabled = widget.correctionEnabled;
-    _correctionProvider = _detectProvider(
+    _correctionProvider = detectCorrectionProvider(
       widget.correctionBaseUrl,
       widget.correctionModel,
     );
-  }
-
-  /// Matches the saved base URL + model to a known provider preset, falling
-  /// back to 'Custom' for anything else.
-  String _detectProvider(String baseUrl, String model) {
-    final normalized =
-        baseUrl.trim().replaceAll(RegExp(r'/+$'), '').toLowerCase();
-    for (final entry in _providerPresets.entries) {
-      if (entry.key == 'Custom') continue;
-      if (normalized == entry.value.baseUrl.toLowerCase() &&
-          model.trim() == entry.value.model) {
-        return entry.key;
-      }
-    }
-    return 'Custom';
   }
 
   void _onProviderChanged(String? provider) {
@@ -156,7 +122,7 @@ class _SettingsModalState extends State<SettingsModal> {
       setState(() => _correctionProvider = 'Custom');
       return;
     }
-    final preset = _providerPresets[provider]!;
+    final preset = kCorrectionProviderPresets[provider]!;
     setState(() {
       _correctionProvider = provider;
       _correctionBaseUrlController.text = preset.baseUrl;
@@ -179,11 +145,15 @@ class _SettingsModalState extends State<SettingsModal> {
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
 
+    // API keys go to the platform's secure storage; the rest of the
+    // (non-secret) settings stay in SharedPreferences.
+    await SecureSettings.save(
+      deepgramApiKey: key,
+      correctionApiKey: correctionKey,
+    );
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('rhema_deepgram_key', key);
     await prefs.setBool('rhema_auto_push', _autoPush);
     await prefs.setString('rhema_default_translation', _defaultTranslation);
-    await prefs.setString('rhema_correction_key', correctionKey);
     await prefs.setString('rhema_correction_base_url', correctionBaseUrl);
     await prefs.setString('rhema_correction_model', correctionModel);
     await prefs.setBool('rhema_correction_enabled', _correctionEnabled);
@@ -487,232 +457,15 @@ class _SettingsModalState extends State<SettingsModal> {
                   const SizedBox(height: 16),
 
                   // ── Transcript Correction (optional LLM pass) ──────────
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Text(
-                                  'Transcript Correction (optional)',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark
-                                        ? Colors.white70
-                                        : const Color(0xFF475569),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _correctionEnabled
-                                        ? const Color(0xFF10B981)
-                                            .withAlpha(35)
-                                        : (isDark
-                                              ? Colors.white.withAlpha(16)
-                                              : Colors.black.withAlpha(12)),
-                                    borderRadius: BorderRadius.circular(5),
-                                    border: Border.all(
-                                      color: _correctionEnabled
-                                          ? const Color(0xFF10B981)
-                                              .withAlpha(110)
-                                          : (isDark
-                                                ? Colors.white.withAlpha(28)
-                                                : Colors.black.withAlpha(20)),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _correctionEnabled ? 'ON' : 'OFF',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.8,
-                                      color: _correctionEnabled
-                                          ? const Color(0xFF10B981)
-                                          : colors.textMuted,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              'Fixes misheard words & grammar before scripture search. '
-                              'OpenAI-compatible — works with Groq, Gemini, DeepSeek, OpenRouter.',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
-                                fontSize: 10,
-                                color: isDark
-                                    ? Colors.white38
-                                    : const Color(0xFF94A3B8),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Switch(
-                        value: _correctionEnabled,
-                        activeThumbColor: const Color(0xFFF59E0B),
-                        onChanged: (v) =>
-                            setState(() => _correctionEnabled = v),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  AnimatedOpacity(
-                    duration: const Duration(milliseconds: 200),
-                    opacity: _correctionEnabled ? 1.0 : 0.35,
-                    child: IgnorePointer(
-                      ignoring: !_correctionEnabled,
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isDark
-                                ? Colors.white.withAlpha(16)
-                                : Colors.black.withAlpha(12),
-                          ),
-                          color: isDark
-                              ? Colors.white.withAlpha(6)
-                              : Colors.black.withAlpha(4),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              controller: _correctionKeyController,
-                              obscureText: true,
-                              enabled: _correctionEnabled,
-                              style: GoogleFonts.firaCode(
-                                fontSize: 12,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A),
-                              ),
-                              decoration: glassInputDecoration(
-                                context: context,
-                                hintText: 'Paste API Key (e.g. Groq gsk_...)',
-                                prefixIcon: const Icon(
-                                  Icons.auto_fix_high,
-                                  size: 16,
-                                  color: Color(0xFFF59E0B),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: GlassSelect<String>(
-                                    value: _correctionProvider,
-                                    items: _providerPresets.keys
-                                        .map(
-                                          (k) => GlassSelectItem(
-                                            value: k,
-                                            label: k,
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: _onProviderChanged,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(
-                                    _correctionProvider == 'Gemini'
-                                        ? 'Key from aistudio.google.com'
-                                        : 'Presets fill model + base URL',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 10,
-                                      color: isDark
-                                          ? Colors.white38
-                                          : const Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: TextField(
-                                    controller: _correctionModelController,
-                                    enabled: _correctionEnabled,
-                                    style: GoogleFonts.firaCode(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A),
-                                    ),
-                                    decoration: glassInputDecoration(
-                                      context: context,
-                                      hintText: 'Model (llama-3.3-70b-versatile)',
-                                      prefixIcon: const Icon(
-                                        Icons.smart_toy_outlined,
-                                        size: 16,
-                                        color: Color(0xFFF59E0B),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  flex: 4,
-                                  child: TextField(
-                                    controller: _correctionBaseUrlController,
-                                    enabled: _correctionEnabled,
-                                    style: GoogleFonts.firaCode(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A),
-                                    ),
-                                    decoration: glassInputDecoration(
-                                      context: context,
-                                      hintText:
-                                          'Base URL (api.groq.com/openai/v1)',
-                                      prefixIcon: const Icon(
-                                        Icons.link,
-                                        size: 16,
-                                        color: Color(0xFFF59E0B),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              _correctionEnabled
-                                  ? 'Corrects batches of ~6 lines in a few hundred ms for '
-                                      'fractions of a cent.'
-                                  : 'Correction is OFF — only the offline misrecognition '
-                                      'dictionary runs. Flip the switch to configure.',
-                              style: GoogleFonts.outfit(
-                                fontSize: 10,
-                                color: isDark
-                                    ? Colors.white38
-                                    : const Color(0xFF94A3B8),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  CorrectionSettingsSection(
+                    correctionEnabled: _correctionEnabled,
+                    onCorrectionEnabledChanged: (v) =>
+                        setState(() => _correctionEnabled = v),
+                    keyController: _correctionKeyController,
+                    provider: _correctionProvider,
+                    onProviderChanged: _onProviderChanged,
+                    modelController: _correctionModelController,
+                    baseUrlController: _correctionBaseUrlController,
                   ),
 
                   const SizedBox(height: 22),
