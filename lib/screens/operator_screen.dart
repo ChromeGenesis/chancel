@@ -411,6 +411,16 @@ class _OperatorScreenState extends State<OperatorScreen> {
     );
   }
 
+  /// Toggles the LLM transcript-correction pass from the live strip and
+  /// persists the choice so it survives restarts (same key as Settings).
+  void _setCorrectionEnabled(bool enabled) {
+    TranscriptCorrector.enabled = enabled;
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setBool('rhema_correction_enabled', enabled),
+    );
+    if (mounted) setState(() {});
+  }
+
   void _copyVerseToClipboard(VerseItem verse) {
     Clipboard.setData(
       ClipboardData(
@@ -514,6 +524,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
           correctionBusy: _speechController.correctionBusy,
           correctionRaw: _speechController.lastCorrectedRaw,
           correctionText: _speechController.lastCorrectedText,
+          onCorrectionChanged: _setCorrectionEnabled,
+          correctionKeyConfigured: TranscriptCorrector.apiKey.trim().isNotEmpty,
         );
     }
   }

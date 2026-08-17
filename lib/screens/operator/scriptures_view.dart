@@ -43,6 +43,11 @@ class ScripturesView extends StatefulWidget {
   final String? correctionRaw;
   final String? correctionText;
 
+  // Quick correction toggle (the strip's CORRECT pill) + whether a key is
+  // configured so the pill can warn when it's on but can't actually run.
+  final ValueChanged<bool> onCorrectionChanged;
+  final bool correctionKeyConfigured;
+
   const ScripturesView({
     super.key,
     required this.activeTranslation,
@@ -67,7 +72,11 @@ class ScripturesView extends StatefulWidget {
     this.correctionBusy = false,
     this.correctionRaw,
     this.correctionText,
+    this.onCorrectionChanged = _noop,
+    this.correctionKeyConfigured = false,
   });
+
+  static void _noop(bool value) {}
 
   @override
   State<ScripturesView> createState() => _ScripturesViewState();
@@ -176,6 +185,8 @@ class _ScripturesViewState extends State<ScripturesView> {
       autoPush: widget.autoPush,
       onAutoPushChanged: widget.onAutoPushChanged,
       correctionEnabled: widget.correctionEnabled,
+      onCorrectionChanged: widget.onCorrectionChanged,
+      correctionKeyConfigured: widget.correctionKeyConfigured,
     );
   }
 

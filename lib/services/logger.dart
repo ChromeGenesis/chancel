@@ -10,7 +10,7 @@ class Logger {
     dynamic arg4,
     dynamic arg5,
   ]) {
-    _log('💡', message, [arg1, arg2, arg3, arg4, arg5]);
+    _log('[INFO]', message, [arg1, arg2, arg3, arg4, arg5]);
   }
 
   static void warning(
@@ -21,7 +21,7 @@ class Logger {
     dynamic arg4,
     dynamic arg5,
   ]) {
-    _log('⚠️', message, [arg1, arg2, arg3, arg4, arg5]);
+    _log('[WARN]', message, [arg1, arg2, arg3, arg4, arg5]);
   }
 
   static void error(
@@ -32,7 +32,7 @@ class Logger {
     dynamic arg4,
     dynamic arg5,
   ]) {
-    _log('❌', message, [arg1, arg2, arg3, arg4, arg5]);
+    _log('[ERROR]', message, [arg1, arg2, arg3, arg4, arg5]);
   }
 
   static void debug(
@@ -43,7 +43,7 @@ class Logger {
     dynamic arg4,
     dynamic arg5,
   ]) {
-    _log('🐛', message, [arg1, arg2, arg3, arg4, arg5]);
+    _log('[DEBUG]', message, [arg1, arg2, arg3, arg4, arg5]);
   }
 
   static void _log(String prefix, dynamic message, List<dynamic> args) {

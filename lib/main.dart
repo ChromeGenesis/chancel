@@ -89,6 +89,11 @@ void main(List<String> args) async {
 
     windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.show();
+      // Fill the screen on startup instead of floating at 1380x860 centered
+      // (which on smaller monitors looks almost-fullscreen but keeps the
+      // title bar). Maximize keeps the title bar + taskbar visible — the
+      // operator console shares the monitor with the TV window.
+      await windowManager.maximize();
       await windowManager.focus();
     });
   } catch (e) {

@@ -173,30 +173,11 @@ class CorrectionSettingsSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TextField(
-                    controller: keyController,
-                    obscureText: true,
-                    enabled: correctionEnabled,
-                    style: GoogleFonts.firaCode(
-                      fontSize: 12,
-                      color: isDark
-                          ? Colors.white
-                          : const Color(0xFF0F172A),
-                    ),
-                    decoration: glassInputDecoration(
-                      context: context,
-                      hintText: 'Paste API Key (e.g. Groq gsk_...)',
-                      prefixIcon: const Icon(
-                        Icons.auto_fix_high,
-                        size: 16,
-                        color: Color(0xFFF59E0B),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
+                  // Provider first, model beside it (side by side).
                   Row(
                     children: [
                       Expanded(
+                        flex: 3,
                         child: GlassSelect<String>(
                           value: provider,
                           items: kCorrectionProviderPresets.keys
@@ -212,28 +193,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        flex: 2,
-                        child: Text(
-                          provider == 'Gemini'
-                              ? 'Key from aistudio.google.com'
-                              : 'Presets fill model + base URL',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
-                            fontSize: 10,
-                            color: isDark
-                                ? Colors.white38
-                                : const Color(0xFF94A3B8),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        flex: 3,
+                        flex: 4,
                         child: TextField(
                           controller: modelController,
                           enabled: correctionEnabled,
@@ -254,30 +214,62 @@ class CorrectionSettingsSection extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 4,
-                        child: TextField(
-                          controller: baseUrlController,
-                          enabled: correctionEnabled,
-                          style: GoogleFonts.firaCode(
-                            fontSize: 12,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
-                          ),
-                          decoration: glassInputDecoration(
-                            context: context,
-                            hintText: 'Base URL (api.groq.com/openai/v1)',
-                            prefixIcon: const Icon(
-                              Icons.link,
-                              size: 16,
-                              color: Color(0xFFF59E0B),
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    provider == 'Gemini'
+                        ? 'Key from aistudio.google.com · presets fill the '
+                            'model + base URL'
+                        : 'Presets fill model + base URL · switching provider '
+                            'clears the API key',
+                    style: GoogleFonts.outfit(
+                      fontSize: 9,
+                      color: isDark
+                          ? Colors.white38
+                          : const Color(0xFF94A3B8),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: baseUrlController,
+                    enabled: correctionEnabled,
+                    style: GoogleFonts.firaCode(
+                      fontSize: 12,
+                      color: isDark
+                          ? Colors.white
+                          : const Color(0xFF0F172A),
+                    ),
+                    decoration: glassInputDecoration(
+                      context: context,
+                      hintText: 'Base URL (api.groq.com/openai/v1)',
+                      prefixIcon: const Icon(
+                        Icons.link,
+                        size: 16,
+                        color: Color(0xFFF59E0B),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: keyController,
+                    obscureText: true,
+                    enabled: correctionEnabled,
+                    style: GoogleFonts.firaCode(
+                      fontSize: 12,
+                      color: isDark
+                          ? Colors.white
+                          : const Color(0xFF0F172A),
+                    ),
+                    decoration: glassInputDecoration(
+                      context: context,
+                      hintText: 'API Key (e.g. Groq gsk_...)',
+                      prefixIcon: const Icon(
+                        Icons.auto_fix_high,
+                        size: 16,
+                        color: Color(0xFFF59E0B),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
