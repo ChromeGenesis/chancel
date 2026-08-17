@@ -12,6 +12,8 @@ class OperatorHeader extends StatelessWidget {
   final VoidCallback onToggleListening;
   final VoidCallback onLaunchProjector;
   final VoidCallback onOpenSettings;
+  final bool isRehearsing;
+  final VoidCallback onToggleRehearsal;
 
   const OperatorHeader({
     super.key,
@@ -20,7 +22,11 @@ class OperatorHeader extends StatelessWidget {
     required this.onToggleListening,
     required this.onLaunchProjector,
     required this.onOpenSettings,
+    this.isRehearsing = false,
+    this.onToggleRehearsal = _noop,
   });
+
+  static void _noop() {}
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +168,22 @@ class OperatorHeader extends StatelessWidget {
                 label: 'PROJECT (F5)',
                 isSuccess: true,
                 onPressed: onLaunchProjector,
+              ),
+              const SizedBox(width: 8),
+
+              // Rehearsal Mode Toggle — preview everything locally, never
+              // touching the projector.
+              GlassButton(
+                icon: Icon(
+                  isRehearsing ? Icons.preview : Icons.theater_comedy,
+                  size: 14,
+                ),
+                label: isRehearsing ? 'REHEARSING (F6)' : 'REHEARSE (F6)',
+                isDanger: isRehearsing,
+                color: colors.primary.withAlpha(
+                  isRehearsing ? 60 : 15,
+                ),
+                onPressed: onToggleRehearsal,
               ),
               const SizedBox(width: 8),
 

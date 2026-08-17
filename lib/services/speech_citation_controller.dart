@@ -84,8 +84,9 @@ class SpeechCitationController {
   bool _disposed = false;
 
   /// Feeds one settled transcript line into the pipeline: updates the rolling
-  /// window, detects citations immediately on the raw text, then queues the
-  /// line for the async LLM correction pass.
+  /// window, then either detects citations immediately on the raw text (LLM
+  /// correction disabled) or queues the line for the async LLM correction
+  /// pass, which re-detects on the corrected text.
   void handleTranscript(String text) {
     // Keep a rolling window of the last 5 transcript segments so that
     // citations split across consecutive lines (e.g. "Mark" then "3 22")
@@ -101,9 +102,14 @@ class SpeechCitationController {
       _segmentSeqs.removeAt(0);
     }
 
-    // Detect immediately on the raw window (as today), then queue the line
-    // for async correction which re-detects on the corrected text.
-    detectCitations(List<String>.unmodifiable(_recentSegments));
+    // When the LLM correction pass is active, defer citation detection until
+    // the corrected transcript lands in [flushCorrection] so scripture
+    // results never surface before the correction runs. When it's off, detect
+    // immediately on the raw window (the dictionary still fixes known
+    // mishearings at detection time).
+    if (!TranscriptCorrector.isActive) {
+      detectCitations(List<String>.unmodifiable(_recentSegments));
+    }
     queueCorrection(text);
   }
 
@@ -225,7 +231,7 @@ class SpeechCitationController {
   /// (up to [_correctionBatchSize]) or flushed after a short idle so each LLM
   /// call has enough lines to correct while staying responsive.
   void queueCorrection(String text) {
-    if (!TranscriptCorrector.enabled) return;
+    if (!TranscriptCorrector.isActive) return;
     _pendingCorrection.add(text);
     _pendingCorrectionSeqs.add(_nextSegmentSeq - 1);
     _correctionFlushTimer?.cancel();

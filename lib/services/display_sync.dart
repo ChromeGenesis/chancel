@@ -10,7 +10,55 @@ class DisplaySyncService extends ChangeNotifier {
   static const String _storageKey = 'rhema_display_state';
   DisplayState _state = DisplayState();
 
-  DisplayState get state => _state;
+  // ── Rehearsal (preview-only) mode ───────────────────────────────────────
+  // When active, every display action writes to [_rehearsalState] instead of
+  // [_state], and nothing persists or broadcasts — the projector is untouched
+  // while the operator rehearses slides in the Live Monitor pane.
+  bool _rehearsalMode = false;
+  DisplayState _rehearsalState = DisplayState();
+
+  bool get rehearsalMode => _rehearsalMode;
+
+  /// The real, projector-facing state — unaffected by rehearsal mode. Used by
+  /// the main window's IPC state handler so a rehearsing operator never leaks
+  /// the preview to the TV window.
+  DisplayState get liveState => _state;
+
+  /// The state the UI should render: the rehearsal preview when active, else
+  /// the live state.
+  DisplayState get state => _rehearsalMode ? _rehearsalState : _state;
+
+  /// The state the next mutation should write to.
+  DisplayState get _target => _rehearsalMode ? _rehearsalState : _state;
+
+  void _commit(DisplayState next) {
+    if (_rehearsalMode) {
+      _rehearsalState = next;
+      notifyListeners();
+    } else {
+      _state = next;
+      _saveState();
+    }
+  }
+
+  /// Enters/exits rehearsal. Entering starts from a copy of the current live
+  /// state so the operator sees where the projector is before previewing.
+  void setRehearsalMode(bool value) {
+    if (_rehearsalMode == value) return;
+    if (value) _rehearsalState = _state;
+    _rehearsalMode = value;
+    notifyListeners();
+  }
+
+  void toggleRehearsal() => setRehearsalMode(!_rehearsalMode);
+
+  /// Exits rehearsal and pushes the rehearsed state to the live display.
+  void applyRehearsal() {
+    if (!_rehearsalMode) return;
+    _rehearsalMode = false;
+    _state = _rehearsalState;
+    _saveState();
+  }
 
   DisplaySyncService._() {
     _loadState();
@@ -43,12 +91,22 @@ class DisplaySyncService extends ChangeNotifier {
 
   Future<void> _broadcastToSubWindows(String jsonStr) async {
     try {
+      final current = await WindowController.fromCurrentEngine();
       final windows = await WindowController.getAll();
       for (final wc in windows) {
-        await wc.invokeMethod('sync_display_state', jsonStr);
+        // The main window itself never registers a sync_display_state
+        // handler, so invoking it throws CHANNEL_UNREGISTERED and would abort
+        // the whole loop before the TV window receives anything.
+        if (wc.windowId == current.windowId) continue;
+        try {
+          await wc.invokeMethod('sync_display_state', jsonStr);
+        } catch (e) {
+          debugPrint('Display broadcast to ${wc.windowId} failed: $e');
+        }
       }
-    } catch (_) {
+    } catch (e) {
       // Ignored if single window or IPC is not available
+      debugPrint('Display state broadcast skipped: $e');
     }
   }
 
@@ -60,6 +118,11 @@ class DisplaySyncService extends ChangeNotifier {
   Future<void> reloadFromStorage() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // SharedPreferences caches values in memory per instance. A fresh read
+      // from disk is required so writes made by another window (the main
+      // app) are visible here — otherwise the polling fallback never sees
+      // state changes.
+      await prefs.reload();
       final saved = prefs.getString(_storageKey);
       if (saved != null) {
         final parsed = DisplayState.fromJson(json.decode(saved));
@@ -74,92 +137,83 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setLiveVerse(VerseItem verse) {
-    _state = _state.copyWith(
+    _commit(_target.copyWith(
       contentType: ContentType.scripture,
       activeScripture: verse,
       isLive: true,
       isBlack: false,
       isClear: false,
-    );
-    _saveState();
+    ));
   }
 
   void setLiveSongSlide(LiveSongSlidePayload songSlide) {
-    _state = _state.copyWith(
+    _commit(_target.copyWith(
       contentType: ContentType.song,
       activeSongSlide: songSlide,
       isLive: true,
       isBlack: false,
       isClear: false,
-    );
-    _saveState();
+    ));
   }
 
   void setLiveMedia(MediaItem media) {
-    _state = _state.copyWith(
+    _commit(_target.copyWith(
       contentType: ContentType.media,
       activeMedia: media,
-      theme: _state.theme.copyWith(customBg: media.cssBackground ?? ''),
+      theme: _target.theme.copyWith(customBg: media.cssBackground ?? ''),
       isLive: true,
       isBlack: false,
       isClear: false,
-    );
-    _saveState();
+    ));
   }
 
   void setBackground(String bg) {
-    _state = _state.copyWith(theme: _state.theme.copyWith(customBg: bg));
-    _saveState();
+    _commit(_target.copyWith(theme: _target.theme.copyWith(customBg: bg)));
   }
 
   void toggleLive([bool? live]) {
-    _state = _state.copyWith(
-      isLive: live ?? !_state.isLive,
+    _commit(_target.copyWith(
+      isLive: live ?? !_target.isLive,
       isBlack: false,
       isClear: false,
-    );
-    _saveState();
+    ));
   }
 
   void toggleBlack() {
-    _state = _state.copyWith(isBlack: !_state.isBlack, isClear: false);
-    _saveState();
+    _commit(_target.copyWith(isBlack: !_target.isBlack, isClear: false));
   }
 
   void toggleClear() {
-    _state = _state.copyWith(isClear: !_state.isClear, isBlack: false);
-    _saveState();
+    _commit(_target.copyWith(isClear: !_target.isClear, isBlack: false));
   }
 
   void toggleLogo() {
-    if (_state.contentType == ContentType.logo &&
-        _state.isLive &&
-        !_state.isBlack &&
-        !_state.isClear) {
-      if (_state.activeScripture != null) {
-        _state = _state.copyWith(contentType: ContentType.scripture);
-      } else if (_state.activeSongSlide != null) {
-        _state = _state.copyWith(contentType: ContentType.song);
-      } else if (_state.activeMedia != null) {
-        _state = _state.copyWith(contentType: ContentType.media);
+    if (_target.contentType == ContentType.logo &&
+        _target.isLive &&
+        !_target.isBlack &&
+        !_target.isClear) {
+      if (_target.activeScripture != null) {
+        _commit(_target.copyWith(contentType: ContentType.scripture));
+      } else if (_target.activeSongSlide != null) {
+        _commit(_target.copyWith(contentType: ContentType.song));
+      } else if (_target.activeMedia != null) {
+        _commit(_target.copyWith(contentType: ContentType.media));
       } else {
-        _state = _state.copyWith(isLive: false);
+        _commit(_target.copyWith(isLive: false));
       }
     } else {
-      _state = _state.copyWith(
+      _commit(_target.copyWith(
         contentType: ContentType.logo,
         isLive: true,
         isBlack: false,
         isClear: false,
-      );
+      ));
     }
-    _saveState();
   }
 
   void setLogo() => toggleLogo();
 
   void updateTheme(DisplayThemeConfig newTheme) {
-    _state = _state.copyWith(theme: newTheme);
-    _saveState();
+    _commit(_target.copyWith(theme: newTheme));
   }
 }

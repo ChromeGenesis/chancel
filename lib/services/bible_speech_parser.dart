@@ -232,6 +232,12 @@ class BibleSpeechParser {
             : null;
         final hasExplicitVerse = match.group(3) != null;
 
+        // Guard against fabricated references: a chapter beyond the book (or
+        // an inverted range) doesn't exist in any translation, and accepting
+        // it produced phantom verses like "Psalms 23:19" (Psalm 23 has 6).
+        if (chapter < 1 || chapter > bookMeta.chapters) return null;
+        if (verseEnd != null && verseEnd < verseStart) return null;
+
         final ref = hasExplicitVerse
             ? (verseEnd != null
                   ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'

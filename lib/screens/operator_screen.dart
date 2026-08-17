@@ -455,6 +455,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
         _displaySync.toggleLogo();
       } else if (event.logicalKey == LogicalKeyboardKey.f5) {
         _launchProjectorWindow();
+      } else if (event.logicalKey == LogicalKeyboardKey.f6) {
+        _displaySync.toggleRehearsal();
       }
     }
   }
@@ -536,6 +538,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
                 onToggleListening: _toggleListening,
                 onLaunchProjector: _launchProjectorWindow,
                 onOpenSettings: _openSettingsDialog,
+                isRehearsing: _displaySync.rehearsalMode,
+                onToggleRehearsal: _displaySync.toggleRehearsal,
               ),
 
               // 2. Main Studio Content Area (3-Column Layout)

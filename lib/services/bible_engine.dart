@@ -1,4 +1,6 @@
+import 'dart:async' show unawaited;
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -99,6 +101,17 @@ class BibleEngine {
     if (code != 'KJV') {
       _BibleDataset.loadBibleDataset('KJV');
     }
+    // Build the full-text index and start the semantic worker at startup (off
+    // the typing path) so the first search never blocks the UI thread.
+    unawaited(() async {
+      await _BibleDataset.loadBibleDataset(code);
+      _BibleDataset._ensureIndexed(code);
+      if (code != 'KJV') {
+        await _BibleDataset.loadBibleDataset('KJV');
+        _BibleDataset._ensureIndexed('KJV');
+      }
+      await _BibleVectorSearch.ensureVectorEngineLoaded();
+    }());
   }
 
   // ── Dataset & retrieval ────────────────────────────────────────────────

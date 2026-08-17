@@ -200,6 +200,10 @@ class _BibleDataset {
             return result;
           }
         }
+      } else if (chapters != null && parsed.chapter - 1 >= chapters.length) {
+        // The chapter doesn't exist in the offline dataset — no translation
+        // has it, so don't waste a network call or fabricate text.
+        return reference;
       }
     }
 

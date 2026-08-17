@@ -113,6 +113,58 @@ class LiveMonitorPane extends StatelessWidget {
               ),
             ],
           ),
+
+          // Rehearsal Mode Banner — preview only, projector untouched.
+          if (displaySync.rehearsalMode) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: colors.primary.withAlpha(28),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: colors.primary.withAlpha(90),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.preview, size: 14, color: Colors.amber),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'REHEARSAL — preview only, projector unchanged',
+                      style: GoogleFonts.outfit(
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.amber,
+                      ),
+                    ),
+                  ),
+                  GestureDetector(
+                    onTap: () => displaySync.applyRehearsal(),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.emeraldLive,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'GO LIVE',
+                        style: GoogleFonts.outfit(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          color: colors.liveBadgeText,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
 
           // Live Confidence Box - Reflects exact Output Theme & Background

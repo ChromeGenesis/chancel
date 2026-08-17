@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 import 'screens/operator_screen.dart';
 import 'screens/tv_display_screen.dart';
+import 'services/display_sync.dart';
 import 'services/theme_service.dart';
 
 void main(List<String> args) async {
@@ -56,7 +57,26 @@ void main(List<String> args) async {
     return;
   }
 
-  // 3. Primary Operator Window Setup (Main window engine only)
+  // 3. Main window serves the current display state to sub-windows. The TV
+  // window polls this over the multi-window IPC channel as its reliable sync
+  // path (its engine doesn't register app plugins, so it can't read
+  // SharedPreferences, and this also recovers any broadcast that raced the
+  // TV handler's registration).
+  if (windowController != null) {
+    try {
+      await windowController.setWindowMethodHandler((call) async {
+        if (call.method == 'get_display_state') {
+          // liveState — never the rehearsal preview.
+          return json.encode(DisplaySyncService.instance.liveState.toJson());
+        }
+        return null;
+      });
+    } catch (e) {
+      debugPrint('Main window state handler setup error: $e');
+    }
+  }
+
+  // 4. Primary Operator Window Setup (Main window engine only)
   try {
     const windowOptions = WindowOptions(
       size: Size(1380, 860),

@@ -4,7 +4,6 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:window_manager/window_manager.dart';
 
 import '../models/models.dart';
 import '../services/display_sync.dart';
@@ -32,15 +31,50 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     super.initState();
     _displaySync.addListener(_onStateChange);
     _setupIpcHandler();
-    _initWindowManager();
+    _initSubWindow();
+    // Pull the current state immediately, then keep polling so the window
+    // stays in sync even if a push broadcast is lost or raced startup.
+    _pollMainWindowState();
     _syncPollTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      _displaySync.reloadFromStorage();
+      _pollMainWindowState();
     });
   }
 
-  void _initWindowManager() async {
+  /// Pulls the current display state from the main operator window over the
+  /// multi-window IPC channel. This is the reliable sync path: the sub-window
+  /// engine doesn't register app plugins, so the SharedPreferences-based
+  /// fallback can't work here, and the push broadcast can race this window's
+  /// handler registration at startup.
+  Future<void> _pollMainWindowState() async {
     try {
-      await windowManager.ensureInitialized();
+      final current = await WindowController.fromCurrentEngine();
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        if (wc.windowId == current.windowId) continue;
+        final stateJson =
+            await wc.invokeMethod<String>('get_display_state');
+        if (stateJson != null && stateJson.isNotEmpty) {
+          final parsed = DisplayState.fromJson(json.decode(stateJson));
+          if (json.encode(_displaySync.state.toJson()) != stateJson) {
+            _displaySync.updateFromBroadcast(parsed);
+            if (mounted) setState(() {});
+          }
+        }
+        break; // only one other window: the main operator app
+      }
+    } catch (e) {
+      // Main window handler may not be registered yet — retry next tick.
+    }
+  }
+
+  /// Positions the projector window on its target monitor and enters
+  /// fullscreen. Uses the vendored desktop_multi_window window controls:
+  /// window_manager cannot run inside sub-window engines (its plugin is not
+  /// registered there), which is what previously produced the
+  /// MissingPluginException and left the window floating at default size.
+  Future<void> _initSubWindow() async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
       if (widget.arguments != null && widget.arguments!['targetX'] != null) {
         final x = (widget.arguments!['targetX'] as num).toDouble();
         final y = (widget.arguments!['targetY'] as num).toDouble();
@@ -48,12 +82,12 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
             (widget.arguments!['targetWidth'] as num?)?.toDouble() ?? 1920;
         final h =
             (widget.arguments!['targetHeight'] as num?)?.toDouble() ?? 1080;
-        await windowManager.setBounds(Rect.fromLTWH(x, y, w, h));
+        await current.setBounds(Rect.fromLTWH(x, y, w, h));
       }
-      await windowManager.setFullScreen(true);
+      await current.setFullScreen(true);
       if (mounted) setState(() => _isFullscreen = true);
     } catch (e) {
-      debugPrint('TV windowManager init skipped/error: $e');
+      debugPrint('TV window init skipped/error: $e');
     }
   }
 
@@ -89,10 +123,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
   Future<void> _toggleFullscreen() async {
     try {
-      await windowManager.ensureInitialized();
-      final currentlyFull = await windowManager.isFullScreen();
+      final current = await WindowController.fromCurrentEngine();
+      final currentlyFull = await current.isFullScreen();
       final target = !currentlyFull;
-      await windowManager.setFullScreen(target);
+      await current.setFullScreen(target);
       if (mounted) setState(() => _isFullscreen = target);
     } catch (e) {
       debugPrint('Fullscreen toggle error: $e');
@@ -102,10 +136,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
   Future<void> _exitFullscreen() async {
     try {
-      await windowManager.ensureInitialized();
-      final currentlyFull = await windowManager.isFullScreen();
+      final current = await WindowController.fromCurrentEngine();
+      final currentlyFull = await current.isFullScreen();
       if (currentlyFull) {
-        await windowManager.setFullScreen(false);
+        await current.setFullScreen(false);
         if (mounted) setState(() => _isFullscreen = false);
       }
     } catch (e) {
@@ -255,11 +289,19 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                     // Live Content Render
                     if (state.isLive && !state.isClear)
                       Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1400),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
+                        // FittedBox(scaleDown) shrinks the content as a unit
+                        // when the window is too small for it (e.g. a
+                        // windowed debug run), instead of overflowing. It
+                        // never upscales, so the designed sizing on a real
+                        // 1080p display is untouched.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1400),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
                               // 1. Scripture Render
                               if (state.contentType == ContentType.scripture &&
                                   state.activeScripture != null) ...[
@@ -472,6 +514,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           ),
                         ),
                       ),
+                    ),
                   ],
                 ),
               ),

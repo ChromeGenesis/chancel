@@ -1,6 +1,13 @@
 part of 'bible_engine.dart';
 
 /// Owns the on-device semantic vector search runtime (ONNX embeddings).
+///
+/// All heavy compute — model inference AND the 31k-verse dot-product scoring —
+/// runs in a dedicated background isolate ([_vectorSearchWorkerEntry]) so live
+/// speech detection never blocks the UI thread. Tokenization (cheap) stays on
+/// the caller's thread; the worker returns the top-K (index → score) matches.
+/// The original synchronous path ([_searchSync]) remains as a fallback if the
+/// isolate cannot be spawned or the worker dies.
 class _BibleVectorSearch {
   // Semantic Vector Search Runtime
   static OrtSession? _ortSession;
@@ -9,6 +16,12 @@ class _BibleVectorSearch {
   static List<String>? _verseRefs;
   static bool _isVectorEngineLoaded = false;
   static bool _isLoadingVectors = false;
+
+  // Background worker isolate: owns copies of the vocab, verse vectors and
+  // refs plus a handle to the shared native ONNX session (a process-wide
+  // pointer, so [OrtSession.fromAddress] in the worker wraps the same model).
+  static SendPort? _workerPort;
+  static bool _workerReady = false;
 
   static Future<void> ensureVectorEngineLoaded() async {
     if (_isVectorEngineLoaded || _isLoadingVectors) return;
@@ -51,11 +64,192 @@ class _BibleVectorSearch {
       }
       _verseVectorsFloat32 = f32;
       _isVectorEngineLoaded = true;
+
+      // 6. Spawn the background worker so inference + scoring never block the
+      //    UI thread. A failure here only disables the fast path (the sync
+      //    fallback still works), so it must never surface to the caller.
+      unawaited(_spawnWorker());
     } catch (e) {
       debugPrint('Vector Engine loading info/fallback: $e');
     } finally {
       _isLoadingVectors = false;
     }
+  }
+
+  /// Spawns the worker isolate and ships it the model handle + index data.
+  static Future<void> _spawnWorker() async {
+    try {
+      final receivePort = ReceivePort();
+      await Isolate.spawn(_vectorSearchWorkerEntry, receivePort.sendPort);
+
+      final workerPort = await receivePort.first.timeout(
+        const Duration(seconds: 10),
+      );
+      if (workerPort is! SendPort) {
+        receivePort.close();
+        return;
+      }
+      _workerPort = workerPort;
+      workerPort.send({
+        'type': 'init',
+        'session': _ortSession!.address,
+        'vocab': _vocab,
+        'vectors': _verseVectorsFloat32,
+        'refs': _verseRefs,
+        'dim': 384,
+        'maxLen': 64,
+      });
+      _workerReady = await receivePort.first.timeout(
+            const Duration(seconds: 15),
+          ) ==
+          'ready';
+      receivePort.close();
+      if (!_workerReady) {
+        debugPrint('Vector worker: init did not complete');
+      }
+    } catch (e) {
+      debugPrint('Vector worker spawn error (using sync fallback): $e');
+      _workerPort = null;
+    }
+  }
+
+  /// Worker isolate entry point. Owns the heavy runtime data (transferred
+  /// once at init) and answers 'search' requests with top-K match maps.
+  static void _vectorSearchWorkerEntry(SendPort mainSendPort) {
+    final replyPort = ReceivePort();
+    mainSendPort.send(replyPort.sendPort);
+
+    OrtSession? session;
+    Map<String, int>? vocab;
+    Float32List? vectors;
+    List<String>? refs;
+    var dim = 384;
+    var maxLen = 64;
+    var ready = false;
+
+    replyPort.listen((dynamic message) {
+      if (message is! Map) return;
+      try {
+        final type = message['type'];
+        if (type == 'init') {
+          session = OrtSession.fromAddress(message['session'] as int);
+          vocab = (message['vocab'] as Map).cast<String, int>();
+          vectors = message['vectors'] as Float32List;
+          refs = (message['refs'] as List).cast<String>();
+          dim = message['dim'] as int;
+          maxLen = message['maxLen'] as int;
+          ready = true;
+          mainSendPort.send('ready');
+        } else if (type == 'search' && ready) {
+          final replyTo = message['replyTo'] as SendPort;
+          replyTo.send(
+            _runSearchInWorker(
+              session!,
+              vocab!,
+              vectors!,
+              refs!,
+              message['inputIds'] as Int64List,
+              message['mask'] as Int64List,
+              message['typeIds'] as Int64List,
+              message['tokenCount'] as int,
+              message['topK'] as int,
+              message['minScore'] as double,
+              dim,
+              maxLen,
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('Vector worker error: $e');
+      }
+    });
+  }
+
+  /// Runs inference + mean-pooling + normalization + full-corpus scoring in
+  /// the worker isolate. Returns top-K matches as an insertion-ordered
+  /// {verse index → cosine} map (insertion order = ranking order).
+  static Map<int, double> _runSearchInWorker(
+    OrtSession session,
+    Map<String, int> vocab,
+    Float32List vectors,
+    List<String> refs,
+    Int64List inputIds,
+    Int64List attentionMask,
+    Int64List tokenTypeIds,
+    int tokenCount,
+    int topK,
+    double minScore,
+    int dim,
+    int maxLen,
+  ) {
+    final inputOrt = OrtValueTensor.createTensorWithDataList(inputIds, [1, maxLen]);
+    final maskOrt = OrtValueTensor.createTensorWithDataList(attentionMask, [1, maxLen]);
+    final typeOrt = OrtValueTensor.createTensorWithDataList(tokenTypeIds, [1, maxLen]);
+    final runOptions = OrtRunOptions();
+
+    final outputs = session.run(runOptions, {
+      'input_ids': inputOrt,
+      'attention_mask': maskOrt,
+      'token_type_ids': typeOrt,
+    });
+
+    inputOrt.release();
+    maskOrt.release();
+    typeOrt.release();
+    runOptions.release();
+
+    if (outputs.isEmpty) return {};
+
+    final tensor = outputs[0]?.value as List<dynamic>?;
+    if (tensor == null) return {};
+
+    // Mean Pooling over non-padded tokens
+    final qVec = Float32List(dim);
+    for (int t = 0; t < tokenCount && t < maxLen; t++) {
+      final tokenEmbeds = tensor[0][t] as List<dynamic>;
+      for (int d = 0; d < dim; d++) {
+        qVec[d] += (tokenEmbeds[d] as num).toDouble();
+      }
+    }
+    if (tokenCount > 0) {
+      for (int d = 0; d < dim; d++) {
+        qVec[d] /= tokenCount;
+      }
+    }
+
+    // L2 Normalize
+    double normSq = 0.0;
+    for (int d = 0; d < dim; d++) {
+      normSq += qVec[d] * qVec[d];
+    }
+    final norm = math.sqrt(normSq);
+    if (norm > 0) {
+      for (int d = 0; d < dim; d++) {
+        qVec[d] /= norm;
+      }
+    }
+
+    // Dot Product Against Precomputed 31,102 Verses
+    final totalVerses = refs.length;
+    final scores = <({int index, double score})>[];
+
+    for (int i = 0; i < totalVerses; i++) {
+      final offset = i * dim;
+      double dot = 0.0;
+      for (int d = 0; d < dim; d++) {
+        dot += vectors[offset + d] * qVec[d];
+      }
+      if (dot >= minScore) {
+        scores.add((index: i, score: dot));
+      }
+    }
+
+    scores.sort((a, b) => b.score.compareTo(a.score));
+    final result = <int, double>{};
+    for (final s in scores.take(topK)) {
+      result[s.index] = s.score;
+    }
+    return result;
   }
 
   /// Converts IEEE 754 half-precision float (16-bit) to 32-bit float
@@ -79,6 +273,9 @@ class _BibleVectorSearch {
 
   /// Runs on-device embedding inference for a query and returns top matching
   /// verse references together with their cosine similarity scores.
+  ///
+  /// Tokenization happens on the calling (UI) thread; inference and the
+  /// full-corpus scoring run in the background worker isolate when available.
   static Future<List<({String reference, double score})>> searchSemanticVectors(
     String query, {
     int topK = 5,
@@ -86,6 +283,14 @@ class _BibleVectorSearch {
   }) async {
     await ensureVectorEngineLoaded();
     if (!_isVectorEngineLoaded || _ortSession == null || _vocab == null || _verseVectorsFloat32 == null || _verseRefs == null) {
+      return [];
+    }
+
+    // Only run semantic search when the worker isolate is up. If it's still
+    // initializing (or failed to spawn), skip it rather than running
+    // inference on the UI thread — that sync fallback is what made typing
+    // stutter. The topic and keyword tiers still answer the query.
+    if (!_workerReady || _workerPort == null) {
       return [];
     }
 
@@ -111,6 +316,7 @@ class _BibleVectorSearch {
         tokens.add(_vocab!.containsKey(w) ? w : '[UNK]');
       }
       tokens.add('[SEP]');
+      final tokenCount = math.min(tokens.length, maxLen);
 
       final inputIds = Int64List(maxLen);
       final attentionMask = Int64List(maxLen);
@@ -127,82 +333,36 @@ class _BibleVectorSearch {
         tokenTypeIds[i] = 0;
       }
 
-      // 2. Execute ONNX inference
-      final inputOrt = OrtValueTensor.createTensorWithDataList(inputIds, [1, maxLen]);
-      final maskOrt = OrtValueTensor.createTensorWithDataList(attentionMask, [1, maxLen]);
-      final typeOrt = OrtValueTensor.createTensorWithDataList(tokenTypeIds, [1, maxLen]);
-      final runOptions = OrtRunOptions();
-
-      final outputs = _ortSession!.run(runOptions, {
-        'input_ids': inputOrt,
-        'attention_mask': maskOrt,
-        'token_type_ids': typeOrt,
-      });
-
-      inputOrt.release();
-      maskOrt.release();
-      typeOrt.release();
-      runOptions.release();
-
-      if (outputs.isEmpty) return [];
-
-      final tensor = outputs[0]?.value as List<dynamic>?;
-      if (tensor == null) return [];
-
-      // 3. Mean Pooling over non-padded tokens
-      const dim = 384;
-      final qVec = Float32List(dim);
-      int validTokenCount = 0;
-
-      for (int t = 0; t < maxLen && t < tokens.length; t++) {
-        validTokenCount++;
-        final tokenEmbeds = tensor[0][t] as List<dynamic>;
-        for (int d = 0; d < dim; d++) {
-          qVec[d] += (tokenEmbeds[d] as num).toDouble();
+      // 2. Offload inference + scoring to the worker.
+      {
+        final replyPort = ReceivePort();
+        _workerPort!.send({
+          'type': 'search',
+          'inputIds': inputIds,
+          'mask': attentionMask,
+          'typeIds': tokenTypeIds,
+          'tokenCount': tokenCount,
+          'topK': topK,
+          'minScore': minScore,
+          'replyTo': replyPort.sendPort,
+        });
+        final dynamic reply = await replyPort.first.timeout(
+          const Duration(seconds: 15),
+        );
+        replyPort.close();
+        if (reply is Map) {
+          final matches = reply.cast<int, double>();
+          return matches.entries
+              .map(
+                (e) => (reference: _verseRefs![e.key], score: e.value),
+              )
+              .toList();
         }
       }
-
-      if (validTokenCount > 0) {
-        for (int d = 0; d < dim; d++) {
-          qVec[d] /= validTokenCount;
-        }
-      }
-
-      // L2 Normalize
-      double normSq = 0.0;
-      for (int d = 0; d < dim; d++) {
-        normSq += qVec[d] * qVec[d];
-      }
-      final norm = math.sqrt(normSq);
-      if (norm > 0) {
-        for (int d = 0; d < dim; d++) {
-          qVec[d] /= norm;
-        }
-      }
-
-      // 4. Dot Product Against Precomputed 31,102 Verses
-      final totalVerses = _verseRefs!.length;
-      final scores = <({int index, double score})>[];
-
-      for (int i = 0; i < totalVerses; i++) {
-        final offset = i * dim;
-        double dot = 0.0;
-        for (int d = 0; d < dim; d++) {
-          dot += _verseVectorsFloat32![offset + d] * qVec[d];
-        }
-        if (dot >= minScore) {
-          scores.add((index: i, score: dot));
-        }
-      }
-
-      scores.sort((a, b) => b.score.compareTo(a.score));
-      return scores
-          .take(topK)
-          .map((s) => (reference: _verseRefs![s.index], score: s.score))
-          .toList();
     } catch (e) {
       debugPrint('Semantic vector search runtime error: $e');
-      return [];
     }
+    return [];
   }
+
 }

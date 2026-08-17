@@ -35,7 +35,10 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   window_manager: ^0.5.2
-  desktop_multi_window: ^0.3.0
+  # Vendored with window_set_bounds / window_set_fullscreen support for the
+  # TV display sub-window (window_manager can't run in sub-window engines).
+  desktop_multi_window:
+    path: packages/desktop_multi_window
   screen_retriever: ^0.2.2
   web_socket_channel: ^3.0.3
   record: ^7.1.1

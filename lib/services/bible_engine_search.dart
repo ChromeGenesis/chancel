@@ -330,16 +330,22 @@ class _BibleSearch {
     if (parsed != null) {
       if (testament.matchesBookIndex(parsed.bookMeta.index)) {
         final text = await _BibleDataset.getVerseText(parsed.reference, translation: code);
-        return [
-          VerseItem(
-            reference: parsed.reference,
-            book: parsed.book,
-            chapter: parsed.chapter,
-            verse: parsed.verseStart,
-            text: text,
-            translation: code,
-          ),
-        ];
+        // A verse that doesn't exist comes back empty or echoing the
+        // reference itself ("Psalms 23:19" — Psalm 23 has only 6 verses).
+        // Never fabricate a card for it.
+        if (text.isNotEmpty && text != parsed.reference) {
+          return [
+            VerseItem(
+              reference: parsed.reference,
+              book: parsed.book,
+              chapter: parsed.chapter,
+              verse: parsed.verseStart,
+              text: text,
+              translation: code,
+            ),
+          ];
+        }
+        return [];
       } else {
         return [];
       }

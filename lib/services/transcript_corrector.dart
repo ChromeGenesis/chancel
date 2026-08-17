@@ -33,6 +33,11 @@ class TranscriptCorrector {
   static String model = defaultModel;
   static bool enabled = false;
 
+  /// Whether the LLM correction pass is actually running: [enabled] in
+  /// settings AND a key configured. Detection gating and the correction
+  /// queue use this so the pipeline never waits on a pass that can't run.
+  static bool get isActive => enabled && apiKey.trim().isNotEmpty;
+
   static const int _batchSize = 6;
   static const Duration _timeout = Duration(seconds: 12);
 
