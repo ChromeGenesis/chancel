@@ -5,6 +5,7 @@ import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/church_logo_view.dart';
 import '../../widgets/glass_widgets.dart';
 
 class LiveMonitorPane extends StatelessWidget {
@@ -67,13 +68,13 @@ class LiveMonitorPane extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: state.isLive && !state.isBlack && !state.isClear
-                        ? colors.emeraldLive
+                        ? colors.goldPrimary
                         : colors.surfaceVariant,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: state.isLive && !state.isBlack && !state.isClear
                         ? [
                             BoxShadow(
-                              color: colors.emeraldLive.withAlpha(90),
+                              color: colors.goldPrimary.withAlpha(90),
                               blurRadius: 10,
                               offset: const Offset(0, 2),
                             ),
@@ -591,22 +592,17 @@ class LiveMonitorPane extends StatelessWidget {
         ),
       );
     }
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.church, color: Color(0xFFF59E0B), size: 36),
-        const SizedBox(height: 4),
-        Text(
-          state.churchLogo.name,
-          style: DisplayThemeRenderer.getTextStyle(
-            fontSize: headerFont,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-            fontFamily: theme.fontFamily,
-            isPreview: true,
-          ),
+    return SingleChildScrollView(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4.0),
+        child: ChurchLogoView(
+          logo: state.churchLogo,
+          fontFamily: theme.fontFamily,
+          nameFontSize: headerFont,
+          taglineFontSize: headerFont * 0.5,
+          emblemSize: 44,
         ),
-      ],
+      ),
     );
   }
 }

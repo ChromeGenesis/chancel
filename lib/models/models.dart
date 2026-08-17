@@ -208,17 +208,54 @@ class MediaItem {
 class ChurchLogoInfo {
   final String name;
   final String tagline;
+  /// Id of the [LogoTemplate] used to render the logo screen.
+  final String template;
+  /// The emblem character shown by emblem-style templates (default 'Ρ').
+  final String monogram;
+  /// Absolute path to a user-supplied photo for the 'photo' template.
+  /// Empty string means no photo is set.
+  final String imagePath;
 
   ChurchLogoInfo({
     this.name = 'Rhema Sanctuary',
     this.tagline = 'Living Word of God',
+    this.template = 'emblem',
+    this.monogram = 'Ρ',
+    this.imagePath = '',
   });
 
-  Map<String, dynamic> toJson() => {'name': name, 'tagline': tagline};
+  bool get hasPhoto => imagePath.isNotEmpty;
+
+  ChurchLogoInfo copyWith({
+    String? name,
+    String? tagline,
+    String? template,
+    String? monogram,
+    String? imagePath,
+  }) {
+    return ChurchLogoInfo(
+      name: name ?? this.name,
+      tagline: tagline ?? this.tagline,
+      template: template ?? this.template,
+      monogram: monogram ?? this.monogram,
+      imagePath: imagePath ?? this.imagePath,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'tagline': tagline,
+    'template': template,
+    'monogram': monogram,
+    'imagePath': imagePath,
+  };
 
   factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) => ChurchLogoInfo(
     name: json['name'] ?? 'Rhema Sanctuary',
     tagline: json['tagline'] ?? 'Living Word of God',
+    template: json['template'] ?? 'emblem',
+    monogram: json['monogram'] ?? 'Ρ',
+    imagePath: json['imagePath'] ?? '',
   );
 }
 

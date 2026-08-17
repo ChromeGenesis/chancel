@@ -198,16 +198,27 @@ class DisplaySyncService extends ChangeNotifier {
         _commit(_target.copyWith(isLive: false));
       }
     } else {
-      _commit(_target.copyWith(
-        contentType: ContentType.logo,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ));
+      showLogo();
     }
   }
 
+  /// Puts the logo screen on the projector regardless of the current content
+  /// — used by the header LOGO button, the media template cards, etc.
+  void showLogo() {
+    _commit(_target.copyWith(
+      contentType: ContentType.logo,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
+    ));
+  }
+
   void setLogo() => toggleLogo();
+
+  /// Replaces the church logo config (name, tagline, template, photo).
+  void updateChurchLogo(ChurchLogoInfo logo) {
+    _commit(_target.copyWith(churchLogo: logo));
+  }
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _commit(_target.copyWith(theme: newTheme));

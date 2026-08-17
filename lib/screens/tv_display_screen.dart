@@ -8,6 +8,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 import '../services/display_sync.dart';
 import '../services/display_theme_renderer.dart';
+import '../widgets/church_logo_view.dart';
 
 class TvDisplayScreen extends StatefulWidget {
   final dynamic windowId;
@@ -457,57 +458,11 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
                               // 4. Church Logo Render
                               if (state.contentType == ContentType.logo) ...[
-                                Container(
-                                  width: 100,
-                                  height: 100,
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFFD97706),
-                                        Color(0xFFF59E0B),
-                                      ],
-                                      begin: Alignment.bottomLeft,
-                                      end: Alignment.topRight,
-                                    ),
-                                    borderRadius: BorderRadius.circular(28),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.amber.withAlpha(89),
-                                        blurRadius: 32,
-                                        offset: const Offset(0, 12),
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Center(
-                                    child: Text(
-                                      'Ρ',
-                                      style: TextStyle(
-                                        fontSize: 54,
-                                        fontWeight: FontWeight.w900,
-                                        color: Color(0xFF0A0A0A),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                Text(
-                                  state.churchLogo.name,
-                                  style: DisplayThemeRenderer.getTextStyle(
-                                    fontSize: calculatedHeaderSize,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                    fontFamily: theme.fontFamily,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  state.churchLogo.tagline.toUpperCase(),
-                                  style: GoogleFonts.outfit(
-                                    fontSize: calculatedSubSize,
-                                    letterSpacing: 4,
-                                    fontWeight: FontWeight.bold,
-                                    color: const Color(0xFFF59E0B),
-                                  ),
+                                ChurchLogoView(
+                                  logo: state.churchLogo,
+                                  fontFamily: theme.fontFamily,
+                                  nameFontSize: calculatedHeaderSize,
+                                  taglineFontSize: calculatedSubSize,
                                 ),
                               ],
                             ],
