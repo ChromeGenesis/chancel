@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +14,7 @@ import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
 import '../services/transcript_corrector.dart';
+import '../widgets/glass_snackbar.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
 
@@ -288,12 +288,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
       }
     } else {
       if (_apiKey.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Please add your Deepgram API Key in Settings first.',
-            ),
-          ),
+        GlassSnackbar.show(
+          context,
+          type: SnackType.warning,
+          title: 'API Key required',
+          message: 'Please add your Deepgram API Key in Settings first.',
         );
         _openSettingsDialog();
         return;
@@ -323,8 +322,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
             _isListening = false;
             _audioLevel = 0.0;
           });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(err), backgroundColor: Colors.redAccent),
+          GlassSnackbar.show(
+            context,
+            type: SnackType.error,
+            title: 'Speech recognition error',
+            message: err,
           );
         },
         onStopped: () {
@@ -427,17 +429,12 @@ class _OperatorScreenState extends State<OperatorScreen> {
         text: '${verse.reference} (${verse.translation})\n"${verse.text}"',
       ),
     );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Copied "${verse.reference}" to clipboard',
-          style: GoogleFonts.outfit(fontSize: 12),
-        ),
-        duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF0F172A),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: 'Copied to clipboard',
+      message: 'Copied "${verse.reference}" to clipboard',
+      duration: const Duration(seconds: 2),
     );
   }
 
@@ -459,8 +456,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
       } else if (event.logicalKey == LogicalKeyboardKey.keyM &&
           HardwareKeyboard.instance.isControlPressed) {
         _toggleListening();
-      } else if (event.logicalKey == LogicalKeyboardKey.f2) {
-        _displaySync.toggleBlack();
       } else if (event.logicalKey == LogicalKeyboardKey.f4) {
         _displaySync.toggleLogo();
       } else if (event.logicalKey == LogicalKeyboardKey.f5) {

@@ -441,7 +441,7 @@ class _SettingsModalState extends State<SettingsModal> {
                                     decoration: BoxDecoration(
                                       color: isDark
                                           ? const Color(
-                                              0xFF020617,
+                                              0xFF000000,
                                             ).withAlpha(180)
                                           : Colors.white.withAlpha(220),
                                       borderRadius: BorderRadius.circular(9),

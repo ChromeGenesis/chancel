@@ -24,10 +24,11 @@ class SanctuaryBackground extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Top-right Amber/Gold Ambient Glow Orb
+          // 1. Top-left Amber/Gold Ambient Glow Orb — displaced from the
+          // exact corner so the bleed looks natural.
           Positioned(
-            top: -120,
-            right: -100,
+            top: -90,
+            left: -70,
             child: IgnorePointer(
               child: Container(
                 width: 480,
@@ -37,8 +38,8 @@ class SanctuaryBackground extends StatelessWidget {
                   gradient: RadialGradient(
                     colors: [
                       isDark
-                          ? colors.goldPrimary.withAlpha(35)
-                          : colors.goldPrimary.withAlpha(20),
+                          ? colors.goldPrimary.withAlpha(60)
+                          : colors.goldPrimary.withAlpha(30),
                       colors.goldPrimary.withAlpha(0),
                     ],
                     stops: const [0.0, 1.0],
@@ -48,21 +49,22 @@ class SanctuaryBackground extends StatelessWidget {
             ),
           ),
 
-          // 2. Bottom-left Indigo/Sapphire Ambient Glow Orb
+          // 2. Bottom-right Indigo/Sapphire Ambient Glow Orb — displaced
+          // from the exact corner.
           Positioned(
-            bottom: -80,
-            left: -80,
+            bottom: -60,
+            right: -80,
             child: IgnorePointer(
               child: Container(
-                width: 420,
-                height: 420,
+                width: 440,
+                height: 440,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
                     colors: [
                       isDark
-                          ? const Color(0xFF312E81).withAlpha(45)
-                          : const Color(0xFF3B82F6).withAlpha(20),
+                          ? const Color(0xFF312E81).withAlpha(70)
+                          : const Color(0xFF3B82F6).withAlpha(35),
                       const Color(0xFF312E81).withAlpha(0),
                     ],
                     stops: const [0.0, 1.0],
@@ -72,29 +74,6 @@ class SanctuaryBackground extends StatelessWidget {
             ),
           ),
 
-          // 3. Center Subtle Emerald Grace Whisper
-          Positioned(
-            top: 220,
-            left: 240,
-            child: IgnorePointer(
-              child: Container(
-                width: 320,
-                height: 320,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      isDark
-                          ? colors.emeraldLive.withAlpha(18)
-                          : colors.emeraldLive.withAlpha(10),
-                      colors.emeraldLive.withAlpha(0),
-                    ],
-                    stops: const [0.0, 1.0],
-                  ),
-                ),
-              ),
-            ),
-          ),
 
           // 4. Foreground Interactive UI
           child,

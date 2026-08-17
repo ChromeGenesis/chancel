@@ -182,10 +182,10 @@ class AppThemeService extends ChangeNotifier {
   }
 
   static const darkColors = RhemaColors(
-    scaffoldBackground: Color(0xFF020617), // Slate-950
-    surface: Color(0xFF0F172A), // Slate-900
-    surfaceGlass: Color(0xFF0F172A),
-    surfaceVariant: Color(0xFF1E293B), // Slate-800
+    scaffoldBackground: Color(0xFF000000), // Pure black
+    surface: Color(0xFF0A0A0A), // Near-black
+    surfaceGlass: Color(0xFF0A0A0A),
+    surfaceVariant: Color(0xFF161616), // Lifted near-black
     borderGlass: Color(0x28FFFFFF), // 16% white
     borderSubtle: Color(0x1AFFFFFF), // 10% white
     goldPrimary: Color(0xFFF59E0B), // Amber-500
@@ -197,10 +197,10 @@ class AppThemeService extends ChangeNotifier {
     textMuted: Color(0xFF64748B), // Slate-500
     textGold: Color(0xFFFBBF24), // Amber-400
     divider: Color(0x1AFFFFFF),
-    inputBackground: Color(0xCC020617),
+    inputBackground: Color(0xCC000000),
     inputBorder: Color(0x28FFFFFF),
     liveBadgeBackground: Color(0xFF10B981),
-    liveBadgeText: Color(0xFF020617),
+    liveBadgeText: Color(0xFF000000),
     isDark: true,
   );
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/song_engine.dart';
 import '../services/theme_service.dart';
+import 'glass_snackbar.dart';
 import 'glass_widgets.dart';
 
 class NewSongModal extends StatefulWidget {
@@ -61,11 +62,11 @@ class _NewSongModalState extends State<NewSongModal> {
     final lyrics = _lyricsController.text.trim();
 
     if (title.isEmpty || lyrics.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please provide song title and lyrics'),
-          backgroundColor: Colors.redAccent,
-        ),
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'Missing details',
+        message: 'Please provide song title and lyrics',
       );
       return;
     }

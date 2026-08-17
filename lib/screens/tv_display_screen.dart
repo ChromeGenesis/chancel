@@ -484,7 +484,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                       style: TextStyle(
                                         fontSize: 54,
                                         fontWeight: FontWeight.w900,
-                                        color: Color(0xFF0F172A),
+                                        color: Color(0xFF0A0A0A),
                                       ),
                                     ),
                                   ),

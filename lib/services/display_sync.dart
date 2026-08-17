@@ -179,10 +179,6 @@ class DisplaySyncService extends ChangeNotifier {
     ));
   }
 
-  void toggleBlack() {
-    _commit(_target.copyWith(isBlack: !_target.isBlack, isClear: false));
-  }
-
   void toggleClear() {
     _commit(_target.copyWith(isClear: !_target.isClear, isBlack: false));
   }

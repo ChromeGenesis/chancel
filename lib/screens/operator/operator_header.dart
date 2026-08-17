@@ -139,19 +139,9 @@ class OperatorHeader extends StatelessWidget {
             ],
           ),
 
-          // Right: Black / Logo / Projector / Settings
+          // Right: Logo / Projector / Settings
           Row(
             children: [
-              // Blackout Toggle
-              GlassButton(
-                icon: const Icon(Icons.videocam_off, size: 14),
-                label: state.isBlack ? 'BLACK ON' : 'BLACK (F2)',
-                isDanger: state.isBlack,
-                color: colors.border.withAlpha(context.isDark ? 20 : 10),
-                onPressed: () => displaySync.toggleBlack(),
-              ),
-              const SizedBox(width: 8),
-
               // Church Logo Toggle
               GlassButton(
                 icon: const Icon(Icons.church, size: 14),

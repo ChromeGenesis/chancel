@@ -80,8 +80,10 @@ class GlassMorphicCard extends StatelessWidget {
     final isDark = context.isDark;
     final radius = borderRadius ?? style.borderRadius;
 
+    // Dark mode: keep the fill barely-there so background color bleeds
+    // through the card edges (liquid-glass corner effect).
     final defaultBg = isDark
-        ? colors.surface.withAlpha(style.backgroundAlpha + 60)
+        ? colors.surface.withAlpha(style.backgroundAlpha)
         : Colors.white.withAlpha(style.backgroundAlpha + 160);
 
     final defaultBorder = isDark

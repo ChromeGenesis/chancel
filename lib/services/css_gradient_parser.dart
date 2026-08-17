@@ -38,7 +38,7 @@ class CssGradientParser {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF0F172A), Color(0xFF020617)],
+            colors: [Color(0xFF0A0A0A), Color(0xFF000000)],
           ),
         );
   }
@@ -88,7 +88,7 @@ class CssGradientParser {
         return RadialGradient(
           center: center,
           radius: 1.25,
-          colors: [colorStops.colors.first, const Color(0xFF020617)],
+          colors: [colorStops.colors.first, const Color(0xFF000000)],
         );
       }
       return null;
@@ -126,7 +126,7 @@ class CssGradientParser {
         return LinearGradient(
           begin: begin,
           end: end,
-          colors: [colorStops.colors.first, const Color(0xFF020617)],
+          colors: [colorStops.colors.first, const Color(0xFF000000)],
         );
       }
       return null;

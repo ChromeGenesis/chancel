@@ -374,7 +374,7 @@ class LiveMonitorPane extends StatelessWidget {
             ),
           ),
           Text(
-            'Press F2 to restore projection',
+            'Toggle ON AIR to restore projection',
             style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10),
           ),
         ],

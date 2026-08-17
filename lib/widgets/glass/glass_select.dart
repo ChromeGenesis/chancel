@@ -25,7 +25,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       padding: const EdgeInsets.all(3.0),
       decoration: BoxDecoration(
         color: isDark
-            ? const Color(0xFF0F172A).withAlpha(160)
+            ? const Color(0xFF0A0A0A).withAlpha(160)
             : Colors.black.withAlpha(15),
         borderRadius: BorderRadius.circular(10.0),
         border: Border.all(
@@ -68,14 +68,14 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                 child: IconTheme(
                   data: IconThemeData(
                     color: isSelected
-                        ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+                        ? (isDark ? const Color(0xFF0A0A0A) : Colors.white)
                         : (isDark ? Colors.white70 : const Color(0xFF475569)),
                     size: 15,
                   ),
                   child: DefaultTextStyle(
                     style: GoogleFonts.outfit(
                       color: isSelected
-                          ? (isDark ? const Color(0xFF0F172A) : Colors.white)
+                          ? (isDark ? const Color(0xFF0A0A0A) : Colors.white)
                           : (isDark ? Colors.white70 : const Color(0xFF475569)),
                       fontSize: 11,
                       fontWeight: isSelected
