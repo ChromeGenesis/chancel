@@ -52,7 +52,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? (isDark ? colors.goldPrimary : const Color(0xFFD97706))
+                      ? (isDark ? colors.goldPrimary : colors.textGold)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(7.0),
                   boxShadow: isSelected

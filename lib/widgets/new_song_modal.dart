@@ -120,15 +120,15 @@ class _NewSongModalState extends State<NewSongModal> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF59E0B).withAlpha(40),
+                            color: colors.goldPrimary.withAlpha(40),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: const Color(0xFFF59E0B).withAlpha(90),
+                              color: colors.goldPrimary.withAlpha(90),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.music_note,
-                            color: Color(0xFFF59E0B),
+                            color: colors.goldPrimary,
                             size: 20,
                           ),
                         ),

@@ -63,9 +63,9 @@ class SanctuaryBackground extends StatelessWidget {
                   gradient: RadialGradient(
                     colors: [
                       isDark
-                          ? const Color(0xFF312E81).withAlpha(70)
-                          : const Color(0xFF3B82F6).withAlpha(35),
-                      const Color(0xFF312E81).withAlpha(0),
+                          ? colors.orbSecondary.withAlpha(70)
+                          : colors.orbSecondary.withAlpha(35),
+                      colors.orbSecondary.withAlpha(0),
                     ],
                     stops: const [0.0, 1.0],
                   ),

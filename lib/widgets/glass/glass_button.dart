@@ -49,7 +49,7 @@ class _GlassButtonState extends State<GlassButton> {
     Color text;
 
     if (widget.isPrimary) {
-      bg = _isHovered ? const Color(0xFFFBBF24) : colors.goldPrimary;
+      bg = _isHovered ? colors.textGold : colors.goldPrimary;
       border = colors.goldPrimary;
       text = const Color(0xFF0A0A0A);
     } else if (widget.isDanger) {

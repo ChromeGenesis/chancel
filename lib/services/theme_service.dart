@@ -11,6 +11,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
   final Color borderSubtle;
   final Color goldPrimary;
   final Color goldGlow;
+  final Color orbSecondary;
   final Color emeraldLive;
   final Color roseDanger;
   final Color textPrimary;
@@ -33,6 +34,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
     required this.borderSubtle,
     required this.goldPrimary,
     required this.goldGlow,
+    required this.orbSecondary,
     required this.emeraldLive,
     required this.roseDanger,
     required this.textPrimary,
@@ -57,6 +59,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
     Color? borderSubtle,
     Color? goldPrimary,
     Color? goldGlow,
+    Color? orbSecondary,
     Color? emeraldLive,
     Color? roseDanger,
     Color? textPrimary,
@@ -79,6 +82,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
       borderSubtle: borderSubtle ?? this.borderSubtle,
       goldPrimary: goldPrimary ?? this.goldPrimary,
       goldGlow: goldGlow ?? this.goldGlow,
+      orbSecondary: orbSecondary ?? this.orbSecondary,
       emeraldLive: emeraldLive ?? this.emeraldLive,
       roseDanger: roseDanger ?? this.roseDanger,
       textPrimary: textPrimary ?? this.textPrimary,
@@ -113,6 +117,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
       borderSubtle: Color.lerp(borderSubtle, other.borderSubtle, t)!,
       goldPrimary: Color.lerp(goldPrimary, other.goldPrimary, t)!,
       goldGlow: Color.lerp(goldGlow, other.goldGlow, t)!,
+      orbSecondary: Color.lerp(orbSecondary, other.orbSecondary, t)!,
       emeraldLive: Color.lerp(emeraldLive, other.emeraldLive, t)!,
       roseDanger: Color.lerp(roseDanger, other.roseDanger, t)!,
       textPrimary: Color.lerp(textPrimary, other.textPrimary, t)!,
@@ -133,13 +138,100 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
   }
 }
 
+/// A selectable accent palette that recolors the whole app chrome.
+class AccentPreset {
+  final String id;
+  final String label;
+  final Color darkPrimary;
+  final Color darkGlow;
+  final Color darkTextGold;
+  final Color darkOrb;
+  final Color lightPrimary;
+  final Color lightGlow;
+  final Color lightTextGold;
+  final Color lightOrb;
+
+  const AccentPreset({
+    required this.id,
+    required this.label,
+    required this.darkPrimary,
+    required this.darkGlow,
+    required this.darkTextGold,
+    required this.darkOrb,
+    required this.lightPrimary,
+    required this.lightGlow,
+    required this.lightTextGold,
+    required this.lightOrb,
+  });
+
+  static const amber = AccentPreset(
+    id: 'amber',
+    label: 'Amber',
+    darkPrimary: Color(0xFFF59E0B), // Amber-500
+    darkGlow: Color(0x50F59E0B),
+    darkTextGold: Color(0xFFFBBF24), // Amber-400
+    darkOrb: Color(0xFF312E81), // Indigo-900
+    lightPrimary: Color(0xFFD97706), // Amber-600
+    lightGlow: Color(0x40D97706),
+    lightTextGold: Color(0xFFD97706),
+    lightOrb: Color(0xFF3B82F6), // Blue-500
+  );
+
+  static const emerald = AccentPreset(
+    id: 'emerald',
+    label: 'Emerald',
+    darkPrimary: Color(0xFF10B981), // Emerald-500
+    darkGlow: Color(0x5010B981),
+    darkTextGold: Color(0xFF34D399), // Emerald-400
+    darkOrb: Color(0xFF0D9488), // Teal-600
+    lightPrimary: Color(0xFF059669), // Emerald-600
+    lightGlow: Color(0x40059669),
+    lightTextGold: Color(0xFF059669),
+    lightOrb: Color(0xFF10B981),
+  );
+
+  static const navy = AccentPreset(
+    id: 'navy',
+    label: 'Navy',
+    darkPrimary: Color(0xFF60A5FA), // Blue-400
+    darkGlow: Color(0x5060A5FA),
+    darkTextGold: Color(0xFF93C5FD), // Blue-300
+    darkOrb: Color(0xFF1E3A8A), // Blue-900
+    lightPrimary: Color(0xFF2563EB), // Blue-600
+    lightGlow: Color(0x402563EB),
+    lightTextGold: Color(0xFF2563EB),
+    lightOrb: Color(0xFF3B82F6),
+  );
+
+  static const crimson = AccentPreset(
+    id: 'crimson',
+    label: 'Crimson',
+    darkPrimary: Color(0xFFFB7185), // Rose-400
+    darkGlow: Color(0x50FB7185),
+    darkTextGold: Color(0xFFFDA4AF), // Rose-300
+    darkOrb: Color(0xFF9F1239), // Rose-800
+    lightPrimary: Color(0xFFBE123C), // Rose-700
+    lightGlow: Color(0x40BE123C),
+    lightTextGold: Color(0xFFBE123C),
+    lightOrb: Color(0xFFE11D48),
+  );
+
+  static const all = [amber, emerald, navy, crimson];
+
+  static AccentPreset fromId(String? id) =>
+      all.firstWhere((p) => p.id == id, orElse: () => amber);
+}
+
 class AppThemeService extends ChangeNotifier {
   static final AppThemeService instance = AppThemeService._();
 
   static const String _storageKey = 'rhema_theme_mode';
+  static const String _accentKey = 'rhema_accent';
   ThemeMode _themeMode = ThemeMode.dark;
+  AccentPreset _accent = AccentPreset.amber;
 
   ThemeMode get themeMode => _themeMode;
+  AccentPreset get accent => _accent;
   bool get isDark => _themeMode == ThemeMode.dark;
 
   AppThemeService._() {
@@ -160,8 +252,24 @@ class AppThemeService extends ChangeNotifier {
         }
         notifyListeners();
       }
+      final savedAccent = prefs.getString(_accentKey);
+      if (savedAccent != null) {
+        _accent = AccentPreset.fromId(savedAccent);
+        notifyListeners();
+      }
     } catch (e) {
       debugPrint('Error loading theme mode: $e');
+    }
+  }
+
+  Future<void> setAccent(AccentPreset preset) async {
+    _accent = preset;
+    notifyListeners();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_accentKey, preset.id);
+    } catch (e) {
+      debugPrint('Error saving accent: $e');
     }
   }
 
@@ -190,6 +298,7 @@ class AppThemeService extends ChangeNotifier {
     borderSubtle: Color(0x1AFFFFFF), // 10% white
     goldPrimary: Color(0xFFF59E0B), // Amber-500
     goldGlow: Color(0x50F59E0B),
+    orbSecondary: Color(0xFF312E81), // Indigo-900
     emeraldLive: Color(0xFF10B981), // Emerald-500
     roseDanger: Color(0xFFEF4444), // Red-500
     textPrimary: Color(0xFFF8FAFC), // Slate-50
@@ -213,6 +322,7 @@ class AppThemeService extends ChangeNotifier {
     borderSubtle: Color(0x14000000), // 8% black
     goldPrimary: Color(0xFFD97706), // Amber-600
     goldGlow: Color(0x40D97706),
+    orbSecondary: Color(0xFF3B82F6), // Blue-500
     emeraldLive: Color(0xFF059669), // Emerald-600
     roseDanger: Color(0xFFDC2626), // Red-600
     textPrimary: Color(0xFF0F172A), // Slate-900
@@ -227,24 +337,40 @@ class AppThemeService extends ChangeNotifier {
     isDark: false,
   );
 
+  /// Base palettes with the currently selected accent applied.
+  static RhemaColors get darkAccentColors => darkColors.copyWith(
+    goldPrimary: instance._accent.darkPrimary,
+    goldGlow: instance._accent.darkGlow,
+    textGold: instance._accent.darkTextGold,
+    orbSecondary: instance._accent.darkOrb,
+  ) as RhemaColors;
+
+  static RhemaColors get lightAccentColors => lightColors.copyWith(
+    goldPrimary: instance._accent.lightPrimary,
+    goldGlow: instance._accent.lightGlow,
+    textGold: instance._accent.lightTextGold,
+    orbSecondary: instance._accent.lightOrb,
+  ) as RhemaColors;
+
   static ThemeData get darkTheme {
+    final c = darkAccentColors;
     return ThemeData(
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: darkColors.scaffoldBackground,
-      canvasColor: darkColors.surface,
-      cardColor: darkColors.surface,
+      scaffoldBackgroundColor: c.scaffoldBackground,
+      canvasColor: c.surface,
+      cardColor: c.surface,
       splashFactory: InkSparkle.splashFactory,
       colorScheme: ColorScheme.dark(
-        primary: darkColors.goldPrimary,
-        secondary: darkColors.emeraldLive,
-        surface: darkColors.surface,
-        surfaceContainerHighest: darkColors.surfaceVariant,
-        error: darkColors.roseDanger,
-        onPrimary: darkColors.scaffoldBackground,
-        onSurface: darkColors.textPrimary,
+        primary: c.goldPrimary,
+        secondary: c.emeraldLive,
+        surface: c.surface,
+        surfaceContainerHighest: c.surfaceVariant,
+        error: c.roseDanger,
+        onPrimary: c.scaffoldBackground,
+        onSurface: c.textPrimary,
       ),
       textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme),
-      dividerTheme: DividerThemeData(color: darkColors.divider, thickness: 1),
+      dividerTheme: DividerThemeData(color: c.divider, thickness: 1),
       cardTheme: const CardThemeData(clipBehavior: Clip.antiAlias),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -254,29 +380,30 @@ class AppThemeService extends ChangeNotifier {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.antiAlias,
       ),
-      extensions: const [darkColors],
+      extensions: [c],
       useMaterial3: true,
     );
   }
 
   static ThemeData get lightTheme {
+    final c = lightAccentColors;
     return ThemeData(
       brightness: Brightness.light,
-      scaffoldBackgroundColor: lightColors.scaffoldBackground,
-      canvasColor: lightColors.surface,
-      cardColor: lightColors.surface,
+      scaffoldBackgroundColor: c.scaffoldBackground,
+      canvasColor: c.surface,
+      cardColor: c.surface,
       splashFactory: InkSparkle.splashFactory,
       colorScheme: ColorScheme.light(
-        primary: lightColors.goldPrimary,
-        secondary: lightColors.emeraldLive,
-        surface: lightColors.surface,
-        surfaceContainerHighest: lightColors.surfaceVariant,
-        error: lightColors.roseDanger,
+        primary: c.goldPrimary,
+        secondary: c.emeraldLive,
+        surface: c.surface,
+        surfaceContainerHighest: c.surfaceVariant,
+        error: c.roseDanger,
         onPrimary: Colors.white,
-        onSurface: lightColors.textPrimary,
+        onSurface: c.textPrimary,
       ),
       textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme),
-      dividerTheme: DividerThemeData(color: lightColors.divider, thickness: 1),
+      dividerTheme: DividerThemeData(color: c.divider, thickness: 1),
       cardTheme: const CardThemeData(clipBehavior: Clip.antiAlias),
       popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -286,7 +413,7 @@ class AppThemeService extends ChangeNotifier {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.antiAlias,
       ),
-      extensions: const [lightColors],
+      extensions: [c],
       useMaterial3: true,
     );
   }

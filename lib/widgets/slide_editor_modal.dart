@@ -177,15 +177,15 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
                           width: 36,
                           height: 36,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF59E0B).withAlpha(40),
+                            color: colors.goldPrimary.withAlpha(40),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: const Color(0xFFF59E0B).withAlpha(90),
+                              color: colors.goldPrimary.withAlpha(90),
                             ),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.slideshow,
-                            color: Color(0xFFF59E0B),
+                            color: colors.goldPrimary,
                             size: 20,
                           ),
                         ),
@@ -244,7 +244,7 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
                               ).copyWith(
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: const Color(0xFFF59E0B).withAlpha(150),
+                                  color: colors.goldPrimary.withAlpha(150),
                                   width: 1.5,
                                 ),
                                 boxShadow: [
