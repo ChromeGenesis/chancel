@@ -216,44 +216,51 @@ class ChurchLogoView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Vertical beam
-            Container(
-              width: barWidth,
-              height: emblemSize * 0.92,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFD97706), Color(0xFFFBBF24)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(barWidth / 2),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.amber.withAlpha(89),
-                    blurRadius: 26,
-                    offset: const Offset(0, 8),
+        // Both beams centered in the same box, overlapped via Stack.
+        SizedBox(
+          width: emblemSize * 0.92,
+          height: emblemSize * 0.92,
+          child: Stack(
+            children: [
+              Center(
+                // Vertical beam
+                child: Container(
+                  width: barWidth,
+                  height: emblemSize * 0.92,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFD97706), Color(0xFFFBBF24)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.circular(barWidth / 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.amber.withAlpha(89),
+                        blurRadius: 26,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            // Horizontal beam
-            Container(
-              width: emblemSize * 0.92,
-              height: barWidth,
-              margin: EdgeInsets.only(top: -emblemSize * 0.5),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFD97706), Color(0xFFFBBF24)],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
                 ),
-                borderRadius: BorderRadius.circular(barWidth / 2),
               ),
-            ),
-          ],
+              Center(
+                // Horizontal beam
+                child: Container(
+                  width: emblemSize * 0.92,
+                  height: barWidth,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFD97706), Color(0xFFFBBF24)],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
+                    borderRadius: BorderRadius.circular(barWidth / 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         SizedBox(height: emblemSize * 0.24),
         _name(context),
