@@ -92,13 +92,26 @@ class _BibleSearch {
     }
 
     // ── TIER 2: Topic / life-concept lookup ──────────────────────────────
-    // Curated concept→verse map; fills gaps semantic didn't surface.
+    // Curated concept→verse map; fills gaps semantic didn't surface. Strong
+    // multi-word paraphrase matches encode knowledge the embedding model
+    // lacks (spoken "Paul persecuting Christians" must surface Acts 8–9, not
+    // Paul's letter openings), so they outrank even plausible semantic
+    // guesses. Single-word topic hits keep the old flat score.
     await _BibleTopics._ensureTopicsLoaded();
     for (final rawPhrase in candidatePhrases) {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
-      for (final tRef in _BibleTopics._findTopicVerses(phrase)) {
-        addMatch(tRef, phrase, 4000.0);
+      final (tRefs, fraction) = _BibleTopics._findTopicVersesWithScore(phrase);
+      if (tRefs.isEmpty) continue;
+      final significantCount = phrase
+          .split(RegExp(r'\s+'))
+          .where((w) => w.length > 2 && !_kStopWords.contains(w))
+          .length;
+      final score = significantCount >= 2
+          ? 5500.0 + 5000.0 * fraction
+          : 4000.0;
+      for (final tRef in tRefs) {
+        addMatch(tRef, phrase, score);
       }
     }
 

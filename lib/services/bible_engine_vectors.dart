@@ -6,8 +6,8 @@ part of 'bible_engine.dart';
 /// runs in a dedicated background isolate ([_vectorSearchWorkerEntry]) so live
 /// speech detection never blocks the UI thread. Tokenization (cheap) stays on
 /// the caller's thread; the worker returns the top-K (index → score) matches.
-/// The original synchronous path ([_searchSync]) remains as a fallback if the
-/// isolate cannot be spawned or the worker dies.
+/// If the isolate cannot be spawned or the worker dies, the semantic tier is
+/// simply skipped (the topic and keyword tiers still answer the query).
 class _BibleVectorSearch {
   // Semantic Vector Search Runtime
   static OrtSession? _ortSession;
@@ -66,8 +66,9 @@ class _BibleVectorSearch {
       _isVectorEngineLoaded = true;
 
       // 6. Spawn the background worker so inference + scoring never block the
-      //    UI thread. A failure here only disables the fast path (the sync
-      //    fallback still works), so it must never surface to the caller.
+      //    UI thread. A failure here only disables the semantic tier (topic +
+      //    keyword tiers still answer the query), so it must never surface to
+      //    the caller.
       unawaited(_spawnWorker());
     } catch (e) {
       debugPrint('Vector Engine loading info/fallback: $e');
@@ -99,6 +100,12 @@ class _BibleVectorSearch {
         'dim': 384,
         'maxLen': 64,
       });
+      // SendPort.send eagerly copies the message, so the main isolate's
+      // ~48MB float32 copy is now dead weight — the worker owns the only
+      // copy the search path uses. Drop it so it can be GC'd. (There is no
+      // sync fallback anymore: an unready worker just skips the semantic
+      // tier, so nothing else reads this buffer.)
+      _verseVectorsFloat32 = null;
       _workerReady = await receivePort.first.timeout(
             const Duration(seconds: 15),
           ) ==
@@ -252,6 +259,35 @@ class _BibleVectorSearch {
     return result;
   }
 
+  /// Greedy WordPiece tokenization matching the model's BERT-style vocab:
+  /// the whole word first, then the longest `##`-prefixed subwords. Returns
+  /// a single '[UNK]' token when the word can't be split into known pieces.
+  static List<String> _wordPieceTokens(
+    String word,
+    Map<String, int> vocab,
+  ) {
+    final tokens = <String>[];
+    var start = 0;
+    while (start < word.length) {
+      var end = word.length;
+      String? best;
+      while (end > start) {
+        final piece = start == 0
+            ? word.substring(start, end)
+            : '##${word.substring(start, end)}';
+        if (vocab.containsKey(piece)) {
+          best = piece;
+          break;
+        }
+        end--;
+      }
+      if (best == null) return const ['[UNK]'];
+      tokens.add(best);
+      start = end;
+    }
+    return tokens;
+  }
+
   /// Converts IEEE 754 half-precision float (16-bit) to 32-bit float
   static double _halfToFloat(int h) {
     final s = (h >> 15) & 0x0001;
@@ -282,7 +318,10 @@ class _BibleVectorSearch {
     double minScore = 0.45,
   }) async {
     await ensureVectorEngineLoaded();
-    if (!_isVectorEngineLoaded || _ortSession == null || _vocab == null || _verseVectorsFloat32 == null || _verseRefs == null) {
+    if (!_isVectorEngineLoaded ||
+        _ortSession == null ||
+        _vocab == null ||
+        _verseRefs == null) {
       return [];
     }
 
@@ -295,25 +334,35 @@ class _BibleVectorSearch {
     }
 
     try {
-      // 1. Tokenize query
+      // 1. Tokenize query with WordPiece (the model's BERT-style vocab is
+      //    subword-based — the old word→id lookup collapsed every inflection
+      //    like "persecuting"/"baptizing" to '[UNK]' noise). bge-small's
+      //    retrieval instruction is prepended to queries (never the verses) —
+      //    it's how the model was tuned and measurably improves ranking
+      //    (A/B: 7/11 vs 6/11 probe hits on this corpus).
       const maxLen = 64;
-      final clean = query.toLowerCase().replaceAll(RegExp(r'[\p{P}]+', unicode: true), ' ').trim();
+      const retrievalPrefix =
+          'Represent this sentence for searching relevant passages: ';
+      final clean = (retrievalPrefix + query)
+          .toLowerCase()
+          .replaceAll(RegExp(r'[\p{P}]+', unicode: true), ' ')
+          .trim();
       final words = clean.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
 
-      // Guard: out-of-vocabulary words collapse the query embedding to
-      // '[UNK]' noise, so the model can't tell "queen of Sheba" from any
-      // other royal person and ranks unrelated verses (e.g. the "king of X"
-      // list in Joshua 12) above real keyword matches. Only trust the
-      // embedding when every significant word is known to the model.
+      // Guard: words that can't be split into known subwords collapse the
+      // query embedding to '[UNK]' noise, so the model can't tell "queen of
+      // Sheba" from any other royal person and ranks unrelated verses (e.g.
+      // the "king of X" list in Joshua 12) above real keyword matches. Only
+      // trust the embedding when every significant word tokenizes cleanly.
       final significantWords =
           words.where((w) => w.length > 2 && !_kStopWords.contains(w));
-      if (significantWords.any((w) => !_vocab!.containsKey(w))) {
+      if (significantWords.any((w) => _wordPieceTokens(w, _vocab!).contains('[UNK]'))) {
         return [];
       }
 
       final tokens = ['[CLS]'];
       for (final w in words) {
-        tokens.add(_vocab!.containsKey(w) ? w : '[UNK]');
+        tokens.addAll(_wordPieceTokens(w, _vocab!));
       }
       tokens.add('[SEP]');
       final tokenCount = math.min(tokens.length, maxLen);

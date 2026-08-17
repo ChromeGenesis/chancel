@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -156,7 +157,7 @@ class OperatorHeader extends StatelessWidget {
               GlassButton(
                 icon: const Icon(Icons.connected_tv, size: 14),
                 label: 'PROJECT (F5)',
-                isSuccess: true,
+                isPrimary: true,
                 onPressed: onLaunchProjector,
               ),
               const SizedBox(width: 8),
@@ -191,8 +192,9 @@ class OperatorHeader extends StatelessWidget {
   }
 }
 
-/// Pulsing AI-mic pill with an animated 5-bar equalizer. The pulse ring only
-/// runs while listening; the equalizer bars respond to the live audio level.
+/// Pulsing AI-mic pill with an animated 7-bar equalizer. The pulse ring only
+/// runs while listening; the equalizer bars respond to the live audio level
+/// and breathe gently while connected-but-silent (e.g. during handshake).
 class _MicControl extends StatefulWidget {
   final bool isListening;
   final double audioLevel;
@@ -215,7 +217,7 @@ class _MicControlState extends State<_MicControl>
     duration: const Duration(milliseconds: 1100),
   );
 
-  static const List<double> _barScales = [0.55, 0.9, 1.0, 0.7, 0.45];
+  static const List<double> _barScales = [0.5, 0.75, 1.0, 1.3, 1.0, 0.75, 0.5];
 
   @override
   void didUpdateWidget(_MicControl old) {
@@ -323,27 +325,57 @@ class _MicControlState extends State<_MicControl>
             },
           ),
         ),
-        // Animated 5-bar equalizer
+        // Animated 7-bar equalizer: rose→gold gradient bars with rounded
+        // caps and a soft glow. While connected but silent the bars breathe
+        // on the pulse loop so the pill never looks dead.
         if (listening) ...[
           const SizedBox(width: 8),
           SizedBox(
-            width: 46,
-            height: 22,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final scale in _barScales)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 110),
-                    width: 4,
-                    height: (2 + 18 * level * scale).clamp(2.0, 20.0),
-                    decoration: BoxDecoration(
-                      color: colors.roseDanger.withAlpha(200),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-              ],
+            width: 64,
+            height: 26,
+            child: AnimatedBuilder(
+              animation: _pulse,
+              builder: (ctx, _) {
+                final t = _pulse.value; // 0..1, looping while listening
+                final isIdle = level <= 0.001;
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < _barScales.length; i++)
+                      Container(
+                        width: 5,
+                        height: isIdle
+                            ? 3.5 +
+                                6.5 *
+                                    (0.5 +
+                                        0.5 *
+                                            math.sin(
+                                              2 * math.pi * t + i * 1.15,
+                                            ))
+                            : (3 + 19 * level * _barScales[i])
+                                  .clamp(3.0, 24.0),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              colors.goldPrimary.withAlpha(170),
+                              colors.roseDanger,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(3),
+                          boxShadow: [
+                            BoxShadow(
+                              color: colors.roseDanger.withAlpha(70),
+                              blurRadius: 4,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
         ],

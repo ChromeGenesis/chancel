@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:convert';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
@@ -44,6 +45,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   // AI Speech State
   bool _isListening = false;
+  int _snackTestIndex = 0;
   double _audioLevel = 0.0;
   final List<TranscriptItem> _transcriptHistory = [];
   String _currentInterim = '';
@@ -279,13 +281,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   void _toggleListening() async {
     if (_isListening) {
-      await _liveService?.stop();
+      // Flip the pill OFF immediately — the recorder + websocket teardown
+      // takes a moment and the button shouldn't lag behind the click.
       if (mounted) {
         setState(() {
           _isListening = false;
           _audioLevel = 0.0;
         });
       }
+      await _liveService?.stop();
     } else {
       if (_apiKey.isEmpty) {
         GlassSnackbar.show(
@@ -297,6 +301,16 @@ class _OperatorScreenState extends State<OperatorScreen> {
         _openSettingsDialog();
         return;
       }
+
+      // Flip the mic pill ON immediately instead of waiting for the
+      // Deepgram handshake + mic warm-up — the button should respond the
+      // instant it's clicked.
+      setState(() => _isListening = true);
+
+      // Pre-warm the ONNX semantic engine in the background while the mic
+      // connects, so the first spoken-utterance citation doesn't stall on
+      // model load. (Typed search triggers the same load on first use.)
+      unawaited(BibleEngine.ensureVectorEngineLoaded());
 
       _liveService = DeepgramLiveService(
         apiKey: _apiKey,
@@ -340,7 +354,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
       );
 
       await _liveService!.start();
-      if (mounted) setState(() => _isListening = true);
+      // Roll back the optimistic flip if start() bailed (bad key, no mic
+      // permission, connection failure — the error callbacks also reset).
+      if (mounted && !_liveService!.isRunning) {
+        setState(() => _isListening = false);
+      }
     }
   }
 
@@ -462,6 +480,24 @@ class _OperatorScreenState extends State<OperatorScreen> {
         _launchProjectorWindow();
       } else if (event.logicalKey == LogicalKeyboardKey.f6) {
         _displaySync.toggleRehearsal();
+      } else if (event.logicalKey == LogicalKeyboardKey.f12) {
+        // Dev trigger: cycles snackbar variants so the styling (width,
+        // corners, progress-bar alignment) can be eyeballed on demand.
+        const types = [
+          SnackType.info,
+          SnackType.success,
+          SnackType.warning,
+          SnackType.error,
+        ];
+        final type = types[_snackTestIndex % types.length];
+        _snackTestIndex++;
+        GlassSnackbar.show(
+          context,
+          type: type,
+          title: 'Test snackbar (F12)',
+          message:
+              '$type variant — check width, corners and progress bar alignment.',
+        );
       }
     }
   }

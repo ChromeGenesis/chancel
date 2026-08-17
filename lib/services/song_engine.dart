@@ -23,12 +23,11 @@ class SongEngine {
   bool get isLoaded => _isLoaded;
 
   SongEngine._() {
-    _initSongs();
-  }
-
-  void _initSongs() {
+    // Only the bundled defaults are available immediately. The full
+    // ~23MB worship_songs.json database loads lazily the first time the
+    // Songs tab opens (SongsView calls loadSongsAsync) — eagerly parsing
+    // it at startup was a big chunk of the app's idle RAM.
     _songs = List.from(defaultSongs);
-    loadSongsAsync();
   }
 
   Future<void> loadSongsAsync() async {

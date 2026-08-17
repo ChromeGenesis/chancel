@@ -12,6 +12,21 @@ class _BibleDataset {
   // Guards against concurrent loads of the same translation.
   static final Map<String, Future<List<dynamic>?>> _loadingFutures = {};
 
+  // Caches stay bounded — every search fetches up to 50 verse texts and
+  // every browsed chapter is cached, so without a cap a long session slowly
+  // inflates the app's resident memory.
+  static const int _maxVerseTextCacheEntries = 800;
+  static const int _maxChapterCacheEntries = 120;
+
+  static void _trimCache<K, V>(Map<K, V> cache, int maxEntries) {
+    if (cache.length <= maxEntries) return;
+    final overflow = cache.length - maxEntries;
+    final keys = cache.keys.take(overflow).toList();
+    for (final k in keys) {
+      cache.remove(k);
+    }
+  }
+
   static Future<List<dynamic>?> loadBibleDataset([
     String translation = 'KJV',
   ]) async {
@@ -94,20 +109,45 @@ class _BibleDataset {
     final inverted = _invertedIndexes[code];
     if (inverted == null) return const [];
 
+    final Set<int> merged = {};
+    void addKey(String key) {
+      final list = inverted[key];
+      if (list != null) merged.addAll(list);
+    }
+
     // Direct match
-    final direct = inverted[word];
-    if (direct != null && direct.isNotEmpty) return direct;
+    addKey(word);
 
     // Stemming & morphological expansion
-    final candidates = _expandBiblicalStems(word);
-    final Set<int> merged = {};
-    for (final stem in candidates) {
-      final list = inverted[stem];
-      if (list != null) {
-        merged.addAll(list);
+    for (final stem in _expandBiblicalStems(word)) {
+      addKey(stem);
+    }
+
+    // Root-prefix fallback: the index stores inflected forms, so map the
+    // query word's root onto every form sharing it — "persecute" →
+    // persecuted/persecutest/persecuteth/persecuting, "christians" →
+    // christian. (Only relevant when the exact form isn't in the index.)
+    final root = _stripInflections(word);
+    if (root.length >= 4) {
+      for (final key in inverted.keys) {
+        if (_stripInflections(key).startsWith(root)) {
+          addKey(key);
+        }
       }
     }
     return merged.toList();
+  }
+
+  /// Strips one common English/biblical inflection suffix from [w] to find
+  /// its root ("persecuting"/"persecuted"/"persecutest" → "persecut").
+  static String _stripInflections(String w) {
+    const suffixes = ['ing', 'ed', 'eth', 'est', 'ies', 'es', 's', 'e', 'y'];
+    for (final suffix in suffixes) {
+      if (w.length > suffix.length + 2 && w.endsWith(suffix)) {
+        return w.substring(0, w.length - suffix.length);
+      }
+    }
+    return w;
   }
 
   static List<String> _expandBiblicalStems(String word) {
@@ -197,6 +237,7 @@ class _BibleDataset {
           if (verses.isNotEmpty) {
             final result = verses.join(' ');
             _verseTextCache[cacheKey] = result;
+            _trimCache(_verseTextCache, _maxVerseTextCacheEntries);
             return result;
           }
         }
@@ -221,6 +262,7 @@ class _BibleDataset {
             jsonMap['text'].toString().replaceAll('\n', ' '),
           );
           _verseTextCache[cacheKey] = clean;
+          _trimCache(_verseTextCache, _maxVerseTextCacheEntries);
           return clean;
         }
       }
@@ -268,6 +310,7 @@ class _BibleDataset {
             );
           });
           _chapterCache[cacheKey] = res;
+          _trimCache(_chapterCache, _maxChapterCacheEntries);
           return res;
         }
       }

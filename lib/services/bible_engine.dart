@@ -95,14 +95,18 @@ class BibleEngine {
 
   /// Pre-warms only the active [priority] translation and KJV (for speech matching).
   /// Other translations are loaded on-demand in <15ms with zero CPU spike.
+  ///
+  /// The full-text index is built off the typing path so the first search
+  /// never blocks the UI thread. The ONNX vector engine (model + ~50MB of
+  /// verse vectors + worker isolate) is deliberately NOT loaded here — it's
+  /// the biggest chunk of idle RAM, so it loads lazily on the first semantic
+  /// search and is pre-warmed when the AI mic starts.
   static void preWarmTranslations({String priority = 'KJV'}) {
     final code = priority.toUpperCase();
     _BibleDataset.loadBibleDataset(code);
     if (code != 'KJV') {
       _BibleDataset.loadBibleDataset('KJV');
     }
-    // Build the full-text index and start the semantic worker at startup (off
-    // the typing path) so the first search never blocks the UI thread.
     unawaited(() async {
       await _BibleDataset.loadBibleDataset(code);
       _BibleDataset._ensureIndexed(code);
@@ -110,7 +114,6 @@ class BibleEngine {
         await _BibleDataset.loadBibleDataset('KJV');
         _BibleDataset._ensureIndexed('KJV');
       }
-      await _BibleVectorSearch.ensureVectorEngineLoaded();
     }());
   }
 

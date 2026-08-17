@@ -170,21 +170,28 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
     final fg = colors.textPrimary;
     final topPad = MediaQuery.paddingOf(context).top;
 
+    // Desktop layout: centered pill with a capped width instead of the
+    // mobile full-width bar.
     return Positioned(
-      top: topPad,
-      left: 8,
-      right: 8,
+      top: topPad + 10,
+      left: 0,
+      right: 0,
       child: SlideTransition(
         position: _slideAnim,
-        child: GestureDetector(
-          onTap: widget.onTap,
-          onVerticalDragEnd: (details) {
-            if (details.velocity.pixelsPerSecond.dy < 0) {
-              _dismiss();
-            }
-          },
-          onHorizontalDragEnd: (_) => _dismiss(),
-          child: _buildCard(colors, bg, fg),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: GestureDetector(
+              onTap: widget.onTap,
+              onVerticalDragEnd: (details) {
+                if (details.velocity.pixelsPerSecond.dy < 0) {
+                  _dismiss();
+                }
+              },
+              onHorizontalDragEnd: (_) => _dismiss(),
+              child: _buildCard(colors, bg, fg),
+            ),
+          ),
         ),
       ),
     );
@@ -200,12 +207,16 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: fg.withAlpha(35)),
         ),
-        child: Column(
+        // Clip the progress bar (and anything else) to the card's rounded
+        // corners so the bottom track doesn't poke past them.
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 11, 14, 11),
+              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
@@ -230,30 +241,16 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.2,
-                            shadows: [
-                              Shadow(
-                                color: bg.withAlpha(140),
-                                blurRadius: 4,
-                                offset: const Offset(0, 0.5),
-                              ),
-                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
+                        const SizedBox(height: 3),
                         Text(
                           widget.message,
                           style: GoogleFonts.outfit(
                             color: fg,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
-                            height: 1.3,
-                            shadows: [
-                              Shadow(
-                                color: bg.withAlpha(120),
-                                blurRadius: 3,
-                                offset: const Offset(0, 0.5),
-                              ),
-                            ],
+                            height: 1.35,
                           ),
                         ),
                       ],
@@ -293,9 +290,6 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
                       child: Container(
                         decoration: BoxDecoration(
                           color: accent.withAlpha(200),
-                          borderRadius: const BorderRadius.horizontal(
-                            right: Radius.circular(2),
-                          ),
                         ),
                       ),
                     ),
@@ -304,6 +298,7 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
               ),
             ),
           ],
+          ),
         ),
       ),
     );

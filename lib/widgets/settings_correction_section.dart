@@ -83,14 +83,17 @@ class CorrectionSettingsSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Text(
-                        'Transcript Correction (optional)',
-                        style: GoogleFonts.outfit(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? Colors.white70
-                              : const Color(0xFF475569),
+                      Flexible(
+                        child: Text(
+                          'Transcript Correction (optional)',
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.outfit(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.white70
+                                : const Color(0xFF475569),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -146,7 +149,7 @@ class CorrectionSettingsSection extends StatelessWidget {
             const SizedBox(width: 12),
             Switch(
               value: correctionEnabled,
-              activeThumbColor: const Color(0xFFF59E0B),
+              activeThumbColor: colors.goldPrimary,
               onChanged: onCorrectionEnabledChanged,
             ),
           ],
@@ -206,10 +209,10 @@ class CorrectionSettingsSection extends StatelessWidget {
                           decoration: glassInputDecoration(
                             context: context,
                             hintText: 'Model (llama-3.3-70b-versatile)',
-                            prefixIcon: const Icon(
+                            prefixIcon: Icon(
                               Icons.smart_toy_outlined,
                               size: 16,
-                              color: Color(0xFFF59E0B),
+                              color: colors.goldPrimary,
                             ),
                           ),
                         ),
@@ -243,10 +246,10 @@ class CorrectionSettingsSection extends StatelessWidget {
                     decoration: glassInputDecoration(
                       context: context,
                       hintText: 'Base URL (api.groq.com/openai/v1)',
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.link,
                         size: 16,
-                        color: Color(0xFFF59E0B),
+                        color: colors.goldPrimary,
                       ),
                     ),
                   ),
@@ -264,10 +267,10 @@ class CorrectionSettingsSection extends StatelessWidget {
                     decoration: glassInputDecoration(
                       context: context,
                       hintText: 'API Key (e.g. Groq gsk_...)',
-                      prefixIcon: const Icon(
+                      prefixIcon: Icon(
                         Icons.auto_fix_high,
                         size: 16,
-                        color: Color(0xFFF59E0B),
+                        color: colors.goldPrimary,
                       ),
                     ),
                   ),

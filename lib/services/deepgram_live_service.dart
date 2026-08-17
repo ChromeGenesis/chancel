@@ -37,6 +37,13 @@ class DeepgramLiveService {
   bool _isRunning = false;
   bool _recordingStarted = false;
 
+  /// Set by [stop] so a concurrent [start] (still awaiting a permission
+  /// check / WebSocket handshake / mic stream) can notice it was cancelled
+  /// and bail out without touching nulled fields or surfacing a spurious
+  /// error. This is what made click-mic-then-click-again crash with
+  /// "Null check operator used on a null value".
+  bool _stopRequested = false;
+
   /// Accumulated finalized segments of the current utterance.
   ///
   /// Deepgram emits `is_final: true` for each segment of a single utterance
@@ -66,12 +73,20 @@ class DeepgramLiveService {
       onError('Please configure your Deepgram API Key in Settings.');
       return;
     }
+    _stopRequested = false;
 
     try {
       onStatus('connecting');
 
-      _audioRecorder = AudioRecorder();
-      final hasPermission = await _audioRecorder!.hasPermission();
+      // Work through locals instead of _audioRecorder!/_channel!: a
+      // concurrent stop() nulls those fields while tearing down, which used
+      // to trip a null-check in the middle of start(). stop() sets
+      // _stopRequested and does the cleanup; start() only needs to notice
+      // after each await and bail before touching anything further.
+      final recorder = AudioRecorder();
+      _audioRecorder = recorder;
+      final hasPermission = await recorder.hasPermission();
+      if (_stopRequested) return;
       if (!hasPermission) {
         onError('Microphone permission not granted.');
         onStatus('error');
@@ -101,12 +116,13 @@ class DeepgramLiveService {
         stop();
       }
 
-      _channel = IOWebSocketChannel.connect(
+      final channel = IOWebSocketChannel.connect(
         wsUrl,
         headers: {'Authorization': 'Token ${apiKey.trim()}'},
       );
+      _channel = channel;
 
-      _channel!.stream.listen(
+      channel.stream.listen(
         (dynamic message) {
           try {
             final dynamic decoded = json.decode(message.toString());
@@ -174,12 +190,12 @@ class DeepgramLiveService {
       // not be left unhandled — that surfaces as an unhandled async
       // exception and can crash the app.
       try {
-        await _channel!.ready.timeout(const Duration(seconds: 10));
+        await channel.ready.timeout(const Duration(seconds: 10));
       } catch (e) {
         Logger.error('Deepgram handshake failed', e);
         fail('Deepgram connection failed. Check API key and internet.');
       }
-      if (failureReported) return;
+      if (failureReported || _stopRequested) return;
 
       final recordConfig = const RecordConfig(
         encoder: AudioEncoder.pcm16bits,
@@ -187,7 +203,14 @@ class DeepgramLiveService {
         numChannels: 1,
       );
 
-      final audioStream = await _audioRecorder!.startStream(recordConfig);
+      final audioStream = await recorder.startStream(recordConfig);
+      if (_stopRequested) {
+        // stop() disposed the recorder while the mic stream was coming up —
+        // discard the stream and let stop() finish the cleanup.
+        final sub = audioStream.listen((_) {});
+        await sub.cancel();
+        return;
+      }
       _recordingStarted = true;
       _isRunning = true;
       onStatus('connected');
@@ -212,8 +235,12 @@ class DeepgramLiveService {
       });
     } catch (e) {
       Logger.error('Deepgram live service start error', e);
-      onError('Failed to start microphone: $e');
-      onStatus('error');
+      // If the user stopped the mic mid-start, this is a cancelled attempt,
+      // not a failure — don't flash an error snackbar.
+      if (!_stopRequested) {
+        onError('Failed to start microphone: $e');
+        onStatus('error');
+      }
       stop();
     }
   }
@@ -246,6 +273,7 @@ class DeepgramLiveService {
   }
 
   Future<void> stop() async {
+    _stopRequested = true;
     if (!_isRunning && _audioRecorder == null && _channel == null) return;
     // Flush any pending utterance so a line cut off by stopping the mic
     // isn't silently dropped.
