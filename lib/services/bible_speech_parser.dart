@@ -30,8 +30,9 @@ class BibleSpeechParser {
       r'[.!?]["'
       "'"
       r'”)]*\s*$',
-    ).hasMatch(t))
+    ).hasMatch(t)) {
       return true;
+    }
 
     // 2. Short line ending in a number → likely the tail of a split
     //    reference (e.g. "verse 22", "3 10") that needs the book/verse from

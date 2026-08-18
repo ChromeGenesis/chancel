@@ -15,17 +15,6 @@ class MonitorVideoDeck extends StatelessWidget {
     required this.state,
   });
 
-  String _formatDuration(int ms) {
-    if (ms <= 0) return '00:00';
-    final d = Duration(milliseconds: ms);
-    final min = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    if (d.inHours > 0) {
-      return '${d.inHours}:$min:$sec';
-    }
-    return '$min:$sec';
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -66,7 +55,7 @@ class MonitorVideoDeck extends StatelessWidget {
                 ],
               ),
               Text(
-                '${_formatDuration(posMs)} / ${_formatDuration(durMs)}',
+                '${formatDurationMs(posMs)} / ${formatDurationMs(durMs)}',
                 style: GoogleFonts.firaCode(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,

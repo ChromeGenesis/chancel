@@ -164,7 +164,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   Future<void> _initSubWindow() async {
     try {
       final current = await WindowController.fromCurrentEngine();
-      final autoFullscreen = widget.arguments != null &&
+      final autoFullscreen =
+          widget.arguments != null &&
           widget.arguments!['autoFullscreen'] == true;
       if (widget.arguments != null && widget.arguments!['targetX'] != null) {
         final x = (widget.arguments!['targetX'] as num).toDouble();
@@ -246,13 +247,24 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   @override
+  void reassemble() {
+    super.reassemble();
+    try {
+      _player.stop();
+    } catch (_) {}
+  }
+
+  @override
   void dispose() {
     _syncPollTimer?.cancel();
     _posSub?.cancel();
     _durSub?.cancel();
     _playSub?.cancel();
     _displaySync.removeListener(_onStateChange);
-    _player.dispose();
+    try {
+      _player.stop();
+      _player.dispose();
+    } catch (_) {}
     _focusNode.dispose();
     super.dispose();
   }

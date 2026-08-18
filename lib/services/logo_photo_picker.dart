@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:file_selector/file_selector.dart';
-import 'package:path_provider/path_provider.dart';
 
+import 'app_storage.dart';
 import 'logger.dart';
 
 /// Opens a native file dialog for an image and copies the chosen file into
@@ -22,7 +22,7 @@ Future<String?> pickAndStoreLogoPhoto() async {
     final ext = file.name.contains('.')
         ? file.name.substring(file.name.lastIndexOf('.'))
         : '.png';
-    final dir = await getApplicationSupportDirectory();
+    final dir = await AppStorage.getSupportDirectory();
     final target = File('${dir.path}${Platform.pathSeparator}logo_photo$ext');
     await File(file.path).copy(target.path);
     return target.path;

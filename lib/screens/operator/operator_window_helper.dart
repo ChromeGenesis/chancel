@@ -49,14 +49,18 @@ class OperatorWindowHelper {
       final bool isExternal =
           isMultiDisplay && (targetDisplay != availableDisplays.first);
 
-      final double targetX =
-          isExternal ? (targetDisplay?.visiblePosition?.dx ?? 0.0) : 60.0;
-      final double targetY =
-          isExternal ? (targetDisplay?.visiblePosition?.dy ?? 0.0) : 60.0;
-      final double targetW =
-          isExternal ? (targetDisplay?.size.width ?? 1920.0) : 960.0;
-      final double targetH =
-          isExternal ? (targetDisplay?.size.height ?? 1080.0) : 540.0;
+      final double targetX = isExternal
+          ? (targetDisplay?.visiblePosition?.dx ?? 0.0)
+          : 60.0;
+      final double targetY = isExternal
+          ? (targetDisplay?.visiblePosition?.dy ?? 0.0)
+          : 60.0;
+      final double targetW = isExternal
+          ? (targetDisplay?.size.width ?? 1920.0)
+          : 960.0;
+      final double targetH = isExternal
+          ? (targetDisplay?.size.height ?? 1080.0)
+          : 540.0;
 
       final window = await WindowController.create(
         WindowConfiguration(

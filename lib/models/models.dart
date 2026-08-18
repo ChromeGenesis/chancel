@@ -499,3 +499,15 @@ class DisplayState {
         : DisplayThemeConfig(),
   );
 }
+
+/// Formats milliseconds into a standard HH:MM:SS or MM:SS string (SSOT).
+String formatDurationMs(int ms) {
+  if (ms <= 0) return '00:00';
+  final d = Duration(milliseconds: ms);
+  final min = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  if (d.inHours > 0) {
+    return '${d.inHours}:$min:$sec';
+  }
+  return '$min:$sec';
+}

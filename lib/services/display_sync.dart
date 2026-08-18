@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'logger.dart';
+import 'media_engine.dart';
 
 class DisplaySyncService extends ChangeNotifier {
   static final DisplaySyncService instance = DisplaySyncService._();
@@ -175,6 +176,7 @@ class DisplaySyncService extends ChangeNotifier {
 
   /// Displays a photo full-screen on the projector.
   void setLivePhoto(String path) {
+    MediaEngine.instance.addPhoto(path);
     _commit(
       _target.copyWith(
         contentType: ContentType.photo,
@@ -188,15 +190,19 @@ class DisplaySyncService extends ChangeNotifier {
 
   /// Plays a video full-screen on the projector.
   void setLiveVideo(String path) {
+    MediaEngine.instance.addVideo(path);
     _commit(
       _target.copyWith(
         contentType: ContentType.video,
         activeVideoPath: path,
+        isVideoPlaying: true,
         isLive: true,
         isBlack: false,
         isClear: false,
+        videoPositionMs: 0,
       ),
     );
+    sendVideoCommand('video_play');
   }
 
   void setBackground(String bg) {
@@ -213,6 +219,8 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
+  DisplayState? _preLogoState;
+
   void toggleClear() {
     _commit(_target.copyWith(isClear: !_target.isClear, isBlack: false));
   }
@@ -222,14 +230,18 @@ class DisplaySyncService extends ChangeNotifier {
         _target.isLive &&
         !_target.isBlack &&
         !_target.isClear) {
-      if (_target.activeScripture != null) {
-        _commit(_target.copyWith(contentType: ContentType.scripture));
-      } else if (_target.activeSongSlide != null) {
-        _commit(_target.copyWith(contentType: ContentType.song));
-      } else if (_target.activeMedia != null) {
-        _commit(_target.copyWith(contentType: ContentType.media));
+      if (_preLogoState != null) {
+        _commit(
+          _preLogoState!.copyWith(isLive: true, isBlack: false, isClear: false),
+        );
+        if (_preLogoState!.contentType == ContentType.video) {
+          sendVideoCommand('video_play');
+        }
+        _preLogoState = null;
       } else {
-        _commit(_target.copyWith(isLive: false));
+        _commit(
+          _target.copyWith(contentType: ContentType.scripture, isLive: true),
+        );
       }
     } else {
       showLogo();
@@ -239,6 +251,9 @@ class DisplaySyncService extends ChangeNotifier {
   /// Puts the logo screen on the projector regardless of the current content
   /// — used by the header LOGO button, the media template cards, etc.
   void showLogo() {
+    if (_target.contentType != ContentType.logo) {
+      _preLogoState = _target;
+    }
     _commit(
       _target.copyWith(
         contentType: ContentType.logo,

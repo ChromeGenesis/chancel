@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
 import '../../../widgets/church_logo_view.dart';
+import 'live_monitor_video_preview.dart';
 
 class MonitorScreenPreview extends StatelessWidget {
   final DisplayState state;
@@ -266,34 +267,7 @@ class MonitorScreenPreview extends StatelessWidget {
       );
     } else if (state.contentType == ContentType.video &&
         state.activeVideoPath.isNotEmpty) {
-      final fileName = state.activeVideoPath.split(Platform.pathSeparator).last;
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.play_circle_filled,
-            color: DisplayThemeRenderer.getHeaderColor(state),
-            size: 32,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'NOW PLAYING',
-            style: GoogleFonts.outfit(
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-              color: DisplayThemeRenderer.getHeaderColor(state),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            fileName,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(fontSize: 11, color: Colors.white),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      );
+      return LiveMonitorVideoPreview(state: state);
     }
 
     return Center(

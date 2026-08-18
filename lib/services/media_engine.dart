@@ -1,15 +1,23 @@
+import 'dart:async' show unawaited;
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'logger.dart';
+import 'video_thumbnail_manager.dart';
 
 class MediaEngine {
   static final MediaEngine instance = MediaEngine._();
   static const String _storageKey = 'rhema_media_library';
+  static const String _videosStorageKey = 'rhema_saved_videos';
+  static const String _photosStorageKey = 'rhema_saved_photos';
 
   List<MediaItem> _mediaList = [];
+  List<String> _videoList = [];
+  List<String> _photoList = [];
 
   List<MediaItem> get mediaList => _mediaList;
+  List<String> get videoList => List.unmodifiable(_videoList);
+  List<String> get photoList => List.unmodifiable(_photoList);
 
   MediaEngine._() {
     _mediaList = List.from(defaultMedia);
@@ -26,6 +34,17 @@ class MediaEngine {
             .map((e) => MediaItem.fromJson(e as Map<String, dynamic>))
             .toList();
       }
+
+      final savedVideos = prefs.getStringList(_videosStorageKey);
+      if (savedVideos != null) {
+        _videoList = savedVideos;
+        unawaited(VideoThumbnailManager.instance.initCache(_videoList));
+      }
+
+      final savedPhotos = prefs.getStringList(_photosStorageKey);
+      if (savedPhotos != null) {
+        _photoList = savedPhotos;
+      }
     } catch (e) {
       Logger.error('Error loading media: $e');
     }
@@ -36,9 +55,37 @@ class MediaEngine {
       final prefs = await SharedPreferences.getInstance();
       final list = _mediaList.map((m) => m.toJson()).toList();
       await prefs.setString(_storageKey, json.encode(list));
+      await prefs.setStringList(_videosStorageKey, _videoList);
+      await prefs.setStringList(_photosStorageKey, _photoList);
     } catch (e) {
       Logger.error('Error saving media: $e');
     }
+  }
+
+  void addVideo(String path) {
+    if (path.isEmpty) return;
+    _videoList.remove(path);
+    _videoList.insert(0, path);
+    _saveMedia();
+    unawaited(VideoThumbnailManager.instance.initCache([path]));
+  }
+
+  void removeVideo(String path) {
+    _videoList.remove(path);
+    _saveMedia();
+    unawaited(VideoThumbnailManager.instance.deleteThumbnail(path));
+  }
+
+  void addPhoto(String path) {
+    if (path.isEmpty) return;
+    _photoList.remove(path);
+    _photoList.insert(0, path);
+    _saveMedia();
+  }
+
+  void removePhoto(String path) {
+    _photoList.remove(path);
+    _saveMedia();
   }
 
   MediaItem addCustomSlide({

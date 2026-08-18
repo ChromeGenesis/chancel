@@ -2,11 +2,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/logo_templates.dart';
+import '../../../services/media_engine.dart';
 import '../../../services/theme_service.dart';
 
-/// Grid of recently-used photos. Tap to project full-screen.
+/// Grid of saved photos with persistent library support. Tap to project full-screen.
 class MediaPhotosGrid extends StatefulWidget {
   const MediaPhotosGrid({super.key});
 
@@ -16,9 +18,7 @@ class MediaPhotosGrid extends StatefulWidget {
 
 class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
-
-  /// Recently-used photo paths (in-memory for the session).
-  final List<String> _recentPhotos = [];
+  final MediaEngine _mediaEngine = MediaEngine.instance;
 
   @override
   void initState() {
@@ -26,8 +26,8 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     _displaySync.addListener(_onStateChanged);
     final store = LogoTemplateStore.instance;
     for (final tpl in store.templates) {
-      if (tpl.hasPhoto && !_recentPhotos.contains(tpl.imagePath)) {
-        _recentPhotos.add(tpl.imagePath);
+      if (tpl.hasPhoto) {
+        _mediaEngine.addPhoto(tpl.imagePath);
       }
     }
   }
@@ -40,17 +40,19 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
   void _onStateChanged() {
     final path = _displaySync.state.activePhotoPath;
-    if (path.isNotEmpty && !_recentPhotos.contains(path)) {
-      setState(() => _recentPhotos.insert(0, path));
+    if (path.isNotEmpty && !_mediaEngine.photoList.contains(path)) {
+      _mediaEngine.addPhoto(path);
     }
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final currentPhoto = _displaySync.state.activePhotoPath;
+    final photos = _mediaEngine.photoList;
+    final state = _displaySync.state;
 
-    if (_recentPhotos.isEmpty) {
+    if (photos.isEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -62,7 +64,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
             ),
             const SizedBox(height: 12),
             Text(
-              'No photos yet',
+              'No photos in library',
               style: GoogleFonts.outfit(
                 fontSize: 14,
                 color: colors.textSecondary,
@@ -70,7 +72,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Click "Choose Photo" above to pick one',
+              'Click "Choose Photo" above to add one',
               style: GoogleFonts.outfit(
                 fontSize: 12,
                 color: colors.textSecondary.withAlpha(150),
@@ -88,78 +90,139 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
         mainAxisSpacing: 10,
         childAspectRatio: 1.2,
       ),
-      itemCount: _recentPhotos.length,
+      itemCount: photos.length,
       itemBuilder: (ctx, idx) {
-        final path = _recentPhotos[idx];
-        final isLive = currentPhoto == path;
-        return MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () => _displaySync.setLivePhoto(path),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isLive
-                      ? colors.primary
-                      : colors.border.withAlpha(context.isDark ? 45 : 25),
-                  width: isLive ? 2.0 : 1.0,
-                ),
-                boxShadow: isLive
-                    ? [
-                        BoxShadow(
-                          color: colors.primary.withAlpha(90),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
-                        ),
-                      ]
-                    : [],
+        final path = photos[idx];
+        final isLive =
+            state.isLive &&
+            !state.isClear &&
+            state.contentType == ContentType.photo &&
+            state.activePhotoPath == path;
+
+        return _PhotoCardItem(
+          path: path,
+          isLive: isLive,
+          onTap: () => _displaySync.setLivePhoto(path),
+          onDelete: () {
+            setState(() {
+              _mediaEngine.removePhoto(path);
+            });
+          },
+        );
+      },
+    );
+  }
+}
+
+class _PhotoCardItem extends StatefulWidget {
+  final String path;
+  final bool isLive;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const _PhotoCardItem({
+    required this.path,
+    required this.isLive,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  State<_PhotoCardItem> createState() => _PhotoCardItemState();
+}
+
+class _PhotoCardItemState extends State<_PhotoCardItem> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: widget.isLive
+                  ? const Color(0xFF10B981)
+                  : _isHovered
+                  ? colors.border.withAlpha(context.isDark ? 80 : 50)
+                  : colors.border.withAlpha(context.isDark ? 35 : 20),
+              width: widget.isLive ? 1.5 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(widget.isLive ? 120 : 60),
+                blurRadius: widget.isLive ? 8 : 4,
+                offset: const Offset(0, 2),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.file(
-                    File(path),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, e, s) => Container(
-                      color: colors.surface,
-                      child: Icon(
-                        Icons.broken_image,
-                        color: colors.textSecondary,
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.file(
+                File(widget.path),
+                fit: BoxFit.cover,
+                errorBuilder: (_, e, s) => Container(
+                  color: colors.surface,
+                  child: Icon(Icons.broken_image, color: colors.textSecondary),
+                ),
+              ),
+              if (widget.isLive)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'LIVE',
+                      style: GoogleFonts.outfit(
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.black,
                       ),
                     ),
                   ),
-                  if (isLive)
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'LIVE',
-                          style: GoogleFonts.outfit(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black,
-                          ),
-                        ),
+                )
+              else if (_isHovered)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: GestureDetector(
+                    onTap: widget.onDelete,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withAlpha(160),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.close,
+                        size: 12,
+                        color: colors.roseDanger,
                       ),
                     ),
-                ],
-              ),
-            ),
+                  ),
+                ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

@@ -1,0 +1,139 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+
+import 'app_storage.dart';
+import 'logger.dart';
+
+typedef ThumbnailWorkerCallback = Future<Uint8List?> Function(String videoPath);
+
+/// Pure media_kit video thumbnail manager.
+/// Uses the app's bundled media_kit engine (mpv-2.dll) to extract HD thumbnails with zero external dependencies.
+/// Persists thumbnails to disk alongside saved videos across restarts.
+class VideoThumbnailManager extends ChangeNotifier {
+  static final VideoThumbnailManager instance = VideoThumbnailManager._();
+  VideoThumbnailManager._();
+
+  final Map<String, String> _cache = {};
+  final List<String> _queue = [];
+  ThumbnailWorkerCallback? _worker;
+  bool _isProcessing = false;
+
+  void registerWorker(ThumbnailWorkerCallback? worker) {
+    _worker = worker;
+    if (_worker != null && _queue.isNotEmpty) {
+      _processQueue();
+    }
+  }
+
+  /// Preloads cached thumbnails from disk for all saved videos so they are immediately available on start.
+  Future<void> initCache(List<String> videoPaths) async {
+    if (videoPaths.isEmpty) return;
+    try {
+      bool changed = false;
+      for (final videoPath in videoPaths) {
+        if (videoPath.isEmpty) continue;
+        final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
+        if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+          if (_cache[videoPath] != thumbFile.path) {
+            _cache[videoPath] = thumbFile.path;
+            changed = true;
+          }
+        } else if (!_queue.contains(videoPath)) {
+          _queue.add(videoPath);
+        }
+      }
+      if (changed) {
+        notifyListeners();
+      }
+      if (_queue.isNotEmpty && _worker != null) {
+        _processQueue();
+      }
+    } catch (e) {
+      Logger.warning('Error preloading thumbnail cache: $e');
+    }
+  }
+
+  String? getCachedThumbnail(String videoPath) {
+    return _cache[videoPath];
+  }
+
+  Future<void> saveThumbnailBytes(String videoPath, Uint8List bytes) async {
+    if (bytes.isEmpty) return;
+    try {
+      final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
+      await thumbFile.writeAsBytes(bytes);
+      _cache[videoPath] = thumbFile.path;
+      notifyListeners();
+    } catch (e) {
+      Logger.warning('Error saving thumbnail bytes: $e');
+    }
+  }
+
+  Future<String?> getOrGenerateThumbnail(String videoPath) async {
+    if (videoPath.isEmpty) return null;
+    if (_cache.containsKey(videoPath)) {
+      final path = _cache[videoPath]!;
+      if (File(path).existsSync()) return path;
+    }
+
+    final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
+
+    if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+      _cache[videoPath] = thumbFile.path;
+      notifyListeners();
+      return thumbFile.path;
+    }
+
+    if (!_queue.contains(videoPath)) {
+      _queue.add(videoPath);
+      _processQueue();
+    }
+
+    return null;
+  }
+
+  Future<void> deleteThumbnail(String videoPath) async {
+    _cache.remove(videoPath);
+    _queue.remove(videoPath);
+    try {
+      final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
+      if (thumbFile.existsSync()) {
+        await thumbFile.delete();
+      }
+    } catch (_) {}
+    notifyListeners();
+  }
+
+  void _processQueue() async {
+    if (_isProcessing || _queue.isEmpty) return;
+    _isProcessing = true;
+
+    while (_queue.isNotEmpty) {
+      final videoPath = _queue.removeAt(0);
+      try {
+        final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
+
+        if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+          _cache[videoPath] = thumbFile.path;
+          notifyListeners();
+          continue;
+        }
+
+        if (_worker != null) {
+          final bytes = await _worker!(videoPath);
+          if (bytes != null && bytes.isNotEmpty) {
+            await thumbFile.writeAsBytes(bytes);
+            _cache[videoPath] = thumbFile.path;
+            notifyListeners();
+          }
+        }
+      } catch (e) {
+        Logger.warning('Thumbnail queue item error: $e');
+      }
+      await Future.delayed(const Duration(milliseconds: 50));
+    }
+
+    _isProcessing = false;
+  }
+}

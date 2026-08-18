@@ -15,6 +15,7 @@ import '../services/theme_service.dart';
 import '../widgets/glass_snackbar.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
+import '../widgets/video_thumbnail_worker.dart';
 
 import 'operator/live_monitor_pane.dart';
 import 'operator/media_view.dart';
@@ -565,52 +566,62 @@ class _OperatorScreenState extends State<OperatorScreen> {
       child: Scaffold(
         backgroundColor: colors.scaffoldBackground,
         body: SanctuaryBackground(
-          child: Column(
+          child: Stack(
             children: [
-              // 1. Top Master Broadcast Bar (Glassmorphic Header)
-              OperatorHeader(
-                isListening: _isListening,
-                audioLevel: _audioLevel,
-                onToggleListening: _toggleListening,
-                onLaunchProjector: _launchProjectorWindow,
-                onOpenSettings: _openSettingsDialog,
-                isRehearsing: _displaySync.rehearsalMode,
-                onToggleRehearsal: _toggleRehearsal,
+              Column(
+                children: [
+                  // 1. Top Master Broadcast Bar (Glassmorphic Header)
+                  OperatorHeader(
+                    isListening: _isListening,
+                    audioLevel: _audioLevel,
+                    onToggleListening: _toggleListening,
+                    onLaunchProjector: _launchProjectorWindow,
+                    onOpenSettings: _openSettingsDialog,
+                    isRehearsing: _displaySync.rehearsalMode,
+                    onToggleRehearsal: _toggleRehearsal,
+                  ),
+
+                  // 2. Main Studio Content Area (3-Column Layout)
+                  Expanded(
+                    child: Row(
+                      children: [
+                        // Left Navigation Sidebar
+                        OperatorSidebar(
+                          activeTab: _activeTab,
+                          onSelectTab: (tab) =>
+                              setState(() => _activeTab = tab),
+                          isMultiScreen: _isMultiScreen,
+                          activeTranslation: _activeTranslation,
+                          onSelectTranslation: _changeTranslation,
+                          availableDisplays: _availableDisplays,
+                          selectedDisplay: _selectedDisplay,
+                          onSelectDisplay: (d) =>
+                              setState(() => _selectedDisplay = d),
+                          onRescanDisplays: _initScreens,
+                        ),
+
+                        // Center Active Workspace Tab
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14.0),
+                            child: _buildCenterWorkspace(),
+                          ),
+                        ),
+
+                        // Right Live Confidence Monitor & Styling Panel
+                        LiveMonitorPane(
+                          onPrevVerse: _prevVerse,
+                          onNextVerse: _nextVerse,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-
-              // 2. Main Studio Content Area (3-Column Layout)
-              Expanded(
-                child: Row(
-                  children: [
-                    // Left Navigation Sidebar
-                    OperatorSidebar(
-                      activeTab: _activeTab,
-                      onSelectTab: (tab) => setState(() => _activeTab = tab),
-                      isMultiScreen: _isMultiScreen,
-                      activeTranslation: _activeTranslation,
-                      onSelectTranslation: _changeTranslation,
-                      availableDisplays: _availableDisplays,
-                      selectedDisplay: _selectedDisplay,
-                      onSelectDisplay: (d) =>
-                          setState(() => _selectedDisplay = d),
-                      onRescanDisplays: _initScreens,
-                    ),
-
-                    // Center Active Workspace Tab
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14.0),
-                        child: _buildCenterWorkspace(),
-                      ),
-                    ),
-
-                    // Right Live Confidence Monitor & Styling Panel
-                    LiveMonitorPane(
-                      onPrevVerse: _prevVerse,
-                      onNextVerse: _nextVerse,
-                    ),
-                  ],
-                ),
+              const Positioned(
+                bottom: 0,
+                right: 0,
+                child: VideoThumbnailWorker(),
               ),
             ],
           ),
