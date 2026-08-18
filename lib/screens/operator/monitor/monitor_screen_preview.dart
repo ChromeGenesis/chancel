@@ -1,0 +1,310 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../../models/models.dart';
+import '../../../services/display_theme_renderer.dart';
+import '../../../widgets/church_logo_view.dart';
+
+class MonitorScreenPreview extends StatelessWidget {
+  final DisplayState state;
+
+  const MonitorScreenPreview({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.isBlack) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.videocam_off, color: Colors.redAccent, size: 28),
+          const SizedBox(height: 6),
+          Text(
+            'BLACKOUT ACTIVE',
+            style: GoogleFonts.outfit(
+              color: Colors.redAccent,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+          Text(
+            'Toggle ON AIR to restore projection',
+            style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10),
+          ),
+        ],
+      );
+    }
+    if (state.isClear) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.layers_clear, color: Colors.amber, size: 28),
+          const SizedBox(height: 6),
+          Text(
+            'BACKGROUND ONLY',
+            style: GoogleFonts.outfit(
+              color: Colors.amber,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+          Text(
+            'Press F3 to restore text',
+            style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10),
+          ),
+        ],
+      );
+    }
+    if (!state.isLive) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.auto_awesome, color: Colors.white30, size: 28),
+          const SizedBox(height: 6),
+          Text(
+            'Standby / Off Air',
+            style: GoogleFonts.outfit(
+              color: Colors.white54,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+          Text(
+            'Click any verse or slide to broadcast',
+            style: GoogleFonts.outfit(color: Colors.white30, fontSize: 10),
+          ),
+        ],
+      );
+    }
+
+    final theme = state.theme;
+    final baseFont = DisplayThemeRenderer.getBaseFontSize(
+      theme.fontSize,
+      isPreview: true,
+    );
+    final headerFont = DisplayThemeRenderer.getHeaderFontSize(
+      theme.headerSize,
+      baseFont,
+      isPreview: true,
+    );
+
+    double multiplier = 1.0;
+    if (state.contentType == ContentType.scripture &&
+        state.activeScripture != null) {
+      multiplier = DisplayThemeRenderer.getScriptureScale(
+        state.activeScripture!.text,
+        isPreview: true,
+      );
+    } else if (state.contentType == ContentType.song &&
+        state.activeSongSlide != null) {
+      multiplier = DisplayThemeRenderer.getSongScale(
+        state.activeSongSlide!.lines,
+        isPreview: true,
+      );
+    }
+
+    final calculatedBodySize = (baseFont * multiplier).roundToDouble();
+    final calculatedHeaderSize = (headerFont * multiplier).roundToDouble();
+    final calculatedSubSize = ((headerFont * 0.75) * multiplier).roundToDouble();
+
+    if (state.contentType == ContentType.scripture &&
+        state.activeScripture != null) {
+      return SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    state.activeScripture!.reference,
+                    style: DisplayThemeRenderer.getTextStyle(
+                      fontSize: calculatedHeaderSize,
+                      fontWeight: FontWeight.bold,
+                      color: DisplayThemeRenderer.getHeaderColor(state),
+                      fontFamily: theme.fontFamily,
+                      isPreview: true,
+                    ),
+                  ),
+                  if (theme.showTranslation) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      state.activeScripture!.translation.toUpperCase(),
+                      style: DisplayThemeRenderer.getTextStyle(
+                        fontSize: calculatedSubSize,
+                        fontWeight: FontWeight.bold,
+                        color: DisplayThemeRenderer.getHeaderColor(
+                          state,
+                        ).withAlpha(200),
+                        fontFamily: theme.fontFamily,
+                        isPreview: true,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                state.activeScripture!.text,
+                textAlign: TextAlign.center,
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: calculatedBodySize,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  fontFamily: theme.fontFamily,
+                  lineHeight: 1.3,
+                  isPreview: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (state.contentType == ContentType.song &&
+        state.activeSongSlide != null) {
+      return SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                state.activeSongSlide!.sectionName.toUpperCase(),
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: calculatedHeaderSize,
+                  fontWeight: FontWeight.w800,
+                  color: DisplayThemeRenderer.getHeaderColor(state),
+                  fontFamily: theme.fontFamily,
+                  isPreview: true,
+                ),
+              ),
+              const SizedBox(height: 4),
+              ...state.activeSongSlide!.lines.map(
+                (l) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 1.5),
+                  child: Text(
+                    l,
+                    textAlign: TextAlign.center,
+                    style: DisplayThemeRenderer.getTextStyle(
+                      fontSize: calculatedBodySize,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFamily: theme.fontFamily,
+                      lineHeight: 1.25,
+                      isPreview: true,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
+                style: GoogleFonts.outfit(
+                  fontSize: 9,
+                  letterSpacing: 1,
+                  color: Colors.white38,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (state.contentType == ContentType.media &&
+        state.activeMedia != null) {
+      return SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (state.activeMedia!.titleText != null &&
+                  state.activeMedia!.titleText!.isNotEmpty)
+                Text(
+                  state.activeMedia!.titleText!,
+                  textAlign: TextAlign.center,
+                  style: DisplayThemeRenderer.getTextStyle(
+                    fontSize: calculatedHeaderSize * 1.1,
+                    fontWeight: FontWeight.w900,
+                    color: DisplayThemeRenderer.getHeaderColor(state),
+                    fontFamily: theme.fontFamily,
+                    isPreview: true,
+                  ),
+                ),
+              if (state.activeMedia!.subtitleText != null &&
+                  state.activeMedia!.subtitleText!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  state.activeMedia!.subtitleText!,
+                  textAlign: TextAlign.center,
+                  style: DisplayThemeRenderer.getTextStyle(
+                    fontSize: calculatedBodySize,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    fontFamily: theme.fontFamily,
+                    isPreview: true,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    } else if (state.contentType == ContentType.photo &&
+        state.activePhotoPath.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.file(
+          File(state.activePhotoPath),
+          fit: BoxFit.cover,
+          errorBuilder: (_, e, s) =>
+              const Icon(Icons.broken_image, color: Colors.white38),
+        ),
+      );
+    } else if (state.contentType == ContentType.video &&
+        state.activeVideoPath.isNotEmpty) {
+      final fileName = state.activeVideoPath.split(Platform.pathSeparator).last;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.play_circle_filled,
+            color: DisplayThemeRenderer.getHeaderColor(state),
+            size: 32,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'NOW PLAYING',
+            style: GoogleFonts.outfit(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: DisplayThemeRenderer.getHeaderColor(state),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            fileName,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(fontSize: 11, color: Colors.white),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      );
+    }
+
+    return Center(
+      child: ChurchLogoView(
+        logo: state.churchLogo,
+        fontFamily: theme.fontFamily,
+        nameFontSize: headerFont,
+        taglineFontSize: headerFont * 0.5,
+        emblemSize: 44,
+        fullscreenPhoto: true,
+        zoom: state.imageZoom,
+      ),
+    );
+  }
+}

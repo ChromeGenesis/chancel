@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -13,6 +12,10 @@ import '../services/display_sync.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/logger.dart';
 import '../widgets/church_logo_view.dart';
+import 'tv/tv_fullscreen_overlay.dart';
+import 'tv/tv_media_render.dart';
+import 'tv/tv_scripture_render.dart';
+import 'tv/tv_song_render.dart';
 
 class TvDisplayScreen extends StatefulWidget {
   final dynamic windowId;
@@ -423,65 +426,15 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                       ),
 
                     // Fullscreen Floating Control Button
-                    Positioned(
-                      top: 8,
-                      right: 8,
-                      child: AnimatedOpacity(
-                        opacity: _showControls ? 1.0 : 0.0,
-                        duration: const Duration(milliseconds: 200),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          clipBehavior: Clip.antiAlias,
-                          child: IconButton(
-                            tooltip: _isFullscreen
-                                ? 'Exit Fullscreen (Esc / F11)'
-                                : 'Fullscreen (F11)',
-                            onPressed: _toggleFullscreen,
-                            icon: Icon(
-                              _isFullscreen
-                                  ? Icons.fullscreen_exit
-                                  : Icons.fullscreen,
-                              color: Colors.white70,
-                            ),
-                            style: IconButton.styleFrom(
-                              backgroundColor: Colors.black54,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: const BorderSide(color: Colors.white12),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    TvFullscreenButton(
+                      showControls: _showControls,
+                      isFullscreen: _isFullscreen,
+                      onToggleFullscreen: _toggleFullscreen,
                     ),
 
                     // Standby Subtle Watermark
                     if (!state.isLive || state.isClear)
-                      Center(
-                        child: Opacity(
-                          opacity: 0.12,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.auto_awesome,
-                                size: 72,
-                                color: Colors.amber,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'RHEMA SANCTUARY',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 20,
-                                  letterSpacing: 6,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                      const TvStandbyWatermark(),
 
                     // Full-bleed photo display (ContentType.photo)
                     if (state.isLive &&
@@ -541,192 +494,48 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                   // 1. Scripture Render
                                   if (state.contentType ==
                                           ContentType.scripture &&
-                                      state.activeScripture != null) ...[
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text(
-                                          state.activeScripture!.reference,
-                                          textAlign: TextAlign.center,
-                                          style: DisplayThemeRenderer.getTextStyle(
-                                            fontSize: calculatedHeaderSize,
-                                            fontWeight: FontWeight.bold,
-                                            color:
-                                                DisplayThemeRenderer.getHeaderColor(
-                                                  state,
-                                                ),
-                                            fontFamily: theme.fontFamily,
-                                            lineHeight: 1.1,
-                                          ),
-                                        ),
-                                        if (theme.showTranslation) ...[
-                                          const SizedBox(width: 14),
-                                          Text(
-                                            state.activeScripture!.translation
-                                                .toUpperCase(),
-                                            style: DisplayThemeRenderer.getTextStyle(
-                                              fontSize: calculatedSubSize,
-                                              fontWeight: FontWeight.bold,
-                                              color:
-                                                  DisplayThemeRenderer.getHeaderColor(
-                                                    state,
-                                                  ).withAlpha(200),
-                                              fontFamily: theme.fontFamily,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
+                                      state.activeScripture != null)
+                                    TvScriptureRender(
+                                      state: state,
+                                      calculatedHeaderSize:
+                                          calculatedHeaderSize,
+                                      calculatedSubSize: calculatedSubSize,
+                                      calculatedBodySize: calculatedBodySize,
                                     ),
-                                    const SizedBox(height: 28),
-                                    Text(
-                                      state.activeScripture!.text,
-                                      textAlign: TextAlign.center,
-                                      style: DisplayThemeRenderer.getTextStyle(
-                                        fontSize: calculatedBodySize,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
-                                        fontFamily: theme.fontFamily,
-                                        lineHeight: 1.38,
-                                      ),
-                                    ),
-                                  ],
 
                                   // 2. Song Lyrics Render
                                   if (state.contentType == ContentType.song &&
-                                      state.activeSongSlide != null) ...[
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.music_note,
-                                          color:
-                                              DisplayThemeRenderer.getHeaderColor(
-                                                state,
-                                              ),
-                                          size: 24,
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          state.activeSongSlide!.sectionName
-                                              .toUpperCase(),
-                                          style: DisplayThemeRenderer.getTextStyle(
-                                            fontSize: calculatedSubSize,
-                                            fontWeight: FontWeight.w800,
-                                            color:
-                                                DisplayThemeRenderer.getHeaderColor(
-                                                  state,
-                                                ),
-                                            fontFamily: theme.fontFamily,
-                                          ),
-                                        ),
-                                        if (state.activeSongSlide!.totalSlides >
-                                            1) ...[
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            '${state.activeSongSlide!.slideIndex + 1}/${state.activeSongSlide!.totalSlides}',
-                                            style: GoogleFonts.firaCode(
-                                              fontSize: calculatedSubSize * 0.8,
-                                              color:
-                                                  DisplayThemeRenderer.getHeaderColor(
-                                                    state,
-                                                  ).withAlpha(153),
-                                            ),
-                                          ),
-                                        ],
-                                      ],
+                                      state.activeSongSlide != null)
+                                    TvSongRender(
+                                      state: state,
+                                      calculatedHeaderSize:
+                                          calculatedHeaderSize,
+                                      calculatedSubSize: calculatedSubSize,
+                                      calculatedBodySize: calculatedBodySize,
                                     ),
-                                    const SizedBox(height: 24),
-                                    ...state.activeSongSlide!.lines.map(
-                                      (line) => Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 4.0,
-                                        ),
-                                        child: Text(
-                                          line,
-                                          textAlign: TextAlign.center,
-                                          style:
-                                              DisplayThemeRenderer.getTextStyle(
-                                                fontSize: calculatedBodySize,
-                                                fontWeight: FontWeight.bold,
-                                                color: Colors.white,
-                                                fontFamily: theme.fontFamily,
-                                                lineHeight: 1.3,
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 15,
-                                        letterSpacing: 2,
-                                        color: Colors.white38,
-                                      ),
-                                    ),
-                                  ],
 
                                   // 3. Media / Announcements Render
                                   if (state.contentType == ContentType.media &&
-                                      state.activeMedia != null) ...[
-                                    if (state.activeMedia!.titleText != null &&
-                                        state
-                                            .activeMedia!
-                                            .titleText!
-                                            .isNotEmpty)
-                                      Text(
-                                        state.activeMedia!.titleText!,
-                                        textAlign: TextAlign.center,
-                                        style: DisplayThemeRenderer.getTextStyle(
-                                          fontSize: calculatedHeaderSize * 1.1,
-                                          fontWeight: FontWeight.w900,
-                                          color:
-                                              DisplayThemeRenderer.getHeaderColor(
-                                                state,
-                                              ),
-                                          fontFamily: theme.fontFamily,
-                                        ),
-                                      ),
-                                    if (state.activeMedia!.subtitleText !=
-                                            null &&
-                                        state
-                                            .activeMedia!
-                                            .subtitleText!
-                                            .isNotEmpty) ...[
-                                      const SizedBox(height: 20),
-                                      Text(
-                                        state.activeMedia!.subtitleText!,
-                                        textAlign: TextAlign.center,
-                                        style:
-                                            DisplayThemeRenderer.getTextStyle(
-                                              fontSize:
-                                                  calculatedBodySize * 0.9,
-                                              fontWeight: FontWeight.w600,
-                                              color: Colors.white,
-                                              fontFamily: theme.fontFamily,
-                                            ),
-                                      ),
-                                    ],
-                                  ],
+                                      state.activeMedia != null)
+                                    TvMediaRender(
+                                      state: state,
+                                      calculatedHeaderSize:
+                                          calculatedHeaderSize,
+                                      calculatedBodySize: calculatedBodySize,
+                                    ),
 
-                                  // 4. Church Logo Render (photo templates
-                                  // render full-bleed above; the rest stay
-                                  // centered in the capped column)
+                                  // 4. Church Logo Render
                                   if (state.contentType == ContentType.logo &&
                                       !((state.churchLogo.template == 'photo' ||
                                               state.churchLogo.template ==
                                                   'blank') &&
-                                          state.churchLogo.hasPhoto)) ...[
+                                          state.churchLogo.hasPhoto))
                                     ChurchLogoView(
                                       logo: state.churchLogo,
                                       fontFamily: theme.fontFamily,
                                       nameFontSize: calculatedHeaderSize,
                                       taglineFontSize: calculatedSubSize,
                                     ),
-                                  ],
                                 ],
                               ),
                             ),

@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../models/models.dart';
+import '../../services/display_theme_renderer.dart';
+
+class TvSongRender extends StatelessWidget {
+  final DisplayState state;
+  final double calculatedHeaderSize;
+  final double calculatedSubSize;
+  final double calculatedBodySize;
+
+  const TvSongRender({
+    super.key,
+    required this.state,
+    required this.calculatedHeaderSize,
+    required this.calculatedSubSize,
+    required this.calculatedBodySize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final songSlide = state.activeSongSlide;
+    if (songSlide == null) return const SizedBox.shrink();
+    final theme = state.theme;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.music_note,
+              color: DisplayThemeRenderer.getHeaderColor(state),
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              songSlide.sectionName.toUpperCase(),
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: calculatedSubSize,
+                fontWeight: FontWeight.w800,
+                color: DisplayThemeRenderer.getHeaderColor(state),
+                fontFamily: theme.fontFamily,
+              ),
+            ),
+            if (songSlide.totalSlides > 1) ...[
+              const SizedBox(width: 10),
+              Text(
+                '${songSlide.slideIndex + 1}/${songSlide.totalSlides}',
+                style: GoogleFonts.firaCode(
+                  fontSize: calculatedSubSize * 0.8,
+                  color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(153),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 24),
+        ...songSlide.lines.map(
+          (line) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4.0),
+            child: Text(
+              line,
+              textAlign: TextAlign.center,
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: calculatedBodySize,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                fontFamily: theme.fontFamily,
+                lineHeight: 1.3,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          '${songSlide.songTitle} • ${songSlide.songArtist}',
+          style: GoogleFonts.outfit(
+            fontSize: 15,
+            letterSpacing: 2,
+            color: Colors.white38,
+          ),
+        ),
+      ],
+    );
+  }
+}

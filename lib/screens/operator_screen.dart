@@ -1,6 +1,4 @@
 import 'dart:async' show unawaited;
-import 'dart:convert';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:screen_retriever/screen_retriever.dart';
@@ -24,6 +22,7 @@ import 'operator/live_monitor_pane.dart';
 import 'operator/media_view.dart';
 import 'operator/operator_header.dart';
 import 'operator/operator_sidebar.dart';
+import 'operator/operator_window_helper.dart';
 import 'operator/scriptures_view.dart';
 import 'operator/songs_view.dart';
 
@@ -374,51 +373,14 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
   }
 
-  void _launchProjectorWindow() async {
-    try {
-      await _initScreens();
-      final targetDisplay =
-          _selectedDisplay ??
-          (_availableDisplays.length > 1
-              ? _availableDisplays[1]
-              : (_availableDisplays.isNotEmpty
-                    ? _availableDisplays.first
-                    : null));
-
-      final window = await WindowController.create(
-        WindowConfiguration(
-          arguments: json.encode({
-            'route': '/tv',
-            'isTv': true,
-            'targetDisplayId': targetDisplay?.id,
-            'targetX': targetDisplay?.visiblePosition?.dx ?? 0.0,
-            'targetY': targetDisplay?.visiblePosition?.dy ?? 0.0,
-            'targetWidth': targetDisplay?.size.width ?? 1920.0,
-            'targetHeight': targetDisplay?.size.height ?? 1080.0,
-          }),
-        ),
-      );
-
-      await window.show();
-      if (mounted) {
-        GlassSnackbar.show(
-          context,
-          type: SnackType.success,
-          title: 'Projector Window Launched',
-          message: 'TV display window opened on ${targetDisplay?.name ?? "external display"}.',
-        );
-      }
-    } catch (e) {
-      Logger.error('Error launching projector window: $e');
-      if (mounted) {
-        GlassSnackbar.show(
-          context,
-          type: SnackType.error,
-          title: 'Projector Window Error',
-          message: 'Failed to launch display window: $e',
-        );
-      }
-    }
+  Future<void> _launchProjectorWindow() async {
+    await _initScreens();
+    if (!mounted) return;
+    await OperatorWindowHelper.launchProjectorWindow(
+      context: context,
+      selectedDisplay: _selectedDisplay,
+      availableDisplays: _availableDisplays,
+    );
   }
 
   void _openSettingsDialog() {

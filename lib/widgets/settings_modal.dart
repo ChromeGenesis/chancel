@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../models/models.dart';
-import '../services/bible_engine.dart';
-import '../services/display_sync.dart';
-import '../services/logo_templates.dart';
+
 import '../services/secure_settings.dart';
 import '../services/theme_service.dart';
 import '../services/transcript_corrector.dart';
-import 'church_logo_view.dart';
 import 'glass_widgets.dart';
-import 'logo_editor_modal.dart';
 import 'settings_correction_section.dart';
+import 'settings/settings_appearance_section.dart';
+import 'settings/settings_general_section.dart';
+import 'settings/settings_logo_section.dart';
+import 'settings/settings_speech_section.dart';
 
 /// Everything saved from the settings modal.
 typedef SettingsResult = ({
@@ -119,15 +118,17 @@ class _SettingsModalState extends State<SettingsModal> {
       text: widget.correctionModel,
     );
     _correctionEnabled = widget.correctionEnabled;
-    _correctionProvider = detectCorrectionProvider(
-      widget.correctionBaseUrl,
-      widget.correctionModel,
+
+    final match = kCorrectionProviderPresets.entries.where(
+      (e) =>
+          e.value.baseUrl == widget.correctionBaseUrl &&
+          e.value.model == widget.correctionModel,
     );
+    _correctionProvider = match.isNotEmpty ? match.first.key : 'Custom';
   }
 
   void _onProviderChanged(String? provider) {
-    if (provider == null || provider == _correctionProvider) return;
-    if (provider == 'Custom') {
+    if (provider == null || provider == 'Custom') {
       setState(() => _correctionProvider = 'Custom');
       return;
     }
@@ -136,9 +137,6 @@ class _SettingsModalState extends State<SettingsModal> {
       _correctionProvider = provider;
       _correctionBaseUrlController.text = preset.baseUrl;
       _correctionModelController.text = preset.model;
-      // A different provider needs a different key — clear it so the field
-      // visibly changes (the switch actually happened) and a stale key from
-      // the previous provider is never submitted.
       _correctionKeyController.clear();
     });
   }
@@ -158,8 +156,6 @@ class _SettingsModalState extends State<SettingsModal> {
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
 
-    // API keys go to the platform's secure storage; the rest of the
-    // (non-secret) settings stay in SharedPreferences.
     await SecureSettings.save(
       deepgramApiKey: key,
       correctionApiKey: correctionKey,
@@ -171,7 +167,6 @@ class _SettingsModalState extends State<SettingsModal> {
     await prefs.setString('rhema_correction_model', correctionModel);
     await prefs.setBool('rhema_correction_enabled', _correctionEnabled);
 
-    // Push config into the correction service immediately.
     TranscriptCorrector.apiKey = correctionKey;
     TranscriptCorrector.baseUrl = correctionBaseUrl.isEmpty
         ? TranscriptCorrector.defaultBaseUrl
@@ -226,8 +221,6 @@ class _SettingsModalState extends State<SettingsModal> {
               ],
             ),
             child: ScrollConfiguration(
-              // No desktop scrollbar — wheel scrolling still works, but the
-              // thumb no longer clutters the right edge of the modal.
               behavior: ScrollConfiguration.of(
                 context,
               ).copyWith(scrollbars: false),
@@ -295,12 +288,11 @@ class _SettingsModalState extends State<SettingsModal> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Two-column body: left = general config, right = LLM
-                    // correction. Fits on a 1366x768 screen without scrolling.
+                    // Two-column body: left = general config, right = LLM correction
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // ── Left column: theme / Deepgram / translation ────
+                        // Left Column
                         Expanded(
                           child: ScrollConfiguration(
                             behavior: ScrollConfiguration.of(
@@ -310,261 +302,30 @@ class _SettingsModalState extends State<SettingsModal> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Theme Switcher (Dark / Light / System)
-                                  Text(
-                                    'Application Theme Mode',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  GlassSegmentedControl<ThemeMode>(
-                                    selectedValue: _selectedThemeMode,
-                                    children: const {
-                                      ThemeMode.dark: Row(
-                                        children: [
-                                          Icon(Icons.dark_mode, size: 14),
-                                          SizedBox(width: 6),
-                                          Text('Dark'),
-                                        ],
-                                      ),
-                                      ThemeMode.light: Row(
-                                        children: [
-                                          Icon(Icons.light_mode, size: 14),
-                                          SizedBox(width: 6),
-                                          Text('Light'),
-                                        ],
-                                      ),
-                                      ThemeMode.system: Row(
-                                        children: [
-                                          Icon(Icons.brightness_auto, size: 14),
-                                          SizedBox(width: 6),
-                                          Text('System'),
-                                        ],
-                                      ),
-                                    },
-                                    onValueChanged: (mode) {
-                                      setState(() => _selectedThemeMode = mode);
-                                    },
+                                  SettingsAppearanceSection(
+                                    selectedThemeMode: _selectedThemeMode,
+                                    onThemeModeChanged: (mode) =>
+                                        setState(() => _selectedThemeMode = mode),
+                                    selectedAccent: _selectedAccent,
+                                    onAccentChanged: (preset) =>
+                                        setState(() => _selectedAccent = preset),
                                   ),
                                   const SizedBox(height: 14),
-
-                                  // Accent color picker
-                                  Text(
-                                    'App Accent Color',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: AccentPreset.all.map((preset) {
-                                      final selected =
-                                          preset.id == _selectedAccent.id;
-                                      return GestureDetector(
-                                        onTap: () => setState(
-                                          () => _selectedAccent = preset,
-                                        ),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 6,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isDark
-                                                ? const Color(
-                                                    0xFF000000,
-                                                  ).withAlpha(180)
-                                                : Colors.white.withAlpha(220),
-                                            borderRadius: BorderRadius.circular(
-                                              9,
-                                            ),
-                                            border: Border.all(
-                                              color: selected
-                                                  ? preset.darkPrimary
-                                                  : (isDark
-                                                        ? Colors.white
-                                                              .withAlpha(30)
-                                                        : Colors.black
-                                                              .withAlpha(25)),
-                                              width: selected ? 1.5 : 1,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Container(
-                                                width: 12,
-                                                height: 12,
-                                                decoration: BoxDecoration(
-                                                  shape: BoxShape.circle,
-                                                  color: preset.darkPrimary,
-                                                ),
-                                              ),
-                                              const SizedBox(width: 6),
-                                              Text(
-                                                preset.label,
-                                                style: GoogleFonts.outfit(
-                                                  fontSize: 11,
-                                                  fontWeight: selected
-                                                      ? FontWeight.bold
-                                                      : FontWeight.w500,
-                                                  color: isDark
-                                                      ? Colors.white70
-                                                      : const Color(0xFF475569),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    }).toList(),
+                                  SettingsSpeechSection(
+                                    keyController: _keyController,
                                   ),
                                   const SizedBox(height: 14),
-
-                                  // Deepgram Live Key
-                                  Text(
-                                    'Deepgram Live Speech API Key',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  TextField(
-                                    controller: _keyController,
-                                    obscureText: true,
-                                    style: GoogleFonts.firaCode(
-                                      fontSize: 12,
-                                      color: isDark
-                                          ? Colors.white
-                                          : const Color(0xFF0F172A),
-                                    ),
-                                    decoration: glassInputDecoration(
-                                      context: context,
-                                      hintText:
-                                          'Paste Deepgram API Key (nova-2 model)',
-                                      prefixIcon: Icon(
-                                        Icons.key,
-                                        size: 16,
-                                        color: colors.goldPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 10,
-                                      color: isDark
-                                          ? Colors.white38
-                                          : const Color(0xFF94A3B8),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-
-                                  // Auto-Push & Default Translation
-                                  Text(
-                                    'Default Bible Translation',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  GlassSelect<String>(
-                                    value: _defaultTranslation,
-                                    items: _translations
-                                        .map(
-                                          (t) => GlassSelectItem(
-                                            value: t,
-                                            label:
-                                                '$t (${BibleEngine.offlineTranslations.contains(t) ? 'Offline' : 'Online'})',
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (v) {
+                                  SettingsGeneralSection(
+                                    defaultTranslation: _defaultTranslation,
+                                    translations: _translations,
+                                    onTranslationChanged: (v) {
                                       if (v != null) {
                                         setState(() => _defaultTranslation = v);
                                       }
                                     },
-                                  ),
-                                  const SizedBox(height: 14),
-
-                                  // Auto-push switch
-                                  Text(
-                                    'Auto-Push Live Citations',
-                                    style: GoogleFonts.outfit(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: isDark
-                                          ? Colors.white70
-                                          : const Color(0xFF475569),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(
-                                              0xFF000000,
-                                            ).withAlpha(180)
-                                          : Colors.white.withAlpha(220),
-                                      borderRadius: BorderRadius.circular(9),
-                                      border: Border.all(
-                                        color: isDark
-                                            ? Colors.white.withAlpha(30)
-                                            : Colors.black.withAlpha(25),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          _autoPush
-                                              ? 'Auto-Push ON'
-                                              : 'Manual Review',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: _autoPush
-                                                ? colors.goldPrimary
-                                                : (isDark
-                                                      ? Colors.white70
-                                                      : const Color(
-                                                          0xFF475569,
-                                                        )),
-                                          ),
-                                        ),
-                                        Switch(
-                                          value: _autoPush,
-                                          activeThumbColor: colors.goldPrimary,
-                                          onChanged: (v) =>
-                                              setState(() => _autoPush = v),
-                                        ),
-                                      ],
-                                    ),
+                                    autoPush: _autoPush,
+                                    onAutoPushChanged: (v) =>
+                                        setState(() => _autoPush = v),
                                   ),
                                 ],
                               ),
@@ -581,7 +342,7 @@ class _SettingsModalState extends State<SettingsModal> {
                         ),
                         const SizedBox(width: 20),
 
-                        // ── Right column: LLM transcript correction ────────
+                        // Right Column
                         Expanded(
                           child: ScrollConfiguration(
                             behavior: ScrollConfiguration.of(
@@ -606,174 +367,12 @@ class _SettingsModalState extends State<SettingsModal> {
 
                     const SizedBox(height: 18),
 
-                    // ── Church Logo & Branding ───────────────────────────────
-                    Row(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            color: colors.goldPrimary.withAlpha(40),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: colors.goldPrimary.withAlpha(90),
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.church,
-                            color: colors.goldPrimary,
-                            size: 17,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Church Logo & Branding',
-                              style: GoogleFonts.outfit(
-                                fontSize: 14,
-                                fontWeight: FontWeight.bold,
-                                color: isDark
-                                    ? Colors.white
-                                    : const Color(0xFF0F172A),
-                              ),
-                            ),
-                            Text(
-                              'Template, photo & name shown when you press LOGO (F4)',
-                              style: GoogleFonts.outfit(
-                                fontSize: 11,
-                                color: isDark
-                                    ? Colors.white60
-                                    : const Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? Colors.black.withAlpha(120)
-                            : Colors.white.withAlpha(200),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: colors.borderGlass,
-                          width: 1.0,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          // Mini preview of the current logo configuration.
-                          Container(
-                            width: 170,
-                            height: 100,
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF111827), Color(0xFF030712)],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              ),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: Colors.white.withAlpha(16),
-                              ),
-                            ),
-                            child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Padding(
-                                  padding: const EdgeInsets.all(10),
-                                  child: ChurchLogoView(
-                                    logo: DisplaySyncService
-                                        .instance
-                                        .state
-                                        .churchLogo,
-                                    fontFamily: 'segoe',
-                                    nameFontSize: 16,
-                                    taglineFontSize: 6.5,
-                                    emblemSize: 30,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  DisplaySyncService
-                                      .instance
-                                      .state
-                                      .churchLogo
-                                      .name,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark
-                                        ? Colors.white
-                                        : const Color(0xFF0F172A),
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  logoTemplateById(
-                                    DisplaySyncService
-                                        .instance
-                                        .state
-                                        .churchLogo
-                                        .template,
-                                  ).label,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 11,
-                                    color: colors.goldPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                GlassButton(
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    size: 14,
-                                  ),
-                                  label: 'Edit Logo…',
-                                  isPrimary: true,
-                                  onPressed: () {
-                                    final store = LogoTemplateStore.instance;
-                                    final displaySync =
-                                        DisplaySyncService.instance;
-                                    final active =
-                                        store.byId(
-                                          displaySync.state.churchLogo.id,
-                                        ) ??
-                                        (store.templates.isNotEmpty
-                                            ? store.templates.first
-                                            : ChurchLogoInfo());
-                                    LogoEditorModal.show(
-                                      context,
-                                      initialLogo: active,
-                                      title: 'Edit Church Logo',
-                                      onSave: (logo) async {
-                                        // Save back into the template card so
-                                        // the edit sticks to that card.
-                                        await store.updateTemplate(logo);
-                                        displaySync.updateChurchLogo(logo);
-                                      },
-                                    );
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    // Church Logo & Branding Section
+                    const SettingsLogoSection(),
+
                     const SizedBox(height: 18),
-                    // Footer
+
+                    // Footer Buttons
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
