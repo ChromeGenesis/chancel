@@ -21,23 +21,32 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
   final List<CountdownItem> _presets = [
     CountdownItem(
       id: 'pre_service_5m',
-      title: 'Sunday Worship Service',
+      title: 'MCFAN Sunday Worship',
       subtitle: 'Service Begins In',
       totalSeconds: 300,
       style: 'glow',
-      endMessage: 'Welcome to Church!',
+      endMessage: 'Welcome to MCFAN Outreach!',
+    ),
+    CountdownItem(
+      id: 'debate_session_3m',
+      title: 'MCFAN Debate / Speech',
+      subtitle: 'Timed Presentation / Debate',
+      totalSeconds: 180,
+      style: 'ring',
+      endMessage: "Time's Up! Next Speaker",
+      countUpWhenFinished: true,
     ),
     CountdownItem(
       id: 'fellowship_10m',
-      title: 'Welcome & Fellowship',
+      title: 'MCFAN Welcome & Fellowship',
       subtitle: 'Gathering In',
       totalSeconds: 600,
-      style: 'sanctuary',
-      endMessage: 'Welcome Home',
+      style: 'ring',
+      endMessage: 'Welcome to Grace Family',
     ),
     CountdownItem(
       id: 'prelude_15m',
-      title: 'Rhema Sanctuary Prelude',
+      title: 'MCFAN Sanctuary Prelude',
       subtitle: 'Sunday Service Starting In',
       totalSeconds: 900,
       style: 'ring',
@@ -56,7 +65,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
       title: 'Corporate Intercession',
       subtitle: 'Praying Together',
       totalSeconds: 420,
-      style: 'minimal',
+      style: 'sanctuary',
       endMessage: 'Amen',
     ),
     CountdownItem(
@@ -368,7 +377,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
 
                         // Visual Style Selector
                         Text(
-                          'Visual Display Style',
+                          'Display Progress Style',
                           style: GoogleFonts.outfit(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
@@ -380,10 +389,10 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            _buildStyleChip('glow', 'Cinematic Glow', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
-                            _buildStyleChip('ring', 'Circular Ring', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
-                            _buildStyleChip('sanctuary', 'Sanctuary Royal', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
-                            _buildStyleChip('minimal', 'Minimal Clean', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
+                            _buildStyleChip('ring', '⭕ Circular Ring (Debate / Timer)', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
+                            _buildStyleChip('glow', '━ Linear Glow (Broadcast)', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
+                            _buildStyleChip('sanctuary', '━ Linear Royal (Church)', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
+                            _buildStyleChip('minimal', '━ Minimal Clean', selectedStyle, (v) => setDialogState(() => selectedStyle = v)),
                           ],
                         ),
                         const SizedBox(height: 14),

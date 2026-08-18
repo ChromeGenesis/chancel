@@ -382,7 +382,7 @@ class _PhotoTemplate extends StatelessWidget {
                 scale: zoom,
                 child: Image.file(
                   File(logo.imagePath),
-                  fit: BoxFit.cover,
+                  fit: BoxFit.fill,
                   errorBuilder: (_, _, _) => _photoFallback(context),
                 ),
               ),

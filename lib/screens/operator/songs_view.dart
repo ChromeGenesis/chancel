@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -28,18 +29,56 @@ class _SongsViewState extends State<SongsView> {
   final TextEditingController _searchController = TextEditingController();
   final SongEngine _songEngine = SongEngine.instance;
 
+  List<SongItem> _filteredSongs = [];
+  Timer? _debounceTimer;
+
   @override
   void initState() {
     super.initState();
     if (!_songEngine.isLoaded) {
       _songEngine.loadSongsAsync().then((_) {
-        if (mounted) setState(() {});
+        if (mounted) {
+          _filterSongs();
+          if (widget.selectedSong == null && _songEngine.songs.isNotEmpty) {
+            widget.onSelectSong(_songEngine.songs.first);
+          }
+        }
       });
+    } else {
+      _filteredSongs = List.from(_songEngine.songs);
     }
+  }
+
+  void _onSearchChanged(String query) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 100), () {
+      if (mounted) _filterSongs();
+    });
+  }
+
+  void _filterSongs() {
+    final query = _searchController.text.trim().toLowerCase();
+    if (query.isEmpty) {
+      setState(() {
+        _filteredSongs = List.from(_songEngine.songs);
+      });
+      return;
+    }
+
+    setState(() {
+      _filteredSongs = _songEngine.songs
+          .where(
+            (s) =>
+                s.title.toLowerCase().contains(query) ||
+                s.artist.toLowerCase().contains(query),
+          )
+          .toList();
+    });
   }
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -48,17 +87,7 @@ class _SongsViewState extends State<SongsView> {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
-    final filteredSongs = _songEngine.songs
-        .where(
-          (s) =>
-              s.title.toLowerCase().contains(
-                _searchController.text.toLowerCase(),
-              ) ||
-              s.artist.toLowerCase().contains(
-                _searchController.text.toLowerCase(),
-              ),
-        )
-        .toList();
+    final isDark = context.isDark;
 
     return Row(
       children: [
@@ -72,7 +101,7 @@ class _SongsViewState extends State<SongsView> {
                   Expanded(
                     child: TextField(
                       controller: _searchController,
-                      onChanged: (_) => setState(() {}),
+                      onChanged: _onSearchChanged,
                       style: GoogleFonts.outfit(
                         fontSize: 12,
                         color: colors.foreground,
@@ -85,6 +114,17 @@ class _SongsViewState extends State<SongsView> {
                           size: 16,
                           color: colors.primary,
                         ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close, size: 14),
+                                color: colors.textMuted,
+                                splashRadius: 14,
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _filterSongs();
+                                },
+                              )
+                            : null,
                       ),
                     ),
                   ),
@@ -97,7 +137,7 @@ class _SongsViewState extends State<SongsView> {
                         context,
                         onSongAdded: () {
                           widget.onSongAdded();
-                          if (mounted) setState(() {});
+                          _filterSongs();
                         },
                       );
                     },
@@ -105,66 +145,106 @@ class _SongsViewState extends State<SongsView> {
                 ],
               ),
               const SizedBox(height: 10),
+
+              // Optimized Smooth Scrolling Song List
               Expanded(
-                child: ListView.separated(
-                  itemCount: filteredSongs.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                child: ListView.builder(
+                  itemCount: _filteredSongs.length,
+                  itemExtent: 54.0,
+                  physics: const BouncingScrollPhysics(),
                   itemBuilder: (ctx, idx) {
-                    final song = filteredSongs[idx];
+                    final song = _filteredSongs[idx];
                     final isSelected = widget.selectedSong?.id == song.id;
-                    return GlassMorphicCard(
-                      isSelected: isSelected,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      onTap: () => widget.onSelectSong(song),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+
+                    final bg = isSelected
+                        ? (isDark
+                            ? colors.goldPrimary.withAlpha(40)
+                            : colors.goldPrimary.withAlpha(25))
+                        : (isDark
+                            ? colors.surface.withAlpha(30)
+                            : Colors.white.withAlpha(190));
+
+                    final border = isSelected
+                        ? colors.goldPrimary
+                        : (isDark
+                            ? Colors.white.withAlpha(20)
+                            : Colors.black.withAlpha(15));
+
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 5),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => widget.onSelectSong(song),
+                          child: Ink(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: bg,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: border,
+                                width: isSelected ? 1.4 : 1.0,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  song.title,
-                                  style: GoogleFonts.outfit(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: colors.foreground,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        song.title,
+                                        style: GoogleFonts.outfit(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                          color: isSelected
+                                              ? colors.goldPrimary
+                                              : colors.foreground,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        song.artist,
+                                        style: GoogleFonts.outfit(
+                                          fontSize: 10,
+                                          color: colors.textMuted,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
-                                Text(
-                                  song.artist,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 10,
-                                    color: colors.textMuted,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
+                                  decoration: BoxDecoration(
+                                    color: colors.surfaceVariant,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${song.sections.length} Slides',
+                                    style: GoogleFonts.outfit(
+                                      color: colors.primary,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceVariant,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${song.sections.length} Slides',
-                              style: GoogleFonts.outfit(
-                                color: colors.primary,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     );
                   },

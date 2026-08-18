@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'logger.dart';
 import 'media_engine.dart';
+import 'song_engine.dart';
 
 class DisplaySyncService extends ChangeNotifier {
   static final DisplaySyncService instance = DisplaySyncService._();
@@ -161,6 +162,68 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
+  void nextSongSlide() {
+    final current = _target.activeSongSlide;
+    if (current == null) return;
+    final song = SongEngine.instance.songs.firstWhere(
+      (s) => s.id == current.songId,
+      orElse: () => SongItem(
+        id: current.songId,
+        title: current.songTitle,
+        artist: current.songArtist,
+        key: '',
+        sections: [],
+      ),
+    );
+    if (song.sections.isEmpty) return;
+    final nextIdx = (current.slideIndex + 1).clamp(0, song.sections.length - 1);
+    if (nextIdx != current.slideIndex) {
+      final nextSection = song.sections[nextIdx];
+      setLiveSongSlide(
+        LiveSongSlidePayload(
+          songId: song.id,
+          songTitle: song.title,
+          songArtist: song.artist,
+          sectionName: nextSection.name,
+          lines: nextSection.lines,
+          slideIndex: nextIdx,
+          totalSlides: song.sections.length,
+        ),
+      );
+    }
+  }
+
+  void prevSongSlide() {
+    final current = _target.activeSongSlide;
+    if (current == null) return;
+    final song = SongEngine.instance.songs.firstWhere(
+      (s) => s.id == current.songId,
+      orElse: () => SongItem(
+        id: current.songId,
+        title: current.songTitle,
+        artist: current.songArtist,
+        key: '',
+        sections: [],
+      ),
+    );
+    if (song.sections.isEmpty) return;
+    final prevIdx = (current.slideIndex - 1).clamp(0, song.sections.length - 1);
+    if (prevIdx != current.slideIndex) {
+      final prevSection = song.sections[prevIdx];
+      setLiveSongSlide(
+        LiveSongSlidePayload(
+          songId: song.id,
+          songTitle: song.title,
+          songArtist: song.artist,
+          sectionName: prevSection.name,
+          lines: prevSection.lines,
+          slideIndex: prevIdx,
+          totalSlides: song.sections.length,
+        ),
+      );
+    }
+  }
+
   void setLiveMedia(MediaItem media) {
     _commit(
       _target.copyWith(
@@ -297,6 +360,10 @@ class DisplaySyncService extends ChangeNotifier {
 
   void toggleClear() {
     _commit(_target.copyWith(isClear: !_target.isClear, isBlack: false));
+  }
+
+  void toggleBlack() {
+    _commit(_target.copyWith(isBlack: !_target.isBlack, isClear: false));
   }
 
   void toggleLogo() {

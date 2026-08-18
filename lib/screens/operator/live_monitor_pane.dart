@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-
-import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../services/theme_service.dart';
-import '../../widgets/glass_widgets.dart';
+import 'monitor/monitor_active_deck.dart';
 import 'monitor/monitor_screen_preview.dart';
 import 'monitor/monitor_theme_controls.dart';
-import 'monitor/monitor_video_deck.dart';
 
 class LiveMonitorPane extends StatelessWidget {
   final VoidCallback onPrevVerse;
@@ -25,6 +22,7 @@ class LiveMonitorPane extends StatelessWidget {
     final displaySync = DisplaySyncService.instance;
     final state = displaySync.state;
     final colors = context.colors;
+    final isBroadcasting = state.isLive && !state.isBlack && !state.isClear;
 
     return Container(
       width: 330,
@@ -43,8 +41,9 @@ class LiveMonitorPane extends StatelessWidget {
           physics: const ClampingScrollPhysics(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
-              // Live Monitor Header
+              // 1. Live Monitor Header
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -73,12 +72,11 @@ class LiveMonitorPane extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: state.isLive && !state.isBlack && !state.isClear
+                        color: isBroadcasting
                             ? colors.goldPrimary
                             : colors.surfaceVariant,
                         borderRadius: BorderRadius.circular(14),
-                        boxShadow:
-                            state.isLive && !state.isBlack && !state.isClear
+                        boxShadow: isBroadcasting
                             ? [
                                 BoxShadow(
                                   color: colors.goldPrimary.withAlpha(90),
@@ -95,22 +93,18 @@ class LiveMonitorPane extends StatelessWidget {
                             height: 6,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color:
-                                  state.isLive && !state.isBlack && !state.isClear
+                              color: isBroadcasting
                                   ? colors.liveBadgeText
                                   : colors.textMuted,
                             ),
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            state.isLive && !state.isBlack && !state.isClear
-                                ? 'ON AIR'
-                                : 'STANDBY',
+                            isBroadcasting ? 'ON AIR' : 'STANDBY',
                             style: GoogleFonts.outfit(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color:
-                                  state.isLive && !state.isBlack && !state.isClear
+                              color: isBroadcasting
                                   ? colors.liveBadgeText
                                   : colors.textMuted,
                             ),
@@ -122,7 +116,7 @@ class LiveMonitorPane extends StatelessWidget {
                 ],
               ),
 
-              // Rehearsal Mode Banner — preview only, projector untouched.
+              // Rehearsal Mode Banner (preview only, projector untouched)
               if (displaySync.rehearsalMode) ...[
                 const SizedBox(height: 8),
                 Container(
@@ -141,7 +135,7 @@ class LiveMonitorPane extends StatelessWidget {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'REHEARSAL — preview only, projector unchanged',
+                          'REHEARSAL — preview only, projector untouched',
                           style: GoogleFonts.outfit(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
@@ -176,9 +170,9 @@ class LiveMonitorPane extends StatelessWidget {
               ],
               const SizedBox(height: 10),
 
-              // Live Confidence Box - Reflects exact Output Theme & Background
+              // 2. Live Confidence Box
               Container(
-                height: 175,
+                height: 189,
                 width: double.infinity,
                 decoration:
                     DisplayThemeRenderer.getBackgroundDecoration(
@@ -194,53 +188,16 @@ class LiveMonitorPane extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Center(child: MonitorScreenPreview(state: state)),
               ),
-              const SizedBox(height: 8),
 
-              // Verse Stepper Controls in Live Monitor
-              if (state.contentType == ContentType.scripture &&
-                  state.activeScripture != null) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    GlassButton(
-                      icon: const Icon(Icons.arrow_back, size: 13),
-                      label: 'Prev',
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      fontSize: 11,
-                      onPressed: onPrevVerse,
-                    ),
-                    Text(
-                      state.activeScripture!.reference,
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: colors.primary,
-                      ),
-                    ),
-                    GlassButton(
-                      icon: const Icon(Icons.arrow_forward, size: 13),
-                      label: 'Next',
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      fontSize: 11,
-                      onPressed: onNextVerse,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-              ],
+              // 3. Fixed-Height Active Cue & Transport Deck (Zero Layout Shifts)
+              MonitorActiveDeck(
+                displaySync: displaySync,
+                state: state,
+                onPrevVerse: onPrevVerse,
+                onNextVerse: onNextVerse,
+              ),
 
-              // Video Playback Controls in Live Monitor
-              if (state.contentType == ContentType.video &&
-                  state.activeVideoPath.isNotEmpty)
-                MonitorVideoDeck(displaySync: displaySync, state: state),
-
-              // Output Styling & Theme Selectors
+              // 4. Output Styling & Theme Selectors (100% Static Position)
               MonitorThemeControls(displaySync: displaySync, state: state),
             ],
           ),

@@ -453,12 +453,20 @@ class _OperatorScreenState extends State<OperatorScreen> {
           event.logicalKey == LogicalKeyboardKey.pageDown) {
         if (!isInputFocused ||
             event.logicalKey == LogicalKeyboardKey.pageDown) {
-          _nextVerse();
+          if (_displaySync.state.contentType == ContentType.song) {
+            _displaySync.nextSongSlide();
+          } else {
+            _nextVerse();
+          }
         }
       } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
           event.logicalKey == LogicalKeyboardKey.pageUp) {
         if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
-          _prevVerse();
+          if (_displaySync.state.contentType == ContentType.song) {
+            _displaySync.prevSongSlide();
+          } else {
+            _prevVerse();
+          }
         }
       } else if (event.logicalKey == LogicalKeyboardKey.keyM &&
           HardwareKeyboard.instance.isControlPressed) {
@@ -590,6 +598,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
                   // 2. Main Studio Content Area (3-Column Layout)
                   Expanded(
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Left Navigation Sidebar
                         OperatorSidebar(
