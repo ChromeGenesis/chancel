@@ -7,8 +7,10 @@ list(APPEND FLUTTER_PLUGIN_LIST
   desktop_multi_window
   file_selector_linux
   flutter_secure_storage_linux
+  media_kit_video
   record_linux
   screen_retriever_linux
+  volume_controller
   window_manager
 )
 
