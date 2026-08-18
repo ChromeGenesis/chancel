@@ -427,31 +427,31 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                         Text(
                                           state.activeScripture!.reference,
                                           textAlign: TextAlign.center,
-                                          style:
-                                              DisplayThemeRenderer.getTextStyle(
-                                                fontSize: calculatedHeaderSize,
-                                                fontWeight: FontWeight.bold,
-                                                color: const Color(
-                                                  0xFFFBBF24,
-                                                ), // Amber-400
-                                                fontFamily: theme.fontFamily,
-                                                lineHeight: 1.1,
-                                              ),
+                                          style: DisplayThemeRenderer.getTextStyle(
+                                            fontSize: calculatedHeaderSize,
+                                            fontWeight: FontWeight.bold,
+                                            color:
+                                                DisplayThemeRenderer.getHeaderColor(
+                                                  state,
+                                                ),
+                                            fontFamily: theme.fontFamily,
+                                            lineHeight: 1.1,
+                                          ),
                                         ),
                                         if (theme.showTranslation) ...[
                                           const SizedBox(width: 14),
                                           Text(
                                             state.activeScripture!.translation
                                                 .toUpperCase(),
-                                            style:
-                                                DisplayThemeRenderer.getTextStyle(
-                                                  fontSize: calculatedSubSize,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: const Color(
-                                                    0xFFFDE68A,
-                                                  ), // Amber-200
-                                                  fontFamily: theme.fontFamily,
-                                                ),
+                                            style: DisplayThemeRenderer.getTextStyle(
+                                              fontSize: calculatedSubSize,
+                                              fontWeight: FontWeight.bold,
+                                              color:
+                                                  DisplayThemeRenderer.getHeaderColor(
+                                                    state,
+                                                  ).withAlpha(200),
+                                              fontFamily: theme.fontFamily,
+                                            ),
                                           ),
                                         ],
                                       ],
@@ -476,22 +476,27 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                     Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.music_note,
-                                          color: Color(0xFFFBBF24),
+                                          color:
+                                              DisplayThemeRenderer.getHeaderColor(
+                                                state,
+                                              ),
                                           size: 24,
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
                                           state.activeSongSlide!.sectionName
                                               .toUpperCase(),
-                                          style:
-                                              DisplayThemeRenderer.getTextStyle(
-                                                fontSize: calculatedSubSize,
-                                                fontWeight: FontWeight.w800,
-                                                color: const Color(0xFFFBBF24),
-                                                fontFamily: theme.fontFamily,
-                                              ),
+                                          style: DisplayThemeRenderer.getTextStyle(
+                                            fontSize: calculatedSubSize,
+                                            fontWeight: FontWeight.w800,
+                                            color:
+                                                DisplayThemeRenderer.getHeaderColor(
+                                                  state,
+                                                ),
+                                            fontFamily: theme.fontFamily,
+                                          ),
                                         ),
                                         if (state.activeSongSlide!.totalSlides >
                                             1) ...[
@@ -500,9 +505,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                             '${state.activeSongSlide!.slideIndex + 1}/${state.activeSongSlide!.totalSlides}',
                                             style: GoogleFonts.firaCode(
                                               fontSize: calculatedSubSize * 0.8,
-                                              color: Colors.amber.withAlpha(
-                                                153,
-                                              ),
+                                              color:
+                                                  DisplayThemeRenderer.getHeaderColor(
+                                                    state,
+                                                  ).withAlpha(153),
                                             ),
                                           ),
                                         ],
@@ -550,14 +556,15 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                       Text(
                                         state.activeMedia!.titleText!,
                                         textAlign: TextAlign.center,
-                                        style:
-                                            DisplayThemeRenderer.getTextStyle(
-                                              fontSize:
-                                                  calculatedHeaderSize * 1.1,
-                                              fontWeight: FontWeight.w900,
-                                              color: const Color(0xFFFBBF24),
-                                              fontFamily: theme.fontFamily,
-                                            ),
+                                        style: DisplayThemeRenderer.getTextStyle(
+                                          fontSize: calculatedHeaderSize * 1.1,
+                                          fontWeight: FontWeight.w900,
+                                          color:
+                                              DisplayThemeRenderer.getHeaderColor(
+                                                state,
+                                              ),
+                                          fontFamily: theme.fontFamily,
+                                        ),
                                       ),
                                     if (state.activeMedia!.subtitleText !=
                                             null &&

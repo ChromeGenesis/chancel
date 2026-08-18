@@ -13,6 +13,7 @@ import 'services/theme_service.dart';
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+  await AppThemeService.instance.init();
 
   // 1. Initialize WindowManager for current engine
   try {

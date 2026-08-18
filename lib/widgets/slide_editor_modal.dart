@@ -276,7 +276,7 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
                                     style: GoogleFonts.outfit(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
-                                      color: const Color(0xFFFBBF24),
+                                      color: colors.goldPrimary,
                                     ),
                                     textAlign: TextAlign.center,
                                     maxLines: 2,

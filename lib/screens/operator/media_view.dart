@@ -1234,7 +1234,7 @@ class _MediaLibraryGrid extends StatelessWidget {
                         media.titleText!,
                         textAlign: TextAlign.center,
                         style: GoogleFonts.outfit(
-                          color: const Color(0xFFFBBF24),
+                          color: colors.goldPrimary,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           shadows: const [

@@ -248,6 +248,16 @@ class DisplayThemeRenderer {
     return 0.58;
   }
 
+  static Color getHeaderColor(DisplayState state) {
+    final preset = presets[state.theme.preset];
+    return preset?.headerColor ?? const Color(0xFFFBBF24);
+  }
+
+  static Color getPrimaryAccent(DisplayState state) {
+    final preset = presets[state.theme.preset];
+    return preset?.primaryAccent ?? const Color(0xFFF59E0B);
+  }
+
   static TextStyle getTextStyle({
     required double fontSize,
     required FontWeight fontWeight,

@@ -240,6 +240,9 @@ class AppThemeService extends ChangeNotifier {
     _loadTheme();
   }
 
+  /// Explicitly initialize and load saved theme before first frame render
+  Future<void> init() => _loadTheme();
+
   Future<void> _loadTheme() async {
     try {
       final prefs = await SharedPreferences.getInstance();

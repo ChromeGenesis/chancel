@@ -1,5 +1,4 @@
 import 'dart:developer' as dev;
-import 'package:flutter/foundation.dart';
 
 class Logger {
   static void info(
@@ -51,6 +50,5 @@ class Logger {
     final formatted =
         '$prefix ${sArgs.isEmpty ? message : [message, ...sArgs].join(' | ')}';
     dev.log(formatted);
-    debugPrint(formatted);
   }
 }

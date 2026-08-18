@@ -339,7 +339,7 @@ class DisplayThemeConfig {
       );
 }
 
-enum ContentType { scripture, song, media, logo }
+enum ContentType { scripture, song, media, logo, photo, video }
 
 class DisplayState {
   final bool isLive;
@@ -356,6 +356,12 @@ class DisplayState {
   /// the operator console). Only affects photo rendering.
   final double imageZoom;
 
+  /// Absolute path to the currently-displayed photo (ContentType.photo).
+  final String activePhotoPath;
+
+  /// Absolute path to the currently-playing video (ContentType.video).
+  final String activeVideoPath;
+
   DisplayState({
     this.isLive = false,
     this.isBlack = false,
@@ -365,6 +371,8 @@ class DisplayState {
     this.activeSongSlide,
     this.activeMedia,
     this.imageZoom = 1.0,
+    this.activePhotoPath = '',
+    this.activeVideoPath = '',
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) : churchLogo = churchLogo ?? ChurchLogoInfo(),
@@ -379,6 +387,8 @@ class DisplayState {
     LiveSongSlidePayload? activeSongSlide,
     MediaItem? activeMedia,
     double? imageZoom,
+    String? activePhotoPath,
+    String? activeVideoPath,
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) {
@@ -391,6 +401,8 @@ class DisplayState {
       activeSongSlide: activeSongSlide ?? this.activeSongSlide,
       activeMedia: activeMedia ?? this.activeMedia,
       imageZoom: imageZoom ?? this.imageZoom,
+      activePhotoPath: activePhotoPath ?? this.activePhotoPath,
+      activeVideoPath: activeVideoPath ?? this.activeVideoPath,
       churchLogo: churchLogo ?? this.churchLogo,
       theme: theme ?? this.theme,
     );
@@ -405,6 +417,8 @@ class DisplayState {
     'activeSongSlide': activeSongSlide?.toJson(),
     'activeMedia': activeMedia?.toJson(),
     'imageZoom': imageZoom,
+    'activePhotoPath': activePhotoPath,
+    'activeVideoPath': activeVideoPath,
     'churchLogo': churchLogo.toJson(),
     'theme': theme.toJson(),
   };
@@ -427,6 +441,8 @@ class DisplayState {
         ? MediaItem.fromJson(json['activeMedia'])
         : null,
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
+    activePhotoPath: json['activePhotoPath'] ?? '',
+    activeVideoPath: json['activeVideoPath'] ?? '',
     churchLogo: json['churchLogo'] != null
         ? ChurchLogoInfo.fromJson(json['churchLogo'])
         : ChurchLogoInfo(),

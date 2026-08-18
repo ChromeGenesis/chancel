@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -447,7 +449,7 @@ class LiveMonitorPane extends StatelessWidget {
                     style: DisplayThemeRenderer.getTextStyle(
                       fontSize: calculatedHeaderSize,
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFFFBBF24),
+                      color: DisplayThemeRenderer.getHeaderColor(state),
                       fontFamily: theme.fontFamily,
                       isPreview: true,
                     ),
@@ -459,7 +461,9 @@ class LiveMonitorPane extends StatelessWidget {
                       style: DisplayThemeRenderer.getTextStyle(
                         fontSize: calculatedSubSize,
                         fontWeight: FontWeight.bold,
-                        color: const Color(0xFFFDE68A),
+                        color: DisplayThemeRenderer.getHeaderColor(
+                          state,
+                        ).withAlpha(200),
                         fontFamily: theme.fontFamily,
                         isPreview: true,
                       ),
@@ -497,7 +501,7 @@ class LiveMonitorPane extends StatelessWidget {
                 style: DisplayThemeRenderer.getTextStyle(
                   fontSize: calculatedHeaderSize,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFFFBBF24),
+                  color: DisplayThemeRenderer.getHeaderColor(state),
                   fontFamily: theme.fontFamily,
                   isPreview: true,
                 ),
@@ -549,7 +553,7 @@ class LiveMonitorPane extends StatelessWidget {
                   style: DisplayThemeRenderer.getTextStyle(
                     fontSize: calculatedHeaderSize * 1.1,
                     fontWeight: FontWeight.w900,
-                    color: const Color(0xFFFBBF24),
+                    color: DisplayThemeRenderer.getHeaderColor(state),
                     fontFamily: theme.fontFamily,
                     isPreview: true,
                   ),
@@ -572,6 +576,47 @@ class LiveMonitorPane extends StatelessWidget {
             ],
           ),
         ),
+      );
+    } else if (state.contentType == ContentType.photo &&
+        state.activePhotoPath.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.file(
+          File(state.activePhotoPath),
+          fit: BoxFit.cover,
+          errorBuilder: (_, e, s) =>
+              const Icon(Icons.broken_image, color: Colors.white38),
+        ),
+      );
+    } else if (state.contentType == ContentType.video &&
+        state.activeVideoPath.isNotEmpty) {
+      final fileName = state.activeVideoPath.split(Platform.pathSeparator).last;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.play_circle_filled,
+            color: DisplayThemeRenderer.getHeaderColor(state),
+            size: 32,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'NOW PLAYING',
+            style: GoogleFonts.outfit(
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              color: DisplayThemeRenderer.getHeaderColor(state),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            fileName,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.outfit(fontSize: 11, color: Colors.white),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       );
     }
     // Centered (not a scroll view): the full-bleed photo stack needs bounded
