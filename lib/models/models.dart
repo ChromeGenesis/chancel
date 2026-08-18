@@ -362,6 +362,24 @@ class DisplayState {
   /// Absolute path to the currently-playing video (ContentType.video).
   final String activeVideoPath;
 
+  /// Whether the currently-active video is playing (true) or paused (false).
+  final bool isVideoPlaying;
+
+  /// Whether the currently-active video loops automatically on completion.
+  final bool isVideoLooping;
+
+  /// Output audio volume for video playback (0.0 to 100.0).
+  final double videoVolume;
+
+  /// Whether video playback audio is muted.
+  final bool isVideoMuted;
+
+  /// Current video playback position in milliseconds.
+  final int videoPositionMs;
+
+  /// Total duration of the current video in milliseconds.
+  final int videoDurationMs;
+
   DisplayState({
     this.isLive = false,
     this.isBlack = false,
@@ -373,6 +391,12 @@ class DisplayState {
     this.imageZoom = 1.0,
     this.activePhotoPath = '',
     this.activeVideoPath = '',
+    this.isVideoPlaying = true,
+    this.isVideoLooping = true,
+    this.videoVolume = 100.0,
+    this.isVideoMuted = false,
+    this.videoPositionMs = 0,
+    this.videoDurationMs = 0,
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) : churchLogo = churchLogo ?? ChurchLogoInfo(),
@@ -389,6 +413,12 @@ class DisplayState {
     double? imageZoom,
     String? activePhotoPath,
     String? activeVideoPath,
+    bool? isVideoPlaying,
+    bool? isVideoLooping,
+    double? videoVolume,
+    bool? isVideoMuted,
+    int? videoPositionMs,
+    int? videoDurationMs,
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) {
@@ -403,6 +433,12 @@ class DisplayState {
       imageZoom: imageZoom ?? this.imageZoom,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
       activeVideoPath: activeVideoPath ?? this.activeVideoPath,
+      isVideoPlaying: isVideoPlaying ?? this.isVideoPlaying,
+      isVideoLooping: isVideoLooping ?? this.isVideoLooping,
+      videoVolume: videoVolume ?? this.videoVolume,
+      isVideoMuted: isVideoMuted ?? this.isVideoMuted,
+      videoPositionMs: videoPositionMs ?? this.videoPositionMs,
+      videoDurationMs: videoDurationMs ?? this.videoDurationMs,
       churchLogo: churchLogo ?? this.churchLogo,
       theme: theme ?? this.theme,
     );
@@ -419,6 +455,12 @@ class DisplayState {
     'imageZoom': imageZoom,
     'activePhotoPath': activePhotoPath,
     'activeVideoPath': activeVideoPath,
+    'isVideoPlaying': isVideoPlaying,
+    'isVideoLooping': isVideoLooping,
+    'videoVolume': videoVolume,
+    'isVideoMuted': isVideoMuted,
+    'videoPositionMs': videoPositionMs,
+    'videoDurationMs': videoDurationMs,
     'churchLogo': churchLogo.toJson(),
     'theme': theme.toJson(),
   };
@@ -443,6 +485,12 @@ class DisplayState {
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
     activePhotoPath: json['activePhotoPath'] ?? '',
     activeVideoPath: json['activeVideoPath'] ?? '',
+    isVideoPlaying: json['isVideoPlaying'] ?? true,
+    isVideoLooping: json['isVideoLooping'] ?? true,
+    videoVolume: (json['videoVolume'] as num?)?.toDouble() ?? 100.0,
+    isVideoMuted: json['isVideoMuted'] ?? false,
+    videoPositionMs: json['videoPositionMs'] ?? 0,
+    videoDurationMs: json['videoDurationMs'] ?? 0,
     churchLogo: json['churchLogo'] != null
         ? ChurchLogoInfo.fromJson(json['churchLogo'])
         : ChurchLogoInfo(),

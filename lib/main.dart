@@ -84,6 +84,35 @@ void main(List<String> args) async {
           case 'reset_image_zoom':
             DisplaySyncService.instance.resetImageZoom();
             return null;
+          // Projector reports playback progress back to operator console
+          case 'report_video_status':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final pos = (args['positionMs'] as num?)?.toInt() ?? 0;
+            final dur = (args['durationMs'] as num?)?.toInt() ?? 0;
+            final isPlaying = args['isPlaying'] as bool?;
+            DisplaySyncService.instance.updateVideoProgress(
+              pos,
+              dur,
+              isPlaying: isPlaying,
+            );
+            return null;
+          // Projector keyboard shortcuts (Space, Left/Right, R) routed here
+          case 'projector_video_toggle':
+            DisplaySyncService.instance.toggleVideoPlay();
+            return null;
+          case 'projector_video_seek_relative':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final deltaMs = (args['deltaMs'] as num?)?.toInt() ?? 0;
+            final curPos = DisplaySyncService.instance.state.videoPositionMs;
+            final dur = DisplaySyncService.instance.state.videoDurationMs;
+            final target = (curPos + deltaMs).clamp(0, dur > 0 ? dur : 9999999);
+            DisplaySyncService.instance.seekVideo(
+              Duration(milliseconds: target),
+            );
+            return null;
+          case 'projector_video_restart':
+            DisplaySyncService.instance.restartVideo();
+            return null;
         }
         return null;
       });

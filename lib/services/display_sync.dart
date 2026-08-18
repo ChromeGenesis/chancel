@@ -272,4 +272,98 @@ class DisplaySyncService extends ChangeNotifier {
   void resetImageZoom() {
     _commit(_target.copyWith(imageZoom: 1.0));
   }
+
+  // ── Video Playback Controls ─────────────────────────────────────────────
+
+  /// Sends a video IPC command to all sub-windows (projectors).
+  Future<void> sendVideoCommand(
+    String method, [
+    Map<String, dynamic>? args,
+  ]) async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        if (wc.windowId == current.windowId) continue;
+        try {
+          await wc.invokeMethod(method, args);
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  void playVideo() {
+    _commit(_target.copyWith(isVideoPlaying: true));
+    sendVideoCommand('video_play');
+  }
+
+  void pauseVideo() {
+    _commit(_target.copyWith(isVideoPlaying: false));
+    sendVideoCommand('video_pause');
+  }
+
+  void toggleVideoPlay() {
+    final next = !_target.isVideoPlaying;
+    _commit(_target.copyWith(isVideoPlaying: next));
+    sendVideoCommand('video_toggle');
+  }
+
+  void seekVideo(Duration position) {
+    _commit(_target.copyWith(videoPositionMs: position.inMilliseconds));
+    sendVideoCommand('video_seek', {'positionMs': position.inMilliseconds});
+  }
+
+  void restartVideo() {
+    _commit(_target.copyWith(videoPositionMs: 0, isVideoPlaying: true));
+    sendVideoCommand('video_restart');
+  }
+
+  void toggleVideoLoop() {
+    final next = !_target.isVideoLooping;
+    _commit(_target.copyWith(isVideoLooping: next));
+    sendVideoCommand('video_loop', {'loop': next});
+  }
+
+  void setVideoVolume(double volume) {
+    final clamped = volume.clamp(0.0, 100.0);
+    _commit(_target.copyWith(videoVolume: clamped, isVideoMuted: false));
+    sendVideoCommand('video_volume', {'volume': clamped});
+  }
+
+  void toggleVideoMute() {
+    final next = !_target.isVideoMuted;
+    _commit(_target.copyWith(isVideoMuted: next));
+    sendVideoCommand('video_mute', {'muted': next});
+  }
+
+  void stopVideo() {
+    sendVideoCommand('video_stop');
+    _commit(
+      _target.copyWith(
+        isVideoPlaying: false,
+        videoPositionMs: 0,
+        activeVideoPath: '',
+        contentType: ContentType.logo,
+      ),
+    );
+  }
+
+  /// Called when the projector reports playback position / duration back to
+  /// the main window over IPC.
+  void updateVideoProgress(int positionMs, int durationMs, {bool? isPlaying}) {
+    final cur = _target;
+    if (cur.contentType != ContentType.video) return;
+    final updated = cur.copyWith(
+      videoPositionMs: positionMs,
+      videoDurationMs: durationMs,
+      isVideoPlaying: isPlaying ?? cur.isVideoPlaying,
+    );
+    if (_rehearsalMode) {
+      _rehearsalState = updated;
+      notifyListeners();
+    } else {
+      _state = updated;
+      notifyListeners();
+    }
+  }
 }

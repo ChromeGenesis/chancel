@@ -30,14 +30,19 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   bool _isFullscreen = false;
   bool _showControls = false;
   Timer? _syncPollTimer;
+  StreamSubscription? _posSub;
+  StreamSubscription? _durSub;
+  StreamSubscription? _playSub;
   late final Player _player = Player();
   late final VideoController _videoController = VideoController(_player);
   String _currentVideoPath = '';
+  int _lastReportedPosMs = -1;
 
   @override
   void initState() {
     super.initState();
     _player.setPlaylistMode(PlaylistMode.loop);
+    _listenToPlayerStreams();
     _displaySync.addListener(_onStateChange);
     _setupIpcHandler();
     _initSubWindow();
@@ -47,6 +52,52 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     _syncPollTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
       _pollMainWindowState();
     });
+  }
+
+  void _listenToPlayerStreams() {
+    _posSub = _player.stream.position.listen((pos) {
+      final posMs = pos.inMilliseconds;
+      if ((posMs - _lastReportedPosMs).abs() >= 250) {
+        _lastReportedPosMs = posMs;
+        _sendVideoProgress(
+          posMs,
+          _player.state.duration.inMilliseconds,
+          _player.state.playing,
+        );
+      }
+    });
+    _durSub = _player.stream.duration.listen((dur) {
+      _sendVideoProgress(
+        _player.state.position.inMilliseconds,
+        dur.inMilliseconds,
+        _player.state.playing,
+      );
+    });
+    _playSub = _player.stream.playing.listen((playing) {
+      _sendVideoProgress(
+        _player.state.position.inMilliseconds,
+        _player.state.duration.inMilliseconds,
+        playing,
+      );
+    });
+  }
+
+  Future<void> _sendVideoProgress(int posMs, int durMs, bool playing) async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        if (wc.windowId == current.windowId) continue;
+        try {
+          await wc.invokeMethod('report_video_status', {
+            'positionMs': posMs,
+            'durationMs': durMs,
+            'isPlaying': playing,
+          });
+          break;
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   /// Pulls the current display state from the main operator window over the
@@ -109,12 +160,55 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     try {
       final current = await WindowController.fromCurrentEngine();
       await current.setWindowMethodHandler((call) async {
-        if (call.method == 'sync_display_state') {
-          final jsonMap =
-              json.decode(call.arguments.toString()) as Map<String, dynamic>;
-          final newState = DisplayState.fromJson(jsonMap);
-          _displaySync.updateFromBroadcast(newState);
-          if (mounted) setState(() {});
+        switch (call.method) {
+          case 'sync_display_state':
+            final jsonMap =
+                json.decode(call.arguments.toString()) as Map<String, dynamic>;
+            final newState = DisplayState.fromJson(jsonMap);
+            _displaySync.updateFromBroadcast(newState);
+            if (mounted) setState(() {});
+            break;
+          case 'video_play':
+            await _player.play();
+            break;
+          case 'video_pause':
+            await _player.pause();
+            break;
+          case 'video_toggle':
+            await _player.playOrPause();
+            break;
+          case 'video_seek':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final ms = (args['positionMs'] as num?)?.toInt() ?? 0;
+            await _player.seek(Duration(milliseconds: ms));
+            break;
+          case 'video_restart':
+            await _player.seek(Duration.zero);
+            await _player.play();
+            break;
+          case 'video_loop':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final loop = args['loop'] == true;
+            await _player.setPlaylistMode(
+              loop ? PlaylistMode.loop : PlaylistMode.single,
+            );
+            break;
+          case 'video_volume':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final vol = (args['volume'] as num?)?.toDouble() ?? 100.0;
+            await _player.setVolume(vol);
+            break;
+          case 'video_mute':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final muted = args['muted'] == true;
+            await _player.setVolume(
+              muted ? 0.0 : _displaySync.state.videoVolume,
+            );
+            break;
+          case 'video_stop':
+            await _player.pause();
+            await _player.seek(Duration.zero);
+            break;
         }
         return null;
       });
@@ -126,6 +220,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   @override
   void dispose() {
     _syncPollTimer?.cancel();
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _playSub?.cancel();
     _displaySync.removeListener(_onStateChange);
     _player.dispose();
     _focusNode.dispose();
@@ -259,6 +356,33 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
             _resetZoom,
         const SingleActivator(LogicalKeyboardKey.numpad0, control: true):
             _resetZoom,
+        // Video shortcuts on projector
+        const SingleActivator(LogicalKeyboardKey.space): () {
+          if (_displaySync.state.contentType == ContentType.video) {
+            _sendZoomCommand('projector_video_toggle');
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+          if (_displaySync.state.contentType == ContentType.video) {
+            _sendZoomCommand(
+              'projector_video_seek_relative',
+              args: {'deltaMs': -5000},
+            );
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+          if (_displaySync.state.contentType == ContentType.video) {
+            _sendZoomCommand(
+              'projector_video_seek_relative',
+              args: {'deltaMs': 5000},
+            );
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.keyR): () {
+          if (_displaySync.state.contentType == ContentType.video) {
+            _sendZoomCommand('projector_video_restart');
+          }
+        },
       },
       child: Focus(
         focusNode: _focusNode,

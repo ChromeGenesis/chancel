@@ -622,16 +622,27 @@ class _VideosGridState extends State<_VideosGrid> {
         final path = _recentVideos[idx];
         final isLive = currentVideo == path;
         final fileName = path.split(Platform.pathSeparator).last;
+        final state = _displaySync.state;
+        final posMs = isLive ? state.videoPositionMs : 0;
+        final durMs = isLive ? state.videoDurationMs : 0;
+        final progress = durMs > 0 ? (posMs / durMs).clamp(0.0, 1.0) : 0.0;
+
         return MouseRegion(
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
-            onTap: () => _displaySync.setLiveVideo(path),
+            onTap: () {
+              if (isLive) {
+                _displaySync.toggleVideoPlay();
+              } else {
+                _displaySync.setLiveVideo(path);
+              }
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colors.surface.withAlpha(context.isDark ? 120 : 180),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isLive
                       ? colors.primary
@@ -649,46 +660,169 @@ class _VideosGridState extends State<_VideosGrid> {
                     : [],
               ),
               child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(
-                    isLive ? Icons.stop_circle : Icons.play_circle_outline,
-                    size: 32,
-                    color: isLive ? colors.primary : colors.textSecondary,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    fileName,
-                    style: GoogleFonts.outfit(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                  if (isLive) ...[
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
+                  // Top row: File name & Live Badge
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.videocam,
+                        size: 14,
+                        color: isLive ? colors.primary : colors.textSecondary,
                       ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'PLAYING',
-                        style: GoogleFonts.outfit(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.black,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          fileName,
+                          style: GoogleFonts.outfit(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (isLive) ...[
+                        const SizedBox(width: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: state.isVideoPlaying
+                                ? const Color(0xFF10B981)
+                                : Colors.amber,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            state.isVideoPlaying ? 'PLAYING' : 'PAUSED',
+                            style: GoogleFonts.outfit(
+                              fontSize: 7.5,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+
+                  // Center: Play / Pause & Controls
+                  if (isLive)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.replay),
+                          iconSize: 18,
+                          tooltip: 'Restart from beginning',
+                          color: colors.textSecondary,
+                          onPressed: _displaySync.restartVideo,
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: _displaySync.toggleVideoPlay,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                              boxShadow: state.isVideoPlaying
+                                  ? [
+                                      BoxShadow(
+                                        color: colors.primary.withAlpha(120),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ]
+                                  : [],
+                            ),
+                            child: Icon(
+                              state.isVideoPlaying
+                                  ? Icons.pause
+                                  : Icons.play_arrow,
+                              size: 20,
+                              color: Colors.black,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          icon: const Icon(Icons.stop),
+                          iconSize: 18,
+                          tooltip: 'Stop & Take off air',
+                          color: colors.roseDanger,
+                          onPressed: _displaySync.stopVideo,
+                        ),
+                      ],
+                    )
+                  else
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.play_circle_outline,
+                          size: 36,
+                          color: colors.textSecondary,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Click to Play',
+                          style: GoogleFonts.outfit(
+                            fontSize: 10,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+
+                  // Bottom: Progress bar & duration (for live card) or spacer
+                  if (isLive && durMs > 0)
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 3,
+                            backgroundColor: colors.border.withAlpha(40),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              colors.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              Duration(
+                                milliseconds: posMs,
+                              ).toString().split('.').first.substring(2),
+                              style: GoogleFonts.firaCode(
+                                fontSize: 8.5,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            Text(
+                              Duration(
+                                milliseconds: durMs,
+                              ).toString().split('.').first.substring(2),
+                              style: GoogleFonts.firaCode(
+                                fontSize: 8.5,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    )
+                  else
+                    const SizedBox(height: 4),
                 ],
               ),
             ),
