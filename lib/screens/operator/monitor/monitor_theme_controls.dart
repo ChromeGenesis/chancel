@@ -17,8 +17,7 @@ class MonitorThemeControls extends StatelessWidget {
   });
 
   Widget _buildPresetChip(BuildContext context, String id, String label) {
-    final isSelected =
-        state.theme.preset == id && state.theme.customBg.isEmpty;
+    final isSelected = state.theme.preset == id && state.theme.customBg.isEmpty;
     return GlassChip(
       label: label,
       isSelected: isSelected,
@@ -72,10 +71,7 @@ class MonitorThemeControls extends StatelessWidget {
           items: const [
             GlassSelectItem(value: 'large', label: 'Large (42px)'),
             GlassSelectItem(value: 'xlarge', label: 'Very Large (54px)'),
-            GlassSelectItem(
-              value: 'huge',
-              label: 'Huge (68px) - Recommended',
-            ),
+            GlassSelectItem(value: 'huge', label: 'Huge (68px) - Recommended'),
             GlassSelectItem(
               value: 'massive',
               label: 'Massive (88px) - High Contrast',

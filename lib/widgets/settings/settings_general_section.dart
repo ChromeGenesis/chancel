@@ -89,9 +89,7 @@ class SettingsGeneralSection extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: autoPush
                       ? colors.goldPrimary
-                      : (isDark
-                            ? Colors.white70
-                            : const Color(0xFF475569)),
+                      : (isDark ? Colors.white70 : const Color(0xFF475569)),
                 ),
               ),
               Switch(

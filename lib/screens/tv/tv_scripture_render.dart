@@ -49,7 +49,9 @@ class TvScriptureRender extends StatelessWidget {
                 style: DisplayThemeRenderer.getTextStyle(
                   fontSize: calculatedSubSize,
                   fontWeight: FontWeight.bold,
-                  color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(200),
+                  color: DisplayThemeRenderer.getHeaderColor(
+                    state,
+                  ).withAlpha(200),
                   fontFamily: theme.fontFamily,
                 ),
               ),

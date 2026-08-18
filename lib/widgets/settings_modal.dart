@@ -304,11 +304,13 @@ class _SettingsModalState extends State<SettingsModal> {
                                 children: [
                                   SettingsAppearanceSection(
                                     selectedThemeMode: _selectedThemeMode,
-                                    onThemeModeChanged: (mode) =>
-                                        setState(() => _selectedThemeMode = mode),
+                                    onThemeModeChanged: (mode) => setState(
+                                      () => _selectedThemeMode = mode,
+                                    ),
                                     selectedAccent: _selectedAccent,
-                                    onAccentChanged: (preset) =>
-                                        setState(() => _selectedAccent = preset),
+                                    onAccentChanged: (preset) => setState(
+                                      () => _selectedAccent = preset,
+                                    ),
                                   ),
                                   const SizedBox(height: 14),
                                   SettingsSpeechSection(

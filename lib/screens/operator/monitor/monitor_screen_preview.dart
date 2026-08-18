@@ -106,7 +106,8 @@ class MonitorScreenPreview extends StatelessWidget {
 
     final calculatedBodySize = (baseFont * multiplier).roundToDouble();
     final calculatedHeaderSize = (headerFont * multiplier).roundToDouble();
-    final calculatedSubSize = ((headerFont * 0.75) * multiplier).roundToDouble();
+    final calculatedSubSize = ((headerFont * 0.75) * multiplier)
+        .roundToDouble();
 
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {

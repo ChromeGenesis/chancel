@@ -51,7 +51,9 @@ class TvSongRender extends StatelessWidget {
                 '${songSlide.slideIndex + 1}/${songSlide.totalSlides}',
                 style: GoogleFonts.firaCode(
                   fontSize: calculatedSubSize * 0.8,
-                  color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(153),
+                  color: DisplayThemeRenderer.getHeaderColor(
+                    state,
+                  ).withAlpha(153),
                 ),
               ),
             ],
