@@ -18,6 +18,11 @@ class ChurchLogoView extends StatelessWidget {
   final double taglineFontSize;
   final double emblemSize;
 
+  /// When true, the photo template fills the available area edge to edge
+  /// (used by the projector) instead of the fixed-width 16:9 card used in
+  /// previews and thumbnails. Non-photo templates are unaffected.
+  final bool fullscreenPhoto;
+
   const ChurchLogoView({
     super.key,
     required this.logo,
@@ -25,6 +30,7 @@ class ChurchLogoView extends StatelessWidget {
     this.nameFontSize = 40,
     this.taglineFontSize = 16,
     this.emblemSize = 100,
+    this.fullscreenPhoto = false,
   });
 
   @override
@@ -39,6 +45,7 @@ class ChurchLogoView extends StatelessWidget {
         fontFamily: fontFamily,
         nameFontSize: nameFontSize,
         taglineFontSize: taglineFontSize,
+        fullscreen: fullscreenPhoto,
       );
     }
 
@@ -314,16 +321,97 @@ class _PhotoTemplate extends StatelessWidget {
   final String fontFamily;
   final double nameFontSize;
   final double taglineFontSize;
+  final bool fullscreen;
 
   const _PhotoTemplate({
     required this.logo,
     required this.fontFamily,
     required this.nameFontSize,
     required this.taglineFontSize,
+    this.fullscreen = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Full-bleed mode (projector): the photo fills the whole screen edge to
+    // edge. The image is shown as large as possible without cropping
+    // (BoxFit.contain), so a 16:9 flyer fills a 16:9 screen completely while
+    // a differently-shaped image letterboxes instead of losing content.
+    // The bottom scrim + name/tagline overlay are kept from the card design.
+    if (fullscreen) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          // Scale the 1180px-card overlay proportions to this window so the
+          // name/tagline stay proportionate to the image at any screen size.
+          final ratio = (constraints.maxWidth / 1180.0).clamp(0.5, 2.2).toDouble();
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.file(
+                File(logo.imagePath),
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => _photoFallback(context),
+              ),
+              // Dark scrim at the bottom keeps the overlay text legible
+              // over bright photo areas.
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.45, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withAlpha(235),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: constraints.maxHeight * 0.07,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      logo.name,
+                      textAlign: TextAlign.center,
+                      style: DisplayThemeRenderer.getTextStyle(
+                        fontSize: nameFontSize * 0.5 * ratio,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontFamily: fontFamily,
+                        lineHeight: 1.15,
+                      ),
+                    ),
+                    SizedBox(height: taglineFontSize * 0.5),
+                    Text(
+                      logo.tagline.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.outfit(
+                        fontSize: taglineFontSize * 0.72 * ratio,
+                        letterSpacing: taglineFontSize * 0.2,
+                        fontWeight: FontWeight.bold,
+                        color: const Color(0xFFF59E0B),
+                        shadows: const [
+                          Shadow(
+                            offset: Offset(0, 2),
+                            blurRadius: 8,
+                            color: Colors.black87,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    }
+
     final width = (nameFontSize * 9.5).clamp(320.0, 1180.0);
     final height = width * 9 / 16;
 

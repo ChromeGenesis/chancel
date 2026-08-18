@@ -54,7 +54,10 @@ class _BibleVectorSearch {
 
       // 5. Load Binary Vectors (float16 to float32 expansion)
       final vectorBytes = await rootBundle.load(AppAssets.bibleVectorsBin);
-      final byteData = vectorBytes.buffer.asByteData(vectorBytes.offsetInBytes, vectorBytes.lengthInBytes);
+      final byteData = vectorBytes.buffer.asByteData(
+        vectorBytes.offsetInBytes,
+        vectorBytes.lengthInBytes,
+      );
       final totalElements = vectorBytes.lengthInBytes ~/ 2;
       final f32 = Float32List(totalElements);
 
@@ -106,9 +109,8 @@ class _BibleVectorSearch {
       // sync fallback anymore: an unready worker just skips the semantic
       // tier, so nothing else reads this buffer.)
       _verseVectorsFloat32 = null;
-      _workerReady = await receivePort.first.timeout(
-            const Duration(seconds: 15),
-          ) ==
+      _workerReady =
+          await receivePort.first.timeout(const Duration(seconds: 15)) ==
           'ready';
       receivePort.close();
       if (!_workerReady) {
@@ -189,9 +191,18 @@ class _BibleVectorSearch {
     int dim,
     int maxLen,
   ) {
-    final inputOrt = OrtValueTensor.createTensorWithDataList(inputIds, [1, maxLen]);
-    final maskOrt = OrtValueTensor.createTensorWithDataList(attentionMask, [1, maxLen]);
-    final typeOrt = OrtValueTensor.createTensorWithDataList(tokenTypeIds, [1, maxLen]);
+    final inputOrt = OrtValueTensor.createTensorWithDataList(inputIds, [
+      1,
+      maxLen,
+    ]);
+    final maskOrt = OrtValueTensor.createTensorWithDataList(attentionMask, [
+      1,
+      maxLen,
+    ]);
+    final typeOrt = OrtValueTensor.createTensorWithDataList(tokenTypeIds, [
+      1,
+      maxLen,
+    ]);
     final runOptions = OrtRunOptions();
 
     final outputs = session.run(runOptions, {
@@ -262,10 +273,7 @@ class _BibleVectorSearch {
   /// Greedy WordPiece tokenization matching the model's BERT-style vocab:
   /// the whole word first, then the longest `##`-prefixed subwords. Returns
   /// a single '[UNK]' token when the word can't be split into known pieces.
-  static List<String> _wordPieceTokens(
-    String word,
-    Map<String, int> vocab,
-  ) {
+  static List<String> _wordPieceTokens(String word, Map<String, int> vocab) {
     final tokens = <String>[];
     var start = 0;
     while (start < word.length) {
@@ -336,27 +344,32 @@ class _BibleVectorSearch {
     try {
       // 1. Tokenize query with WordPiece (the model's BERT-style vocab is
       //    subword-based — the old word→id lookup collapsed every inflection
-      //    like "persecuting"/"baptizing" to '[UNK]' noise). bge-small's
-      //    retrieval instruction is prepended to queries (never the verses) —
-      //    it's how the model was tuned and measurably improves ranking
-      //    (A/B: 7/11 vs 6/11 probe hits on this corpus).
+      //    like "persecuting"/"baptizing" to '[UNK]' noise). gte-small needs
+      //    NO retrieval instruction — unlike bge-small it was trained without
+      //    one, and adding it measurably hurt ranking (A/B on 45 probes: no
+      //    prefix wins 28/45 vs 24/45 with prefix). Passages are embedded
+      //    without a prefix, matching the shipped bible_vectors.bin.
       const maxLen = 64;
-      const retrievalPrefix =
-          'Represent this sentence for searching relevant passages: ';
-      final clean = (retrievalPrefix + query)
+      final clean = query
           .toLowerCase()
           .replaceAll(RegExp(r'[\p{P}]+', unicode: true), ' ')
           .trim();
-      final words = clean.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+      final words = clean
+          .split(RegExp(r'\s+'))
+          .where((w) => w.isNotEmpty)
+          .toList();
 
       // Guard: words that can't be split into known subwords collapse the
       // query embedding to '[UNK]' noise, so the model can't tell "queen of
       // Sheba" from any other royal person and ranks unrelated verses (e.g.
       // the "king of X" list in Joshua 12) above real keyword matches. Only
       // trust the embedding when every significant word tokenizes cleanly.
-      final significantWords =
-          words.where((w) => w.length > 2 && !_kStopWords.contains(w));
-      if (significantWords.any((w) => _wordPieceTokens(w, _vocab!).contains('[UNK]'))) {
+      final significantWords = words.where(
+        (w) => w.length > 2 && !_kStopWords.contains(w),
+      );
+      if (significantWords.any(
+        (w) => _wordPieceTokens(w, _vocab!).contains('[UNK]'),
+      )) {
         return [];
       }
 
@@ -402,9 +415,7 @@ class _BibleVectorSearch {
         if (reply is Map) {
           final matches = reply.cast<int, double>();
           return matches.entries
-              .map(
-                (e) => (reference: _verseRefs![e.key], score: e.value),
-              )
+              .map((e) => (reference: _verseRefs![e.key], score: e.value))
               .toList();
         }
       }
@@ -413,5 +424,4 @@ class _BibleVectorSearch {
     }
     return [];
   }
-
 }
