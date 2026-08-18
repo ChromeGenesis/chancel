@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../services/theme_service.dart';
@@ -174,6 +175,7 @@ class LiveMonitorPane extends StatelessWidget {
               Container(
                 height: 189,
                 width: double.infinity,
+                clipBehavior: Clip.antiAlias,
                 decoration:
                     DisplayThemeRenderer.getBackgroundDecoration(
                       state,
@@ -185,7 +187,14 @@ class LiveMonitorPane extends StatelessWidget {
                         width: 1.0,
                       ),
                     ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: (state.contentType == ContentType.photo ||
+                        (state.contentType == ContentType.logo &&
+                            (state.churchLogo.template == 'photo' ||
+                                state.churchLogo.template == 'blank') &&
+                            state.churchLogo.hasPhoto) ||
+                        state.contentType == ContentType.video)
+                    ? EdgeInsets.zero
+                    : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Center(child: MonitorScreenPreview(state: state)),
               ),
 

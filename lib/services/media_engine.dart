@@ -1,11 +1,12 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'logger.dart';
 import 'video_thumbnail_manager.dart';
 
-class MediaEngine {
+class MediaEngine extends ChangeNotifier {
   static final MediaEngine instance = MediaEngine._();
   static const String _storageKey = 'rhema_media_library';
   static const String _videosStorageKey = 'rhema_saved_videos';
@@ -14,10 +15,12 @@ class MediaEngine {
   List<MediaItem> _mediaList = [];
   List<String> _videoList = [];
   List<String> _photoList = [];
+  bool _isLoaded = false;
 
   List<MediaItem> get mediaList => _mediaList;
   List<String> get videoList => List.unmodifiable(_videoList);
   List<String> get photoList => List.unmodifiable(_photoList);
+  bool get isLoaded => _isLoaded;
 
   MediaEngine._() {
     _mediaList = List.from(defaultMedia);
@@ -47,6 +50,9 @@ class MediaEngine {
       }
     } catch (e) {
       Logger.error('Error loading media: $e');
+    } finally {
+      _isLoaded = true;
+      notifyListeners();
     }
   }
 
@@ -67,12 +73,14 @@ class MediaEngine {
     _videoList.remove(path);
     _videoList.insert(0, path);
     _saveMedia();
+    notifyListeners();
     unawaited(VideoThumbnailManager.instance.initCache([path]));
   }
 
   void removeVideo(String path) {
     _videoList.remove(path);
     _saveMedia();
+    notifyListeners();
     unawaited(VideoThumbnailManager.instance.deleteThumbnail(path));
   }
 
@@ -81,11 +89,13 @@ class MediaEngine {
     _photoList.remove(path);
     _photoList.insert(0, path);
     _saveMedia();
+    notifyListeners();
   }
 
   void removePhoto(String path) {
     _photoList.remove(path);
     _saveMedia();
+    notifyListeners();
   }
 
   MediaItem addCustomSlide({

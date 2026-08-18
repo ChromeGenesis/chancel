@@ -144,58 +144,65 @@ class MonitorScreenPreview extends StatelessWidget {
         key: ValueKey(
           'prev_scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}',
         ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+        child: SizedBox.expand(
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      state.activeScripture!.reference,
-                      style: DisplayThemeRenderer.getTextStyle(
-                        fontSize: calculatedHeaderSize,
-                        fontWeight: FontWeight.bold,
-                        color: DisplayThemeRenderer.getHeaderColor(state),
-                        fontFamily: theme.fontFamily,
-                        isPreview: true,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          state.activeScripture!.reference,
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize: calculatedHeaderSize,
+                            fontWeight: FontWeight.bold,
+                            color: DisplayThemeRenderer.getHeaderColor(state),
+                            fontFamily: theme.fontFamily,
+                            isPreview: true,
+                          ),
+                        ),
+                        if (theme.showTranslation) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            state.activeScripture!.translation.toUpperCase(),
+                            style: DisplayThemeRenderer.getTextStyle(
+                              fontSize: calculatedSubSize,
+                              fontWeight: FontWeight.bold,
+                              color: DisplayThemeRenderer.getHeaderColor(
+                                state,
+                              ).withAlpha(200),
+                              fontFamily: theme.fontFamily,
+                              isPreview: true,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    if (theme.showTranslation) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        state.activeScripture!.translation.toUpperCase(),
+                    const SizedBox(height: 8),
+                    Container(
+                      constraints: const BoxConstraints(maxWidth: 380),
+                      child: Text(
+                        state.activeScripture!.text,
+                        textAlign: TextAlign.center,
                         style: DisplayThemeRenderer.getTextStyle(
-                          fontSize: calculatedSubSize,
-                          fontWeight: FontWeight.bold,
-                          color: DisplayThemeRenderer.getHeaderColor(
-                            state,
-                          ).withAlpha(200),
+                          fontSize: calculatedBodySize,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
                           fontFamily: theme.fontFamily,
+                          lineHeight: 1.3,
                           isPreview: true,
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  state.activeScripture!.text,
-                  textAlign: TextAlign.center,
-                  style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: calculatedBodySize,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: theme.fontFamily,
-                    lineHeight: 1.3,
-                    isPreview: true,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -314,14 +321,19 @@ class MonitorScreenPreview extends StatelessWidget {
       );
     } else if (state.contentType == ContentType.photo &&
         state.activePhotoPath.isNotEmpty) {
-      return ClipRRect(
+      return SizedBox.expand(
         key: ValueKey('prev_photo_${state.activePhotoPath}'),
-        borderRadius: BorderRadius.circular(10),
-        child: Image.file(
-          File(state.activePhotoPath),
-          fit: BoxFit.fill,
-          errorBuilder: (_, e, s) =>
-              const Icon(Icons.broken_image, color: Colors.white38),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: Transform.scale(
+            scale: state.imageZoom,
+            child: Image.file(
+              File(state.activePhotoPath),
+              fit: BoxFit.cover,
+              errorBuilder: (_, e, s) =>
+                  const Center(child: Icon(Icons.broken_image, color: Colors.white38)),
+            ),
+          ),
         ),
       );
     } else if (state.contentType == ContentType.video &&
@@ -334,14 +346,17 @@ class MonitorScreenPreview extends StatelessWidget {
 
     return Center(
       key: ValueKey('prev_logo_${state.churchLogo.id}_${state.churchLogo.template}'),
-      child: ChurchLogoView(
-        logo: state.churchLogo,
-        fontFamily: theme.fontFamily,
-        nameFontSize: headerFont,
-        taglineFontSize: headerFont * 0.5,
-        emblemSize: 44,
-        fullscreenPhoto: true,
-        zoom: state.imageZoom,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: ChurchLogoView(
+          logo: state.churchLogo,
+          fontFamily: theme.fontFamily,
+          nameFontSize: headerFont,
+          taglineFontSize: headerFont * 0.5,
+          emblemSize: 44,
+          fullscreenPhoto: true,
+          zoom: state.imageZoom,
+        ),
       ),
     );
   }

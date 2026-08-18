@@ -24,7 +24,9 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   void initState() {
     super.initState();
     _displaySync.addListener(_onStateChanged);
+    _mediaEngine.addListener(_onStateChanged);
     final store = LogoTemplateStore.instance;
+    store.addListener(_onStateChanged);
     for (final tpl in store.templates) {
       if (tpl.hasPhoto) {
         _mediaEngine.addPhoto(tpl.imagePath);
@@ -35,6 +37,8 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   @override
   void dispose() {
     _displaySync.removeListener(_onStateChanged);
+    _mediaEngine.removeListener(_onStateChanged);
+    LogoTemplateStore.instance.removeListener(_onStateChanged);
     super.dispose();
   }
 

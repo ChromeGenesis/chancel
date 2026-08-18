@@ -175,7 +175,7 @@ class DisplayThemeRenderer {
   }
 
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
-    final scale = isPreview ? 0.22 : 1.0;
+    final scale = isPreview ? 0.38 : 1.0;
     switch (sizeKey.toLowerCase()) {
       case 'large':
         return 42.0 * scale;
@@ -194,7 +194,7 @@ class DisplayThemeRenderer {
     double baseSize, {
     bool isPreview = false,
   }) {
-    final scale = isPreview ? 0.22 : 1.0;
+    final scale = isPreview ? 0.38 : 1.0;
     switch (headerSizeKey.toLowerCase()) {
       case 'small':
         return 28.0 * scale;

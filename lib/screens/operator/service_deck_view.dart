@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/logo_photo_picker.dart';
 import '../../services/logo_templates.dart';
 import '../../services/media_engine.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/countdown_editor_modal.dart';
 import '../../widgets/glass_widgets.dart';
 import '../../widgets/slide_editor_modal.dart';
 import 'media/media_countdowns_deck.dart';
@@ -72,23 +72,26 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
         }
         break;
       case _ServiceDeckTab.countdowns:
-        DisplaySyncService.instance.setLiveCountdown(
-          CountdownItem(
-            id: 'quick_${DateTime.now().millisecondsSinceEpoch}',
-            title: 'Sunday Worship Service',
-            subtitle: 'Service Begins In',
-            totalSeconds: 300,
-            remainingSeconds: 300,
-            isRunning: true,
-            targetEpochMs: DateTime.now().millisecondsSinceEpoch + 300000,
-            style: 'glow',
-          ),
-        );
-        GlassSnackbar.show(
+        CountdownEditorModal.show(
           context,
-          type: SnackType.success,
-          title: 'Countdown Started',
-          message: '5-Minute pre-service countdown broadcast live.',
+          onSaveAndBroadcast: (item) {
+            final remaining = item.totalSeconds;
+            final targetEpoch =
+                DateTime.now().millisecondsSinceEpoch + (remaining * 1000);
+            final readyItem = item.copyWith(
+              remainingSeconds: remaining,
+              isRunning: true,
+              targetEpochMs: targetEpoch,
+            );
+            DisplaySyncService.instance.setLiveCountdown(readyItem);
+            GlassSnackbar.show(
+              context,
+              type: SnackType.success,
+              title: 'Countdown Broadcast',
+              message:
+                  'Broadcasting "${item.title}" live (${item.totalSeconds ~/ 60}m).',
+            );
+          },
         );
         break;
     }
@@ -102,7 +105,11 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
       _ServiceDeckTab.templates => _showLogos
           ? ('Add Photo', Icons.add_photo_alternate_outlined, 'Ctrl+N')
           : ('New Slide', Icons.add, 'Ctrl+N'),
-      _ServiceDeckTab.countdowns => ('5m Countdown', Icons.play_arrow, 'Ctrl+N'),
+      _ServiceDeckTab.countdowns => (
+        'Custom Countdown',
+        Icons.add_alarm_outlined,
+        'Ctrl+N',
+      ),
     };
 
     return CallbackShortcuts(

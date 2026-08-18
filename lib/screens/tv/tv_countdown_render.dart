@@ -99,17 +99,17 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
     final style = cd.style.toLowerCase();
 
     // Time text display widget
-    final digitsWidget = Row(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
+    final digitsWidget = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+        child: Text(
           timeStr,
+          textAlign: TextAlign.center,
           style: GoogleFonts.outfit(
             fontSize: digitsSize,
             fontWeight: FontWeight.w800,
-            letterSpacing: isPreview ? 1.0 : 6.0,
+            letterSpacing: isPreview ? 0.5 : 6.0,
             color: isOvertime
                 ? const Color(0xFFFF5252)
                 : (isFinished ? const Color(0xFF4ADE80) : Colors.white),
@@ -131,7 +131,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             ],
           ),
         ),
-      ],
+      ),
     );
 
     // Overtime or Finished status tag
@@ -190,8 +190,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
 
     // 1. Ring / Circular Style
     if (style == 'ring') {
-      final ringSize = isPreview ? 100.0 : 420.0;
-      final strokeWidth = isPreview ? 4.0 : 16.0;
+      final ringSize = isPreview ? 124.0 : 520.0;
+      final strokeWidth = isPreview ? 4.5 : 18.0;
 
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -228,7 +228,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
                 color: Colors.white70,
               ),
             ),
-            SizedBox(height: isPreview ? 6 : 24),
+            SizedBox(height: isPreview ? 4 : 18),
           ],
           SizedBox(
             width: ringSize,
@@ -248,12 +248,18 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
                     ),
                   ),
                 ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    digitsWidget,
-                    ?statusBadge,
-                  ],
+                Padding(
+                  padding: EdgeInsets.all(isPreview ? 12.0 : 36.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      digitsWidget,
+                      if (statusBadge != null) ...[
+                        statusBadge,
+                      ],
+                    ],
+                  ),
                 ),
               ],
             ),
