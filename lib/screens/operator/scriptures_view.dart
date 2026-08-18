@@ -107,6 +107,14 @@ class _ScripturesViewState extends State<ScripturesView> {
     super.dispose();
   }
 
+  Future<List<VerseItem>> _runSearch(String query) async {
+    return BibleEngine.searchBible(
+      query,
+      translation: widget.activeTranslation,
+      testament: widget.testamentFilter,
+    );
+  }
+
   void _onSearchChanged(String query) {
     _debounceTimer?.cancel();
     final trimmed = query.trim();
@@ -125,17 +133,38 @@ class _ScripturesViewState extends State<ScripturesView> {
       if (!mounted) return;
       setState(() => _isSearching = true);
 
-      final results = await BibleEngine.searchBible(
-        trimmed,
-        translation: widget.activeTranslation,
-        testament: widget.testamentFilter,
-      );
+      final results = await _runSearch(trimmed);
 
       if (mounted) {
         setState(() {
           _searchResults = results;
           _isSearching = false;
         });
+      }
+    });
+  }
+
+  /// Enter in the search box: the top-ranked result is the one the operator
+  /// wants, so push it to the display immediately. If the debounce hasn't
+  /// fired yet (search still in flight), run the search right away and then
+  /// select the top hit.
+  void _onSearchSubmitted() {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) return;
+    if (_searchResults.isNotEmpty) {
+      widget.onSelectVerse(_searchResults.first);
+      return;
+    }
+    _debounceTimer?.cancel();
+    setState(() => _isSearching = true);
+    _runSearch(query).then((results) {
+      if (!mounted) return;
+      setState(() {
+        _searchResults = results;
+        _isSearching = false;
+      });
+      if (results.isNotEmpty) {
+        widget.onSelectVerse(results.first);
       }
     });
   }
@@ -148,7 +177,9 @@ class _ScripturesViewState extends State<ScripturesView> {
     } else {
       final currentBook = BibleEngine.findBook(widget.browseBook);
       if (currentBook != null && !filter.matchesBookIndex(currentBook.index)) {
-        final newBook = filter == BibleTestamentFilter.nt ? 'Matthew' : 'Genesis';
+        final newBook = filter == BibleTestamentFilter.nt
+            ? 'Matthew'
+            : 'Genesis';
         widget.onChapterChanged(newBook, 1);
       }
     }
@@ -216,6 +247,7 @@ class _ScripturesViewState extends State<ScripturesView> {
               child: TextField(
                 controller: _searchController,
                 onChanged: _onSearchChanged,
+                onSubmitted: (_) => _onSearchSubmitted(),
                 style: GoogleFonts.outfit(
                   fontSize: 13,
                   color: colors.foreground,
@@ -361,11 +393,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Icon(
-                                Icons.copy,
-                                size: 13,
-                                color: colors.primary,
-                              ),
+                              Icon(Icons.copy, size: 13, color: colors.primary),
                             ],
                           ),
                         ),
@@ -473,55 +501,11 @@ class _ScripturesViewState extends State<ScripturesView> {
                             final isLive =
                                 displaySync.state.activeScripture?.reference ==
                                 item.reference;
-                            return GlassMorphicCard(
-                              isSelected: isLive,
+                            return VerseCard(
+                              verse: item,
+                              isLive: isLive,
                               onTap: () => widget.onSelectVerse(item),
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Tooltip(
-                                    message: 'Copy verse',
-                                    child: GestureDetector(
-                                      onTap: () => widget.onCopyVerse(item),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: colors.primary.withAlpha(40),
-                                          borderRadius:
-                                              BorderRadius.circular(6),
-                                          border: Border.all(
-                                            color:
-                                                colors.primary.withAlpha(90),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          item.reference,
-                                          style: GoogleFonts.outfit(
-                                            color: colors.primary,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Text(
-                                      item.text,
-                                      style: GoogleFonts.outfit(
-                                        fontSize: 13,
-                                        color: colors.foreground,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              onCopy: () => widget.onCopyVerse(item),
                             );
                           },
                         ))
@@ -534,57 +518,12 @@ class _ScripturesViewState extends State<ScripturesView> {
                       final isLive =
                           displaySync.state.activeScripture?.reference ==
                           item.reference;
-                      return GlassMorphicCard(
-                        isSelected: isLive,
+                      return VerseCard(
+                        verse: item,
+                        isLive: isLive,
                         onTap: () => widget.onSelectVerse(item),
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Tooltip(
-                              message: 'Copy verse',
-                              child: GestureDetector(
-                                onTap: () => widget.onCopyVerse(item),
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    color: isLive
-                                        ? colors.primary
-                                        : colors.primary.withAlpha(30),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: colors.primary.withAlpha(90),
-                                    ),
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      '${item.verse}',
-                                      style: GoogleFonts.outfit(
-                                        color: isLive
-                                            ? colors.scaffoldBackground
-                                            : colors.primary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                item.text,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 13,
-                                  color: colors.foreground,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                        onCopy: () => widget.onCopyVerse(item),
+                        leading: VerseCardLeading.number,
                       );
                     },
                   ),

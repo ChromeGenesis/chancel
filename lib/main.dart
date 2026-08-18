@@ -65,9 +65,21 @@ void main(List<String> args) async {
   if (windowController != null) {
     try {
       await windowController.setWindowMethodHandler((call) async {
-        if (call.method == 'get_display_state') {
-          // liveState — never the rehearsal preview.
-          return json.encode(DisplaySyncService.instance.liveState.toJson());
+        switch (call.method) {
+          case 'get_display_state':
+            // liveState — never the rehearsal preview.
+            return json.encode(DisplaySyncService.instance.liveState.toJson());
+          // The projector window routes its Ctrl+/Ctrl− zoom commands here;
+          // the main window owns the state and broadcasts it back, so every
+          // window (monitor included) stays in lockstep.
+          case 'set_image_zoom':
+            final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
+            final delta = (args['delta'] as num?)?.toDouble() ?? 0.0;
+            DisplaySyncService.instance.zoomImage(delta);
+            return null;
+          case 'reset_image_zoom':
+            DisplaySyncService.instance.resetImageZoom();
+            return null;
         }
         return null;
       });

@@ -212,92 +212,92 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
           child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  RepaintBoundary(
-                    child: _PulsingIcon(
-                      icon: _icon,
-                      accent: accent,
-                      scaleAnim: _scaleAnim,
-                      glowAnim: _glowAnim,
-                    ),
-                  ),
-                  const SizedBox(width: 13),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          widget.title,
-                          style: GoogleFonts.outfit(
-                            color: fg,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          widget.message,
-                          style: GoogleFonts.outfit(
-                            color: fg,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  GestureDetector(
-                    onTap: _dismiss,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: fg.withAlpha(20),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: fg.withAlpha(25)),
-                      ),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 14,
-                        color: fg.withAlpha(200),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    RepaintBoundary(
+                      child: _PulsingIcon(
+                        icon: _icon,
+                        accent: accent,
+                        scaleAnim: _scaleAnim,
+                        glowAnim: _glowAnim,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            RepaintBoundary(
-              child: AnimatedBuilder(
-                animation: _progressCtrl,
-                builder: (_, _) {
-                  return Container(
-                    height: 3,
-                    color: fg.withAlpha(15),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: 1.0 - _progressCtrl.value,
+                    const SizedBox(width: 13),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: GoogleFonts.outfit(
+                              color: fg,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            widget.message,
+                            style: GoogleFonts.outfit(
+                              color: fg,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: _dismiss,
                       child: Container(
+                        width: 28,
+                        height: 28,
                         decoration: BoxDecoration(
-                          color: accent.withAlpha(200),
+                          color: fg.withAlpha(20),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: fg.withAlpha(25)),
+                        ),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 14,
+                          color: fg.withAlpha(200),
                         ),
                       ),
                     ),
-                  );
-                },
+                  ],
+                ),
               ),
-            ),
-          ],
+              RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _progressCtrl,
+                  builder: (_, _) {
+                    return Container(
+                      height: 3,
+                      color: fg.withAlpha(15),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: 1.0 - _progressCtrl.value,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: accent.withAlpha(200),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ),
       ),

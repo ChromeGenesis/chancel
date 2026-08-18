@@ -45,7 +45,8 @@ class SpeechCitationController {
   // ── Detected citations (ranked queue) ─────────────────────────────────
 
   final List<DetectedCitation> _detectedVerses = [];
-  List<DetectedCitation> get detectedVerses => List.unmodifiable(_detectedVerses);
+  List<DetectedCitation> get detectedVerses =>
+      List.unmodifiable(_detectedVerses);
 
   // Correction visibility: whether a batch is in flight and the most recent
   // raw→corrected result, surfaced in the live strip so the operator can see
@@ -121,8 +122,9 @@ class SpeechCitationController {
     //    so we allow a tight window of the last 3 lines — old talk stays out.
     //    Misrecognition corrections fix misheard book names ("have a cook"
     //    → "habakkuk") without touching the verbatim transcript shown.
-    final correctedWindow =
-        window.map(BibleSpeechParser.correctMisrecognitions).toList();
+    final correctedWindow = window
+        .map(BibleSpeechParser.correctMisrecognitions)
+        .toList();
     final refDetected = BibleEngine.detectBibleReferencesFromWindow(
       correctedWindow.length > 3
           ? correctedWindow.sublist(correctedWindow.length - 3)
@@ -214,7 +216,8 @@ class SpeechCitationController {
   /// of the last auto-push. A genuinely new quote after the cooldown still
   /// pushes normally.
   bool shouldAutoPush(DetectedCitation top) {
-    if (top.reference == DisplaySyncService.instance.state.activeScripture?.reference) {
+    if (top.reference ==
+        DisplaySyncService.instance.state.activeScripture?.reference) {
       return false;
     }
     final now = DateTime.now();

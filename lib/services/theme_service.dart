@@ -338,19 +338,23 @@ class AppThemeService extends ChangeNotifier {
   );
 
   /// Base palettes with the currently selected accent applied.
-  static RhemaColors get darkAccentColors => darkColors.copyWith(
-    goldPrimary: instance._accent.darkPrimary,
-    goldGlow: instance._accent.darkGlow,
-    textGold: instance._accent.darkTextGold,
-    orbSecondary: instance._accent.darkOrb,
-  ) as RhemaColors;
+  static RhemaColors get darkAccentColors =>
+      darkColors.copyWith(
+            goldPrimary: instance._accent.darkPrimary,
+            goldGlow: instance._accent.darkGlow,
+            textGold: instance._accent.darkTextGold,
+            orbSecondary: instance._accent.darkOrb,
+          )
+          as RhemaColors;
 
-  static RhemaColors get lightAccentColors => lightColors.copyWith(
-    goldPrimary: instance._accent.lightPrimary,
-    goldGlow: instance._accent.lightGlow,
-    textGold: instance._accent.lightTextGold,
-    orbSecondary: instance._accent.lightOrb,
-  ) as RhemaColors;
+  static RhemaColors get lightAccentColors =>
+      lightColors.copyWith(
+            goldPrimary: instance._accent.lightPrimary,
+            goldGlow: instance._accent.lightGlow,
+            textGold: instance._accent.lightTextGold,
+            orbSecondary: instance._accent.lightOrb,
+          )
+          as RhemaColors;
 
   static ThemeData get darkTheme {
     final c = darkAccentColors;

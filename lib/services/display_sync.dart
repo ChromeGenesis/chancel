@@ -137,34 +137,40 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setLiveVerse(VerseItem verse) {
-    _commit(_target.copyWith(
-      contentType: ContentType.scripture,
-      activeScripture: verse,
-      isLive: true,
-      isBlack: false,
-      isClear: false,
-    ));
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.scripture,
+        activeScripture: verse,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
   }
 
   void setLiveSongSlide(LiveSongSlidePayload songSlide) {
-    _commit(_target.copyWith(
-      contentType: ContentType.song,
-      activeSongSlide: songSlide,
-      isLive: true,
-      isBlack: false,
-      isClear: false,
-    ));
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.song,
+        activeSongSlide: songSlide,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
   }
 
   void setLiveMedia(MediaItem media) {
-    _commit(_target.copyWith(
-      contentType: ContentType.media,
-      activeMedia: media,
-      theme: _target.theme.copyWith(customBg: media.cssBackground ?? ''),
-      isLive: true,
-      isBlack: false,
-      isClear: false,
-    ));
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.media,
+        activeMedia: media,
+        theme: _target.theme.copyWith(customBg: media.cssBackground ?? ''),
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
   }
 
   void setBackground(String bg) {
@@ -172,11 +178,13 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void toggleLive([bool? live]) {
-    _commit(_target.copyWith(
-      isLive: live ?? !_target.isLive,
-      isBlack: false,
-      isClear: false,
-    ));
+    _commit(
+      _target.copyWith(
+        isLive: live ?? !_target.isLive,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
   }
 
   void toggleClear() {
@@ -205,12 +213,14 @@ class DisplaySyncService extends ChangeNotifier {
   /// Puts the logo screen on the projector regardless of the current content
   /// — used by the header LOGO button, the media template cards, etc.
   void showLogo() {
-    _commit(_target.copyWith(
-      contentType: ContentType.logo,
-      isLive: true,
-      isBlack: false,
-      isClear: false,
-    ));
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.logo,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
   }
 
   void setLogo() => toggleLogo();
@@ -222,5 +232,17 @@ class DisplaySyncService extends ChangeNotifier {
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _commit(_target.copyWith(theme: newTheme));
+  }
+
+  /// Zooms the projected image by [delta] (Ctrl+/Ctrl− on the operator
+  /// console), clamped to a sane range. Honours rehearsal mode like every
+  /// other display mutation.
+  void zoomImage(double delta) {
+    final next = (_target.imageZoom + delta).clamp(0.5, 4.0);
+    _commit(_target.copyWith(imageZoom: next));
+  }
+
+  void resetImageZoom() {
+    _commit(_target.copyWith(imageZoom: 1.0));
   }
 }

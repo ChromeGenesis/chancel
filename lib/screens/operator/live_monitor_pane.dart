@@ -123,9 +123,7 @@ class LiveMonitorPane extends StatelessWidget {
               decoration: BoxDecoration(
                 color: colors.primary.withAlpha(28),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: colors.primary.withAlpha(90),
-                ),
+                border: Border.all(color: colors.primary.withAlpha(90)),
               ),
               child: Row(
                 children: [
@@ -337,28 +335,6 @@ class LiveMonitorPane extends StatelessWidget {
     );
   }
 
-  double _getScriptureScale(String text) {
-    final len = text.length;
-    if (len <= 80) return 1.0;
-    if (len <= 140) return 0.88;
-    if (len <= 220) return 0.76;
-    if (len <= 320) return 0.64;
-    if (len <= 450) return 0.54;
-    return 0.46;
-  }
-
-  double _getSongScale(List<String> lines) {
-    final count = lines.length;
-    int maxLen = 0;
-    for (var l in lines) {
-      if (l.length > maxLen) maxLen = l.length;
-    }
-    if (count <= 3 && maxLen <= 40) return 1.0;
-    if (count <= 5 && maxLen <= 50) return 0.88;
-    if (count <= 7) return 0.76;
-    return 0.65;
-  }
-
   Widget _buildLiveMonitorContent(DisplayState state) {
     if (state.isBlack) {
       return Column(
@@ -438,10 +414,16 @@ class LiveMonitorPane extends StatelessWidget {
     double multiplier = 1.0;
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
-      multiplier = _getScriptureScale(state.activeScripture!.text);
+      multiplier = DisplayThemeRenderer.getScriptureScale(
+        state.activeScripture!.text,
+        isPreview: true,
+      );
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
-      multiplier = _getSongScale(state.activeSongSlide!.lines);
+      multiplier = DisplayThemeRenderer.getSongScale(
+        state.activeSongSlide!.lines,
+        isPreview: true,
+      );
     }
 
     final calculatedBodySize = (baseFont * multiplier).roundToDouble();
@@ -592,16 +574,19 @@ class LiveMonitorPane extends StatelessWidget {
         ),
       );
     }
-    return SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0),
-        child: ChurchLogoView(
-          logo: state.churchLogo,
-          fontFamily: theme.fontFamily,
-          nameFontSize: headerFont,
-          taglineFontSize: headerFont * 0.5,
-          emblemSize: 44,
-        ),
+    // Centered (not a scroll view): the full-bleed photo stack needs bounded
+    // height, and every logo layout is compact enough to fit the monitor box.
+    return Center(
+      child: ChurchLogoView(
+        logo: state.churchLogo,
+        fontFamily: theme.fontFamily,
+        nameFontSize: headerFont,
+        taglineFontSize: headerFont * 0.5,
+        emblemSize: 44,
+        // Mirror the projector: photos render full-bleed, edge to edge,
+        // including the operator's Ctrl+/Ctrl− zoom.
+        fullscreenPhoto: true,
+        zoom: state.imageZoom,
       ),
     );
   }

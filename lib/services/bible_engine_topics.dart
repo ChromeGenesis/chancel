@@ -10,7 +10,9 @@ class _BibleTopics {
     try {
       final jsonStr = await rootBundle.loadString(AppAssets.bibleTopicsJson);
       final Map<String, dynamic> raw = json.decode(jsonStr);
-      _topicIndex = raw.map((k, v) => MapEntry(k.toLowerCase(), List<String>.from(v as List)));
+      _topicIndex = raw.map(
+        (k, v) => MapEntry(k.toLowerCase(), List<String>.from(v as List)),
+      );
     } catch (e) {
       _topicIndex = {};
     }
@@ -43,8 +45,10 @@ class _BibleTopics {
     // match when at least ceil(60%) of their words align (so "paul
     // persecuting christians" hits the curated "persecuting christians"
     // topic even though "paul" appears in none of its words).
-    final queryWords =
-        clean.split(' ').where((w) => !_kStopWords.contains(w) && w.length > 2).toList();
+    final queryWords = clean
+        .split(' ')
+        .where((w) => !_kStopWords.contains(w) && w.length > 2)
+        .toList();
     if (queryWords.isEmpty) return (results, bestFraction);
     final minRequired = math.max(1, (queryWords.length * 0.6).ceil());
 

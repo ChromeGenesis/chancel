@@ -10,6 +10,7 @@ import '../../services/media_engine.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/church_logo_view.dart';
 import '../../widgets/glass_widgets.dart';
+import '../../widgets/logo_editor_modal.dart';
 import '../../widgets/slide_editor_modal.dart';
 
 class MediaView extends StatefulWidget {
@@ -23,6 +24,22 @@ class MediaView extends StatefulWidget {
 
 class _MediaViewState extends State<MediaView> {
   bool _showTemplates = false;
+
+  /// Attaches a picked photo to the currently-applied template card — and
+  /// only that card. Every template owns its own photo, so a photo chosen
+  /// while on Blank stays on Blank (it never leaks onto Church Photo).
+  Future<void> _attachPhotoToActive(String path) async {
+    final store = LogoTemplateStore.instance;
+    final displaySync = DisplaySyncService.instance;
+    final active =
+        store.byId(displaySync.state.churchLogo.id) ??
+        (store.templates.isNotEmpty ? store.templates.first : null);
+    if (active == null) return;
+    final updated = active.copyWith(imagePath: path);
+    await store.updateTemplate(updated);
+    displaySync.updateChurchLogo(updated);
+    displaySync.showLogo();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,22 +78,14 @@ class _MediaViewState extends State<MediaView> {
                 label: 'New Custom Slide',
                 isPrimary: true,
                 onPressed: () {
-                  SlideEditorModal.show(context, onSlideSaved: widget.onRefresh);
+                  SlideEditorModal.show(
+                    context,
+                    onSlideSaved: widget.onRefresh,
+                  );
                 },
               )
             else
-              _PickPhotoButton(
-                onPhotoPicked: (path) {
-                  final displaySync = DisplaySyncService.instance;
-                  displaySync.updateChurchLogo(
-                    displaySync.state.churchLogo.copyWith(
-                      template: 'photo',
-                      imagePath: path,
-                    ),
-                  );
-                  displaySync.showLogo();
-                },
-              ),
+              _PickPhotoButton(onPhotoPicked: _attachPhotoToActive),
           ],
         ),
         const SizedBox(height: 12),
@@ -110,21 +119,144 @@ class _PickPhotoButton extends StatelessWidget {
   }
 }
 
-/// Grid of the six logo templates. Clicking a card switches the logo screen
-/// to that template and puts it on the projector — same as pressing LOGO.
-class _LogoDeck extends StatelessWidget {
+/// Grid of logo templates. Every card is an independent template — its own
+/// name, tagline, style and photo — so editing one card never affects
+/// another. Tapping a card puts it on the projector (same as pressing LOGO);
+/// custom templates can also be deleted. The trailing card creates a
+/// brand-new template.
+class _LogoDeck extends StatefulWidget {
   const _LogoDeck();
 
   @override
-  Widget build(BuildContext context) {
-    final displaySync = DisplaySyncService.instance;
-    final state = displaySync.state;
-    final colors = context.colors;
-    final isLogoLive =
-        state.isLive &&
+  State<_LogoDeck> createState() => _LogoDeckState();
+}
+
+class _LogoDeckState extends State<_LogoDeck> {
+  final DisplaySyncService _displaySync = DisplaySyncService.instance;
+  final LogoTemplateStore _store = LogoTemplateStore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _displaySync.addListener(_onSyncChanged);
+    _store.addListener(_onSyncChanged);
+  }
+
+  @override
+  void dispose() {
+    _displaySync.removeListener(_onSyncChanged);
+    _store.removeListener(_onSyncChanged);
+    super.dispose();
+  }
+
+  void _onSyncChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _isLogoLive {
+    final state = _displaySync.state;
+    return state.isLive &&
         state.contentType == ContentType.logo &&
         !state.isBlack &&
         !state.isClear;
+  }
+
+  void _apply(ChurchLogoInfo logo) {
+    _displaySync.updateChurchLogo(logo);
+    _displaySync.showLogo();
+  }
+
+  Future<void> _edit(ChurchLogoInfo logo) async {
+    final isBuiltIn = logo.id.startsWith('tpl-');
+    final style = logoTemplateById(logo.template);
+    await LogoEditorModal.show(
+      context,
+      initialLogo: logo,
+      title: isBuiltIn ? 'Edit ${style.label}' : 'Edit ${logo.name}',
+      onSave: (edited) async {
+        await _store.updateTemplate(edited);
+        _apply(edited);
+      },
+    );
+  }
+
+  Future<void> _delete(ChurchLogoInfo logo) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: Colors.black.withAlpha(180),
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ctx.colors.surface,
+        title: Text(
+          'Delete "${logo.name}"?',
+          style: GoogleFonts.outfit(fontSize: 15, color: ctx.colors.foreground),
+        ),
+        content: Text(
+          'This saved logo template will be removed. This cannot be undone.',
+          style: GoogleFonts.outfit(
+            fontSize: 12,
+            color: ctx.colors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text('Cancel', style: GoogleFonts.outfit(fontSize: 12)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              'Delete',
+              style: GoogleFonts.outfit(
+                fontSize: 12,
+                color: ctx.colors.roseDanger,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _store.deleteTemplate(logo.id);
+    // If the deleted template was on the projector, fall back to the first
+    // remaining one so the screen never shows a stale config.
+    if (_displaySync.state.churchLogo.id == logo.id) {
+      final next = _store.templates.isNotEmpty ? _store.templates.first : null;
+      if (next != null) {
+        _apply(next);
+      }
+    }
+  }
+
+  Future<void> _createNewTemplate() async {
+    final active =
+        _store.byId(_displaySync.state.churchLogo.id) ??
+        (_store.templates.isNotEmpty ? _store.templates.first : null);
+    await LogoEditorModal.show(
+      context,
+      initialLogo: active ?? ChurchLogoInfo(),
+      title: 'New Logo Template',
+      onSave: (logo) async {
+        final saved = await _store.addTemplate(logo);
+        _apply(saved);
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_store.isLoaded) {
+      return const Center(
+        child: SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    final state = _displaySync.state;
+    final templates = _store.templates;
+    final isLogoLive = _isLogoLive;
 
     return GridView.builder(
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -133,141 +265,326 @@ class _LogoDeck extends StatelessWidget {
         mainAxisSpacing: 12,
         childAspectRatio: 1.15,
       ),
-      itemCount: kLogoTemplates.length,
+      // All templates + the "new template" card.
+      itemCount: templates.length + 1,
       itemBuilder: (ctx, idx) {
-        final t = kLogoTemplates[idx];
-        final isActive = state.churchLogo.template == t.id && isLogoLive;
-        final noPhoto = t.id == 'photo' && !state.churchLogo.hasPhoto;
+        if (idx < templates.length) {
+          final tpl = templates[idx];
+          final style = logoTemplateById(tpl.template);
+          final isActive = state.churchLogo.id == tpl.id && isLogoLive;
+          final isBuiltIn = tpl.id.startsWith('tpl-');
+          final noPhoto = tpl.template == 'photo' && !tpl.hasPhoto;
+          final blankWithPhoto = tpl.template == 'blank' && tpl.hasPhoto;
+          return _TemplateCard(
+            label: isBuiltIn ? style.label : tpl.name,
+            icon: style.icon,
+            description: noPhoto
+                ? 'No photo set — use Choose Photo'
+                : blankWithPhoto
+                ? 'Full-bleed photo, no text'
+                : style.description,
+            noPhoto: noPhoto,
+            isActive: isActive,
+            badge: isBuiltIn ? null : 'CUSTOM',
+            preview: ChurchLogoView(
+              logo: tpl,
+              fontFamily: state.theme.fontFamily,
+              nameFontSize: 16,
+              taglineFontSize: 6.5,
+              emblemSize: 30,
+            ),
+            onTap: () => _apply(tpl),
+            onEdit: () => _edit(tpl),
+            onDelete: isBuiltIn ? null : () => _delete(tpl),
+          );
+        }
 
-        return MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () {
-              displaySync.updateChurchLogo(
-                state.churchLogo.copyWith(template: t.id),
-              );
-              displaySync.showLogo();
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colors.surface.withAlpha(context.isDark ? 120 : 180),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: isActive
-                      ? colors.primary
-                      : colors.border.withAlpha(context.isDark ? 45 : 25),
-                  width: isActive ? 2.0 : 1.0,
-                ),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: colors.primary.withAlpha(90),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(90),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        // Trailing "new template" card.
+        return _NewTemplateCard(onTap: _createNewTemplate);
+      },
+    );
+  }
+}
+
+/// One logo deck card: a live preview on a dark projector canvas, an edit
+/// action, and (for saved custom templates) a delete action.
+class _TemplateCard extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final String description;
+  final bool noPhoto;
+  final bool isActive;
+  final Widget preview;
+  final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback? onDelete;
+  final String? badge;
+
+  const _TemplateCard({
+    required this.label,
+    required this.icon,
+    required this.description,
+    required this.isActive,
+    required this.preview,
+    required this.onTap,
+    required this.onEdit,
+    this.onDelete,
+    this.noPhoto = false,
+    this.badge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: colors.surface.withAlpha(context.isDark ? 120 : 180),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isActive
+                  ? colors.primary
+                  : colors.border.withAlpha(context.isDark ? 45 : 25),
+              width: isActive ? 2.0 : 1.0,
+            ),
+            boxShadow: isActive
+                ? [
+                    BoxShadow(
+                      color: colors.primary.withAlpha(90),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(90),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Icon(t.icon, size: 15, color: colors.goldPrimary),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          t.label.toUpperCase(),
-                          style: GoogleFonts.outfit(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 10,
-                            letterSpacing: 0.4,
-                            color: Colors.white,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (isActive)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF10B981),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            'LIVE',
-                            style: GoogleFonts.outfit(
-                              fontSize: 8,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  // Live preview of the template on a dark projector canvas.
+                  Icon(icon, size: 15, color: colors.goldPrimary),
+                  const SizedBox(width: 6),
                   Expanded(
-                    child: Container(
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF111827), Color(0xFF030712)],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                        borderRadius: BorderRadius.all(Radius.circular(10)),
+                    child: Text(
+                      label.toUpperCase(),
+                      style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                        letterSpacing: 0.4,
+                        color: Colors.white,
                       ),
-                      child: Center(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Padding(
-                            padding: const EdgeInsets.all(10),
-                            child: ChurchLogoView(
-                              logo: state.churchLogo.copyWith(
-                                template: t.id,
-                              ),
-                              fontFamily: state.theme.fontFamily,
-                              nameFontSize: 16,
-                              taglineFontSize: 6.5,
-                              emblemSize: 30,
-                            ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (badge != null) _Badge(text: badge!),
+                  if (isActive) const _LiveBadge(),
+                  // Edit/delete are separate hit targets so the card body
+                  // still shows the logo on tap.
+                  MouseRegion(
+                    cursor: SystemMouseCursors.basic,
+                    child: GestureDetector(
+                      onTap: onEdit,
+                      child: Tooltip(
+                        message: 'Edit template',
+                        child: Padding(
+                          padding: const EdgeInsets.all(2),
+                          child: Icon(
+                            Icons.edit_outlined,
+                            size: 12,
+                            color: Colors.white54,
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    noPhoto
-                        ? 'No photo set — use Choose Photo'
-                        : t.description,
-                    style: GoogleFonts.outfit(
-                      fontSize: 9.5,
-                      color: noPhoto
-                          ? colors.goldPrimary
-                          : colors.textSecondary,
+                  if (onDelete != null)
+                    MouseRegion(
+                      cursor: SystemMouseCursors.basic,
+                      child: GestureDetector(
+                        onTap: onDelete,
+                        child: Tooltip(
+                          message: 'Delete template',
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: Icon(
+                              Icons.delete_outline,
+                              size: 12,
+                              color: colors.roseDanger.withAlpha(200),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
                 ],
               ),
-            ),
+              const SizedBox(height: 4),
+              // Live preview of the template on a dark projector canvas.
+              Expanded(
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFF111827), Color(0xFF030712)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                  ),
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: preview,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                description,
+                style: GoogleFonts.outfit(
+                  fontSize: 9.5,
+                  color: noPhoto ? colors.goldPrimary : colors.textSecondary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+}
+
+/// Trailing card that creates a brand-new saved logo template.
+class _NewTemplateCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _NewTemplateCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: colors.surface.withAlpha(context.isDark ? 120 : 180),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.primary.withAlpha(90), width: 1.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(90),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: colors.primary.withAlpha(30),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.primary.withAlpha(90)),
+                ),
+                child: Icon(Icons.add, color: colors.primary, size: 22),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'NEW TEMPLATE',
+                style: GoogleFonts.outfit(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 10,
+                  letterSpacing: 0.4,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Save the current logo as a reusable template',
+                style: GoogleFonts.outfit(
+                  fontSize: 9.5,
+                  color: colors.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveBadge extends StatelessWidget {
+  const _LiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: const Color(0xFF10B981),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        'LIVE',
+        style: GoogleFonts.outfit(
+          fontSize: 8,
+          fontWeight: FontWeight.w900,
+          color: Colors.black,
+        ),
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  final String text;
+
+  const _Badge({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: Colors.white.withAlpha(26),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: Colors.white.withAlpha(40)),
+      ),
+      child: Text(
+        text,
+        style: GoogleFonts.outfit(
+          fontSize: 8,
+          fontWeight: FontWeight.w900,
+          color: Colors.white70,
+        ),
+      ),
     );
   }
 }

@@ -74,7 +74,6 @@ class SanctuaryBackground extends StatelessWidget {
             ),
           ),
 
-
           // 4. Foreground Interactive UI
           child,
         ],

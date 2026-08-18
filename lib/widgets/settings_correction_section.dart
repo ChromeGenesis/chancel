@@ -6,32 +6,34 @@ import 'glass_widgets.dart';
 
 /// Known OpenAI-compatible provider presets for the transcript-correction
 /// LLM pass.
-const Map<String, ({String baseUrl, String model})>
-    kCorrectionProviderPresets = {
-  'Groq': (
-    baseUrl: 'https://api.groq.com/openai/v1',
-    model: 'llama-3.3-70b-versatile',
-  ),
-  'Gemini': (
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-2.5-flash-lite',
-  ),
-  'OpenRouter': (
-    baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'meta-llama/llama-3.3-70b-instruct:free',
-  ),
-  'DeepSeek': (
-    baseUrl: 'https://api.deepseek.com/v1',
-    model: 'deepseek-chat',
-  ),
-  'Custom': (baseUrl: '', model: ''),
-};
+const Map<String, ({String baseUrl, String model})> kCorrectionProviderPresets =
+    {
+      'Groq': (
+        baseUrl: 'https://api.groq.com/openai/v1',
+        model: 'llama-3.3-70b-versatile',
+      ),
+      'Gemini': (
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+        model: 'gemini-2.5-flash-lite',
+      ),
+      'OpenRouter': (
+        baseUrl: 'https://openrouter.ai/api/v1',
+        model: 'meta-llama/llama-3.3-70b-instruct:free',
+      ),
+      'DeepSeek': (
+        baseUrl: 'https://api.deepseek.com/v1',
+        model: 'deepseek-chat',
+      ),
+      'Custom': (baseUrl: '', model: ''),
+    };
 
 /// Matches the saved base URL + model to a known provider preset, falling
 /// back to 'Custom' for anything else.
 String detectCorrectionProvider(String baseUrl, String model) {
-  final normalized =
-      baseUrl.trim().replaceAll(RegExp(r'/+$'), '').toLowerCase();
+  final normalized = baseUrl
+      .trim()
+      .replaceAll(RegExp(r'/+$'), '')
+      .toLowerCase();
   for (final entry in kCorrectionProviderPresets.entries) {
     if (entry.key == 'Custom') continue;
     if (normalized == entry.value.baseUrl.toLowerCase() &&
@@ -138,9 +140,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.outfit(
                       fontSize: 10,
-                      color: isDark
-                          ? Colors.white38
-                          : const Color(0xFF94A3B8),
+                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
                     ),
                   ),
                 ],
@@ -184,12 +184,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                         child: GlassSelect<String>(
                           value: provider,
                           items: kCorrectionProviderPresets.keys
-                              .map(
-                                (k) => GlassSelectItem(
-                                  value: k,
-                                  label: k,
-                                ),
-                              )
+                              .map((k) => GlassSelectItem(value: k, label: k))
                               .toList(),
                           onChanged: onProviderChanged,
                         ),
@@ -223,14 +218,12 @@ class CorrectionSettingsSection extends StatelessWidget {
                   Text(
                     provider == 'Gemini'
                         ? 'Key from aistudio.google.com · presets fill the '
-                            'model + base URL'
+                              'model + base URL'
                         : 'Presets fill model + base URL · switching provider '
-                            'clears the API key',
+                              'clears the API key',
                     style: GoogleFonts.outfit(
                       fontSize: 9,
-                      color: isDark
-                          ? Colors.white38
-                          : const Color(0xFF94A3B8),
+                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -239,9 +232,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     enabled: correctionEnabled,
                     style: GoogleFonts.firaCode(
                       fontSize: 12,
-                      color: isDark
-                          ? Colors.white
-                          : const Color(0xFF0F172A),
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: glassInputDecoration(
                       context: context,
@@ -260,9 +251,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     enabled: correctionEnabled,
                     style: GoogleFonts.firaCode(
                       fontSize: 12,
-                      color: isDark
-                          ? Colors.white
-                          : const Color(0xFF0F172A),
+                      color: isDark ? Colors.white : const Color(0xFF0F172A),
                     ),
                     decoration: glassInputDecoration(
                       context: context,
@@ -278,14 +267,12 @@ class CorrectionSettingsSection extends StatelessWidget {
                   Text(
                     correctionEnabled
                         ? 'Corrects batches of ~6 lines in a few hundred ms for '
-                            'fractions of a cent.'
+                              'fractions of a cent.'
                         : 'Correction is OFF — only the offline misrecognition '
-                            'dictionary runs. Flip the switch to configure.',
+                              'dictionary runs. Flip the switch to configure.',
                     style: GoogleFonts.outfit(
                       fontSize: 10,
-                      color: isDark
-                          ? Colors.white38
-                          : const Color(0xFF94A3B8),
+                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
                     ),
                   ),
                 ],

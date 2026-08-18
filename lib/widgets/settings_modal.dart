@@ -1,17 +1,16 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/bible_engine.dart';
 import '../services/display_sync.dart';
-import '../services/logo_photo_picker.dart';
 import '../services/logo_templates.dart';
 import '../services/secure_settings.dart';
 import '../services/theme_service.dart';
 import '../services/transcript_corrector.dart';
 import 'church_logo_view.dart';
 import 'glass_widgets.dart';
+import 'logo_editor_modal.dart';
 import 'settings_correction_section.dart';
 
 /// Everything saved from the settings modal.
@@ -89,11 +88,6 @@ class _SettingsModalState extends State<SettingsModal> {
   late String _correctionProvider;
   late ThemeMode _selectedThemeMode;
   late AccentPreset _selectedAccent;
-  late final TextEditingController _logoNameController;
-  late final TextEditingController _logoTaglineController;
-  late String _logoTemplate;
-  late String _logoImagePath;
-
   final List<String> _translations = [
     'NLT',
     'NIV',
@@ -129,11 +123,6 @@ class _SettingsModalState extends State<SettingsModal> {
       widget.correctionBaseUrl,
       widget.correctionModel,
     );
-    final logo = DisplaySyncService.instance.state.churchLogo;
-    _logoNameController = TextEditingController(text: logo.name);
-    _logoTaglineController = TextEditingController(text: logo.tagline);
-    _logoTemplate = logo.template;
-    _logoImagePath = logo.imagePath;
   }
 
   void _onProviderChanged(String? provider) {
@@ -160,8 +149,6 @@ class _SettingsModalState extends State<SettingsModal> {
     _correctionKeyController.dispose();
     _correctionBaseUrlController.dispose();
     _correctionModelController.dispose();
-    _logoNameController.dispose();
-    _logoTaglineController.dispose();
     super.dispose();
   }
 
@@ -183,20 +170,6 @@ class _SettingsModalState extends State<SettingsModal> {
     await prefs.setString('rhema_correction_base_url', correctionBaseUrl);
     await prefs.setString('rhema_correction_model', correctionModel);
     await prefs.setBool('rhema_correction_enabled', _correctionEnabled);
-
-    // Push the logo branding config into the display state.
-    DisplaySyncService.instance.updateChurchLogo(
-      ChurchLogoInfo(
-        name: _logoNameController.text.trim().isEmpty
-            ? 'Rhema Sanctuary'
-            : _logoNameController.text.trim(),
-        tagline: _logoTaglineController.text.trim().isEmpty
-            ? 'Living Word of God'
-            : _logoTaglineController.text.trim(),
-        template: _logoTemplate,
-        imagePath: _logoImagePath,
-      ),
-    );
 
     // Push config into the correction service immediately.
     TranscriptCorrector.apiKey = correctionKey;
@@ -409,33 +382,33 @@ class _SettingsModalState extends State<SettingsModal> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: isDark
-                                                ? const Color(0xFF000000)
-                                                    .withAlpha(180)
+                                                ? const Color(
+                                                    0xFF000000,
+                                                  ).withAlpha(180)
                                                 : Colors.white.withAlpha(220),
-                                            borderRadius:
-                                                BorderRadius.circular(9),
+                                            borderRadius: BorderRadius.circular(
+                                              9,
+                                            ),
                                             border: Border.all(
                                               color: selected
                                                   ? preset.darkPrimary
                                                   : (isDark
                                                         ? Colors.white
-                                                            .withAlpha(30)
+                                                              .withAlpha(30)
                                                         : Colors.black
-                                                            .withAlpha(25)),
+                                                              .withAlpha(25)),
                                               width: selected ? 1.5 : 1,
                                             ),
                                           ),
                                           child: Row(
-                                            mainAxisSize:
-                                                MainAxisSize.min,
+                                            mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Container(
                                                 width: 12,
                                                 height: 12,
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
-                                                  color:
-                                                      preset.darkPrimary,
+                                                  color: preset.darkPrimary,
                                                 ),
                                               ),
                                               const SizedBox(width: 6),
@@ -448,9 +421,7 @@ class _SettingsModalState extends State<SettingsModal> {
                                                       : FontWeight.w500,
                                                   color: isDark
                                                       ? Colors.white70
-                                                      : const Color(
-                                                          0xFF475569,
-                                                        ),
+                                                      : const Color(0xFF475569),
                                                 ),
                                               ),
                                             ],
@@ -695,18 +666,14 @@ class _SettingsModalState extends State<SettingsModal> {
                         ),
                       ),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Live preview of the current logo configuration.
+                          // Mini preview of the current logo configuration.
                           Container(
-                            width: 200,
-                            height: 128,
+                            width: 170,
+                            height: 100,
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
-                                colors: [
-                                  Color(0xFF111827),
-                                  Color(0xFF030712),
-                                ],
+                                colors: [Color(0xFF111827), Color(0xFF030712)],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                               ),
@@ -719,26 +686,16 @@ class _SettingsModalState extends State<SettingsModal> {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Padding(
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(10),
                                   child: ChurchLogoView(
-                                    logo: ChurchLogoInfo(
-                                      name:
-                                          _logoNameController.text.trim()
-                                                  .isEmpty
-                                          ? 'Rhema Sanctuary'
-                                          : _logoNameController.text.trim(),
-                                      tagline:
-                                          _logoTaglineController.text.trim()
-                                                  .isEmpty
-                                          ? 'Living Word of God'
-                                          : _logoTaglineController.text.trim(),
-                                      template: _logoTemplate,
-                                      imagePath: _logoImagePath,
-                                    ),
+                                    logo: DisplaySyncService
+                                        .instance
+                                        .state
+                                        .churchLogo,
                                     fontFamily: 'segoe',
-                                    nameFontSize: 18,
-                                    taglineFontSize: 7.5,
-                                    emblemSize: 34,
+                                    nameFontSize: 16,
+                                    taglineFontSize: 6.5,
+                                    emblemSize: 30,
                                   ),
                                 ),
                               ),
@@ -749,100 +706,65 @@ class _SettingsModalState extends State<SettingsModal> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                TextField(
-                                  controller: _logoNameController,
+                                Text(
+                                  DisplaySyncService
+                                      .instance
+                                      .state
+                                      .churchLogo
+                                      .name,
                                   style: GoogleFonts.outfit(
-                                    fontSize: 12,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
                                     color: isDark
                                         ? Colors.white
                                         : const Color(0xFF0F172A),
                                   ),
-                                  onChanged: (_) => setState(() {}),
-                                  decoration: glassInputDecoration(
-                                    context: context,
-                                    hintText: 'Church Name',
-                                    prefixIcon: Icon(
-                                      Icons.badge_outlined,
-                                      size: 16,
-                                      color: colors.goldPrimary,
-                                    ),
-                                  ),
                                 ),
-                                const SizedBox(height: 8),
-                                TextField(
-                                  controller: _logoTaglineController,
+                                const SizedBox(height: 2),
+                                Text(
+                                  logoTemplateById(
+                                    DisplaySyncService
+                                        .instance
+                                        .state
+                                        .churchLogo
+                                        .template,
+                                  ).label,
                                   style: GoogleFonts.outfit(
-                                    fontSize: 12,
-                                    color: isDark
-                                        ? Colors.white
-                                        : const Color(0xFF0F172A),
-                                  ),
-                                  onChanged: (_) => setState(() {}),
-                                  decoration: glassInputDecoration(
-                                    context: context,
-                                    hintText: 'Tagline (e.g. Living Word of God)',
-                                    prefixIcon: Icon(
-                                      Icons.format_quote,
-                                      size: 16,
-                                      color: colors.goldPrimary,
-                                    ),
+                                    fontSize: 11,
+                                    color: colors.goldPrimary,
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 6,
-                                  children: kLogoTemplates.map((t) {
-                                    return GlassChip(
-                                      label: t.label,
-                                      isSelected: _logoTemplate == t.id,
-                                      onTap: () => setState(
-                                        () => _logoTemplate = t.id,
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    GlassButton(
-                                      icon: const Icon(
-                                        Icons.photo_library_outlined,
-                                        size: 14,
-                                      ),
-                                      label: 'Choose Photo…',
-                                      isPrimary: true,
-                                      onPressed: () async {
-                                        final path =
-                                            await pickAndStoreLogoPhoto();
-                                        if (path != null) {
-                                          setState(
-                                            () => _logoImagePath = path,
-                                          );
-                                        }
+                                GlassButton(
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 14,
+                                  ),
+                                  label: 'Edit Logo…',
+                                  isPrimary: true,
+                                  onPressed: () {
+                                    final store = LogoTemplateStore.instance;
+                                    final displaySync =
+                                        DisplaySyncService.instance;
+                                    final active =
+                                        store.byId(
+                                          displaySync.state.churchLogo.id,
+                                        ) ??
+                                        (store.templates.isNotEmpty
+                                            ? store.templates.first
+                                            : ChurchLogoInfo());
+                                    LogoEditorModal.show(
+                                      context,
+                                      initialLogo: active,
+                                      title: 'Edit Church Logo',
+                                      onSave: (logo) async {
+                                        // Save back into the template card so
+                                        // the edit sticks to that card.
+                                        await store.updateTemplate(logo);
+                                        displaySync.updateChurchLogo(logo);
                                       },
-                                    ),
-                                    if (_logoImagePath.isNotEmpty) ...[
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(
-                                          '✓ ${_logoImagePath.split(Platform.pathSeparator).last}',
-                                          style: GoogleFonts.outfit(
-                                            fontSize: 10,
-                                            color: colors.emeraldLive,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      GlassButton(
-                                        label: 'Remove',
-                                        isDanger: true,
-                                        onPressed: () => setState(
-                                          () => _logoImagePath = '',
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+                                    );
+                                  },
                                 ),
                               ],
                             ),

@@ -73,6 +73,7 @@ class IndexedVerse {
   final int verse;
   final String text;
   final String lowerText;
+
   /// Pre-tokenized word set for O(1) whole-word lookups (no substring false positives).
   final Set<String> words;
 

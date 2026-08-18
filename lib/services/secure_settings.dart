@@ -24,9 +24,18 @@ class SecureSettings {
 
     // Prefer secure storage; fall back to any legacy plaintext value and
     // migrate it into secure storage on the first run after upgrading.
-    final deepgram = await _resolve(prefs, deepgramKey, secureDeepgram, legacyDeepgram);
-    final correction =
-        await _resolve(prefs, correctionKey, secureCorrection, legacyCorrection);
+    final deepgram = await _resolve(
+      prefs,
+      deepgramKey,
+      secureDeepgram,
+      legacyDeepgram,
+    );
+    final correction = await _resolve(
+      prefs,
+      correctionKey,
+      secureCorrection,
+      legacyCorrection,
+    );
 
     return (deepgramKey: deepgram, correctionKey: correction);
   }

@@ -72,7 +72,7 @@ class OperatorHeader extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    'Ρ',
+                    'R',
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       color: colors.scaffoldBackground,
@@ -171,9 +171,7 @@ class OperatorHeader extends StatelessWidget {
                 ),
                 label: isRehearsing ? 'REHEARSING (F6)' : 'REHEARSE (F6)',
                 isDanger: isRehearsing,
-                color: colors.primary.withAlpha(
-                  isRehearsing ? 60 : 15,
-                ),
+                color: colors.primary.withAlpha(isRehearsing ? 60 : 15),
                 onPressed: onToggleRehearsal,
               ),
               const SizedBox(width: 8),
@@ -347,14 +345,13 @@ class _MicControlState extends State<_MicControl>
                         width: 5,
                         height: isIdle
                             ? 3.5 +
-                                6.5 *
-                                    (0.5 +
-                                        0.5 *
-                                            math.sin(
-                                              2 * math.pi * t + i * 1.15,
-                                            ))
-                            : (3 + 19 * level * _barScales[i])
-                                  .clamp(3.0, 24.0),
+                                  6.5 *
+                                      (0.5 +
+                                          0.5 *
+                                              math.sin(
+                                                2 * math.pi * t + i * 1.15,
+                                              ))
+                            : (3 + 19 * level * _barScales[i]).clamp(3.0, 24.0),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,

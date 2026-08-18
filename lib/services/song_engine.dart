@@ -7,9 +7,7 @@ import '../models/models.dart';
 
 List<SongItem> _parseSongsJson(String jsonStr) {
   final List<dynamic> raw = json.decode(jsonStr);
-  return raw
-      .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
-      .toList();
+  return raw.map((e) => SongItem.fromJson(e as Map<String, dynamic>)).toList();
 }
 
 class SongEngine {
@@ -61,9 +59,7 @@ class SongEngine {
 
   Future<List<SongItem>> _loadBundledSongs() async {
     try {
-      final jsonStr = await rootBundle.loadString(
-        AppAssets.worshipSongsJson,
-      );
+      final jsonStr = await rootBundle.loadString(AppAssets.worshipSongsJson);
       return await compute(_parseSongsJson, jsonStr);
     } catch (e) {
       debugPrint('Error loading bundled worship_songs.json: $e');

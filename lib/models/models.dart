@@ -208,20 +208,28 @@ class MediaItem {
 class ChurchLogoInfo {
   final String name;
   final String tagline;
+
   /// Id of the [LogoTemplate] used to render the logo screen.
   final String template;
-  /// The emblem character shown by emblem-style templates (default 'Ρ').
+
+  /// The emblem character shown by emblem-style templates (default 'R' for
+  /// Rhema; the old default was the Greek rho 'Ρ', which reads as a "P").
   final String monogram;
+
   /// Absolute path to a user-supplied photo for the 'photo' template.
   /// Empty string means no photo is set.
   final String imagePath;
+
+  /// Stable identifier for saved custom templates ('' for the shared config).
+  final String id;
 
   ChurchLogoInfo({
     this.name = 'Rhema Sanctuary',
     this.tagline = 'Living Word of God',
     this.template = 'emblem',
-    this.monogram = 'Ρ',
+    this.monogram = 'R',
     this.imagePath = '',
+    this.id = '',
   });
 
   bool get hasPhoto => imagePath.isNotEmpty;
@@ -232,6 +240,7 @@ class ChurchLogoInfo {
     String? template,
     String? monogram,
     String? imagePath,
+    String? id,
   }) {
     return ChurchLogoInfo(
       name: name ?? this.name,
@@ -239,6 +248,7 @@ class ChurchLogoInfo {
       template: template ?? this.template,
       monogram: monogram ?? this.monogram,
       imagePath: imagePath ?? this.imagePath,
+      id: id ?? this.id,
     );
   }
 
@@ -248,15 +258,23 @@ class ChurchLogoInfo {
     'template': template,
     'monogram': monogram,
     'imagePath': imagePath,
+    'id': id,
   };
 
-  factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) => ChurchLogoInfo(
-    name: json['name'] ?? 'Rhema Sanctuary',
-    tagline: json['tagline'] ?? 'Living Word of God',
-    template: json['template'] ?? 'emblem',
-    monogram: json['monogram'] ?? 'Ρ',
-    imagePath: json['imagePath'] ?? '',
-  );
+  factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) {
+    // Migrate the old default (Greek rho 'Ρ', which renders as a "P") to the
+    // app letter so saved logos stop showing a P everywhere.
+    var monogram = json['monogram'] as String? ?? 'R';
+    if (monogram == 'Ρ') monogram = 'R';
+    return ChurchLogoInfo(
+      name: json['name'] ?? 'Rhema Sanctuary',
+      tagline: json['tagline'] ?? 'Living Word of God',
+      template: json['template'] ?? 'emblem',
+      monogram: monogram,
+      imagePath: json['imagePath'] ?? '',
+      id: json['id'] ?? '',
+    );
+  }
 }
 
 class DisplayThemeConfig {
@@ -334,6 +352,10 @@ class DisplayState {
   final ChurchLogoInfo churchLogo;
   final DisplayThemeConfig theme;
 
+  /// Scale factor applied to the projected full-bleed image (Ctrl+/Ctrl− on
+  /// the operator console). Only affects photo rendering.
+  final double imageZoom;
+
   DisplayState({
     this.isLive = false,
     this.isBlack = false,
@@ -342,6 +364,7 @@ class DisplayState {
     this.activeScripture,
     this.activeSongSlide,
     this.activeMedia,
+    this.imageZoom = 1.0,
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) : churchLogo = churchLogo ?? ChurchLogoInfo(),
@@ -355,6 +378,7 @@ class DisplayState {
     VerseItem? activeScripture,
     LiveSongSlidePayload? activeSongSlide,
     MediaItem? activeMedia,
+    double? imageZoom,
     ChurchLogoInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) {
@@ -366,6 +390,7 @@ class DisplayState {
       activeScripture: activeScripture ?? this.activeScripture,
       activeSongSlide: activeSongSlide ?? this.activeSongSlide,
       activeMedia: activeMedia ?? this.activeMedia,
+      imageZoom: imageZoom ?? this.imageZoom,
       churchLogo: churchLogo ?? this.churchLogo,
       theme: theme ?? this.theme,
     );
@@ -379,6 +404,7 @@ class DisplayState {
     'activeScripture': activeScripture?.toJson(),
     'activeSongSlide': activeSongSlide?.toJson(),
     'activeMedia': activeMedia?.toJson(),
+    'imageZoom': imageZoom,
     'churchLogo': churchLogo.toJson(),
     'theme': theme.toJson(),
   };
@@ -400,6 +426,7 @@ class DisplayState {
     activeMedia: json['activeMedia'] != null
         ? MediaItem.fromJson(json['activeMedia'])
         : null,
+    imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
     churchLogo: json['churchLogo'] != null
         ? ChurchLogoInfo.fromJson(json['churchLogo'])
         : ChurchLogoInfo(),

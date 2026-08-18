@@ -52,15 +52,21 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       final windows = await WindowController.getAll();
       for (final wc in windows) {
         if (wc.windowId == current.windowId) continue;
-        final stateJson = await wc.invokeMethod<String>('get_display_state');
-        if (stateJson != null && stateJson.isNotEmpty) {
+        try {
+          final stateJson = await wc.invokeMethod<String>('get_display_state');
+          if (stateJson == null || stateJson.isEmpty) continue;
           final parsed = DisplayState.fromJson(json.decode(stateJson));
           if (json.encode(_displaySync.state.toJson()) != stateJson) {
             _displaySync.updateFromBroadcast(parsed);
             if (mounted) setState(() {});
           }
+          // First window that answered is the main operator app.
+          break;
+        } catch (e) {
+          // A stale/ghost window entry (e.g. a closed projector relaunched)
+          // must not block sync — try the next window.
+          continue;
         }
-        break; // only one other window: the main operator app
       }
     } catch (e) {
       // Main window handler may not be registered yet — retry next tick.
@@ -147,27 +153,35 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
   }
 
-  double _getScriptureScale(String text) {
-    final len = text.length;
-    if (len <= 110) return 1.0;
-    if (len <= 190) return 0.88;
-    if (len <= 290) return 0.76;
-    if (len <= 410) return 0.65;
-    if (len <= 540) return 0.54;
-    return 0.44;
+  // ── Zoom via main window IPC ─────────────────────────────────────────────
+  // The projector never changes zoom locally — it sends the command to the
+  // main window, which owns the state and broadcasts it back to every window
+  // so the operator console and projector stay in lockstep.
+
+  Future<void> _sendZoomCommand(
+    String method, {
+    Map<String, dynamic>? args,
+  }) async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        if (wc.windowId == current.windowId) continue;
+        try {
+          await wc.invokeMethod(method, args);
+          break; // First non-self window is the main operator window
+        } catch (_) {
+          continue;
+        }
+      }
+    } catch (e) {
+      debugPrint('Zoom IPC error: $e');
+    }
   }
 
-  double _getSongScale(List<String> lines) {
-    final count = lines.length;
-    int maxLen = 0;
-    for (var l in lines) {
-      if (l.length > maxLen) maxLen = l.length;
-    }
-    if (count <= 4 && maxLen <= 45) return 1.0;
-    if (count <= 6 && maxLen <= 55) return 0.84;
-    if (count <= 8) return 0.70;
-    return 0.58;
-  }
+  void _zoomIn() => _sendZoomCommand('set_image_zoom', args: {'delta': 0.1});
+  void _zoomOut() => _sendZoomCommand('set_image_zoom', args: {'delta': -0.1});
+  void _resetZoom() => _sendZoomCommand('reset_image_zoom');
 
   @override
   Widget build(BuildContext context) {
@@ -190,10 +204,14 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     double multiplier = 1.0;
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
-      multiplier = _getScriptureScale(state.activeScripture!.text);
+      multiplier = DisplayThemeRenderer.getScriptureScale(
+        state.activeScripture!.text,
+      );
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
-      multiplier = _getSongScale(state.activeSongSlide!.lines);
+      multiplier = DisplayThemeRenderer.getSongScale(
+        state.activeSongSlide!.lines,
+      );
     }
 
     final calculatedBodySize = (baseFont * multiplier).roundToDouble();
@@ -204,6 +222,18 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.f11): _toggleFullscreen,
         const SingleActivator(LogicalKeyboardKey.escape): _exitFullscreen,
+        // Ctrl+/Ctrl− zoom the projected image; Ctrl+0 resets.
+        const SingleActivator(LogicalKeyboardKey.equal, control: true): _zoomIn,
+        const SingleActivator(LogicalKeyboardKey.numpadAdd, control: true):
+            _zoomIn,
+        const SingleActivator(LogicalKeyboardKey.minus, control: true):
+            _zoomOut,
+        const SingleActivator(LogicalKeyboardKey.numpadSubtract, control: true):
+            _zoomOut,
+        const SingleActivator(LogicalKeyboardKey.digit0, control: true):
+            _resetZoom,
+        const SingleActivator(LogicalKeyboardKey.numpad0, control: true):
+            _resetZoom,
       },
       child: Focus(
         focusNode: _focusNode,
@@ -221,14 +251,16 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                 decoration: DisplayThemeRenderer.getBackgroundDecoration(state),
                 child: Stack(
                   children: [
-                    // Full-bleed photo: the logo photo template fills the
-                    // projected screen edge to edge. Rendered outside the
-                    // capped content column below, which would otherwise
-                    // leave black bars around the fixed-width card.
+                    // Full-bleed photo: the logo photo template (and Blank
+                    // with a photo) fills the projected screen edge to edge.
+                    // Rendered outside the capped content column below,
+                    // which would otherwise leave black bars around the
+                    // fixed-width card.
                     if (state.isLive &&
                         !state.isClear &&
                         state.contentType == ContentType.logo &&
-                        state.churchLogo.template == 'photo' &&
+                        (state.churchLogo.template == 'photo' ||
+                            state.churchLogo.template == 'blank') &&
                         state.churchLogo.hasPhoto)
                       Positioned.fill(
                         child: ChurchLogoView(
@@ -237,6 +269,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           nameFontSize: calculatedHeaderSize,
                           taglineFontSize: calculatedSubSize,
                           fullscreenPhoto: true,
+                          zoom: state.imageZoom,
                         ),
                       ),
 
@@ -489,11 +522,13 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                                     ],
                                   ],
 
-                                  // 4. Church Logo Render (the photo template
-                                  // renders full-bleed above; non-photo templates
-                                  // stay centered in the capped column)
+                                  // 4. Church Logo Render (photo templates
+                                  // render full-bleed above; the rest stay
+                                  // centered in the capped column)
                                   if (state.contentType == ContentType.logo &&
-                                      !(state.churchLogo.template == 'photo' &&
+                                      !((state.churchLogo.template == 'photo' ||
+                                              state.churchLogo.template ==
+                                                  'blank') &&
                                           state.churchLogo.hasPhoto)) ...[
                                     ChurchLogoView(
                                       logo: state.churchLogo,

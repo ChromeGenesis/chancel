@@ -167,7 +167,9 @@ class _BibleDataset {
       stems.add('${w.substring(0, w.length - 3)}e'); // making -> make
     }
     if (w.endsWith('eth') || w.endsWith('est')) {
-      stems.add(w.substring(0, w.length - 3)); // weepeth -> weep, walketh -> walk
+      stems.add(
+        w.substring(0, w.length - 3),
+      ); // weepeth -> weep, walketh -> walk
     }
     if (w.endsWith('s') && !w.endsWith('ss')) {
       stems.add(w.substring(0, w.length - 1)); // tears -> tear, cries -> cry
@@ -182,8 +184,24 @@ class _BibleDataset {
     }
 
     // Common Biblical synonym roots
-    if (w == 'cried' || w == 'cry' || w == 'crying' || w == 'weep' || w == 'wept' || w == 'weeping' || w == 'tears') {
-      stems.addAll(['wept', 'weep', 'weepeth', 'weeping', 'cried', 'cry', 'tears', 'bitterness', 'sorrowful']);
+    if (w == 'cried' ||
+        w == 'cry' ||
+        w == 'crying' ||
+        w == 'weep' ||
+        w == 'wept' ||
+        w == 'weeping' ||
+        w == 'tears') {
+      stems.addAll([
+        'wept',
+        'weep',
+        'weepeth',
+        'weeping',
+        'cried',
+        'cry',
+        'tears',
+        'bitterness',
+        'sorrowful',
+      ]);
     }
     if (w == 'walked' || w == 'walk' || w == 'walking' || w == 'walketh') {
       stems.addAll(['walk', 'walked', 'walking', 'walketh']);
@@ -194,7 +212,11 @@ class _BibleDataset {
     if (w == 'afraid' || w == 'fear' || w == 'scared' || w == 'terrified') {
       stems.addAll(['fear', 'afraid', 'feareth', 'dread']);
     }
-    if (w == 'heal' || w == 'healed' || w == 'healing' || w == 'cure' || w == 'cured') {
+    if (w == 'heal' ||
+        w == 'healed' ||
+        w == 'healing' ||
+        w == 'cure' ||
+        w == 'cured') {
       stems.addAll(['heal', 'healed', 'healeth', 'whole', 'cured']);
     }
 

@@ -52,11 +52,13 @@ class _BibleSearch {
     final timeStr = now.toLocal().toString().substring(11, 19);
 
     // Map reference -> best scored citation
-    final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};
+    final Map<String, ({DetectedCitation citation, double score})>
+    candidateMatches = {};
 
     void addMatch(String ref, String phrase, double score) {
       final parsed = BibleEngine.parseReferenceString(ref);
-      if (parsed == null || !testament.matchesBookIndex(parsed.bookMeta.index)) {
+      if (parsed == null ||
+          !testament.matchesBookIndex(parsed.bookMeta.index)) {
         return;
       }
       final existing = candidateMatches[ref];
@@ -84,8 +86,11 @@ class _BibleSearch {
     for (final rawPhrase in candidatePhrases) {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
-      final vectorMatches =
-          await _BibleVectorSearch.searchSemanticVectors(phrase, topK: 5, minScore: 0.52);
+      final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
+        phrase,
+        topK: 5,
+        minScore: 0.52,
+      );
       for (final m in vectorMatches) {
         addMatch(m.reference, phrase, 5000.0 + 5000.0 * m.score);
       }
@@ -107,9 +112,7 @@ class _BibleSearch {
           .split(RegExp(r'\s+'))
           .where((w) => w.length > 2 && !_kStopWords.contains(w))
           .length;
-      final score = significantCount >= 2
-          ? 5500.0 + 5000.0 * fraction
-          : 4000.0;
+      final score = significantCount >= 2 ? 5500.0 + 5000.0 * fraction : 4000.0;
       for (final tRef in tRefs) {
         addMatch(tRef, phrase, score);
       }
@@ -137,7 +140,11 @@ class _BibleSearch {
       if (significantKeywords.length < minKeywords) continue;
 
       // Use inverted index: intersect posting lists to find candidate verses.
-      final candidateIndices = _intersectPostings(code, significantKeywords, indexedVerses.length);
+      final candidateIndices = _intersectPostings(
+        code,
+        significantKeywords,
+        indexedVerses.length,
+      );
       if (candidateIndices.isEmpty) continue;
 
       RegExp? exactPhraseRegex;
@@ -209,7 +216,10 @@ class _BibleSearch {
           if (inSequenceCount >= 2 && lastPos > firstPos) {
             final span = lastPos - firstPos;
             if (span > 0) {
-              final proximity = (normalizedPhrase.length / span).clamp(0.0, 1.0);
+              final proximity = (normalizedPhrase.length / span).clamp(
+                0.0,
+                1.0,
+              );
               score += 200.0 * proximity;
             }
           }
@@ -217,7 +227,10 @@ class _BibleSearch {
 
         // 5. Verse brevity / density bonus
         if (iv.lowerText.isNotEmpty) {
-          final density = (normalizedPhrase.length / iv.lowerText.length).clamp(0.0, 1.0);
+          final density = (normalizedPhrase.length / iv.lowerText.length).clamp(
+            0.0,
+            1.0,
+          );
           score += density * 100.0;
         }
 
@@ -245,8 +258,7 @@ class _BibleSearch {
   /// line is its own unit and is never blended with older talk, so unrelated
   /// conversation can't leak into the search and corrupt citations.
   static List<String> _buildUtteranceUnit(List<String> recentSegments) {
-    final segments =
-        recentSegments.where((s) => s.trim().isNotEmpty).toList();
+    final segments = recentSegments.where((s) => s.trim().isNotEmpty).toList();
     if (segments.isEmpty) return [];
 
     final unit = <String>[segments.last];
@@ -342,7 +354,10 @@ class _BibleSearch {
     final parsed = BibleEngine.parseReferenceString(trimmed);
     if (parsed != null) {
       if (testament.matchesBookIndex(parsed.bookMeta.index)) {
-        final text = await _BibleDataset.getVerseText(parsed.reference, translation: code);
+        final text = await _BibleDataset.getVerseText(
+          parsed.reference,
+          translation: code,
+        );
         // A verse that doesn't exist comes back empty or echoing the
         // reference itself ("Psalms 23:19" — Psalm 23 has only 6 verses).
         // Never fabricate a card for it.
@@ -390,13 +405,20 @@ class _BibleSearch {
 
     // Run on-device ONNX Vector search for concepts/paraphrases
     if (trimmed.length >= 4) {
-      final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(trimmed, topK: 10, minScore: 0.48);
+      final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
+        trimmed,
+        topK: 10,
+        minScore: 0.48,
+      );
       for (final m in vectorMatches) {
         final ref = m.reference;
         if (!seenRefs.contains(ref)) {
           final p = BibleEngine.parseReferenceString(ref);
           if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
-            final text = await _BibleDataset.getVerseText(ref, translation: code);
+            final text = await _BibleDataset.getVerseText(
+              ref,
+              translation: code,
+            );
             semanticResults.add(
               VerseItem(
                 reference: ref,
@@ -433,7 +455,11 @@ class _BibleSearch {
     final keywords = searchKeywords.isNotEmpty ? searchKeywords : allWords;
 
     // Use inverted index to narrow candidates.
-    final candidateIndices = _intersectPostings(code, keywords, indexedVerses.length);
+    final candidateIndices = _intersectPostings(
+      code,
+      keywords,
+      indexedVerses.length,
+    );
     if (candidateIndices.isEmpty) return semanticResults;
 
     final exactPhrase = normalizedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
@@ -529,7 +555,10 @@ class _BibleSearch {
 
       // 5. Verse density bonus (fewer filler characters relative to query)
       if (iv.lowerText.isNotEmpty) {
-        final density = (exactPhrase.length / iv.lowerText.length).clamp(0.0, 1.0);
+        final density = (exactPhrase.length / iv.lowerText.length).clamp(
+          0.0,
+          1.0,
+        );
         score += density * 50.0;
       }
 

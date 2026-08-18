@@ -207,6 +207,47 @@ class DisplayThemeRenderer {
     }
   }
 
+  /// Auto-shrink multiplier for long scripture text. The preview table is
+  /// tuned for the small live-monitor box; the projector table for a
+  /// full-size display. Kept in one place so both views can never drift.
+  static double getScriptureScale(String text, {bool isPreview = false}) {
+    final len = text.length;
+    if (isPreview) {
+      if (len <= 80) return 1.0;
+      if (len <= 140) return 0.88;
+      if (len <= 220) return 0.76;
+      if (len <= 320) return 0.64;
+      if (len <= 450) return 0.54;
+      return 0.46;
+    }
+    if (len <= 110) return 1.0;
+    if (len <= 190) return 0.88;
+    if (len <= 290) return 0.76;
+    if (len <= 410) return 0.65;
+    if (len <= 540) return 0.54;
+    return 0.44;
+  }
+
+  /// Auto-shrink multiplier for song slides, based on line count and the
+  /// longest line. Same preview/projector split as [getScriptureScale].
+  static double getSongScale(List<String> lines, {bool isPreview = false}) {
+    final count = lines.length;
+    var maxLen = 0;
+    for (final l in lines) {
+      if (l.length > maxLen) maxLen = l.length;
+    }
+    if (isPreview) {
+      if (count <= 3 && maxLen <= 40) return 1.0;
+      if (count <= 5 && maxLen <= 50) return 0.88;
+      if (count <= 7) return 0.76;
+      return 0.65;
+    }
+    if (count <= 4 && maxLen <= 45) return 1.0;
+    if (count <= 6 && maxLen <= 55) return 0.84;
+    if (count <= 8) return 0.70;
+    return 0.58;
+  }
+
   static TextStyle getTextStyle({
     required double fontSize,
     required FontWeight fontWeight,

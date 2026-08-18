@@ -69,7 +69,9 @@ class TranscriptCorrector {
         return _postProcess(guarded);
       }
     } catch (e) {
-      debugPrint('TranscriptCorrector: LLM pass failed, keeping dictionary: $e');
+      debugPrint(
+        'TranscriptCorrector: LLM pass failed, keeping dictionary: $e',
+      );
     }
     return _postProcess(dict);
   }
@@ -79,10 +81,7 @@ class TranscriptCorrector {
   static Future<List<String>?> _llmCorrect(List<String> lines) async {
     final results = List<String>.filled(lines.length, '');
     for (int i = 0; i < lines.length; i += _batchSize) {
-      final chunk = lines.sublist(
-        i,
-        math.min(i + _batchSize, lines.length),
-      );
+      final chunk = lines.sublist(i, math.min(i + _batchSize, lines.length));
       final corrected = await _chatCorrect(chunk);
       if (corrected == null) return null;
       if (corrected.length != chunk.length) return null;
@@ -96,7 +95,9 @@ class TranscriptCorrector {
   static Future<List<String>?> _chatCorrect(List<String> lines) async {
     final res = await http
         .post(
-          Uri.parse('${baseUrl.replaceAll(RegExp(r'/$'), '')}/chat/completions'),
+          Uri.parse(
+            '${baseUrl.replaceAll(RegExp(r'/$'), '')}/chat/completions',
+          ),
           headers: {
             'Authorization': 'Bearer ${apiKey.trim()}',
             'Content-Type': 'application/json',
@@ -154,8 +155,7 @@ class TranscriptCorrector {
     }).toList();
   }
 
-  static bool _isUpperCase(int codeUnit) =>
-      codeUnit >= 65 && codeUnit <= 90;
+  static bool _isUpperCase(int codeUnit) => codeUnit >= 65 && codeUnit <= 90;
 
   /// Words the model must never ADD to a line that doesn't already have them.
   /// The LLM's classic over-correction is archaizing a modern sentence ("your"
@@ -183,8 +183,7 @@ class TranscriptCorrector {
   /// original is trusted.
   static String _rejectArchaicInjection(String original, String corrected) {
     if (original == corrected) return corrected;
-    final origWords =
-        original.toLowerCase().split(RegExp('[^a-z]+')).toSet();
+    final origWords = original.toLowerCase().split(RegExp('[^a-z]+')).toSet();
     final lowerCorrected = ' ${corrected.toLowerCase()} ';
     for (final word in _archaicInjectionWords) {
       if (origWords.contains(word)) continue; // already present → legitimate

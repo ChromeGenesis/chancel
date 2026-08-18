@@ -88,7 +88,8 @@ class WindowController {
   ///
   /// Native support is currently implemented on Windows; other platforms
   /// report an error which callers should catch.
-  Future<void> setBounds(Rect bounds) => _callWindowMethod('window_set_bounds', {
+  Future<void> setBounds(Rect bounds) =>
+      _callWindowMethod('window_set_bounds', {
         'x': bounds.left.round(),
         'y': bounds.top.round(),
         'width': bounds.width.round(),

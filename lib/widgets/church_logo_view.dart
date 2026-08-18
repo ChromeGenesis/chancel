@@ -23,6 +23,10 @@ class ChurchLogoView extends StatelessWidget {
   /// previews and thumbnails. Non-photo templates are unaffected.
   final bool fullscreenPhoto;
 
+  /// Extra scale applied to the full-bleed photo (operator Ctrl+/Ctrl−).
+  /// Ignored by non-photo templates and card previews.
+  final double zoom;
+
   const ChurchLogoView({
     super.key,
     required this.logo,
@@ -31,11 +35,30 @@ class ChurchLogoView extends StatelessWidget {
     this.taglineFontSize = 16,
     this.emblemSize = 100,
     this.fullscreenPhoto = false,
+    this.zoom = 1.0,
   });
 
   @override
   Widget build(BuildContext context) {
     final template = logoTemplateById(logo.template);
+
+    // Blank template: a full-bleed photo when one is set (no branding
+    // overlay — the photo is the content), otherwise nothing but the themed
+    // background.
+    if (template.id == 'blank') {
+      if (logo.hasPhoto) {
+        return _PhotoTemplate(
+          logo: logo,
+          fontFamily: fontFamily,
+          nameFontSize: nameFontSize,
+          taglineFontSize: taglineFontSize,
+          fullscreen: fullscreenPhoto,
+          overlay: false,
+          zoom: zoom,
+        );
+      }
+      return const SizedBox.shrink();
+    }
 
     // The photo template needs a photo; without one it gracefully falls back
     // to the classic emblem so a fresh install never shows a blank screen.
@@ -46,6 +69,7 @@ class ChurchLogoView extends StatelessWidget {
         nameFontSize: nameFontSize,
         taglineFontSize: taglineFontSize,
         fullscreen: fullscreenPhoto,
+        zoom: zoom,
       );
     }
 
@@ -120,7 +144,11 @@ class ChurchLogoView extends StatelessWidget {
           margin: EdgeInsets.symmetric(vertical: nameFontSize * 0.2),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Colors.transparent, Color(0xFFF59E0B), Colors.transparent],
+              colors: [
+                Colors.transparent,
+                Color(0xFFF59E0B),
+                Colors.transparent,
+              ],
             ),
             borderRadius: BorderRadius.circular(1),
           ),
@@ -303,25 +331,26 @@ class ChurchLogoView extends StatelessWidget {
         fontWeight: FontWeight.bold,
         color: const Color(0xFFF59E0B),
         shadows: const [
-          Shadow(
-            offset: Offset(0, 2),
-            blurRadius: 8,
-            color: Colors.black87,
-          ),
+          Shadow(offset: Offset(0, 2), blurRadius: 8, color: Colors.black87),
         ],
       ),
     );
   }
 }
 
-/// Photo template: a 16:9 image card with the church name overlaid at the
-/// bottom over a dark scrim, so the photo reads cleanly on the projector.
+/// Photo template. In card/preview mode it's a 16:9 image card with the
+/// church name overlaid at the bottom over a dark scrim; in fullscreen
+/// (projector) mode the photo fills the window edge to edge with no overlay.
+/// [overlay] can be turned off explicitly (the Blank template) so a photo
+/// shows clean without branding even in previews.
 class _PhotoTemplate extends StatelessWidget {
   final ChurchLogoInfo logo;
   final String fontFamily;
   final double nameFontSize;
   final double taglineFontSize;
   final bool fullscreen;
+  final bool overlay;
+  final double zoom;
 
   const _PhotoTemplate({
     required this.logo,
@@ -329,81 +358,32 @@ class _PhotoTemplate extends StatelessWidget {
     required this.nameFontSize,
     required this.taglineFontSize,
     this.fullscreen = false,
+    this.overlay = true,
+    this.zoom = 1.0,
   });
 
   @override
   Widget build(BuildContext context) {
-    // Full-bleed mode (projector): the photo fills the whole screen edge to
-    // edge. The image is shown as large as possible without cropping
-    // (BoxFit.contain), so a 16:9 flyer fills a 16:9 screen completely while
-    // a differently-shaped image letterboxes instead of losing content.
-    // The bottom scrim + name/tagline overlay are kept from the card design.
+    // Full-bleed mode (projector): the photo fills the whole window edge to
+    // edge. BoxFit.cover scales the image up until the shorter side fills
+    // the window, cropping only what doesn't fit — so a flyer or photo never
+    // sits letterboxed with black bars. The name/tagline overlay is dropped
+    // here: the image itself is the content (a designed flyer already carries
+    // its own branding).
     if (fullscreen) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          // Scale the 1180px-card overlay proportions to this window so the
-          // name/tagline stay proportionate to the image at any screen size.
-          final ratio = (constraints.maxWidth / 1180.0).clamp(0.5, 2.2).toDouble();
           return Stack(
             fit: StackFit.expand,
             children: [
-              Image.file(
-                File(logo.imagePath),
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => _photoFallback(context),
-              ),
-              // Dark scrim at the bottom keeps the overlay text legible
-              // over bright photo areas.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0.45, 1.0],
-                    colors: [
-                      Colors.transparent,
-                      Colors.black.withAlpha(235),
-                    ],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: constraints.maxHeight * 0.07,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      logo.name,
-                      textAlign: TextAlign.center,
-                      style: DisplayThemeRenderer.getTextStyle(
-                        fontSize: nameFontSize * 0.5 * ratio,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: fontFamily,
-                        lineHeight: 1.15,
-                      ),
-                    ),
-                    SizedBox(height: taglineFontSize * 0.5),
-                    Text(
-                      logo.tagline.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.outfit(
-                        fontSize: taglineFontSize * 0.72 * ratio,
-                        letterSpacing: taglineFontSize * 0.2,
-                        fontWeight: FontWeight.bold,
-                        color: const Color(0xFFF59E0B),
-                        shadows: const [
-                          Shadow(
-                            offset: Offset(0, 2),
-                            blurRadius: 8,
-                            color: Colors.black87,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+              // Transform.scale zooms around the centre: >1 crops in, <1
+              // letterboxes — the operator's Ctrl+/Ctrl− view of the image.
+              Transform.scale(
+                scale: zoom,
+                child: Image.file(
+                  File(logo.imagePath),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => _photoFallback(context),
                 ),
               ),
             ],
@@ -432,59 +412,61 @@ class _PhotoTemplate extends StatelessWidget {
                   errorBuilder: (_, _, _) => _photoFallback(context),
                 ),
                 // Dark scrim at the bottom keeps the overlay text legible
-                // over bright photo areas.
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: const [0.45, 1.0],
-                      colors: [
-                        Colors.transparent,
-                        Colors.black.withAlpha(235),
+                // over bright photo areas (skipped when overlay is off).
+                if (overlay) ...[
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.45, 1.0],
+                        colors: [
+                          Colors.transparent,
+                          Colors.black.withAlpha(235),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: height * 0.07,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          logo.name,
+                          textAlign: TextAlign.center,
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize: nameFontSize * 0.5,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            fontFamily: fontFamily,
+                            lineHeight: 1.15,
+                          ),
+                        ),
+                        SizedBox(height: taglineFontSize * 0.5),
+                        Text(
+                          logo.tagline.toUpperCase(),
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.outfit(
+                            fontSize: taglineFontSize * 0.72,
+                            letterSpacing: taglineFontSize * 0.2,
+                            fontWeight: FontWeight.bold,
+                            color: const Color(0xFFF59E0B),
+                            shadows: const [
+                              Shadow(
+                                offset: Offset(0, 2),
+                                blurRadius: 8,
+                                color: Colors.black87,
+                              ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: height * 0.07,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        logo.name,
-                        textAlign: TextAlign.center,
-                        style: DisplayThemeRenderer.getTextStyle(
-                          fontSize: nameFontSize * 0.5,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          fontFamily: fontFamily,
-                          lineHeight: 1.15,
-                        ),
-                      ),
-                      SizedBox(height: taglineFontSize * 0.5),
-                      Text(
-                        logo.tagline.toUpperCase(),
-                        textAlign: TextAlign.center,
-                        style: GoogleFonts.outfit(
-                          fontSize: taglineFontSize * 0.72,
-                          letterSpacing: taglineFontSize * 0.2,
-                          fontWeight: FontWeight.bold,
-                          color: const Color(0xFFF59E0B),
-                          shadows: const [
-                            Shadow(
-                              offset: Offset(0, 2),
-                              blurRadius: 8,
-                              color: Colors.black87,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ],
             ),
           ),
@@ -507,7 +489,11 @@ class _PhotoTemplate extends StatelessWidget {
         ),
       ),
       child: const Center(
-        child: Icon(Icons.broken_image_outlined, size: 64, color: Colors.white38),
+        child: Icon(
+          Icons.broken_image_outlined,
+          size: 64,
+          color: Colors.white38,
+        ),
       ),
     );
   }

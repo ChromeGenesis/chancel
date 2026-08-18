@@ -141,9 +141,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
     });
     // Push the transcript-correction config into the service.
     TranscriptCorrector.apiKey = secrets.correctionKey;
-    TranscriptCorrector.baseUrl = prefs.getString('rhema_correction_base_url') ??
+    TranscriptCorrector.baseUrl =
+        prefs.getString('rhema_correction_base_url') ??
         TranscriptCorrector.defaultBaseUrl;
-    TranscriptCorrector.model = prefs.getString('rhema_correction_model') ??
+    TranscriptCorrector.model =
+        prefs.getString('rhema_correction_model') ??
         TranscriptCorrector.defaultModel;
     TranscriptCorrector.enabled =
         prefs.getBool('rhema_correction_enabled') ?? false;
@@ -459,11 +461,13 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _handleKeyEvent(KeyEvent event) {
     if (event is KeyDownEvent) {
       // If the user is currently typing in an input/search field, let Left/Right arrows move the text cursor
-      final isInputFocused = FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+      final isInputFocused =
+          FocusManager.instance.primaryFocus?.context?.widget is EditableText;
 
       if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
           event.logicalKey == LogicalKeyboardKey.pageDown) {
-        if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageDown) {
+        if (!isInputFocused ||
+            event.logicalKey == LogicalKeyboardKey.pageDown) {
           _nextVerse();
         }
       } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
@@ -474,6 +478,19 @@ class _OperatorScreenState extends State<OperatorScreen> {
       } else if (event.logicalKey == LogicalKeyboardKey.keyM &&
           HardwareKeyboard.instance.isControlPressed) {
         _toggleListening();
+      } else if (HardwareKeyboard.instance.isControlPressed) {
+        // Ctrl+/Ctrl− zoom the projected image; Ctrl+0 resets.
+        final key = event.logicalKey;
+        if (key == LogicalKeyboardKey.equal ||
+            key == LogicalKeyboardKey.numpadAdd) {
+          _displaySync.zoomImage(0.1);
+        } else if (key == LogicalKeyboardKey.minus ||
+            key == LogicalKeyboardKey.numpadSubtract) {
+          _displaySync.zoomImage(-0.1);
+        } else if (key == LogicalKeyboardKey.digit0 ||
+            key == LogicalKeyboardKey.numpad0) {
+          _displaySync.resetImageZoom();
+        }
       } else if (event.logicalKey == LogicalKeyboardKey.f4) {
         _displaySync.toggleLogo();
       } else if (event.logicalKey == LogicalKeyboardKey.f5) {
