@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'logger.dart';
 
 class MediaEngine {
   static final MediaEngine instance = MediaEngine._();
@@ -27,7 +27,7 @@ class MediaEngine {
             .toList();
       }
     } catch (e) {
-      debugPrint('Error loading media: $e');
+      Logger.error('Error loading media: $e');
     }
   }
 
@@ -37,7 +37,7 @@ class MediaEngine {
       final list = _mediaList.map((m) => m.toJson()).toList();
       await prefs.setString(_storageKey, json.encode(list));
     } catch (e) {
-      debugPrint('Error saving media: $e');
+      Logger.error('Error saving media: $e');
     }
   }
 

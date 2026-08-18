@@ -3,6 +3,7 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'logger.dart';
 
 class DisplaySyncService extends ChangeNotifier {
   static final DisplaySyncService instance = DisplaySyncService._();
@@ -73,7 +74,7 @@ class DisplaySyncService extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      debugPrint('Error loading display state: $e');
+      Logger.error('Error loading display state: $e');
     }
   }
 
@@ -83,7 +84,7 @@ class DisplaySyncService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_storageKey, jsonStr);
     } catch (e) {
-      debugPrint('Error saving display state: $e');
+      Logger.error('Error saving display state: $e');
     }
     notifyListeners();
     _broadcastToSubWindows(jsonStr);
@@ -101,12 +102,12 @@ class DisplaySyncService extends ChangeNotifier {
         try {
           await wc.invokeMethod('sync_display_state', jsonStr);
         } catch (e) {
-          debugPrint('Display broadcast to ${wc.windowId} failed: $e');
+          Logger.error('Display broadcast to ${wc.windowId} failed: $e');
         }
       }
     } catch (e) {
       // Ignored if single window or IPC is not available
-      debugPrint('Display state broadcast skipped: $e');
+      Logger.warning('Display state broadcast skipped: $e');
     }
   }
 
@@ -132,7 +133,7 @@ class DisplaySyncService extends ChangeNotifier {
         }
       }
     } catch (e) {
-      debugPrint('Error reloading display state: $e');
+      Logger.error('Error reloading display state: $e');
     }
   }
 
@@ -166,6 +167,32 @@ class DisplaySyncService extends ChangeNotifier {
         contentType: ContentType.media,
         activeMedia: media,
         theme: _target.theme.copyWith(customBg: media.cssBackground ?? ''),
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
+  }
+
+  /// Displays a photo full-screen on the projector.
+  void setLivePhoto(String path) {
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.photo,
+        activePhotoPath: path,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
+  }
+
+  /// Plays a video full-screen on the projector.
+  void setLiveVideo(String path) {
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.video,
+        activeVideoPath: path,
         isLive: true,
         isBlack: false,
         isClear: false,

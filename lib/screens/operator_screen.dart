@@ -10,6 +10,7 @@ import '../models/models.dart';
 import '../services/bible_engine.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_sync.dart';
+import '../services/logger.dart';
 import '../services/secure_settings.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
@@ -167,7 +168,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
         });
       }
     } catch (e) {
-      debugPrint('Screen detection error: $e');
+      Logger.error('Screen detection error: $e');
     }
   }
 
@@ -279,6 +280,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
         ),
       );
     }
+    if (mounted) {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.info,
+        title: 'Translation Changed',
+        message: 'Active Bible translation set to $newTranslation.',
+        duration: const Duration(seconds: 2),
+      );
+    }
   }
 
   void _toggleListening() async {
@@ -331,7 +341,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
         onVolume: (lvl) {
           if (mounted) setState(() => _audioLevel = lvl);
         },
-        onStatus: (st) => debugPrint('Deepgram Status: $st'),
+        onStatus: (st) => Logger.info('Deepgram Status: $st'),
         onError: (err) {
           if (!mounted) return;
           setState(() {
@@ -390,8 +400,24 @@ class _OperatorScreenState extends State<OperatorScreen> {
       );
 
       await window.show();
+      if (mounted) {
+        GlassSnackbar.show(
+          context,
+          type: SnackType.success,
+          title: 'Projector Window Launched',
+          message: 'TV display window opened on ${targetDisplay?.name ?? "external display"}.',
+        );
+      }
     } catch (e) {
-      debugPrint('Error launching projector window: $e');
+      Logger.error('Error launching projector window: $e');
+      if (mounted) {
+        GlassSnackbar.show(
+          context,
+          type: SnackType.error,
+          title: 'Projector Window Error',
+          message: 'Failed to launch display window: $e',
+        );
+      }
     }
   }
 
@@ -429,6 +455,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
             ),
           );
         }
+        if (mounted) {
+          GlassSnackbar.show(
+            context,
+            type: SnackType.success,
+            title: 'Settings Saved',
+            message: 'Preferences updated (${result.translation}).',
+            duration: const Duration(seconds: 2),
+          );
+        }
       },
     );
   }
@@ -440,7 +475,34 @@ class _OperatorScreenState extends State<OperatorScreen> {
     SharedPreferences.getInstance().then(
       (prefs) => prefs.setBool('rhema_correction_enabled', enabled),
     );
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      GlassSnackbar.show(
+        context,
+        type: enabled ? SnackType.info : SnackType.warning,
+        title: enabled ? 'AI Correction Enabled' : 'AI Correction Disabled',
+        message: enabled
+            ? 'LLM will refine spoken scripture transcripts.'
+            : 'Using offline dictionary correction only.',
+        duration: const Duration(seconds: 2),
+      );
+    }
+  }
+
+  void _toggleRehearsal() {
+    _displaySync.toggleRehearsal();
+    final isRehearsing = _displaySync.rehearsalMode;
+    if (mounted) {
+      GlassSnackbar.show(
+        context,
+        type: isRehearsing ? SnackType.info : SnackType.success,
+        title: isRehearsing ? 'Rehearsal Mode (F6)' : 'Live Mode Active',
+        message: isRehearsing
+            ? 'Live monitor previews slides without broadcasting to projector.'
+            : 'Display changes are now broadcasting live.',
+        duration: const Duration(seconds: 2),
+      );
+    }
   }
 
   void _copyVerseToClipboard(VerseItem verse) {
@@ -496,7 +558,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       } else if (event.logicalKey == LogicalKeyboardKey.f5) {
         _launchProjectorWindow();
       } else if (event.logicalKey == LogicalKeyboardKey.f6) {
-        _displaySync.toggleRehearsal();
+        _toggleRehearsal();
       } else if (event.logicalKey == LogicalKeyboardKey.f12) {
         // Dev trigger: cycles snackbar variants so the styling (width,
         // corners, progress-bar alignment) can be eyeballed on demand.
@@ -556,10 +618,11 @@ class _OperatorScreenState extends State<OperatorScreen> {
           onCopyVerse: _copyVerseToClipboard,
           isListening: _isListening,
           autoPush: _autoPush,
-          onAutoPushChanged: (v) async {
-            setState(() => _autoPush = v);
-            final prefs = await SharedPreferences.getInstance();
-            await prefs.setBool('rhema_auto_push', v);
+          onAutoPushChanged: (val) {
+            setState(() => _autoPush = val);
+            SharedPreferences.getInstance().then(
+              (prefs) => prefs.setBool('rhema_auto_push', val),
+            );
           },
           transcriptHistory: _transcriptHistory,
           currentInterim: _currentInterim,
@@ -599,7 +662,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
                 onLaunchProjector: _launchProjectorWindow,
                 onOpenSettings: _openSettingsDialog,
                 isRehearsing: _displaySync.rehearsalMode,
-                onToggleRehearsal: _displaySync.toggleRehearsal,
+                onToggleRehearsal: _toggleRehearsal,
               ),
 
               // 2. Main Studio Content Area (3-Column Layout)

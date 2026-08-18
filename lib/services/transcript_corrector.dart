@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'bible_speech_parser.dart';
+import 'logger.dart';
 
 /// Two-stage STT transcript correction for the speech-to-scripture pipeline.
 ///
@@ -69,7 +69,7 @@ class TranscriptCorrector {
         return _postProcess(guarded);
       }
     } catch (e) {
-      debugPrint(
+      Logger.error(
         'TranscriptCorrector: LLM pass failed, keeping dictionary: $e',
       );
     }
@@ -115,7 +115,7 @@ class TranscriptCorrector {
         .timeout(_timeout);
 
     if (res.statusCode != 200) {
-      debugPrint('TranscriptCorrector: HTTP ${res.statusCode} ${res.body}');
+      Logger.error('TranscriptCorrector: HTTP ${res.statusCode} ${res.body}');
       return null;
     }
 
@@ -138,7 +138,7 @@ class TranscriptCorrector {
       final list = json.decode(raw) as List<dynamic>;
       return list.map((e) => e.toString().trim()).toList();
     } catch (e) {
-      debugPrint('TranscriptCorrector: could not parse LLM output: $e');
+      Logger.error('TranscriptCorrector: could not parse LLM output: $e');
       return null;
     }
   }

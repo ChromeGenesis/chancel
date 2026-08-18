@@ -51,7 +51,7 @@ class _BibleDataset {
       return data;
     } catch (e) {
       if (code != 'KJV') return loadBibleDataset('KJV');
-      debugPrint('Error loading offline bible dataset ($assetPath): $e');
+      Logger.error('Error loading offline bible dataset ($assetPath): $e');
     }
     return null;
   }
@@ -289,7 +289,7 @@ class _BibleDataset {
         }
       }
     } catch (e) {
-      debugPrint('Bible API error: $e');
+      Logger.error('Bible API error: $e');
     }
 
     return reference;

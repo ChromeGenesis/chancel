@@ -100,6 +100,12 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
 
   void _handleSave() {
     widget.onSave(_draft);
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: 'Logo Saved',
+      message: 'Church logo configuration updated.',
+    );
     Navigator.of(context).pop();
   }
 
@@ -318,6 +324,14 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
                                   final path = await pickAndStoreLogoPhoto();
                                   if (path != null) {
                                     setState(() => _imagePath = path);
+                                    if (context.mounted) {
+                                      GlassSnackbar.show(
+                                        context,
+                                        type: SnackType.info,
+                                        title: 'Photo Selected',
+                                        message: 'Emblem image attached.',
+                                      );
+                                    }
                                   }
                                 },
                               ),

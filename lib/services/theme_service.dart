@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'logger.dart';
+
 class RhemaColors extends ThemeExtension<RhemaColors> {
   final Color scaffoldBackground;
   final Color surface;
@@ -258,7 +260,7 @@ class AppThemeService extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      debugPrint('Error loading theme mode: $e');
+      Logger.error('Error loading theme mode: $e');
     }
   }
 
@@ -269,7 +271,7 @@ class AppThemeService extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_accentKey, preset.id);
     } catch (e) {
-      debugPrint('Error saving accent: $e');
+      Logger.error('Error saving accent: $e');
     }
   }
 
@@ -285,7 +287,7 @@ class AppThemeService extends ChangeNotifier {
           : 'dark';
       await prefs.setString(_storageKey, modeStr);
     } catch (e) {
-      debugPrint('Error saving theme mode: $e');
+      Logger.error('Error saving theme mode: $e');
     }
   }
 

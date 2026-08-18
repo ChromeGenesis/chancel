@@ -10,6 +10,7 @@ import '../constants/app_assets.dart';
 import '../models/models.dart';
 import 'bible_models.dart';
 import 'bible_speech_parser.dart';
+import 'logger.dart';
 
 export 'bible_models.dart';
 export 'bible_speech_parser.dart';

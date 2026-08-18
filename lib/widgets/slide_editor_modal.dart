@@ -131,6 +131,12 @@ class _SlideEditorModalState extends State<SlideEditorModal> {
     }
 
     widget.onSlideSaved();
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: widget.existingSlide != null ? 'Slide Updated' : 'Slide Created',
+      message: '"$title" saved to your media library.',
+    );
     Navigator.of(context).pop();
   }
 

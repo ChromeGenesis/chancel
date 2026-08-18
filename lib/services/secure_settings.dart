@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'logger.dart';
 
 /// Stores API keys in the platform's secure storage
 /// (Keychain on macOS/iOS, Credential Manager/Keystore on Android, DPAPI on
@@ -54,7 +55,7 @@ class SecureSettings {
     try {
       return await _storage.read(key: key);
     } catch (e) {
-      debugPrint('SecureSettings read failed for $key: $e');
+      Logger.error('SecureSettings read failed for $key: $e');
       return null;
     }
   }
@@ -85,7 +86,7 @@ class SecureSettings {
       await _storage.write(key: key, value: value);
       return true;
     } catch (e) {
-      debugPrint('SecureSettings write failed for $key: $e');
+      Logger.error('SecureSettings write failed for $key: $e');
       return false;
     }
   }

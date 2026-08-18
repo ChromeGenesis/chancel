@@ -2,20 +2,23 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 import 'screens/operator_screen.dart';
 import 'screens/tv_display_screen.dart';
 import 'services/display_sync.dart';
+import 'services/logger.dart';
 import 'services/theme_service.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  MediaKit.ensureInitialized();
 
   // 1. Initialize WindowManager for current engine
   try {
     await windowManager.ensureInitialized();
   } catch (e) {
-    debugPrint('windowManager init error: $e');
+    Logger.error('windowManager init error: $e');
   }
 
   // 2. Multi-window detection via desktop_multi_window
@@ -84,7 +87,7 @@ void main(List<String> args) async {
         return null;
       });
     } catch (e) {
-      debugPrint('Main window state handler setup error: $e');
+      Logger.error('Main window state handler setup error: $e');
     }
   }
 
@@ -109,7 +112,7 @@ void main(List<String> args) async {
       await windowManager.focus();
     });
   } catch (e) {
-    debugPrint('windowManager options error: $e');
+    Logger.error('windowManager options error: $e');
   }
 
   runApp(const RhemaApp());

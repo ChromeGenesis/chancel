@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
+import 'logger.dart';
+
 /// Strongly-typed color stop record from CSS gradients.
 class _ColorStopsResult {
   final List<Color> colors;
@@ -61,7 +63,7 @@ class CssGradientParser {
         return _parseLinear(linearMatch.group(1)!);
       }
     } catch (e) {
-      debugPrint('CssGradientParser parse error: $e');
+      Logger.error('CssGradientParser parse error: $e');
     }
     return null;
   }

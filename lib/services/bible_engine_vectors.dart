@@ -74,7 +74,7 @@ class _BibleVectorSearch {
       //    the caller.
       unawaited(_spawnWorker());
     } catch (e) {
-      debugPrint('Vector Engine loading info/fallback: $e');
+      Logger.info('Vector Engine loading info/fallback: $e');
     } finally {
       _isLoadingVectors = false;
     }
@@ -114,10 +114,10 @@ class _BibleVectorSearch {
           'ready';
       receivePort.close();
       if (!_workerReady) {
-        debugPrint('Vector worker: init did not complete');
+        Logger.warning('Vector worker: init did not complete');
       }
     } catch (e) {
-      debugPrint('Vector worker spawn error (using sync fallback): $e');
+      Logger.warning('Vector worker spawn error (using sync fallback): $e');
       _workerPort = null;
     }
   }
@@ -169,7 +169,7 @@ class _BibleVectorSearch {
           );
         }
       } catch (e) {
-        debugPrint('Vector worker error: $e');
+        Logger.error('Vector worker error: $e');
       }
     });
   }
@@ -420,7 +420,7 @@ class _BibleVectorSearch {
         }
       }
     } catch (e) {
-      debugPrint('Semantic vector search runtime error: $e');
+      Logger.error('Semantic vector search runtime error: $e');
     }
     return [];
   }

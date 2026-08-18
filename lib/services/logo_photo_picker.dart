@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'logger.dart';
 
 /// Opens a native file dialog for an image and copies the chosen file into
 /// the app's support directory as `logo_photo<ext>`. Storing a copy — rather
@@ -26,7 +27,7 @@ Future<String?> pickAndStoreLogoPhoto() async {
     await File(file.path).copy(target.path);
     return target.path;
   } catch (e) {
-    debugPrint('Error storing logo photo: $e');
+    Logger.error('Error storing logo photo: $e');
     return null;
   }
 }

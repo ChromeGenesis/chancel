@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/app_assets.dart';
 import '../models/models.dart';
+import 'logger.dart';
 
 List<SongItem> _parseSongsJson(String jsonStr) {
   final List<dynamic> raw = json.decode(jsonStr);
@@ -53,7 +54,7 @@ class SongEngine {
       _songs = merged.values.toList();
       _isLoaded = true;
     } catch (e) {
-      debugPrint('Error loading complete songs database: $e');
+      Logger.error('Error loading complete songs database: $e');
     }
   }
 
@@ -62,7 +63,7 @@ class SongEngine {
       final jsonStr = await rootBundle.loadString(AppAssets.worshipSongsJson);
       return await compute(_parseSongsJson, jsonStr);
     } catch (e) {
-      debugPrint('Error loading bundled worship_songs.json: $e');
+      Logger.error('Error loading bundled worship_songs.json: $e');
       return [];
     }
   }
@@ -78,7 +79,7 @@ class SongEngine {
             .toList();
       }
     } catch (e) {
-      debugPrint('Error loading custom songs: $e');
+      Logger.error('Error loading custom songs: $e');
     }
     return [];
   }
@@ -89,7 +90,7 @@ class SongEngine {
       final list = _songs.map((s) => s.toJson()).toList();
       await prefs.setString(_storageKey, json.encode(list));
     } catch (e) {
-      debugPrint('Error saving songs: $e');
+      Logger.error('Error saving songs: $e');
     }
   }
 

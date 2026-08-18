@@ -1,13 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 import '../models/models.dart';
 import '../services/display_sync.dart';
 import '../services/display_theme_renderer.dart';
+import '../services/logger.dart';
 import '../widgets/church_logo_view.dart';
 
 class TvDisplayScreen extends StatefulWidget {
@@ -26,10 +30,14 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   bool _isFullscreen = false;
   bool _showControls = false;
   Timer? _syncPollTimer;
+  late final Player _player = Player();
+  late final VideoController _videoController = VideoController(_player);
+  String _currentVideoPath = '';
 
   @override
   void initState() {
     super.initState();
+    _player.setPlaylistMode(PlaylistMode.loop);
     _displaySync.addListener(_onStateChange);
     _setupIpcHandler();
     _initSubWindow();
@@ -93,7 +101,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       await current.setFullScreen(true);
       if (mounted) setState(() => _isFullscreen = true);
     } catch (e) {
-      debugPrint('TV window init skipped/error: $e');
+      Logger.warning('TV window init skipped/error: $e');
     }
   }
 
@@ -111,7 +119,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         return null;
       });
     } catch (e) {
-      debugPrint('IPC handler setup error: $e');
+      Logger.error('IPC handler setup error: $e');
     }
   }
 
@@ -119,8 +127,25 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   void dispose() {
     _syncPollTimer?.cancel();
     _displaySync.removeListener(_onStateChange);
+    _player.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  /// Initializes or switches the video player to the given path.
+  void _playVideo(String path) {
+    if (_currentVideoPath == path) return;
+    _currentVideoPath = path;
+    _player.open(Media(path));
+  }
+
+  Widget _buildVideoPlayer(String path) {
+    _playVideo(path);
+    return Video(
+      controller: _videoController,
+      fit: BoxFit.cover,
+      controls: NoVideoControls,
+    );
   }
 
   void _onStateChange() {
@@ -135,7 +160,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       await current.setFullScreen(target);
       if (mounted) setState(() => _isFullscreen = target);
     } catch (e) {
-      debugPrint('Fullscreen toggle error: $e');
+      Logger.error('Fullscreen toggle error: $e');
       if (mounted) setState(() => _isFullscreen = !_isFullscreen);
     }
   }
@@ -149,7 +174,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         if (mounted) setState(() => _isFullscreen = false);
       }
     } catch (e) {
-      debugPrint('Exit fullscreen error: $e');
+      Logger.error('Exit fullscreen error: $e');
     }
   }
 
@@ -175,7 +200,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         }
       }
     } catch (e) {
-      debugPrint('Zoom IPC error: $e');
+      Logger.error('Zoom IPC error: $e');
     }
   }
 
@@ -334,8 +359,42 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                         ),
                       ),
 
-                    // Live Content Render
-                    if (state.isLive && !state.isClear)
+                    // Full-bleed photo display (ContentType.photo)
+                    if (state.isLive &&
+                        !state.isClear &&
+                        state.contentType == ContentType.photo &&
+                        state.activePhotoPath.isNotEmpty)
+                      Positioned.fill(
+                        child: Transform.scale(
+                          scale: state.imageZoom,
+                          child: Image.file(
+                            File(state.activePhotoPath),
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, e, s) => const Center(
+                              child: Icon(
+                                Icons.broken_image,
+                                color: Colors.white38,
+                                size: 72,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+
+                    // Full-bleed video display (ContentType.video)
+                    if (state.isLive &&
+                        !state.isClear &&
+                        state.contentType == ContentType.video &&
+                        state.activeVideoPath.isNotEmpty)
+                      Positioned.fill(
+                        child: _buildVideoPlayer(state.activeVideoPath),
+                      ),
+
+                    // Live Content Render (text-based content only)
+                    if (state.isLive &&
+                        !state.isClear &&
+                        state.contentType != ContentType.photo &&
+                        state.contentType != ContentType.video)
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 64,

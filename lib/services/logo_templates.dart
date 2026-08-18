@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import 'display_sync.dart';
+import 'logger.dart';
 
 /// Logo template catalog — the visual styles available for the church logo
 /// screen, mirroring the "templates" concept of EasyWorship / ProPresenter:
@@ -159,7 +160,7 @@ class LogoTemplateStore extends ChangeNotifier {
         _templates = _seedAndGet();
       }
     } catch (e) {
-      debugPrint('Error loading logo templates: $e');
+      Logger.error('Error loading logo templates: $e');
       _templates = _seedAndGet();
     }
     _loaded = true;
@@ -179,7 +180,7 @@ class LogoTemplateStore extends ChangeNotifier {
         json.encode(_templates.map((l) => l.toJson()).toList()),
       );
     } catch (e) {
-      debugPrint('Error saving logo templates: $e');
+      Logger.error('Error saving logo templates: $e');
     }
   }
 
