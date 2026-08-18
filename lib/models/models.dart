@@ -277,15 +277,102 @@ class ChurchLogoInfo {
   }
 }
 
+class CountdownItem {
+  final String id;
+  final String title;
+  final String subtitle;
+  final int totalSeconds;
+  final int remainingSeconds;
+  final bool isRunning;
+  final String style; // 'glow', 'minimal', 'ring', 'sanctuary'
+  final String endMessage;
+  final bool countUpWhenFinished;
+  final int targetEpochMs;
+
+  CountdownItem({
+    required this.id,
+    required this.title,
+    this.subtitle = 'Service Starting Soon',
+    required this.totalSeconds,
+    int? remainingSeconds,
+    this.isRunning = false,
+    this.style = 'glow',
+    this.endMessage = 'Welcome to Sanctuary',
+    this.countUpWhenFinished = true,
+    this.targetEpochMs = 0,
+  }) : remainingSeconds = remainingSeconds ?? totalSeconds;
+
+  int calculateRemainingSeconds() {
+    if (!isRunning || targetEpochMs <= 0) return remainingSeconds;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final diffMs = targetEpochMs - now;
+    return (diffMs / 1000).ceil();
+  }
+
+  CountdownItem copyWith({
+    String? id,
+    String? title,
+    String? subtitle,
+    int? totalSeconds,
+    int? remainingSeconds,
+    bool? isRunning,
+    String? style,
+    String? endMessage,
+    bool? countUpWhenFinished,
+    int? targetEpochMs,
+  }) {
+    return CountdownItem(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      totalSeconds: totalSeconds ?? this.totalSeconds,
+      remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+      isRunning: isRunning ?? this.isRunning,
+      style: style ?? this.style,
+      endMessage: endMessage ?? this.endMessage,
+      countUpWhenFinished: countUpWhenFinished ?? this.countUpWhenFinished,
+      targetEpochMs: targetEpochMs ?? this.targetEpochMs,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'subtitle': subtitle,
+    'totalSeconds': totalSeconds,
+    'remainingSeconds': remainingSeconds,
+    'isRunning': isRunning,
+    'style': style,
+    'endMessage': endMessage,
+    'countUpWhenFinished': countUpWhenFinished,
+    'targetEpochMs': targetEpochMs,
+  };
+
+  factory CountdownItem.fromJson(Map<String, dynamic> json) => CountdownItem(
+    id: json['id'] ?? '',
+    title: json['title'] ?? 'Pre-Service Countdown',
+    subtitle: json['subtitle'] ?? 'Service Starting Soon',
+    totalSeconds: json['totalSeconds'] ?? 300,
+    remainingSeconds: json['remainingSeconds'] ?? 300,
+    isRunning: json['isRunning'] ?? false,
+    style: json['style'] ?? 'glow',
+    endMessage: json['endMessage'] ?? 'Welcome to Sanctuary',
+    countUpWhenFinished: json['countUpWhenFinished'] ?? true,
+    targetEpochMs: json['targetEpochMs'] ?? 0,
+  );
+}
+
 class DisplayThemeConfig {
   final String layout; // 'fullscreen'
   final String
-  preset; // 'midnight', 'navy', 'emerald', 'crimson', 'transparent'
+  preset; // 'midnight', 'navy', 'emerald', 'crimson', 'transparent', 'vantablack'
   final String fontSize; // 'large', 'xlarge', 'huge', 'massive'
   final String headerSize; // 'auto', 'small', 'medium', 'large', 'xlarge'
   final String fontFamily; // 'segoe', 'georgia'
   final String customBg;
   final bool showTranslation;
+  final String transitionType; // 'fade', 'slide', 'zoom', 'cut', 'blur'
+  final int transitionDurationMs; // 0 to 1000 ms
 
   DisplayThemeConfig({
     this.layout = 'fullscreen',
@@ -295,6 +382,8 @@ class DisplayThemeConfig {
     this.fontFamily = 'segoe',
     this.customBg = '',
     this.showTranslation = true,
+    this.transitionType = 'fade',
+    this.transitionDurationMs = 400,
   });
 
   DisplayThemeConfig copyWith({
@@ -305,6 +394,8 @@ class DisplayThemeConfig {
     String? fontFamily,
     String? customBg,
     bool? showTranslation,
+    String? transitionType,
+    int? transitionDurationMs,
   }) {
     return DisplayThemeConfig(
       layout: layout ?? this.layout,
@@ -314,6 +405,8 @@ class DisplayThemeConfig {
       fontFamily: fontFamily ?? this.fontFamily,
       customBg: customBg ?? this.customBg,
       showTranslation: showTranslation ?? this.showTranslation,
+      transitionType: transitionType ?? this.transitionType,
+      transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
     );
   }
 
@@ -325,6 +418,8 @@ class DisplayThemeConfig {
     'fontFamily': fontFamily,
     'customBg': customBg,
     'showTranslation': showTranslation,
+    'transitionType': transitionType,
+    'transitionDurationMs': transitionDurationMs,
   };
 
   factory DisplayThemeConfig.fromJson(Map<String, dynamic> json) =>
@@ -336,10 +431,12 @@ class DisplayThemeConfig {
         fontFamily: json['fontFamily'] ?? 'segoe',
         customBg: json['customBg'] ?? '',
         showTranslation: json['showTranslation'] ?? true,
+        transitionType: json['transitionType'] ?? 'fade',
+        transitionDurationMs: json['transitionDurationMs'] ?? 400,
       );
 }
 
-enum ContentType { scripture, song, media, logo, photo, video }
+enum ContentType { scripture, song, media, logo, photo, video, countdown }
 
 class DisplayState {
   final bool isLive;
@@ -349,6 +446,7 @@ class DisplayState {
   final VerseItem? activeScripture;
   final LiveSongSlidePayload? activeSongSlide;
   final MediaItem? activeMedia;
+  final CountdownItem? activeCountdown;
   final ChurchLogoInfo churchLogo;
   final DisplayThemeConfig theme;
 
@@ -388,6 +486,7 @@ class DisplayState {
     this.activeScripture,
     this.activeSongSlide,
     this.activeMedia,
+    this.activeCountdown,
     this.imageZoom = 1.0,
     this.activePhotoPath = '',
     this.activeVideoPath = '',
@@ -410,6 +509,7 @@ class DisplayState {
     VerseItem? activeScripture,
     LiveSongSlidePayload? activeSongSlide,
     MediaItem? activeMedia,
+    CountdownItem? activeCountdown,
     double? imageZoom,
     String? activePhotoPath,
     String? activeVideoPath,
@@ -430,6 +530,7 @@ class DisplayState {
       activeScripture: activeScripture ?? this.activeScripture,
       activeSongSlide: activeSongSlide ?? this.activeSongSlide,
       activeMedia: activeMedia ?? this.activeMedia,
+      activeCountdown: activeCountdown ?? this.activeCountdown,
       imageZoom: imageZoom ?? this.imageZoom,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
       activeVideoPath: activeVideoPath ?? this.activeVideoPath,
@@ -452,6 +553,7 @@ class DisplayState {
     'activeScripture': activeScripture?.toJson(),
     'activeSongSlide': activeSongSlide?.toJson(),
     'activeMedia': activeMedia?.toJson(),
+    'activeCountdown': activeCountdown?.toJson(),
     'imageZoom': imageZoom,
     'activePhotoPath': activePhotoPath,
     'activeVideoPath': activeVideoPath,
@@ -481,6 +583,9 @@ class DisplayState {
         : null,
     activeMedia: json['activeMedia'] != null
         ? MediaItem.fromJson(json['activeMedia'])
+        : null,
+    activeCountdown: json['activeCountdown'] != null
+        ? CountdownItem.fromJson(json['activeCountdown'])
         : null,
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
     activePhotoPath: json['activePhotoPath'] ?? '',

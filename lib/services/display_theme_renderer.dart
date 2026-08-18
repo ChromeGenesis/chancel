@@ -108,23 +108,26 @@ class DisplayThemeRenderer {
     ),
     'crimson': DisplayPreset(
       id: 'crimson',
-      label: 'Crimson Praise',
-      description: 'Royal praise burgundy radiating into midnight wine',
+      label: 'Crimson',
+      description:
+          'Luminous theatrical crimson stage spotlight blooming into deep obsidian slate',
       decoration: BoxDecoration(
+        color: Color(0xFF030005),
         gradient: RadialGradient(
-          center: Alignment(0.0, -0.3),
-          radius: 1.25,
+          center: Alignment(0.0, -0.4),
+          radius: 1.15,
           colors: [
-            Color(0xFFBE123C), // Rose-700
-            Color(0xFF881337), // Rose-900
-            Color(0xFF4C0519), // Rose-950
-            Color(0xFF020617),
+            Color(0xFFE11D48), // Vivid Rose Spotlight Center
+            Color(0xFF9F1239), // Rose-800
+            Color(0xFF4C0519), // Deep Burgundy
+            Color(0xFF1A0208), // Atmospheric shadow falloff
+            Color(0xFF040003), // Stage obsidian black
           ],
-          stops: [0.0, 0.45, 0.8, 1.0],
+          stops: [0.0, 0.28, 0.58, 0.85, 1.0],
         ),
       ),
       primaryAccent: Color(0xFFFB7185),
-      headerColor: Color(0xFFFDA4AF),
+      headerColor: Color(0xFFFECDD3),
     ),
     'transparent': DisplayPreset(
       id: 'transparent',
@@ -305,5 +308,46 @@ class DisplayThemeRenderer {
       height: lineHeight,
       shadows: shadows,
     );
+  }
+
+  /// Builds the animated slide transition based on the configured transition type.
+  static Widget buildTransition({
+    required Widget child,
+    required Animation<double> animation,
+    required String transitionType,
+  }) {
+    switch (transitionType.toLowerCase()) {
+      case 'slide':
+        return SlideTransition(
+          position:
+              Tween<Offset>(
+                begin: const Offset(0.04, 0),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              ),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      case 'zoom':
+        return ScaleTransition(
+          scale: Tween<double>(begin: 0.95, end: 1.0).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+          ),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      case 'cut':
+        return child;
+      case 'fade':
+      case 'blur':
+      default:
+        return FadeTransition(opacity: animation, child: child);
+    }
+  }
+
+  /// Obtains the duration for per-slide transitions based on theme config.
+  static Duration getTransitionDuration(DisplayThemeConfig theme) {
+    if (theme.transitionType.toLowerCase() == 'cut') return Duration.zero;
+    final ms = theme.transitionDurationMs.clamp(50, 2000);
+    return Duration(milliseconds: ms);
   }
 }

@@ -5,13 +5,14 @@ Status legend: `[x] done · [~] in progress · [ ] backlog`
 ## Live display & preaching
 
 - [x] **Rehearsal mode** — preview verses/songs/media/theme locally without touching the projector; GO LIVE applies. (F6 / header button)
+- [x] **Per-slide transitions** — fade/cut/slide/zoom/blur timing with customizable speed per theme.
+- [x] **Live service countdowns & sermon timers** — pre-service presets, synchronized live broadcasting, glowing/ring/sanctuary styles, overtime counting.
+- [x] **Custom background uploads & media deck** — photo/video playback with live transport controls and full-bleed projection.
 - [ ] **Passage ranges** — push "John 3:16–21" as a multi-verse slide with paging instead of single verses.
 - [ ] **Follow-along mode** — speech pipeline auto-advances the projector as the pastor reads through a passage (chained verses, manual override).
 - [ ] **Dual-translation display** — displayed translation + pastor's preferred translation as a sub-line.
 - [ ] **Bible reading teleprompter** — operator-side "next verses ahead" preview so you always know what's coming.
-- [ ] **Per-slide transitions** — fade/cut/slide timing per content type.
 - [ ] **Slide groups / scenes** — batch theme + content into one-key scenes (Worship / Sermon / Prayer).
-- [ ] **Custom background uploads** — church photo/video backdrop behind verses.
 - [ ] **Projector aspect-ratio presets** — save per-monitor bounds/fullscreen (16:9, 4:3, 1366×768) and restore on launch.
 
 ## Speech pipeline

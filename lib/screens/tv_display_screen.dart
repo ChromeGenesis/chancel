@@ -12,6 +12,7 @@ import '../services/display_sync.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/logger.dart';
 import '../widgets/church_logo_view.dart';
+import 'tv/tv_countdown_render.dart';
 import 'tv/tv_fullscreen_overlay.dart';
 import 'tv/tv_media_render.dart';
 import 'tv/tv_scripture_render.dart';
@@ -492,16 +493,28 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                         state.contentType == ContentType.photo &&
                         state.activePhotoPath.isNotEmpty)
                       Positioned.fill(
-                        child: Transform.scale(
-                          scale: state.imageZoom,
-                          child: Image.file(
-                            File(state.activePhotoPath),
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, e, s) => const Center(
-                              child: Icon(
-                                Icons.broken_image,
-                                color: Colors.white38,
-                                size: 72,
+                        child: AnimatedSwitcher(
+                          duration: DisplayThemeRenderer.getTransitionDuration(theme),
+                          transitionBuilder: (child, animation) =>
+                              DisplayThemeRenderer.buildTransition(
+                                child: child,
+                                animation: animation,
+                                transitionType: theme.transitionType,
+                              ),
+                          child: SizedBox.expand(
+                            key: ValueKey(state.activePhotoPath),
+                            child: Transform.scale(
+                              scale: state.imageZoom,
+                              child: Image.file(
+                                File(state.activePhotoPath),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, e, s) => const Center(
+                                  child: Icon(
+                                    Icons.broken_image,
+                                    color: Colors.white38,
+                                    size: 72,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -517,7 +530,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                         child: _buildVideoPlayer(state.activeVideoPath),
                       ),
 
-                    // Live Content Render (text-based content only)
+                    // Live Content Render (Scriptures, Songs, Media, Countdowns, Logos)
                     if (state.isLive &&
                         !state.isClear &&
                         state.contentType != ContentType.photo &&
@@ -537,56 +550,21 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                             fit: BoxFit.scaleDown,
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 1400),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  // 1. Scripture Render
-                                  if (state.contentType ==
-                                          ContentType.scripture &&
-                                      state.activeScripture != null)
-                                    TvScriptureRender(
-                                      state: state,
-                                      calculatedHeaderSize:
-                                          calculatedHeaderSize,
-                                      calculatedSubSize: calculatedSubSize,
-                                      calculatedBodySize: calculatedBodySize,
+                              child: AnimatedSwitcher(
+                                duration: DisplayThemeRenderer.getTransitionDuration(theme),
+                                transitionBuilder: (child, animation) =>
+                                    DisplayThemeRenderer.buildTransition(
+                                      child: child,
+                                      animation: animation,
+                                      transitionType: theme.transitionType,
                                     ),
-
-                                  // 2. Song Lyrics Render
-                                  if (state.contentType == ContentType.song &&
-                                      state.activeSongSlide != null)
-                                    TvSongRender(
-                                      state: state,
-                                      calculatedHeaderSize:
-                                          calculatedHeaderSize,
-                                      calculatedSubSize: calculatedSubSize,
-                                      calculatedBodySize: calculatedBodySize,
-                                    ),
-
-                                  // 3. Media / Announcements Render
-                                  if (state.contentType == ContentType.media &&
-                                      state.activeMedia != null)
-                                    TvMediaRender(
-                                      state: state,
-                                      calculatedHeaderSize:
-                                          calculatedHeaderSize,
-                                      calculatedBodySize: calculatedBodySize,
-                                    ),
-
-                                  // 4. Church Logo Render
-                                  if (state.contentType == ContentType.logo &&
-                                      !((state.churchLogo.template == 'photo' ||
-                                              state.churchLogo.template ==
-                                                  'blank') &&
-                                          state.churchLogo.hasPhoto))
-                                    ChurchLogoView(
-                                      logo: state.churchLogo,
-                                      fontFamily: theme.fontFamily,
-                                      nameFontSize: calculatedHeaderSize,
-                                      taglineFontSize: calculatedSubSize,
-                                    ),
-                                ],
+                                child: _buildActiveContent(
+                                  state: state,
+                                  theme: theme,
+                                  calculatedHeaderSize: calculatedHeaderSize,
+                                  calculatedSubSize: calculatedSubSize,
+                                  calculatedBodySize: calculatedBodySize,
+                                ),
                               ),
                             ),
                           ),
@@ -600,5 +578,77 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         ),
       ),
     );
+  }
+
+  Widget _buildActiveContent({
+    required DisplayState state,
+    required DisplayThemeConfig theme,
+    required double calculatedHeaderSize,
+    required double calculatedSubSize,
+    required double calculatedBodySize,
+  }) {
+    // 1. Scripture Render
+    if (state.contentType == ContentType.scripture &&
+        state.activeScripture != null) {
+      return TvScriptureRender(
+        key: ValueKey('scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}'),
+        state: state,
+        calculatedHeaderSize: calculatedHeaderSize,
+        calculatedSubSize: calculatedSubSize,
+        calculatedBodySize: calculatedBodySize,
+      );
+    }
+
+    // 2. Song Lyrics Render
+    if (state.contentType == ContentType.song &&
+        state.activeSongSlide != null) {
+      return TvSongRender(
+        key: ValueKey('song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}'),
+        state: state,
+        calculatedHeaderSize: calculatedHeaderSize,
+        calculatedSubSize: calculatedSubSize,
+        calculatedBodySize: calculatedBodySize,
+      );
+    }
+
+    // 3. Media / Announcements Render
+    if (state.contentType == ContentType.media &&
+        state.activeMedia != null) {
+      return TvMediaRender(
+        key: ValueKey('media_${state.activeMedia!.id}'),
+        state: state,
+        calculatedHeaderSize: calculatedHeaderSize,
+        calculatedBodySize: calculatedBodySize,
+      );
+    }
+
+    // 4. Live Countdown Render
+    if (state.contentType == ContentType.countdown &&
+        state.activeCountdown != null) {
+      return TvCountdownRender(
+        key: ValueKey('countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}'),
+        state: state,
+        calculatedHeaderSize: calculatedHeaderSize,
+        calculatedBodySize: calculatedBodySize,
+      );
+    }
+
+    // 5. Church Logo Render
+    if (state.contentType == ContentType.logo &&
+        !((state.churchLogo.template == 'photo' ||
+                state.churchLogo.template == 'blank') &&
+            state.churchLogo.hasPhoto)) {
+      return KeyedSubtree(
+        key: ValueKey('logo_${state.churchLogo.id}_${state.churchLogo.template}'),
+        child: ChurchLogoView(
+          logo: state.churchLogo,
+          fontFamily: theme.fontFamily,
+          nameFontSize: calculatedHeaderSize,
+          taglineFontSize: calculatedSubSize,
+        ),
+      );
+    }
+
+    return const SizedBox.shrink(key: ValueKey('empty_content'));
   }
 }

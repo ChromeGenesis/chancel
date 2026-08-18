@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
 import '../../../widgets/church_logo_view.dart';
+import '../../tv/tv_countdown_render.dart';
 import 'live_monitor_video_preview.dart';
 
 class MonitorScreenPreview extends StatelessWidget {
@@ -110,9 +111,37 @@ class MonitorScreenPreview extends StatelessWidget {
     final calculatedSubSize = ((headerFont * 0.75) * multiplier)
         .roundToDouble();
 
+    return AnimatedSwitcher(
+      duration: DisplayThemeRenderer.getTransitionDuration(theme),
+      transitionBuilder: (child, animation) =>
+          DisplayThemeRenderer.buildTransition(
+            child: child,
+            animation: animation,
+            transitionType: theme.transitionType,
+          ),
+      child: _buildPreviewContent(
+        state: state,
+        theme: theme,
+        calculatedHeaderSize: calculatedHeaderSize,
+        calculatedSubSize: calculatedSubSize,
+        calculatedBodySize: calculatedBodySize,
+        headerFont: headerFont,
+      ),
+    );
+  }
+
+  Widget _buildPreviewContent({
+    required DisplayState state,
+    required DisplayThemeConfig theme,
+    required double calculatedHeaderSize,
+    required double calculatedSubSize,
+    required double calculatedBodySize,
+    required double headerFont,
+  }) {
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
       return SingleChildScrollView(
+        key: ValueKey('prev_scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}'),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: Column(
@@ -168,6 +197,7 @@ class MonitorScreenPreview extends StatelessWidget {
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
       return SingleChildScrollView(
+        key: ValueKey('prev_song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}'),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: Column(
@@ -217,6 +247,7 @@ class MonitorScreenPreview extends StatelessWidget {
     } else if (state.contentType == ContentType.media &&
         state.activeMedia != null) {
       return SingleChildScrollView(
+        key: ValueKey('prev_media_${state.activeMedia!.id}'),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           child: Column(
@@ -254,9 +285,21 @@ class MonitorScreenPreview extends StatelessWidget {
           ),
         ),
       );
+    } else if (state.contentType == ContentType.countdown &&
+        state.activeCountdown != null) {
+      return KeyedSubtree(
+        key: ValueKey('prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}'),
+        child: TvCountdownRender(
+          state: state,
+          calculatedHeaderSize: calculatedHeaderSize,
+          calculatedBodySize: calculatedBodySize,
+          isPreview: true,
+        ),
+      );
     } else if (state.contentType == ContentType.photo &&
         state.activePhotoPath.isNotEmpty) {
       return ClipRRect(
+        key: ValueKey('prev_photo_${state.activePhotoPath}'),
         borderRadius: BorderRadius.circular(10),
         child: Image.file(
           File(state.activePhotoPath),
@@ -267,10 +310,14 @@ class MonitorScreenPreview extends StatelessWidget {
       );
     } else if (state.contentType == ContentType.video &&
         state.activeVideoPath.isNotEmpty) {
-      return LiveMonitorVideoPreview(state: state);
+      return LiveMonitorVideoPreview(
+        key: ValueKey('prev_video_${state.activeVideoPath}'),
+        state: state,
+      );
     }
 
     return Center(
+      key: ValueKey('prev_logo_${state.churchLogo.id}_${state.churchLogo.template}'),
       child: ChurchLogoView(
         logo: state.churchLogo,
         fontFamily: theme.fontFamily,

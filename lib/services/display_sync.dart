@@ -205,6 +205,80 @@ class DisplaySyncService extends ChangeNotifier {
     sendVideoCommand('video_play');
   }
 
+  /// Displays an interactive countdown timer full-screen on the projector.
+  void setLiveCountdown(CountdownItem countdown) {
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.countdown,
+        activeCountdown: countdown,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
+  }
+
+  void updateLiveCountdown(CountdownItem countdown) {
+    _commit(_target.copyWith(activeCountdown: countdown));
+  }
+
+  void toggleCountdownPlay() {
+    final current = _target.activeCountdown;
+    if (current == null) return;
+    if (current.isRunning) {
+      final remaining = current.calculateRemainingSeconds();
+      final updated = current.copyWith(
+        isRunning: false,
+        remainingSeconds: remaining,
+        targetEpochMs: 0,
+      );
+      _commit(_target.copyWith(activeCountdown: updated));
+    } else {
+      final remaining = current.remainingSeconds;
+      final targetEpoch =
+          DateTime.now().millisecondsSinceEpoch + (remaining * 1000);
+      final updated = current.copyWith(
+        isRunning: true,
+        targetEpochMs: targetEpoch,
+      );
+      _commit(_target.copyWith(activeCountdown: updated));
+    }
+  }
+
+  void resetCountdown() {
+    final current = _target.activeCountdown;
+    if (current == null) return;
+    final updated = current.copyWith(
+      isRunning: false,
+      remainingSeconds: current.totalSeconds,
+      targetEpochMs: 0,
+    );
+    _commit(_target.copyWith(activeCountdown: updated));
+  }
+
+  void adjustCountdownSeconds(int deltaSeconds) {
+    final current = _target.activeCountdown;
+    if (current == null) return;
+    if (current.isRunning) {
+      final remaining = (current.calculateRemainingSeconds() + deltaSeconds)
+          .clamp(0, 86400);
+      final targetEpoch =
+          DateTime.now().millisecondsSinceEpoch + (remaining * 1000);
+      final updated = current.copyWith(
+        remainingSeconds: remaining,
+        targetEpochMs: targetEpoch,
+      );
+      _commit(_target.copyWith(activeCountdown: updated));
+    } else {
+      final remaining = (current.remainingSeconds + deltaSeconds).clamp(
+        0,
+        86400,
+      );
+      final updated = current.copyWith(remainingSeconds: remaining);
+      _commit(_target.copyWith(activeCountdown: updated));
+    }
+  }
+
   void setBackground(String bg) {
     _commit(_target.copyWith(theme: _target.theme.copyWith(customBg: bg)));
   }

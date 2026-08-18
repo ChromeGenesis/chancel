@@ -68,7 +68,19 @@ class OperatorSidebar extends StatelessWidget {
           const SizedBox(height: 4),
           _buildNavButton(context, 'songs', 'Song Lyrics', Icons.library_music),
           const SizedBox(height: 4),
-          _buildNavButton(context, 'media', 'Media Deck', Icons.slideshow),
+          _buildNavButton(
+            context,
+            'service_deck',
+            'Service Deck',
+            Icons.dashboard_customize_outlined,
+          ),
+          const SizedBox(height: 4),
+          _buildNavButton(
+            context,
+            'media',
+            'Media Library',
+            Icons.perm_media_outlined,
+          ),
 
           const Spacer(),
 

@@ -18,11 +18,12 @@ import '../widgets/settings_modal.dart';
 import '../widgets/video_thumbnail_worker.dart';
 
 import 'operator/live_monitor_pane.dart';
-import 'operator/media_view.dart';
+import 'operator/media_library_view.dart';
 import 'operator/operator_header.dart';
 import 'operator/operator_sidebar.dart';
 import 'operator/operator_window_helper.dart';
 import 'operator/scriptures_view.dart';
+import 'operator/service_deck_view.dart';
 import 'operator/songs_view.dart';
 
 class OperatorScreen extends StatefulWidget {
@@ -517,8 +518,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
             });
           },
         );
+      case 'service_deck':
+        return ServiceDeckView(onRefresh: () => setState(() {}));
       case 'media':
-        return MediaView(onRefresh: () => setState(() {}));
+        return MediaLibraryView(onRefresh: () => setState(() {}));
       case 'scriptures':
       default:
         return ScripturesView(
