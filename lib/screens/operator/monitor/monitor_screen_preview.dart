@@ -150,7 +150,10 @@ class MonitorScreenPreview extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.center,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 8.0,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -311,7 +314,9 @@ class MonitorScreenPreview extends StatelessWidget {
     } else if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
       return KeyedSubtree(
-        key: ValueKey('prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}'),
+        key: ValueKey(
+          'prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}',
+        ),
         child: TvCountdownRender(
           state: state,
           calculatedHeaderSize: calculatedHeaderSize,
@@ -330,8 +335,9 @@ class MonitorScreenPreview extends StatelessWidget {
             child: Image.file(
               File(state.activePhotoPath),
               fit: BoxFit.cover,
-              errorBuilder: (_, e, s) =>
-                  const Center(child: Icon(Icons.broken_image, color: Colors.white38)),
+              errorBuilder: (_, e, s) => const Center(
+                child: Icon(Icons.broken_image, color: Colors.white38),
+              ),
             ),
           ),
         ),
@@ -345,7 +351,9 @@ class MonitorScreenPreview extends StatelessWidget {
     }
 
     return Center(
-      key: ValueKey('prev_logo_${state.churchLogo.id}_${state.churchLogo.template}'),
+      key: ValueKey(
+        'prev_logo_${state.churchLogo.id}_${state.churchLogo.template}',
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(13),
         child: ChurchLogoView(

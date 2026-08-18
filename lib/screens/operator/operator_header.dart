@@ -427,8 +427,8 @@ class _HeaderLogoControlState extends State<_HeaderLogoControl> {
 
     final baseBg = isActive
         ? (_isHoveredMain
-            ? colors.roseDanger.withAlpha(180)
-            : colors.roseDanger.withAlpha(120))
+              ? colors.roseDanger.withAlpha(180)
+              : colors.roseDanger.withAlpha(120))
         : colors.border.withAlpha(_isHoveredMain ? 35 : 18);
 
     final baseBorder = isActive
@@ -459,7 +459,10 @@ class _HeaderLogoControlState extends State<_HeaderLogoControl> {
                 onTap: widget.onToggle,
                 child: Container(
                   color: Colors.transparent,
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -510,7 +513,9 @@ class _HeaderLogoControlState extends State<_HeaderLogoControl> {
                         size: 13,
                         color: _isHoveredEdit
                             ? (isActive ? Colors.white : colors.goldPrimary)
-                            : (isActive ? Colors.white70 : colors.textSecondary),
+                            : (isActive
+                                  ? Colors.white70
+                                  : colors.textSecondary),
                       ),
                     ),
                   ),

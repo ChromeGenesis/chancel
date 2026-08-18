@@ -80,7 +80,9 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
     final remaining = cd.calculateRemainingSeconds();
     final isFinished = remaining <= 0;
     final isOvertime = isFinished && cd.countUpWhenFinished && remaining < 0;
-    final displaySec = isOvertime ? remaining.abs() : (remaining < 0 ? 0 : remaining);
+    final displaySec = isOvertime
+        ? remaining.abs()
+        : (remaining < 0 ? 0 : remaining);
     final timeStr = _formatTime(displaySec, isOvertime: isOvertime);
 
     final total = cd.totalSeconds > 0 ? cd.totalSeconds : 1;
@@ -92,7 +94,10 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
     final headerColor = DisplayThemeRenderer.getHeaderColor(widget.state);
     final accentColor = DisplayThemeRenderer.getPrimaryAccent(widget.state);
 
-    final titleSize = (widget.calculatedHeaderSize ?? (48.0 * scale)).clamp(14.0, 72.0);
+    final titleSize = (widget.calculatedHeaderSize ?? (48.0 * scale)).clamp(
+      14.0,
+      72.0,
+    );
     final subtitleSize = (titleSize * 0.46).clamp(10.0, 32.0);
     final digitsSize = isPreview ? 28.0 : 130.0;
 
@@ -118,8 +123,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
                 color: isOvertime
                     ? const Color(0xFFFF5252).withAlpha(180)
                     : (isFinished
-                        ? const Color(0xFF4ADE80).withAlpha(180)
-                        : accentColor.withAlpha(160)),
+                          ? const Color(0xFF4ADE80).withAlpha(180)
+                          : accentColor.withAlpha(160)),
                 blurRadius: isPreview ? 8.0 : 36.0,
                 offset: Offset.zero,
               ),
@@ -244,7 +249,9 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
                     valueColor: AlwaysStoppedAnimation<Color>(
                       isOvertime
                           ? const Color(0xFFFF5252)
-                          : (isFinished ? const Color(0xFF4ADE80) : accentColor),
+                          : (isFinished
+                                ? const Color(0xFF4ADE80)
+                                : accentColor),
                     ),
                   ),
                 ),
@@ -255,9 +262,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       digitsWidget,
-                      if (statusBadge != null) ...[
-                        statusBadge,
-                      ],
+                      if (statusBadge != null) ...[statusBadge],
                     ],
                   ),
                 ),
@@ -336,12 +341,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               widthFactor: progress,
               child: Container(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      accentColor,
-                      headerColor,
-                    ],
-                  ),
+                  gradient: LinearGradient(colors: [accentColor, headerColor]),
                   borderRadius: BorderRadius.circular(isPreview ? 2 : 4),
                   boxShadow: [
                     BoxShadow(
@@ -467,12 +467,13 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
                 borderRadius: BorderRadius.circular(isPreview ? 2 : 4),
                 boxShadow: [
                   BoxShadow(
-                    color: (isOvertime
-                            ? const Color(0xFFFF5252)
-                            : (isFinished
-                                ? const Color(0xFF4ADE80)
-                                : accentColor))
-                        .withAlpha(200),
+                    color:
+                        (isOvertime
+                                ? const Color(0xFFFF5252)
+                                : (isFinished
+                                      ? const Color(0xFF4ADE80)
+                                      : accentColor))
+                            .withAlpha(200),
                     blurRadius: isPreview ? 4 : 14,
                   ),
                 ],

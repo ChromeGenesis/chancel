@@ -24,7 +24,8 @@ class CountdownEditorModal extends StatefulWidget {
     required ValueChanged<CountdownItem> onSaveAndBroadcast,
   }) {
     final isNew = initial == null;
-    final item = initial ??
+    final item =
+        initial ??
         CountdownItem(
           id: 'custom_${DateTime.now().millisecondsSinceEpoch}',
           title: 'Sunday Service',
@@ -61,10 +62,12 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.initialItem.title);
-    _subtitleController =
-        TextEditingController(text: widget.initialItem.subtitle);
-    _endMsgController =
-        TextEditingController(text: widget.initialItem.endMessage);
+    _subtitleController = TextEditingController(
+      text: widget.initialItem.subtitle,
+    );
+    _endMsgController = TextEditingController(
+      text: widget.initialItem.endMessage,
+    );
     _minutes = widget.initialItem.totalSeconds ~/ 60;
     _seconds = widget.initialItem.totalSeconds % 60;
     _selectedStyle = widget.initialItem.style;
@@ -152,10 +155,10 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                       title,
                       style: GoogleFonts.outfit(
                         fontSize: 11.5,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                        color: isSelected
-                            ? colors.primary
-                            : colors.textPrimary,
+                        fontWeight: isSelected
+                            ? FontWeight.bold
+                            : FontWeight.w600,
+                        color: isSelected ? colors.primary : colors.textPrimary,
                       ),
                     ),
                     Text(
@@ -172,7 +175,11 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
               ),
               if (isSelected) ...[
                 const SizedBox(width: 4),
-                Icon(Icons.check_circle_rounded, size: 14, color: colors.primary),
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 14,
+                  color: colors.primary,
+                ),
               ],
             ],
           ),
@@ -522,8 +529,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                     Checkbox(
                       value: _countUp,
                       activeColor: colors.primary,
-                      onChanged: (v) =>
-                          setState(() => _countUp = v ?? true),
+                      onChanged: (v) => setState(() => _countUp = v ?? true),
                     ),
                     Text(
                       'Count up in red (+00:01) if timer runs over',

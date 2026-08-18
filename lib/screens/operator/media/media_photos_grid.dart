@@ -177,7 +177,10 @@ class _PhotoCardItemState extends State<_PhotoCardItem> {
                   fit: BoxFit.cover,
                   errorBuilder: (_, e, s) => Container(
                     color: colors.surface,
-                    child: Icon(Icons.broken_image, color: colors.textSecondary),
+                    child: Icon(
+                      Icons.broken_image,
+                      color: colors.textSecondary,
+                    ),
                   ),
                 ),
                 if (widget.isLive)

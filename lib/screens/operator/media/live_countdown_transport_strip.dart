@@ -20,7 +20,11 @@ class LiveCountdownTransportStrip extends StatelessWidget {
     required this.displaySync,
   });
 
-  Widget _buildQuickAdjustButton(BuildContext context, String label, VoidCallback onTap) {
+  Widget _buildQuickAdjustButton(
+    BuildContext context,
+    String label,
+    VoidCallback onTap,
+  ) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(6),
@@ -54,10 +58,7 @@ class LiveCountdownTransportStrip extends StatelessWidget {
           ],
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colors.primary.withAlpha(120),
-          width: 1.2,
-        ),
+        border: Border.all(color: colors.primary.withAlpha(120), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: colors.goldGlow,
@@ -71,10 +72,7 @@ class LiveCountdownTransportStrip extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 3,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: isRunning ? colors.live : colors.goldPrimary,
                   borderRadius: BorderRadius.circular(5),
@@ -83,9 +81,7 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      isRunning
-                          ? Icons.fiber_manual_record
-                          : Icons.pause,
+                      isRunning ? Icons.fiber_manual_record : Icons.pause,
                       size: 10,
                       color: colors.liveBadgeText,
                     ),
@@ -133,9 +129,7 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                 style: GoogleFonts.outfit(
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
-                  color: remainingSec < 0
-                      ? colors.roseDanger
-                      : colors.primary,
+                  color: remainingSec < 0 ? colors.roseDanger : colors.primary,
                   letterSpacing: 1.5,
                 ),
               ),
@@ -153,10 +147,12 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                 ),
                 label: Text(isRunning ? 'Pause' : 'Start'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      isRunning ? colors.surfaceVariant : colors.primary,
-                  foregroundColor:
-                      isRunning ? colors.textPrimary : colors.liveBadgeText,
+                  backgroundColor: isRunning
+                      ? colors.surfaceVariant
+                      : colors.primary,
+                  foregroundColor: isRunning
+                      ? colors.textPrimary
+                      : colors.liveBadgeText,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 8,
@@ -216,9 +212,7 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                   style: TextStyle(color: colors.roseDanger),
                 ),
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(
-                    color: colors.roseDanger.withAlpha(120),
-                  ),
+                  side: BorderSide(color: colors.roseDanger.withAlpha(120)),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
                     vertical: 8,

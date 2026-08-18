@@ -274,16 +274,16 @@ class _ScripturesViewState extends State<ScripturesView> {
                           ),
                         )
                       : (_searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close, size: 16),
-                              color: colors.textMuted,
-                              splashRadius: 14,
-                              onPressed: () {
-                                _searchController.clear();
-                                _onSearchChanged('');
-                              },
-                            )
-                          : null),
+                            ? IconButton(
+                                icon: const Icon(Icons.close, size: 16),
+                                color: colors.textMuted,
+                                splashRadius: 14,
+                                onPressed: () {
+                                  _searchController.clear();
+                                  _onSearchChanged('');
+                                },
+                              )
+                            : null),
                 ),
               ),
             ),

@@ -14,7 +14,10 @@ class SettingsModal extends StatefulWidget {
 
   const SettingsModal({super.key, this.onSaved});
 
-  static Future<void> show(BuildContext context, {ValueChanged<List<String>>? onSaved}) {
+  static Future<void> show(
+    BuildContext context, {
+    ValueChanged<List<String>>? onSaved,
+  }) {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
@@ -128,7 +131,9 @@ class _SettingsModalState extends State<SettingsModal> {
       changes.add('${_selectedAccent.label} Accent');
     }
     if (settings.correctionEnabled != _correctionEnabled) {
-      changes.add(_correctionEnabled ? 'AI Correction Enabled' : 'AI Correction Disabled');
+      changes.add(
+        _correctionEnabled ? 'AI Correction Enabled' : 'AI Correction Disabled',
+      );
     }
     if (settings.correctionApiKey != correctionKey ||
         settings.correctionBaseUrl != correctionBaseUrl ||

@@ -65,10 +65,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
         if (_showLogos) {
           _pickLogoPhoto();
         } else {
-          SlideEditorModal.show(
-            context,
-            onSlideSaved: widget.onRefresh,
-          );
+          SlideEditorModal.show(context, onSlideSaved: widget.onRefresh);
         }
         break;
       case _ServiceDeckTab.countdowns:
@@ -102,9 +99,10 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
     final colors = context.colors;
 
     final (fabLabel, fabIcon, fabShortcut) = switch (_activeTab) {
-      _ServiceDeckTab.templates => _showLogos
-          ? ('Add Photo', Icons.add_photo_alternate_outlined, 'Ctrl+N')
-          : ('New Slide', Icons.add, 'Ctrl+N'),
+      _ServiceDeckTab.templates =>
+        _showLogos
+            ? ('Add Photo', Icons.add_photo_alternate_outlined, 'Ctrl+N')
+            : ('New Slide', Icons.add, 'Ctrl+N'),
       _ServiceDeckTab.countdowns => (
         'Custom Countdown',
         Icons.add_alarm_outlined,

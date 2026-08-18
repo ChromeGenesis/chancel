@@ -494,7 +494,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                         state.activePhotoPath.isNotEmpty)
                       Positioned.fill(
                         child: AnimatedSwitcher(
-                          duration: DisplayThemeRenderer.getTransitionDuration(theme),
+                          duration: DisplayThemeRenderer.getTransitionDuration(
+                            theme,
+                          ),
                           transitionBuilder: (child, animation) =>
                               DisplayThemeRenderer.buildTransition(
                                 child: child,
@@ -551,7 +553,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 1400),
                               child: AnimatedSwitcher(
-                                duration: DisplayThemeRenderer.getTransitionDuration(theme),
+                                duration:
+                                    DisplayThemeRenderer.getTransitionDuration(
+                                      theme,
+                                    ),
                                 transitionBuilder: (child, animation) =>
                                     DisplayThemeRenderer.buildTransition(
                                       child: child,
@@ -591,7 +596,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
       return TvScriptureRender(
-        key: ValueKey('scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}'),
+        key: ValueKey(
+          'scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}',
+        ),
         state: state,
         calculatedHeaderSize: calculatedHeaderSize,
         calculatedSubSize: calculatedSubSize,
@@ -603,7 +610,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
       return TvSongRender(
-        key: ValueKey('song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}'),
+        key: ValueKey(
+          'song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}',
+        ),
         state: state,
         calculatedHeaderSize: calculatedHeaderSize,
         calculatedSubSize: calculatedSubSize,
@@ -612,8 +621,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
 
     // 3. Media / Announcements Render
-    if (state.contentType == ContentType.media &&
-        state.activeMedia != null) {
+    if (state.contentType == ContentType.media && state.activeMedia != null) {
       return TvMediaRender(
         key: ValueKey('media_${state.activeMedia!.id}'),
         state: state,
@@ -626,7 +634,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
       return TvCountdownRender(
-        key: ValueKey('countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}'),
+        key: ValueKey(
+          'countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}',
+        ),
         state: state,
         calculatedHeaderSize: calculatedHeaderSize,
         calculatedBodySize: calculatedBodySize,
@@ -639,7 +649,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                 state.churchLogo.template == 'blank') &&
             state.churchLogo.hasPhoto)) {
       return KeyedSubtree(
-        key: ValueKey('logo_${state.churchLogo.id}_${state.churchLogo.template}'),
+        key: ValueKey(
+          'logo_${state.churchLogo.id}_${state.churchLogo.template}',
+        ),
         child: ChurchLogoView(
           logo: state.churchLogo,
           fontFamily: theme.fontFamily,

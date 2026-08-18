@@ -38,7 +38,10 @@ class SettingsSpeechSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-          style: GoogleFonts.outfit(fontSize: 10.5, color: colors.textSecondary),
+          style: GoogleFonts.outfit(
+            fontSize: 10.5,
+            color: colors.textSecondary,
+          ),
         ),
       ],
     );

@@ -74,10 +74,7 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
         backgroundColor: ctx.colors.surface,
         title: Text(
           'Delete "${logo.name}"?',
-          style: GoogleFonts.outfit(
-            fontSize: 15,
-            color: ctx.colors.foreground,
-          ),
+          style: GoogleFonts.outfit(fontSize: 15, color: ctx.colors.foreground),
         ),
         content: Text(
           'This saved logo template will be removed. This cannot be undone.',

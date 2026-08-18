@@ -183,11 +183,14 @@ class LiveMonitorPane extends StatelessWidget {
                     ).copyWith(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: colors.border.withAlpha(context.isDark ? 35 : 25),
+                        color: colors.border.withAlpha(
+                          context.isDark ? 35 : 25,
+                        ),
                         width: 1.0,
                       ),
                     ),
-                padding: (state.contentType == ContentType.photo ||
+                padding:
+                    (state.contentType == ContentType.photo ||
                         (state.contentType == ContentType.logo &&
                             (state.churchLogo.template == 'photo' ||
                                 state.churchLogo.template == 'blank') &&

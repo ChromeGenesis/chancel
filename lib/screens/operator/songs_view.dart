@@ -158,17 +158,17 @@ class _SongsViewState extends State<SongsView> {
 
                     final bg = isSelected
                         ? (isDark
-                            ? colors.goldPrimary.withAlpha(40)
-                            : colors.goldPrimary.withAlpha(25))
+                              ? colors.goldPrimary.withAlpha(40)
+                              : colors.goldPrimary.withAlpha(25))
                         : (isDark
-                            ? colors.surface.withAlpha(30)
-                            : Colors.white.withAlpha(190));
+                              ? colors.surface.withAlpha(30)
+                              : Colors.white.withAlpha(190));
 
                     final border = isSelected
                         ? colors.goldPrimary
                         : (isDark
-                            ? Colors.white.withAlpha(20)
-                            : Colors.black.withAlpha(15));
+                              ? Colors.white.withAlpha(20)
+                              : Colors.black.withAlpha(15));
 
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 5),

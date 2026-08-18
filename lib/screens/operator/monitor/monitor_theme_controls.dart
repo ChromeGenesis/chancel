@@ -73,10 +73,7 @@ class MonitorThemeControls extends StatelessWidget {
                   GlassSelectItem(value: 'large', label: 'Large (42px)'),
                   GlassSelectItem(value: 'xlarge', label: 'Very Large (54px)'),
                   GlassSelectItem(value: 'huge', label: 'Huge (68px)'),
-                  GlassSelectItem(
-                    value: 'massive',
-                    label: 'Massive (88px)',
-                  ),
+                  GlassSelectItem(value: 'massive', label: 'Massive (88px)'),
                 ],
                 onChanged: (val) {
                   if (val != null) {
