@@ -146,14 +146,22 @@ void _initializeChannelManager() {
 
       final handler = _registeredHandlers[channelName];
       if (handler == null) {
-        throw WindowChannelException(
-          'NO_HANDLER',
-          'No method call handler registered for channel $channelName',
+        throw PlatformException(
+          code: 'NO_HANDLER',
+          message: 'No method call handler registered for channel $channelName',
         );
       }
 
       final methodCall = MethodCall(method, args);
-      return await handler.call(methodCall);
+      try {
+        return await handler.call(methodCall);
+      } catch (e, stack) {
+        throw PlatformException(
+          code: 'HANDLER_ERROR',
+          message: e.toString(),
+          details: stack.toString(),
+        );
+      }
     } else {
       throw MissingPluginException('No handler for method ${call.method}');
     }

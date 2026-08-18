@@ -95,12 +95,11 @@ class DisplaySyncService extends ChangeNotifier {
       final current = await WindowController.fromCurrentEngine();
       final windows = await WindowController.getAll();
       for (final wc in windows) {
-        // The main window itself never registers a sync_display_state
-        // handler, so invoking it throws CHANNEL_UNREGISTERED and would abort
-        // the whole loop before the TV window receives anything.
         if (wc.windowId == current.windowId) continue;
         try {
-          await wc.invokeMethod('sync_display_state', jsonStr);
+          await wc
+              .invokeMethod('sync_display_state', jsonStr)
+              .timeout(const Duration(milliseconds: 1500));
         } catch (e) {
           Logger.error('Display broadcast to ${wc.windowId} failed: $e');
         }
@@ -286,7 +285,9 @@ class DisplaySyncService extends ChangeNotifier {
       for (final wc in windows) {
         if (wc.windowId == current.windowId) continue;
         try {
-          await wc.invokeMethod(method, args);
+          await wc
+              .invokeMethod(method, args)
+              .timeout(const Duration(milliseconds: 1500));
         } catch (_) {}
       }
     } catch (_) {}

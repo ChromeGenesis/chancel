@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "sub_window_plugin_registrant.h"
 #include <desktop_multi_window/desktop_multi_window_plugin.h>
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -25,14 +26,16 @@ bool FlutterWindow::OnCreate() {
   if (!flutter_controller_->engine() || !flutter_controller_->view()) {
     return false;
   }
+  SetChildContent(flutter_controller_->view()->GetNativeWindow());
   RegisterPlugins(flutter_controller_->engine());
   DesktopMultiWindowSetWindowCreatedCallback([](void *controller) {
     auto *flutter_view_controller =
         reinterpret_cast<flutter::FlutterViewController *>(controller);
     auto *registry = flutter_view_controller->engine();
-    RegisterPlugins(registry);
+    // Use sub-window registration — excludes window_manager which would
+    // corrupt the main window's Win32 input hook when this window closes.
+    RegisterSubWindowPlugins(registry);
   });
-  SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();

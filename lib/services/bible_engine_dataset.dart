@@ -212,12 +212,24 @@ class _BibleDataset {
     if (w == 'afraid' || w == 'fear' || w == 'scared' || w == 'terrified') {
       stems.addAll(['fear', 'afraid', 'feareth', 'dread']);
     }
-    if (w == 'heal' ||
-        w == 'healed' ||
-        w == 'healing' ||
-        w == 'cure' ||
-        w == 'cured') {
-      stems.addAll(['heal', 'healed', 'healeth', 'whole', 'cured']);
+    // Divine titles & names interchangeability
+    if (w == 'god' ||
+        w == 'lord' ||
+        w == 'gods' ||
+        w == 'jehovah' ||
+        w == 'yahweh' ||
+        w == 'almighty') {
+      stems.addAll(['god', 'lord', 'jehovah', 'almighty', 'godhead']);
+    }
+    if (w == 'jesus' ||
+        w == 'christ' ||
+        w == 'messiah' ||
+        w == 'savior' ||
+        w == 'saviour') {
+      stems.addAll(['jesus', 'christ', 'messiah', 'savior', 'saviour', 'lord']);
+    }
+    if (w == 'holy' || w == 'spirit' || w == 'ghost') {
+      stems.addAll(['holy', 'spirit', 'ghost']);
     }
 
     return stems.toList();

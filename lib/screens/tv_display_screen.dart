@@ -40,6 +40,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   late final VideoController _videoController = VideoController(_player);
   String _currentVideoPath = '';
   int _lastReportedPosMs = -1;
+  bool _polling = false;
+  bool _sendingVideoProgress = false;
 
   @override
   void initState() {
@@ -52,7 +54,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     // Pull the current state immediately, then keep polling so the window
     // stays in sync even if a push broadcast is lost or raced startup.
     _pollMainWindowState();
-    _syncPollTimer = Timer.periodic(const Duration(milliseconds: 200), (_) {
+    // 1 s is enough — push broadcasts (sync_display_state) handle real-time
+    // sync; polling is only a safety-net for missed startup pushes.
+    _syncPollTimer = Timer.periodic(const Duration(milliseconds: 1000), (_) {
       _pollMainWindowState();
     });
   }
@@ -86,21 +90,30 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   Future<void> _sendVideoProgress(int posMs, int durMs, bool playing) async {
+    if (_sendingVideoProgress) return;
+    if (_displaySync.state.contentType != ContentType.video ||
+        _currentVideoPath.isEmpty) {
+      return;
+    }
+    _sendingVideoProgress = true;
     try {
       final current = await WindowController.fromCurrentEngine();
       final windows = await WindowController.getAll();
       for (final wc in windows) {
         if (wc.windowId == current.windowId) continue;
         try {
-          await wc.invokeMethod('report_video_status', {
-            'positionMs': posMs,
-            'durationMs': durMs,
-            'isPlaying': playing,
-          });
+          await wc
+              .invokeMethod('report_video_status', {
+                'positionMs': posMs,
+                'durationMs': durMs,
+                'isPlaying': playing,
+              })
+              .timeout(const Duration(milliseconds: 1500));
           break;
         } catch (_) {}
       }
     } catch (_) {}
+    _sendingVideoProgress = false;
   }
 
   /// Pulls the current display state from the main operator window over the
@@ -109,13 +122,19 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   /// fallback can't work here, and the push broadcast can race this window's
   /// handler registration at startup.
   Future<void> _pollMainWindowState() async {
+    // Skip if a poll is already in flight — prevents timer ticks from
+    // stacking up IPC calls when the platform thread is slow.
+    if (_polling) return;
+    _polling = true;
     try {
       final current = await WindowController.fromCurrentEngine();
       final windows = await WindowController.getAll();
       for (final wc in windows) {
         if (wc.windowId == current.windowId) continue;
         try {
-          final stateJson = await wc.invokeMethod<String>('get_display_state');
+          final stateJson = await wc
+              .invokeMethod<String>('get_display_state')
+              .timeout(const Duration(milliseconds: 1500));
           if (stateJson == null || stateJson.isEmpty) continue;
           final parsed = DisplayState.fromJson(json.decode(stateJson));
           if (json.encode(_displaySync.state.toJson()) != stateJson) {
@@ -132,6 +151,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       }
     } catch (e) {
       // Main window handler may not be registered yet — retry next tick.
+    } finally {
+      _polling = false;
     }
   }
 
@@ -143,6 +164,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   Future<void> _initSubWindow() async {
     try {
       final current = await WindowController.fromCurrentEngine();
+      final autoFullscreen = widget.arguments != null &&
+          widget.arguments!['autoFullscreen'] == true;
       if (widget.arguments != null && widget.arguments!['targetX'] != null) {
         final x = (widget.arguments!['targetX'] as num).toDouble();
         final y = (widget.arguments!['targetY'] as num).toDouble();
@@ -152,8 +175,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
             (widget.arguments!['targetHeight'] as num?)?.toDouble() ?? 1080;
         await current.setBounds(Rect.fromLTWH(x, y, w, h));
       }
-      await current.setFullScreen(true);
-      if (mounted) setState(() => _isFullscreen = true);
+      if (autoFullscreen) {
+        await current.setFullScreen(true);
+        if (mounted) setState(() => _isFullscreen = true);
+      }
     } catch (e) {
       Logger.warning('TV window init skipped/error: $e');
     }
@@ -249,6 +274,14 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   void _onStateChange() {
+    final state = _displaySync.state;
+    if (state.contentType != ContentType.video ||
+        state.activeVideoPath.isEmpty) {
+      if (_currentVideoPath.isNotEmpty) {
+        _currentVideoPath = '';
+        _player.stop();
+      }
+    }
     if (mounted) setState(() {});
   }
 
@@ -293,7 +326,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       for (final wc in windows) {
         if (wc.windowId == current.windowId) continue;
         try {
-          await wc.invokeMethod(method, args);
+          await wc
+              .invokeMethod(method, args)
+              .timeout(const Duration(milliseconds: 1500));
           break; // First non-self window is the main operator window
         } catch (_) {
           continue;

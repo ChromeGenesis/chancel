@@ -8,21 +8,14 @@ import 'screens/operator_screen.dart';
 import 'screens/tv_display_screen.dart';
 import 'services/display_sync.dart';
 import 'services/logger.dart';
+import 'services/settings_service.dart';
 import 'services/theme_service.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
-  await AppThemeService.instance.init();
 
-  // 1. Initialize WindowManager for current engine
-  try {
-    await windowManager.ensureInitialized();
-  } catch (e) {
-    Logger.error('windowManager init error: $e');
-  }
-
-  // 2. Multi-window detection via desktop_multi_window
+  // 1. Multi-window detection via desktop_multi_window
   WindowController? windowController;
   try {
     windowController = await WindowController.fromCurrentEngine();
@@ -59,6 +52,20 @@ void main(List<String> args) async {
       ),
     );
     return;
+  }
+
+  // Main window services initialization
+  await Future.wait([
+    AppThemeService.instance.init(),
+    SettingsService.instance.init(),
+  ]);
+
+  // 2. Initialize WindowManager for Main Window ONLY
+  // (Calling this in subwindow engines corrupts window_manager's native HWND hook)
+  try {
+    await windowManager.ensureInitialized();
+  } catch (e) {
+    Logger.error('windowManager init error: $e');
   }
 
   // 3. Main window serves the current display state to sub-windows. The TV
@@ -127,7 +134,7 @@ void main(List<String> args) async {
       size: Size(1380, 860),
       minimumSize: Size(1040, 680),
       center: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: Colors.black,
       skipTaskbar: false,
       title: 'Rhema Live',
     );

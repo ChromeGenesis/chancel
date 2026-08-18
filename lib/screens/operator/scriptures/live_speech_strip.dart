@@ -145,34 +145,32 @@ class LiveSpeechStrip extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           // Quick control cluster: Auto-push + Transcript correction toggles
-          // + the full-transcript sheet.
-          _StripTogglePill(
+          // + the full-transcript sheet (icon-only with rich tooltips).
+          _StripToggleIconBtn(
             active: autoPush,
-            icon: Icons.bolt,
-            label: 'AUTO-PUSH',
+            icon: autoPush ? Icons.sensors : Icons.sensors_off,
             tooltip: autoPush
-                ? 'Auto-push ON — detected verses go to the display automatically'
-                : 'Auto-push OFF — detected verses wait for manual push',
+                ? 'Auto-Broadcast: ON (Detected verses project to live immediately)'
+                : 'Auto-Broadcast: OFF (Verses queue for operator manual click)',
             onTap: () => onAutoPushChanged(!autoPush),
           ),
           const SizedBox(width: 6),
-          _StripTogglePill(
+          _StripToggleIconBtn(
             active: correctionEnabled,
-            icon: Icons.auto_fix_high,
-            label: 'CORRECT',
+            icon: Icons.spellcheck,
             tooltip: !correctionEnabled
-                ? 'Transcript correction OFF — tap to enable'
+                ? 'AI Citation Grammar & Speech Correction: OFF'
                 : correctionKeyConfigured
-                ? 'Transcript correction ON — tap to disable'
-                : 'Correction ON but no API key — add one in Settings',
+                ? 'AI Citation Grammar & Speech Correction: ON'
+                : 'Correction ON (No API key — configure in Settings)',
             onTap: () => onCorrectionChanged(!correctionEnabled),
           ),
           const SizedBox(width: 6),
           GlassIconButton(
-            icon: Icons.open_in_full,
+            icon: Icons.article_outlined,
             size: 28,
             iconSize: 14,
-            tooltip: 'Full transcript',
+            tooltip: 'View Full Speech Transcript & Timeline',
             onPressed: () => _openTranscriptSheet(context),
           ),
         ],
@@ -181,18 +179,16 @@ class LiveSpeechStrip extends StatelessWidget {
   }
 }
 
-/// Compact labeled toggle pill used in the live strip's control cluster
-class _StripTogglePill extends StatelessWidget {
+/// Sleek icon-only toggle button with rich tooltip and active glass styling
+class _StripToggleIconBtn extends StatelessWidget {
   final bool active;
   final IconData icon;
-  final String label;
   final String tooltip;
   final VoidCallback onTap;
 
-  const _StripTogglePill({
+  const _StripToggleIconBtn({
     required this.active,
     required this.icon,
-    required this.label,
     required this.tooltip,
     required this.onTap,
   });
@@ -203,36 +199,39 @@ class _StripTogglePill extends StatelessWidget {
     final accent = colors.primary;
     return Tooltip(
       message: tooltip,
-      waitDuration: const Duration(milliseconds: 400),
+      waitDuration: const Duration(milliseconds: 300),
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          width: 28,
+          height: 28,
           decoration: BoxDecoration(
-            color: active ? accent.withAlpha(38) : Colors.transparent,
+            color: active
+                ? accent.withAlpha(38)
+                : colors.surface.withAlpha(context.isDark ? 50 : 80),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: active
                   ? accent.withAlpha(200)
                   : colors.border.withAlpha(context.isDark ? 30 : 18),
             ),
+            boxShadow: active
+                ? [
+                    BoxShadow(
+                      color: accent.withAlpha(80),
+                      blurRadius: 8,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 12, color: active ? accent : colors.textMuted),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: GoogleFonts.outfit(
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.4,
-                  color: active ? accent : colors.textMuted,
-                ),
-              ),
-            ],
+          child: Center(
+            child: Icon(
+              icon,
+              size: 14,
+              color: active ? accent : colors.textSecondary,
+            ),
           ),
         ),
       ),

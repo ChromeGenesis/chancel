@@ -313,8 +313,8 @@ class _BibleSearch {
           .toSet();
     }
 
-    if (keywords.length <= 3) {
-      // Strict: all keywords must match — intersect posting lists.
+    if (keywords.length <= 2) {
+      // 1 or 2 keywords: strict intersection
       Set<int> result = rarest.toSet();
       for (int i = 1; i < sorted.length; i++) {
         final postings = _BibleDataset._postingsFor(code, sorted[i]).toSet();
@@ -323,8 +323,20 @@ class _BibleSearch {
       }
       return result;
     } else {
-      // Fuzzy: count keyword hits per verse, keep those with >= 75%.
-      final minRequired = (keywords.length * 0.75).ceil();
+      // 3+ keywords: intersect all, but if empty or small, fall back to >= (N - 1) matches
+      Set<int> strictResult = rarest.toSet();
+      for (int i = 1; i < sorted.length; i++) {
+        final postings = _BibleDataset._postingsFor(code, sorted[i]).toSet();
+        strictResult = strictResult.intersection(postings);
+      }
+      if (strictResult.length >= 3) {
+        return strictResult;
+      }
+
+      // Collect counts across all keywords
+      final minRequired = keywords.length >= 4
+          ? (keywords.length * 0.65).ceil()
+          : (keywords.length - 1);
       final counts = <int, int>{};
       for (final kw in sorted) {
         for (final idx in _BibleDataset._postingsFor(code, kw)) {
@@ -495,20 +507,32 @@ class _BibleSearch {
       }
 
       // Filter out non-matching verses
-      if (keywords.length <= 3) {
+      if (keywords.length <= 2) {
         if (matchedKeywordCount < keywords.length) continue;
       } else {
-        final minRequired = (keywords.length * 0.65).ceil();
+        final minRequired = keywords.length == 3
+            ? 2
+            : (keywords.length * 0.65).ceil();
         if (matchedKeywordCount < minRequired) continue;
       }
 
       double score = 0.0;
 
       // 1. Exact phrase match bonus (Top priority)
-      if (exactPhrase.isNotEmpty && iv.lowerText.contains(exactPhrase)) {
-        score += 1000.0;
-        if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
-          score += 500.0;
+      if (exactPhrase.isNotEmpty) {
+        if (iv.lowerText.contains(exactPhrase)) {
+          score += 1000.0;
+          if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
+            score += 500.0;
+          }
+        } else {
+          // Check synonym phrases (e.g., "lord strong and mighty" for "god strong and mighty")
+          final lordPhrase = exactPhrase.replaceAll('god', 'lord');
+          final godPhrase = exactPhrase.replaceAll('lord', 'god');
+          if (iv.lowerText.contains(lordPhrase) ||
+              iv.lowerText.contains(godPhrase)) {
+            score += 900.0;
+          }
         }
       }
 

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../services/secure_settings.dart';
+import '../services/settings_service.dart';
 import '../services/theme_service.dart';
-import '../services/transcript_corrector.dart';
 import 'glass_widgets.dart';
 import 'settings_correction_section.dart';
 import 'settings/settings_appearance_section.dart';
@@ -12,63 +10,16 @@ import 'settings/settings_general_section.dart';
 import 'settings/settings_logo_section.dart';
 import 'settings/settings_speech_section.dart';
 
-/// Everything saved from the settings modal.
-typedef SettingsResult = ({
-  String deepgramKey,
-  bool autoPush,
-  String translation,
-  String correctionKey,
-  String correctionBaseUrl,
-  String correctionModel,
-  bool correctionEnabled,
-});
-
 class SettingsModal extends StatefulWidget {
-  final String apiKey;
-  final bool autoPush;
-  final String defaultTranslation;
-  final String correctionKey;
-  final String correctionBaseUrl;
-  final String correctionModel;
-  final bool correctionEnabled;
-  final ValueChanged<SettingsResult> onSave;
+  final VoidCallback? onSaved;
 
-  const SettingsModal({
-    super.key,
-    required this.apiKey,
-    required this.autoPush,
-    required this.defaultTranslation,
-    required this.correctionKey,
-    required this.correctionBaseUrl,
-    required this.correctionModel,
-    required this.correctionEnabled,
-    required this.onSave,
-  });
+  const SettingsModal({super.key, this.onSaved});
 
-  static Future<void> show(
-    BuildContext context, {
-    required String apiKey,
-    required bool autoPush,
-    required String defaultTranslation,
-    required String correctionKey,
-    required String correctionBaseUrl,
-    required String correctionModel,
-    required bool correctionEnabled,
-    required ValueChanged<SettingsResult> onSave,
-  }) {
+  static Future<void> show(BuildContext context, {VoidCallback? onSaved}) {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
-      builder: (ctx) => SettingsModal(
-        apiKey: apiKey,
-        autoPush: autoPush,
-        defaultTranslation: defaultTranslation,
-        correctionKey: correctionKey,
-        correctionBaseUrl: correctionBaseUrl,
-        correctionModel: correctionModel,
-        correctionEnabled: correctionEnabled,
-        onSave: onSave,
-      ),
+      builder: (ctx) => SettingsModal(onSaved: onSaved),
     );
   }
 
@@ -103,26 +54,27 @@ class _SettingsModalState extends State<SettingsModal> {
   @override
   void initState() {
     super.initState();
-    _keyController = TextEditingController(text: widget.apiKey);
-    _autoPush = widget.autoPush;
-    _defaultTranslation = widget.defaultTranslation;
+    final settings = SettingsService.instance;
+    _keyController = TextEditingController(text: settings.deepgramApiKey);
+    _autoPush = settings.autoPush;
+    _defaultTranslation = settings.defaultTranslation;
     _selectedThemeMode = AppThemeService.instance.themeMode;
     _selectedAccent = AppThemeService.instance.accent;
     _correctionKeyController = TextEditingController(
-      text: widget.correctionKey,
+      text: settings.correctionApiKey,
     );
     _correctionBaseUrlController = TextEditingController(
-      text: widget.correctionBaseUrl,
+      text: settings.correctionBaseUrl,
     );
     _correctionModelController = TextEditingController(
-      text: widget.correctionModel,
+      text: settings.correctionModel,
     );
-    _correctionEnabled = widget.correctionEnabled;
+    _correctionEnabled = settings.correctionEnabled;
 
     final match = kCorrectionProviderPresets.entries.where(
       (e) =>
-          e.value.baseUrl == widget.correctionBaseUrl &&
-          e.value.model == widget.correctionModel,
+          e.value.baseUrl == settings.correctionBaseUrl &&
+          e.value.model == settings.correctionModel,
     );
     _correctionProvider = match.isNotEmpty ? match.first.key : 'Custom';
   }
@@ -156,38 +108,20 @@ class _SettingsModalState extends State<SettingsModal> {
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
 
-    await SecureSettings.save(
-      deepgramApiKey: key,
-      correctionApiKey: correctionKey,
+    await SettingsService.instance.saveAll(
+      deepgramKey: key,
+      correctionKey: correctionKey,
+      autoPush: _autoPush,
+      translation: _defaultTranslation,
+      correctionBaseUrl: correctionBaseUrl,
+      correctionModel: correctionModel,
+      correctionEnabled: _correctionEnabled,
     );
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('rhema_auto_push', _autoPush);
-    await prefs.setString('rhema_default_translation', _defaultTranslation);
-    await prefs.setString('rhema_correction_base_url', correctionBaseUrl);
-    await prefs.setString('rhema_correction_model', correctionModel);
-    await prefs.setBool('rhema_correction_enabled', _correctionEnabled);
-
-    TranscriptCorrector.apiKey = correctionKey;
-    TranscriptCorrector.baseUrl = correctionBaseUrl.isEmpty
-        ? TranscriptCorrector.defaultBaseUrl
-        : correctionBaseUrl;
-    TranscriptCorrector.model = correctionModel.isEmpty
-        ? TranscriptCorrector.defaultModel
-        : correctionModel;
-    TranscriptCorrector.enabled = _correctionEnabled;
 
     await AppThemeService.instance.setThemeMode(_selectedThemeMode);
     await AppThemeService.instance.setAccent(_selectedAccent);
 
-    widget.onSave((
-      deepgramKey: key,
-      autoPush: _autoPush,
-      translation: _defaultTranslation,
-      correctionKey: correctionKey,
-      correctionBaseUrl: correctionBaseUrl,
-      correctionModel: correctionModel,
-      correctionEnabled: _correctionEnabled,
-    ));
+    widget.onSaved?.call();
     if (mounted) Navigator.of(context).pop();
   }
 

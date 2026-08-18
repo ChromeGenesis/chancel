@@ -2,18 +2,16 @@ import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:screen_retriever/screen_retriever.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import '../services/bible_engine.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_sync.dart';
 import '../services/logger.dart';
-import '../services/secure_settings.dart';
+import '../services/settings_service.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
-import '../services/transcript_corrector.dart';
 import '../widgets/glass_snackbar.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
@@ -35,13 +33,12 @@ class OperatorScreen extends StatefulWidget {
 
 class _OperatorScreenState extends State<OperatorScreen> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
+  final SettingsService _settings = SettingsService.instance;
   final SongEngine _songEngine = SongEngine.instance;
   final FocusNode _keyboardFocusNode = FocusNode();
 
   String _activeTab = 'scriptures'; // 'scriptures', 'ai', 'songs', 'media'
   String _activeTranslation = 'KJV';
-  bool _autoPush = false;
-  String _apiKey = '';
 
   // AI Speech State
   bool _isListening = false;
@@ -72,27 +69,36 @@ class _OperatorScreenState extends State<OperatorScreen> {
   @override
   void initState() {
     super.initState();
+    _activeTranslation = _settings.defaultTranslation;
     _initScreens();
     _selectedSong = _songEngine.songs.isNotEmpty
         ? _songEngine.songs.first
         : null;
     _displaySync.addListener(_onDisplaySyncUpdate);
+    _settings.addListener(_onSettingsUpdate);
     _speechController = SpeechCitationController(
       getTranslation: () => _activeTranslation,
       getTestamentFilter: () => _aiTestamentFilter,
-      isAutoPushEnabled: () => _autoPush,
+      isAutoPushEnabled: () => _settings.autoPush,
       onDetectedVersesChanged: () {
         if (mounted) setState(() {});
       },
       onAutoPush: _selectVerse,
     );
-    // Load settings first so _activeTranslation is correct before we load
-    // the browse chapter or kick off pre-warming.
-    _loadSettingsThenInit();
+    _loadInitialScriptures();
   }
 
-  Future<void> _loadSettingsThenInit() async {
-    await _loadSettings();
+  void _onSettingsUpdate() {
+    if (!mounted) return;
+    if (_activeTranslation != _settings.defaultTranslation) {
+      setState(() => _activeTranslation = _settings.defaultTranslation);
+      _loadBrowseChapter();
+    } else {
+      setState(() {});
+    }
+  }
+
+  Future<void> _loadInitialScriptures() async {
     await _loadBrowseChapter();
     BibleEngine.preWarmTranslations(priority: _activeTranslation);
 
@@ -120,6 +126,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   @override
   void dispose() {
     _displaySync.removeListener(_onDisplaySyncUpdate);
+    _settings.removeListener(_onSettingsUpdate);
     _liveService?.stop();
     _speechController.dispose();
     _keyboardFocusNode.dispose();
@@ -128,27 +135,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   void _onDisplaySyncUpdate() {
     if (mounted) setState(() {});
-  }
-
-  Future<void> _loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final secrets = await SecureSettings.load();
-    setState(() {
-      _apiKey = secrets.deepgramKey;
-      _autoPush = prefs.getBool('rhema_auto_push') ?? false;
-      _activeTranslation =
-          prefs.getString('rhema_default_translation') ?? 'KJV';
-    });
-    // Push the transcript-correction config into the service.
-    TranscriptCorrector.apiKey = secrets.correctionKey;
-    TranscriptCorrector.baseUrl =
-        prefs.getString('rhema_correction_base_url') ??
-        TranscriptCorrector.defaultBaseUrl;
-    TranscriptCorrector.model =
-        prefs.getString('rhema_correction_model') ??
-        TranscriptCorrector.defaultModel;
-    TranscriptCorrector.enabled =
-        prefs.getBool('rhema_correction_enabled') ?? false;
   }
 
   Future<void> _initScreens() async {
@@ -255,10 +241,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
     setState(() {
       _activeTranslation = newTranslation;
     });
-    // Fire-and-forget — no need to await prefs before loading chapter.
-    SharedPreferences.getInstance().then(
-      (prefs) => prefs.setString('rhema_default_translation', newTranslation),
-    );
+    _settings.defaultTranslation = newTranslation;
     await _loadBrowseChapter();
 
     // If a verse is currently live or in monitor, update it to the new translation immediately.
@@ -302,7 +285,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       }
       await _liveService?.stop();
     } else {
-      if (_apiKey.isEmpty) {
+      if (_settings.deepgramApiKey.isEmpty) {
         GlassSnackbar.show(
           context,
           type: SnackType.warning,
@@ -324,7 +307,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       unawaited(BibleEngine.ensureVectorEngineLoaded());
 
       _liveService = DeepgramLiveService(
-        apiKey: _apiKey,
+        apiKey: _settings.deepgramApiKey,
         onTranscript: (item) {
           if (!mounted) return;
           setState(() {
@@ -386,25 +369,14 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _openSettingsDialog() {
     SettingsModal.show(
       context,
-      apiKey: _apiKey,
-      autoPush: _autoPush,
-      defaultTranslation: _activeTranslation,
-      correctionKey: TranscriptCorrector.apiKey,
-      correctionBaseUrl: TranscriptCorrector.baseUrl,
-      correctionModel: TranscriptCorrector.model,
-      correctionEnabled: TranscriptCorrector.enabled,
-      onSave: (result) async {
-        setState(() {
-          _apiKey = result.deepgramKey;
-          _autoPush = result.autoPush;
-          _activeTranslation = result.translation;
-        });
+      onSaved: () async {
+        _activeTranslation = _settings.defaultTranslation;
         await _loadBrowseChapter();
         final live = _displaySync.state.activeScripture;
         if (live != null) {
           final updatedText = await BibleEngine.getVerseText(
             live.reference,
-            translation: result.translation,
+            translation: _activeTranslation,
           );
           _displaySync.setLiveVerse(
             VerseItem(
@@ -413,7 +385,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
               chapter: live.chapter,
               verse: live.verse,
               text: updatedText,
-              translation: result.translation,
+              translation: _activeTranslation,
             ),
           );
         }
@@ -422,7 +394,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
             context,
             type: SnackType.success,
             title: 'Settings Saved',
-            message: 'Preferences updated (${result.translation}).',
+            message: 'Preferences updated ($_activeTranslation).',
             duration: const Duration(seconds: 2),
           );
         }
@@ -430,25 +402,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
     );
   }
 
-  /// Toggles the LLM transcript-correction pass from the live strip and
-  /// persists the choice so it survives restarts (same key as Settings).
+  /// Toggles the LLM transcript-correction pass from the live strip.
   void _setCorrectionEnabled(bool enabled) {
-    TranscriptCorrector.enabled = enabled;
-    SharedPreferences.getInstance().then(
-      (prefs) => prefs.setBool('rhema_correction_enabled', enabled),
-    );
-    if (mounted) {
-      setState(() {});
-      GlassSnackbar.show(
-        context,
-        type: enabled ? SnackType.info : SnackType.warning,
-        title: enabled ? 'AI Correction Enabled' : 'AI Correction Disabled',
-        message: enabled
-            ? 'LLM will refine spoken scripture transcripts.'
-            : 'Using offline dictionary correction only.',
-        duration: const Duration(seconds: 2),
-      );
-    }
+    _settings.correctionEnabled = enabled;
   }
 
   void _toggleRehearsal() {
@@ -579,13 +535,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
           },
           onCopyVerse: _copyVerseToClipboard,
           isListening: _isListening,
-          autoPush: _autoPush,
-          onAutoPushChanged: (val) {
-            setState(() => _autoPush = val);
-            SharedPreferences.getInstance().then(
-              (prefs) => prefs.setBool('rhema_auto_push', val),
-            );
-          },
+          autoPush: _settings.autoPush,
+          onAutoPushChanged: (val) => _settings.autoPush = val,
           transcriptHistory: _transcriptHistory,
           currentInterim: _currentInterim,
           detectedVerses: _speechController.detectedVerses,
@@ -593,12 +544,12 @@ class _OperatorScreenState extends State<OperatorScreen> {
           onTestamentFilterChanged: (filter) {
             setState(() => _aiTestamentFilter = filter);
           },
-          correctionEnabled: TranscriptCorrector.enabled,
+          correctionEnabled: _settings.correctionEnabled,
           correctionBusy: _speechController.correctionBusy,
           correctionRaw: _speechController.lastCorrectedRaw,
           correctionText: _speechController.lastCorrectedText,
           onCorrectionChanged: _setCorrectionEnabled,
-          correctionKeyConfigured: TranscriptCorrector.apiKey.trim().isNotEmpty,
+          correctionKeyConfigured: _settings.correctionApiKey.trim().isNotEmpty,
         );
     }
   }

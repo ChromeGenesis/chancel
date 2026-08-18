@@ -341,9 +341,63 @@ class _ScripturesViewState extends State<ScripturesView> {
         // verse list but stay compact and collapsible.
         _buildSpokenReferences(context),
 
-        // Stepper Bar: Prev / Current / Next + Quick Verse Hop
+        // Verse Cards List
+        Expanded(
+          child: Scrollbar(
+            controller: _scrollController,
+            child: isSearchMode
+                ? (_searchResults.isEmpty && !_isSearching
+                      ? Center(
+                          child: Text(
+                            'No matching verses found for "${_searchController.text}"',
+                            style: GoogleFonts.outfit(
+                              color: colors.textMuted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          controller: _scrollController,
+                          itemCount: _searchResults.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (ctx, idx) {
+                            final item = _searchResults[idx];
+                            final isLive =
+                                displaySync.state.activeScripture?.reference ==
+                                item.reference;
+                            return VerseCard(
+                              verse: item,
+                              isLive: isLive,
+                              onTap: () => widget.onSelectVerse(item),
+                              onCopy: () => widget.onCopyVerse(item),
+                            );
+                          },
+                        ))
+                : ListView.separated(
+                    controller: _scrollController,
+                    itemCount: widget.browseVerses.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (ctx, idx) {
+                      final item = widget.browseVerses[idx];
+                      final isLive =
+                          displaySync.state.activeScripture?.reference ==
+                          item.reference;
+                      return VerseCard(
+                        verse: item,
+                        isLive: isLive,
+                        onTap: () => widget.onSelectVerse(item),
+                        onCopy: () => widget.onCopyVerse(item),
+                        leading: VerseCardLeading.number,
+                      );
+                    },
+                  ),
+          ),
+        ),
+
+        // Stepper Bar at the bottom — stays docked at the base so selecting a verse never moves items under the cursor
         if (displaySync.state.contentType == ContentType.scripture &&
             displaySync.state.activeScripture != null) ...[
+          const SizedBox(height: 8),
           GlassMorphicCard(
             borderRadius: 12,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -474,61 +528,7 @@ class _ScripturesViewState extends State<ScripturesView> {
               ],
             ),
           ),
-          const SizedBox(height: 10),
         ],
-
-        // Verse Cards List
-        Expanded(
-          child: Scrollbar(
-            controller: _scrollController,
-            child: isSearchMode
-                ? (_searchResults.isEmpty && !_isSearching
-                      ? Center(
-                          child: Text(
-                            'No matching verses found for "${_searchController.text}"',
-                            style: GoogleFonts.outfit(
-                              color: colors.textMuted,
-                              fontSize: 13,
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          controller: _scrollController,
-                          itemCount: _searchResults.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (ctx, idx) {
-                            final item = _searchResults[idx];
-                            final isLive =
-                                displaySync.state.activeScripture?.reference ==
-                                item.reference;
-                            return VerseCard(
-                              verse: item,
-                              isLive: isLive,
-                              onTap: () => widget.onSelectVerse(item),
-                              onCopy: () => widget.onCopyVerse(item),
-                            );
-                          },
-                        ))
-                : ListView.separated(
-                    controller: _scrollController,
-                    itemCount: widget.browseVerses.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (ctx, idx) {
-                      final item = widget.browseVerses[idx];
-                      final isLive =
-                          displaySync.state.activeScripture?.reference ==
-                          item.reference;
-                      return VerseCard(
-                        verse: item,
-                        isLive: isLive,
-                        onTap: () => widget.onSelectVerse(item),
-                        onCopy: () => widget.onCopyVerse(item),
-                        leading: VerseCardLeading.number,
-                      );
-                    },
-                  ),
-          ),
-        ),
       ],
     );
   }
