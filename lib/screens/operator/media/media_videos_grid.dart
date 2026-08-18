@@ -210,7 +210,7 @@ class _VideoCardItemState extends State<_VideoCardItem> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: widget.isLive
-                  ? const Color(0xFF10B981)
+                  ? colors.live
                   : _isHovered
                   ? colors.border.withAlpha(context.isDark ? 80 : 50)
                   : colors.border.withAlpha(context.isDark ? 30 : 20),
@@ -312,7 +312,7 @@ class _VideoCardItemState extends State<_VideoCardItem> {
                           ),
                           decoration: BoxDecoration(
                             color: widget.isPlaying
-                                ? const Color(0xFF10B981)
+                                ? colors.live
                                 : Colors.amber,
                             borderRadius: BorderRadius.circular(4),
                           ),

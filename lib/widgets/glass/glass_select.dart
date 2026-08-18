@@ -68,15 +68,15 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                 child: IconTheme(
                   data: IconThemeData(
                     color: isSelected
-                        ? (isDark ? const Color(0xFF0A0A0A) : Colors.white)
-                        : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                        ? colors.scaffoldBackground
+                        : colors.textSecondary,
                     size: 15,
                   ),
                   child: DefaultTextStyle(
                     style: GoogleFonts.outfit(
                       color: isSelected
-                          ? (isDark ? const Color(0xFF0A0A0A) : Colors.white)
-                          : (isDark ? Colors.white70 : const Color(0xFF475569)),
+                          ? colors.scaffoldBackground
+                          : colors.textSecondary,
                       fontSize: 11,
                       fontWeight: isSelected
                           ? FontWeight.bold

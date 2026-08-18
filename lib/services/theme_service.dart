@@ -436,6 +436,7 @@ extension RhemaColorsExt on RhemaColors {
   Color get foreground => textPrimary;
   Color get background => scaffoldBackground;
   Color get border => isDark ? Colors.white : Colors.black;
+  Color get live => emeraldLive;
 }
 
 extension RhemaThemeExtension on BuildContext {

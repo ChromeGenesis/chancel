@@ -150,6 +150,9 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
                 controller: _videoController,
                 fit: BoxFit.contain,
                 controls: NoVideoControls,
+                subtitleViewConfiguration: const SubtitleViewConfiguration(
+                  visible: false,
+                ),
               ),
             ),
 

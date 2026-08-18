@@ -150,7 +150,7 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
         if (idx < templates.length) {
           final tpl = templates[idx];
           final style = logoTemplateById(tpl.template);
-          final isActive = state.churchLogo.id == tpl.id && isLogoLive;
+          final isSelected = state.churchLogo.id == tpl.id;
           final isBuiltIn = tpl.id.startsWith('tpl-');
           final noPhoto = tpl.template == 'photo' && !tpl.hasPhoto;
           final blankWithPhoto = tpl.template == 'blank' && tpl.hasPhoto;
@@ -163,7 +163,8 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
                 ? 'Photo, no text'
                 : style.description,
             noPhoto: noPhoto,
-            isActive: isActive,
+            isSelected: isSelected,
+            isLive: isSelected && isLogoLive,
             badge: isBuiltIn ? null : 'CUSTOM',
             preview: ChurchLogoView(
               logo: tpl,
@@ -184,12 +185,13 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
   }
 }
 
-class _TemplateCard extends StatelessWidget {
+class _TemplateCard extends StatefulWidget {
   final String label;
   final IconData icon;
   final String description;
   final bool noPhoto;
-  final bool isActive;
+  final bool isSelected;
+  final bool isLive;
   final Widget preview;
   final VoidCallback onTap;
   final VoidCallback onEdit;
@@ -200,7 +202,8 @@ class _TemplateCard extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.description,
-    required this.isActive,
+    required this.isSelected,
+    required this.isLive,
     required this.preview,
     required this.onTap,
     required this.onEdit,
@@ -210,12 +213,24 @@ class _TemplateCard extends StatelessWidget {
   });
 
   @override
+  State<_TemplateCard> createState() => _TemplateCardState();
+}
+
+class _TemplateCardState extends State<_TemplateCard> {
+  bool _isHovered = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isLive = widget.isLive;
+    final isSelected = widget.isSelected;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.all(8),
@@ -223,32 +238,34 @@ class _TemplateCard extends StatelessWidget {
             color: colors.surface.withAlpha(context.isDark ? 120 : 180),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: isActive
-                  ? colors.primary
-                  : colors.border.withAlpha(context.isDark ? 45 : 25),
-              width: isActive ? 2.0 : 1.0,
+              color: isLive
+                  ? colors.live
+                  : isSelected
+                  ? colors.goldPrimary
+                  : _isHovered
+                  ? colors.border.withAlpha(context.isDark ? 80 : 50)
+                  : colors.border.withAlpha(context.isDark ? 30 : 20),
+              width: (isLive || isSelected) ? 1.5 : 1.0,
             ),
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: colors.primary.withAlpha(90),
-                      blurRadius: 12,
-                      offset: const Offset(0, 3),
-                    ),
-                  ]
-                : [],
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha((isLive || isSelected) ? 140 : 80),
+                blurRadius: (isLive || isSelected) ? 10 : 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header row: icon, label, badges, actions
+              // Header row: icon, label, badges
               Row(
                 children: [
-                  Icon(icon, size: 12, color: colors.goldPrimary),
+                  Icon(widget.icon, size: 12, color: colors.goldPrimary),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      label.toUpperCase(),
+                      widget.label.toUpperCase(),
                       style: GoogleFonts.outfit(
                         fontWeight: FontWeight.bold,
                         fontSize: 9,
@@ -258,27 +275,11 @@ class _TemplateCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  if (badge != null) _Badge(text: badge!),
-                  if (isActive) const _LiveBadge(),
-                  GestureDetector(
-                    onTap: onEdit,
-                    child: const Icon(
-                      Icons.edit_outlined,
-                      size: 11,
-                      color: Colors.white54,
-                    ),
-                  ),
-                  if (onDelete != null) ...[
-                    const SizedBox(width: 2),
-                    GestureDetector(
-                      onTap: onDelete,
-                      child: Icon(
-                        Icons.delete_outline,
-                        size: 11,
-                        color: colors.roseDanger.withAlpha(200),
-                      ),
-                    ),
-                  ],
+                  if (widget.badge != null) _Badge(text: widget.badge!),
+                  if (isLive)
+                    const _LiveBadge()
+                  else if (isSelected)
+                    const _ActiveBadge(),
                 ],
               ),
               const SizedBox(height: 4),
@@ -299,21 +300,74 @@ class _TemplateCard extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Padding(
                         padding: const EdgeInsets.all(8),
-                        child: preview,
+                        child: widget.preview,
                       ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                description,
-                style: GoogleFonts.outfit(
-                  fontSize: 8.5,
-                  color: noPhoto ? colors.goldPrimary : colors.textSecondary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              // Bottom row: concise description + action buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.description,
+                      style: GoogleFonts.outfit(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w500,
+                        color: widget.noPhoto
+                            ? colors.goldPrimary
+                            : colors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (widget.onDelete != null && _isHovered) ...[
+                    GestureDetector(
+                      onTap: widget.onDelete,
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: colors.roseDanger.withAlpha(30),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.delete_outline,
+                          size: 11,
+                          color: colors.roseDanger,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  GestureDetector(
+                    onTap: widget.onEdit,
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: _isHovered
+                            ? colors.primary.withAlpha(60)
+                            : colors.primary.withAlpha(25),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: _isHovered
+                              ? colors.primary
+                              : colors.primary.withAlpha(80),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.edit,
+                        size: 11.5,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -323,29 +377,43 @@ class _TemplateCard extends StatelessWidget {
   }
 }
 
-class _NewTemplateCard extends StatelessWidget {
+class _NewTemplateCard extends StatefulWidget {
   final VoidCallback onTap;
 
   const _NewTemplateCard({required this.onTap});
+
+  @override
+  State<_NewTemplateCard> createState() => _NewTemplateCardState();
+}
+
+class _NewTemplateCardState extends State<_NewTemplateCard> {
+  bool _isHovered = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _isHovered = true),
+      onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
-        onTap: onTap,
+        onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: colors.surface.withAlpha(context.isDark ? 120 : 180),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colors.primary.withAlpha(90), width: 1.0),
+            border: Border.all(
+              color: _isHovered
+                  ? colors.border.withAlpha(context.isDark ? 80 : 50)
+                  : colors.border.withAlpha(context.isDark ? 30 : 20),
+              width: 1.0,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(90),
-                blurRadius: 8,
+                color: Colors.black.withAlpha(_isHovered ? 110 : 80),
+                blurRadius: _isHovered ? 8 : 6,
                 offset: const Offset(0, 2),
               ),
             ],
@@ -357,9 +425,11 @@ class _NewTemplateCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: colors.primary.withAlpha(30),
+                  color: colors.primary.withAlpha(_isHovered ? 45 : 30),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colors.primary.withAlpha(90)),
+                  border: Border.all(
+                    color: colors.primary.withAlpha(_isHovered ? 130 : 90),
+                  ),
                 ),
                 child: Icon(Icons.add, color: colors.primary, size: 18),
               ),
@@ -386,11 +456,12 @@ class _LiveBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       margin: const EdgeInsets.only(left: 4),
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981),
+        color: colors.live,
         borderRadius: BorderRadius.circular(3),
       ),
       child: Text(
@@ -399,6 +470,32 @@ class _LiveBadge extends StatelessWidget {
           fontSize: 7,
           fontWeight: FontWeight.w900,
           color: Colors.black,
+        ),
+      ),
+    );
+  }
+}
+
+class _ActiveBadge extends StatelessWidget {
+  const _ActiveBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: colors.goldPrimary.withAlpha(50),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: colors.goldPrimary.withAlpha(160), width: 0.8),
+      ),
+      child: Text(
+        'ARMED',
+        style: GoogleFonts.outfit(
+          fontSize: 7,
+          fontWeight: FontWeight.w900,
+          color: colors.textGold,
         ),
       ),
     );

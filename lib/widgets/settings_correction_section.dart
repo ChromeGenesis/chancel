@@ -72,7 +72,6 @@ class CorrectionSettingsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -83,55 +82,13 @@ class CorrectionSettingsSection extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          'Transcript Correction (optional)',
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.outfit(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? Colors.white70
-                                : const Color(0xFF475569),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: correctionEnabled
-                              ? const Color(0xFF10B981).withAlpha(35)
-                              : (isDark
-                                    ? Colors.white.withAlpha(16)
-                                    : Colors.black.withAlpha(12)),
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: correctionEnabled
-                                ? const Color(0xFF10B981).withAlpha(110)
-                                : (isDark
-                                      ? Colors.white.withAlpha(28)
-                                      : Colors.black.withAlpha(20)),
-                          ),
-                        ),
-                        child: Text(
-                          correctionEnabled ? 'ON' : 'OFF',
-                          style: GoogleFonts.outfit(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
-                            color: correctionEnabled
-                                ? const Color(0xFF10B981)
-                                : colors.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'AI Citation Correction & Polish',
+                    style: GoogleFonts.outfit(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textPrimary,
+                    ),
                   ),
                   Text(
                     'Fixes misheard words & grammar before scripture search. '
@@ -140,7 +97,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.outfit(
                       fontSize: 10,
-                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                      color: colors.textMuted,
                     ),
                   ),
                 ],
@@ -163,56 +120,75 @@ class CorrectionSettingsSection extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isDark
-                      ? Colors.white.withAlpha(16)
-                      : Colors.black.withAlpha(12),
-                ),
-                color: isDark
-                    ? Colors.white.withAlpha(6)
-                    : Colors.black.withAlpha(4),
+                color: colors.surfaceVariant,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.borderGlass, width: 1.0),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Provider first, model beside it (side by side).
                   Row(
                     children: [
                       Expanded(
-                        flex: 3,
-                        child: GlassSelect<String>(
-                          value: provider,
-                          items: kCorrectionProviderPresets.keys
-                              .map((k) => GlassSelectItem(value: k, label: k))
-                              .toList(),
-                          onChanged: onProviderChanged,
+                        child: Text(
+                          'Provider Preset',
+                          style: GoogleFonts.outfit(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textSecondary,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 4,
-                        child: TextField(
-                          controller: modelController,
-                          enabled: correctionEnabled,
-                          style: GoogleFonts.firaCode(
-                            fontSize: 12,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
-                          ),
-                          decoration: glassInputDecoration(
-                            context: context,
-                            hintText: 'Model (llama-3.3-70b-versatile)',
-                            prefixIcon: Icon(
-                              Icons.smart_toy_outlined,
-                              size: 16,
-                              color: colors.goldPrimary,
-                            ),
-                          ),
+                      Text(
+                        'Auto-fills optimal model & endpoint',
+                        style: GoogleFonts.outfit(
+                          fontSize: 10,
+                          color: colors.textMuted,
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ...kCorrectionProviderPresets.keys.map((name) {
+                        final selected = provider == name;
+                        return GlassChip(
+                          label: name,
+                          isSelected: selected,
+                          onTap: () => onProviderChanged(name),
+                        );
+                      }),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Model & Endpoint',
+                    style: GoogleFonts.outfit(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  TextField(
+                    controller: modelController,
+                    enabled: correctionEnabled,
+                    style: GoogleFonts.firaCode(
+                      fontSize: 12,
+                      color: colors.textPrimary,
+                    ),
+                    decoration: glassInputDecoration(
+                      context: context,
+                      hintText: 'Model ID (e.g. llama-3.3-70b-versatile)',
+                      prefixIcon: Icon(
+                        Icons.memory,
+                        size: 16,
+                        color: colors.goldPrimary,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -223,7 +199,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                               'clears the API key',
                     style: GoogleFonts.outfit(
                       fontSize: 9,
-                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                      color: colors.textMuted,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -232,7 +208,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     enabled: correctionEnabled,
                     style: GoogleFonts.firaCode(
                       fontSize: 12,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      color: colors.textPrimary,
                     ),
                     decoration: glassInputDecoration(
                       context: context,
@@ -251,7 +227,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     enabled: correctionEnabled,
                     style: GoogleFonts.firaCode(
                       fontSize: 12,
-                      color: isDark ? Colors.white : const Color(0xFF0F172A),
+                      color: colors.textPrimary,
                     ),
                     decoration: glassInputDecoration(
                       context: context,
@@ -272,7 +248,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                               'dictionary runs. Flip the switch to configure.',
                     style: GoogleFonts.outfit(
                       fontSize: 10,
-                      color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
+                      color: colors.textMuted,
                     ),
                   ),
                 ],

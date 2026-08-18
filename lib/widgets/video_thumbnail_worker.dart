@@ -81,7 +81,13 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
       height: 1,
       child: Opacity(
         opacity: 0.01,
-        child: Video(controller: _controller, controls: NoVideoControls),
+        child: Video(
+          controller: _controller,
+          controls: NoVideoControls,
+          subtitleViewConfiguration: const SubtitleViewConfiguration(
+            visible: false,
+          ),
+        ),
       ),
     );
   }

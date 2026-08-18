@@ -370,7 +370,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void _openSettingsDialog() {
     SettingsModal.show(
       context,
-      onSaved: () async {
+      onSaved: (changes) async {
         _activeTranslation = _settings.defaultTranslation;
         await _loadBrowseChapter();
         final live = _displaySync.state.activeScripture;
@@ -391,12 +391,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
           );
         }
         if (mounted) {
+          final message = changes.isEmpty
+              ? 'All preferences and configurations are up to date.'
+              : 'Updated: ${changes.join(', ')}.';
           GlassSnackbar.show(
             context,
             type: SnackType.success,
             title: 'Settings Saved',
-            message: 'Preferences updated ($_activeTranslation).',
-            duration: const Duration(seconds: 2),
+            message: message,
+            duration: const Duration(seconds: 3),
           );
         }
       },

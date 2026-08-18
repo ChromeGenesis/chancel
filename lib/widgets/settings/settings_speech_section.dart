@@ -12,7 +12,6 @@ class SettingsSpeechSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -22,30 +21,24 @@ class SettingsSpeechSection extends StatelessWidget {
           style: GoogleFonts.outfit(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white70 : const Color(0xFF475569),
+            color: colors.textSecondary,
           ),
         ),
         const SizedBox(height: 4),
         TextField(
           controller: keyController,
           obscureText: true,
-          style: GoogleFonts.firaCode(
-            fontSize: 12,
-            color: isDark ? Colors.white : const Color(0xFF0F172A),
-          ),
+          style: GoogleFonts.outfit(fontSize: 12, color: colors.textPrimary),
           decoration: glassInputDecoration(
             context: context,
-            hintText: 'Paste Deepgram API Key (nova-2 model)',
+            hintText: 'Paste Deepgram API Key (nova-3 model)',
             prefixIcon: Icon(Icons.key, size: 16, color: colors.goldPrimary),
           ),
         ),
         const SizedBox(height: 6),
         Text(
           'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-          style: GoogleFonts.outfit(
-            fontSize: 10,
-            color: isDark ? Colors.white38 : const Color(0xFF94A3B8),
-          ),
+          style: GoogleFonts.outfit(fontSize: 10.5, color: colors.textSecondary),
         ),
       ],
     );

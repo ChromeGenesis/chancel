@@ -21,15 +21,14 @@ class GlassChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
     final bg = isSelected
         ? colors.goldPrimary.withAlpha(45)
-        : (isDark ? Colors.white.withAlpha(15) : Colors.black.withAlpha(10));
+        : colors.border.withAlpha(15);
 
     final border = isSelected
         ? colors.goldPrimary
-        : (isDark ? Colors.white.withAlpha(25) : Colors.black.withAlpha(18));
+        : colors.border.withAlpha(25);
 
     final textCol = isSelected ? colors.goldPrimary : colors.textSecondary;
 

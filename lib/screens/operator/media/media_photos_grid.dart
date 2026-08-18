@@ -144,82 +144,83 @@ class _PhotoCardItemState extends State<_PhotoCardItem> {
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
         onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+        child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: widget.isLive
-                  ? const Color(0xFF10B981)
+                  ? colors.live
                   : _isHovered
                   ? colors.border.withAlpha(context.isDark ? 80 : 50)
-                  : colors.border.withAlpha(context.isDark ? 35 : 20),
+                  : colors.border.withAlpha(context.isDark ? 30 : 20),
               width: widget.isLive ? 1.5 : 1.0,
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withAlpha(widget.isLive ? 120 : 60),
-                blurRadius: widget.isLive ? 8 : 4,
+                color: Colors.black.withAlpha(widget.isLive ? 140 : 80),
+                blurRadius: widget.isLive ? 10 : 6,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.file(
-                File(widget.path),
-                fit: BoxFit.cover,
-                errorBuilder: (_, e, s) => Container(
-                  color: colors.surface,
-                  child: Icon(Icons.broken_image, color: colors.textSecondary),
-                ),
-              ),
-              if (widget.isLive)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'LIVE',
-                      style: GoogleFonts.outfit(
-                        fontSize: 8,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.black,
-                      ),
-                    ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(9),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.file(
+                  File(widget.path),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, e, s) => Container(
+                    color: colors.surface,
+                    child: Icon(Icons.broken_image, color: colors.textSecondary),
                   ),
-                )
-              else if (_isHovered)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: GestureDetector(
-                    onTap: widget.onDelete,
+                ),
+                if (widget.isLive)
+                  Positioned(
+                    top: 6,
+                    right: 6,
                     child: Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withAlpha(160),
-                        shape: BoxShape.circle,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
                       ),
-                      child: Icon(
-                        Icons.close,
-                        size: 12,
-                        color: colors.roseDanger,
+                      decoration: BoxDecoration(
+                        color: colors.live,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        'LIVE',
+                        style: GoogleFonts.outfit(
+                          fontSize: 8,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (_isHovered)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: GestureDetector(
+                      onTap: widget.onDelete,
+                      child: Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withAlpha(160),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.close,
+                          size: 12,
+                          color: colors.roseDanger,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

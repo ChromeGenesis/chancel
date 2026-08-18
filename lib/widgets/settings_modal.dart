@@ -7,15 +7,14 @@ import 'glass_widgets.dart';
 import 'settings_correction_section.dart';
 import 'settings/settings_appearance_section.dart';
 import 'settings/settings_general_section.dart';
-import 'settings/settings_logo_section.dart';
 import 'settings/settings_speech_section.dart';
 
 class SettingsModal extends StatefulWidget {
-  final VoidCallback? onSaved;
+  final ValueChanged<List<String>>? onSaved;
 
   const SettingsModal({super.key, this.onSaved});
 
-  static Future<void> show(BuildContext context, {VoidCallback? onSaved}) {
+  static Future<void> show(BuildContext context, {ValueChanged<List<String>>? onSaved}) {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
@@ -32,7 +31,6 @@ class _SettingsModalState extends State<SettingsModal> {
   late final TextEditingController _correctionKeyController;
   late final TextEditingController _correctionBaseUrlController;
   late final TextEditingController _correctionModelController;
-  late bool _autoPush;
   late bool _correctionEnabled;
   late String _defaultTranslation;
   late String _correctionProvider;
@@ -56,7 +54,6 @@ class _SettingsModalState extends State<SettingsModal> {
     super.initState();
     final settings = SettingsService.instance;
     _keyController = TextEditingController(text: settings.deepgramApiKey);
-    _autoPush = settings.autoPush;
     _defaultTranslation = settings.defaultTranslation;
     _selectedThemeMode = AppThemeService.instance.themeMode;
     _selectedAccent = AppThemeService.instance.accent;
@@ -103,25 +100,56 @@ class _SettingsModalState extends State<SettingsModal> {
   }
 
   Future<void> _handleSave() async {
+    final settings = SettingsService.instance;
+    final themeService = AppThemeService.instance;
+
     final key = _keyController.text.trim();
     final correctionKey = _correctionKeyController.text.trim();
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
 
-    await SettingsService.instance.saveAll(
+    final List<String> changes = [];
+
+    if (settings.deepgramApiKey != key) {
+      changes.add('Deepgram Key');
+    }
+    if (settings.defaultTranslation != _defaultTranslation) {
+      changes.add('Default Translation ($_defaultTranslation)');
+    }
+    if (themeService.themeMode != _selectedThemeMode) {
+      final modeName = switch (_selectedThemeMode) {
+        ThemeMode.system => 'System Theme',
+        ThemeMode.dark => 'Dark Theme',
+        ThemeMode.light => 'Light Theme',
+      };
+      changes.add(modeName);
+    }
+    if (themeService.accent != _selectedAccent) {
+      changes.add('${_selectedAccent.label} Accent');
+    }
+    if (settings.correctionEnabled != _correctionEnabled) {
+      changes.add(_correctionEnabled ? 'AI Correction Enabled' : 'AI Correction Disabled');
+    }
+    if (settings.correctionApiKey != correctionKey ||
+        settings.correctionBaseUrl != correctionBaseUrl ||
+        settings.correctionModel != correctionModel) {
+      changes.add('AI Model & Key');
+    }
+
+    await settings.saveAll(
       deepgramKey: key,
       correctionKey: correctionKey,
-      autoPush: _autoPush,
+      autoPush: settings.autoPush,
       translation: _defaultTranslation,
       correctionBaseUrl: correctionBaseUrl,
       correctionModel: correctionModel,
       correctionEnabled: _correctionEnabled,
     );
 
-    await AppThemeService.instance.setThemeMode(_selectedThemeMode);
-    await AppThemeService.instance.setAccent(_selectedAccent);
+    await themeService.setThemeMode(_selectedThemeMode);
+    await themeService.setAccent(_selectedAccent);
 
-    widget.onSaved?.call();
+    widget.onSaved?.call(changes);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -259,9 +287,6 @@ class _SettingsModalState extends State<SettingsModal> {
                                         setState(() => _defaultTranslation = v);
                                       }
                                     },
-                                    autoPush: _autoPush,
-                                    onAutoPushChanged: (v) =>
-                                        setState(() => _autoPush = v),
                                   ),
                                 ],
                               ),
@@ -300,11 +325,6 @@ class _SettingsModalState extends State<SettingsModal> {
                         ),
                       ],
                     ),
-
-                    const SizedBox(height: 18),
-
-                    // Church Logo & Branding Section
-                    const SettingsLogoSection(),
 
                     const SizedBox(height: 18),
 

@@ -282,6 +282,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       controller: _videoController,
       fit: BoxFit.cover,
       controls: NoVideoControls,
+      subtitleViewConfiguration: const SubtitleViewConfiguration(
+        visible: false,
+      ),
     );
   }
 

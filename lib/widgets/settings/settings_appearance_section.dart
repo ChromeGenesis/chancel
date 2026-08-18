@@ -20,7 +20,7 @@ class SettingsAppearanceSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
+    final colors = context.colors;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -31,7 +31,7 @@ class SettingsAppearanceSection extends StatelessWidget {
           style: GoogleFonts.outfit(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white70 : const Color(0xFF475569),
+            color: colors.textSecondary,
           ),
         ),
         const SizedBox(height: 6),
@@ -70,7 +70,7 @@ class SettingsAppearanceSection extends StatelessWidget {
           style: GoogleFonts.outfit(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: isDark ? Colors.white70 : const Color(0xFF475569),
+            color: colors.textSecondary,
           ),
         ),
         const SizedBox(height: 6),
@@ -87,16 +87,12 @@ class SettingsAppearanceSection extends StatelessWidget {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF000000).withAlpha(180)
-                      : Colors.white.withAlpha(220),
+                  color: colors.surfaceVariant,
                   borderRadius: BorderRadius.circular(9),
                   border: Border.all(
                     color: selected
                         ? preset.darkPrimary
-                        : (isDark
-                              ? Colors.white.withAlpha(30)
-                              : Colors.black.withAlpha(25)),
+                        : colors.border.withAlpha(30),
                     width: selected ? 1.5 : 1,
                   ),
                 ),
@@ -119,9 +115,7 @@ class SettingsAppearanceSection extends StatelessWidget {
                         fontWeight: selected
                             ? FontWeight.bold
                             : FontWeight.w500,
-                        color: isDark
-                            ? Colors.white70
-                            : const Color(0xFF475569),
+                        color: colors.textSecondary,
                       ),
                     ),
                   ],

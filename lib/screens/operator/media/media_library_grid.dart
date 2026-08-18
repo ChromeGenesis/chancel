@@ -48,19 +48,17 @@ class MediaLibraryGrid extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isLive
-                      ? colors.primary
-                      : colors.border.withAlpha(context.isDark ? 45 : 25),
-                  width: isLive ? 2.0 : 1.0,
+                      ? colors.live
+                      : colors.border.withAlpha(context.isDark ? 30 : 20),
+                  width: isLive ? 1.5 : 1.0,
                 ),
-                boxShadow: isLive
-                    ? [
-                        BoxShadow(
-                          color: colors.primary.withAlpha(90),
-                          blurRadius: 12,
-                          offset: const Offset(0, 3),
-                        ),
-                      ]
-                    : [],
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(isLive ? 140 : 80),
+                    blurRadius: isLive ? 10 : 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(10),
@@ -96,7 +94,7 @@ class MediaLibraryGrid extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF10B981),
+                              color: colors.live,
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(

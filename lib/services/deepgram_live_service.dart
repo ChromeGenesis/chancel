@@ -99,7 +99,7 @@ class DeepgramLiveService {
       // firmament) now lives in the transcript-correction pipeline instead,
       // which is more precise than acoustic boosting anyway.
       final wsUrl = Uri.parse(
-        // nova-3: notably more accurate than nova-2 (fewer mishearings).
+        // nova-3: notably more accurate than nova-3 (fewer mishearings).
         // endpointing=1500: only finalize an utterance after 1.5s of silence,
         //   so emphatic/breath pauses mid-sentence no longer split one spoken
         //   sentence into several lines (was: every is_final committed).

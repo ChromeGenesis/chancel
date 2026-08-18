@@ -89,7 +89,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                     Icon(Icons.unfold_more, size: 12, color: colors.textMuted),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   selectedDisplay != null
                       ? 'Target: ${selectedDisplay!.size.width.toInt()}x${selectedDisplay!.size.height.toInt()}'
@@ -97,10 +97,11 @@ class SidebarDisplaySelector extends StatelessWidget {
                             ? 'Projector connected'
                             : 'TV sub-window ready'),
                   style: GoogleFonts.outfit(
-                    fontSize: 9,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
                     color: isMultiScreen
                         ? colors.emeraldLive
-                        : colors.textMuted,
+                        : colors.textSecondary,
                   ),
                 ),
               ],
