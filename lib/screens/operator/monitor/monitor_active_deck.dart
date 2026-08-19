@@ -27,6 +27,7 @@ class MonitorActiveDeck extends StatelessWidget {
     final colors = context.colors;
 
     return Container(
+      width: double.infinity,
       height: 116,
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(10),
@@ -397,62 +398,94 @@ class MonitorActiveDeck extends StatelessWidget {
   Widget _buildCountdownDeck(BuildContext context) {
     final colors = context.colors;
     final cd = state.activeCountdown!;
-    final remSec = cd.calculateRemainingSeconds();
-    final minutes = (remSec ~/ 60).toString().padLeft(2, '0');
-    final seconds = (remSec % 60).toString().padLeft(2, '0');
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // ── Top Bar: Header & Centered Pause / Reset ──
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+            // Left: Header
             _DeckSectionHeader(
-              icon: Icons.timer,
-              label: 'COUNTDOWN TIMER',
+              icon: Icons.timer_outlined,
+              label: 'COUNTDOWN',
               color: colors.goldPrimary,
             ),
-            Text(
-              '$minutes:$seconds',
-              style: GoogleFonts.firaCode(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: colors.goldPrimary,
-              ),
+            const Spacer(),
+
+            // Center: Main Transport (Pause/Start & Reset)
+            _DeckActionButton(
+              icon: cd.isRunning
+                  ? Icons.pause_rounded
+                  : Icons.play_arrow_rounded,
+              label: cd.isRunning ? 'Pause' : 'Start',
+              color: cd.isRunning ? colors.goldPrimary : colors.emeraldLive,
+              onTap: displaySync.toggleCountdownPlay,
             ),
+            const SizedBox(width: 6),
+            _DeckActionButton(
+              icon: Icons.restart_alt_rounded,
+              label: 'Reset',
+              color: colors.textPrimary,
+              onTap: displaySync.resetCountdown,
+            ),
+            const Spacer(),
           ],
         ),
+
+        // ── Bottom Row: Quick Increment & Decrement Buttons ──
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
-            IconButton(
-              icon: Icon(cd.isRunning ? Icons.pause : Icons.play_arrow),
-              iconSize: 16,
-              tooltip: cd.isRunning ? 'Pause' : 'Start',
-              color: colors.goldPrimary,
-              onPressed: displaySync.toggleCountdownPlay,
+            Expanded(
+              child: _CountdownQuickAdjustButton(
+                label: '-5m',
+                tooltip: 'Subtract 5 minutes',
+                onPressed: () => displaySync.adjustCountdownSeconds(-300),
+                isNegative: true,
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.refresh),
-              iconSize: 16,
-              tooltip: 'Reset',
-              color: colors.textSecondary,
-              onPressed: displaySync.resetCountdown,
+            const SizedBox(width: 4),
+            Expanded(
+              child: _CountdownQuickAdjustButton(
+                label: '-1m',
+                tooltip: 'Subtract 1 minute',
+                onPressed: () => displaySync.adjustCountdownSeconds(-60),
+                isNegative: true,
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.remove),
-              iconSize: 16,
-              tooltip: '-1 min',
-              color: colors.textSecondary,
-              onPressed: () => displaySync.adjustCountdownSeconds(-60),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _CountdownQuickAdjustButton(
+                label: '-30s',
+                tooltip: 'Subtract 30 seconds',
+                onPressed: () => displaySync.adjustCountdownSeconds(-30),
+                isNegative: true,
+              ),
             ),
-            IconButton(
-              icon: const Icon(Icons.add),
-              iconSize: 16,
-              tooltip: '+1 min',
-              color: colors.textSecondary,
-              onPressed: () => displaySync.adjustCountdownSeconds(60),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _CountdownQuickAdjustButton(
+                label: '+30s',
+                tooltip: 'Add 30 seconds',
+                onPressed: () => displaySync.adjustCountdownSeconds(30),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _CountdownQuickAdjustButton(
+                label: '+1m',
+                tooltip: 'Add 1 minute',
+                onPressed: () => displaySync.adjustCountdownSeconds(60),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _CountdownQuickAdjustButton(
+                label: '+5m',
+                tooltip: 'Add 5 minutes',
+                onPressed: () => displaySync.adjustCountdownSeconds(300),
+              ),
             ),
           ],
         ),
@@ -742,3 +775,97 @@ class _DeckPillButton extends StatelessWidget {
     );
   }
 }
+
+class _DeckActionButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _DeckActionButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withAlpha(25),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withAlpha(80)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 13, color: color),
+            const SizedBox(width: 3),
+            Text(
+              label,
+              style: GoogleFonts.outfit(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CountdownQuickAdjustButton extends StatelessWidget {
+  final String label;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final bool isNegative;
+
+  const _CountdownQuickAdjustButton({
+    required this.label,
+    required this.tooltip,
+    required this.onPressed,
+    this.isNegative = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final color = isNegative ? colors.roseDanger : colors.goldPrimary;
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 7),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color.withAlpha(25),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: color.withAlpha(70)),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.firaCode(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+            maxLines: 1,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+

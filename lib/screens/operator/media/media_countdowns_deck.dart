@@ -153,7 +153,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
 
     return SingleChildScrollView(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 1. Live Countdown Status & Master Transport Strip
           if (isCdLive) ...[

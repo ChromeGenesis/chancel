@@ -157,7 +157,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
 
     return SingleChildScrollView(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // ── 1. Live Alert Status & Master Transport Strip ─────────────
           if (isAlertLive) ...[

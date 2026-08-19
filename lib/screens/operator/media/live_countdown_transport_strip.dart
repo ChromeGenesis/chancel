@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
@@ -7,7 +8,7 @@ import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
 /// Top control strip showing live countdown state, ticking time digits, and transport buttons.
-class LiveCountdownTransportStrip extends StatelessWidget {
+class LiveCountdownTransportStrip extends StatefulWidget {
   final CountdownItem activeCd;
   final bool isRunning;
   final int remainingSec;
@@ -21,24 +22,231 @@ class LiveCountdownTransportStrip extends StatelessWidget {
     required this.displaySync,
   });
 
-  Widget _buildQuickAdjustButton(
-    BuildContext context,
-    String label,
-    VoidCallback onTap,
-  ) {
+  @override
+  State<LiveCountdownTransportStrip> createState() =>
+      _LiveCountdownTransportStripState();
+}
+
+class _LiveCountdownTransportStripState
+    extends State<LiveCountdownTransportStrip> {
+  int _adjustMinutes = 1;
+  int _adjustSeconds = 30;
+
+  late final TextEditingController _minController;
+  late final TextEditingController _secController;
+  late final FocusNode _minFocus;
+  late final FocusNode _secFocus;
+
+  @override
+  void initState() {
+    super.initState();
+    _minController = TextEditingController(text: _adjustMinutes.toString());
+    _secController = TextEditingController(text: _adjustSeconds.toString());
+    _minFocus = FocusNode()
+      ..addListener(() {
+        if (!_minFocus.hasFocus) _commitMinutes(_minController.text);
+      });
+    _secFocus = FocusNode()
+      ..addListener(() {
+        if (!_secFocus.hasFocus) _commitSeconds(_secController.text);
+      });
+  }
+
+  @override
+  void dispose() {
+    _minController.dispose();
+    _secController.dispose();
+    _minFocus.dispose();
+    _secFocus.dispose();
+    super.dispose();
+  }
+
+  void _commitMinutes(String raw) {
+    final parsed = int.tryParse(raw);
+    final clamped = (parsed ?? _adjustMinutes).clamp(1, 60);
+    setState(() => _adjustMinutes = clamped);
+    _minController.text = clamped.toString();
+  }
+
+  void _commitSeconds(String raw) {
+    final parsed = int.tryParse(raw);
+    final clamped = (parsed ?? _adjustSeconds).clamp(1, 59);
+    setState(() => _adjustSeconds = clamped);
+    _secController.text = clamped.toString();
+  }
+
+  Widget _buildQuickAdjustChip({
+    required BuildContext context,
+    required String label,
+    required VoidCallback onTap,
+    bool isPositive = true,
+  }) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+    final color = isPositive ? colors.goldPrimary : colors.roseDanger;
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(6),
+      borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withAlpha(20),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.white.withAlpha(30)),
+          color: color.withAlpha(isDark ? 40 : 50),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withAlpha(100), width: 1.2),
         ),
         child: Text(
           label,
-          style: GoogleFonts.outfit(fontSize: 11, fontWeight: FontWeight.bold),
+          style: GoogleFonts.firaCode(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInlineUnitStepper({
+    required BuildContext context,
+    required String label,
+    required int value,
+    required TextEditingController controller,
+    required FocusNode focusNode,
+    required String Function(String) onCommit,
+    required VoidCallback onAdd,
+    required VoidCallback onSub,
+  }) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+
+    return Container(
+      height: 36,
+      decoration: BoxDecoration(
+        color: colors.surface.withAlpha(isDark ? 200 : 230),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.border.withAlpha(100), width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(isDark ? 40 : 15),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Sub button (-)
+            Tooltip(
+              message: 'Subtract $value$label',
+              child: Material(
+                color: colors.roseDanger.withAlpha(isDark ? 45 : 30),
+                child: InkWell(
+                  onTap: onSub,
+                  splashColor: colors.roseDanger.withAlpha(60),
+                  highlightColor: colors.roseDanger.withAlpha(40),
+                  child: SizedBox(
+                    width: 32,
+                    height: 36,
+                    child: Icon(
+                      Icons.remove_rounded,
+                      size: 15,
+                      color: colors.roseDanger,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            // Divider
+            Container(width: 1, height: 36, color: colors.border.withAlpha(80)),
+
+            // Mini entry — tap to type a value directly
+            SizedBox(
+              width: 52,
+              height: 36,
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    SizedBox(
+                      width: 30,
+                      child: TextField(
+                        controller: controller,
+                        focusNode: focusNode,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: 2,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onSubmitted: (v) {
+                          onCommit(v);
+                          focusNode.unfocus();
+                        },
+                        onTap: () => controller.selection = TextSelection(
+                          baseOffset: 0,
+                          extentOffset: controller.text.length,
+                        ),
+                        style: GoogleFonts.firaCode(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: colors.textPrimary,
+                        ),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                          counterText: '',
+                        ),
+                        cursorColor: colors.primary,
+                        cursorWidth: 1.5,
+                      ),
+                    ),
+                    Text(
+                      label,
+                      style: GoogleFonts.outfit(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: colors.goldPrimary,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Divider
+            Container(width: 1, height: 36, color: colors.border.withAlpha(80)),
+
+            // Add button (+)
+            Tooltip(
+              message: 'Add $value$label',
+              child: Material(
+                color: colors.goldPrimary.withAlpha(isDark ? 45 : 30),
+                child: InkWell(
+                  onTap: onAdd,
+                  splashColor: colors.goldPrimary.withAlpha(60),
+                  highlightColor: colors.goldPrimary.withAlpha(40),
+                  child: SizedBox(
+                    width: 32,
+                    height: 36,
+                    child: Icon(
+                      Icons.add_rounded,
+                      size: 15,
+                      color: colors.goldPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -48,9 +256,13 @@ class LiveCountdownTransportStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.isDark;
+    final isRunning = widget.isRunning;
+    final activeCd = widget.activeCd;
+    final remainingSec = widget.remainingSec;
+    final displaySync = widget.displaySync;
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
@@ -69,7 +281,9 @@ class LiveCountdownTransportStrip extends StatelessWidget {
         ],
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
+          // ── Row 1: Status badge + Title & Subtitle + Digital Clock ───────────
           Row(
             children: [
               LiveBadge(
@@ -118,15 +332,16 @@ class LiveCountdownTransportStrip extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          // Transport Control Buttons
+          const SizedBox(height: 10),
+
+          // ── Row 2: Transport & Inline Multi-Unit Controls ───────────────────
           Row(
             children: [
               // Play/Pause button
               ElevatedButton.icon(
                 icon: Icon(
                   isRunning ? Icons.pause : Icons.play_arrow,
-                  size: 16,
+                  size: 15,
                 ),
                 label: Text(isRunning ? 'Pause' : 'Start'),
                 style: ElevatedButton.styleFrom(
@@ -137,8 +352,8 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                       ? colors.textPrimary
                       : colors.liveBadgeText,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
+                    horizontal: 12,
+                    vertical: 7,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -146,16 +361,17 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                 ),
                 onPressed: displaySync.toggleCountdownPlay,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
+
               // Reset button
               OutlinedButton.icon(
-                icon: const Icon(Icons.restart_alt, size: 15),
+                icon: const Icon(Icons.restart_alt, size: 14),
                 label: const Text('Reset'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: colors.textSecondary,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
+                    horizontal: 9,
+                    vertical: 7,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -164,41 +380,80 @@ class LiveCountdownTransportStrip extends StatelessWidget {
                 onPressed: displaySync.resetCountdown,
               ),
               const SizedBox(width: 8),
-              // -1m / +1m / +5m
-              _buildQuickAdjustButton(
-                context,
-                '-1m',
-                () => displaySync.adjustCountdownSeconds(-60),
+
+              // Subtle divider
+              Container(
+                height: 20,
+                width: 1,
+                color: colors.border.withAlpha(40),
+              ),
+              const SizedBox(width: 8),
+
+              // Minutes Stepper (- / +)
+              _buildInlineUnitStepper(
+                context: context,
+                label: 'm',
+                value: _adjustMinutes,
+                controller: _minController,
+                focusNode: _minFocus,
+                onCommit: (v) { _commitMinutes(v); return v; },
+                onSub: () => displaySync.adjustCountdownSeconds(-_adjustMinutes * 60),
+                onAdd: () => displaySync.adjustCountdownSeconds(_adjustMinutes * 60),
+              ),
+              const SizedBox(width: 6),
+
+              // Seconds Stepper (- / +)
+              _buildInlineUnitStepper(
+                context: context,
+                label: 's',
+                value: _adjustSeconds,
+                controller: _secController,
+                focusNode: _secFocus,
+                onCommit: (v) { _commitSeconds(v); return v; },
+                onSub: () => displaySync.adjustCountdownSeconds(-_adjustSeconds),
+                onAdd: () => displaySync.adjustCountdownSeconds(_adjustSeconds),
+              ),
+              const SizedBox(width: 8),
+
+              // Quick Presets
+              _buildQuickAdjustChip(
+                context: context,
+                label: '-5m',
+                isPositive: false,
+                onTap: () => displaySync.adjustCountdownSeconds(-300),
               ),
               const SizedBox(width: 4),
-              _buildQuickAdjustButton(
-                context,
-                '+1m',
-                () => displaySync.adjustCountdownSeconds(60),
+              _buildQuickAdjustChip(
+                context: context,
+                label: '+1m',
+                isPositive: true,
+                onTap: () => displaySync.adjustCountdownSeconds(60),
               ),
               const SizedBox(width: 4),
-              _buildQuickAdjustButton(
-                context,
-                '+5m',
-                () => displaySync.adjustCountdownSeconds(300),
+              _buildQuickAdjustChip(
+                context: context,
+                label: '+5m',
+                isPositive: true,
+                onTap: () => displaySync.adjustCountdownSeconds(300),
               ),
               const Spacer(),
+
               // End / Show Logo
               OutlinedButton.icon(
                 icon: Icon(
                   Icons.stop_circle_outlined,
-                  size: 15,
+                  size: 14,
                   color: colors.roseDanger,
                 ),
                 label: Text(
                   'End Countdown',
-                  style: TextStyle(color: colors.roseDanger),
+                  style: TextStyle(color: colors.roseDanger, fontSize: 12),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors.roseDanger.withAlpha(120)),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
-                    vertical: 8,
+                    vertical: 7,
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -213,3 +468,4 @@ class LiveCountdownTransportStrip extends StatelessWidget {
     );
   }
 }
+
