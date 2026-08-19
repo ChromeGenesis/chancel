@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../shared/text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 import '../shared/hover_builder.dart';
@@ -105,7 +105,7 @@ class GlassButton extends StatelessWidget {
                   ],
                   Text(
                     label,
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       color: text,
                       fontSize: fontSize,
                       fontWeight: FontWeight.bold,

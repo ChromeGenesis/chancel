@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
@@ -122,7 +121,7 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                           const SizedBox(width: 5),
                           Text(
                             isBroadcasting ? 'ON AIR' : 'STANDBY',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isBroadcasting
@@ -157,7 +156,7 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                       Expanded(
                         child: Text(
                           'REHEARSAL — preview only, projector untouched',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                             color: Colors.amber,
@@ -177,7 +176,7 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                           ),
                           child: Text(
                             'GO LIVE',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                               color: colors.liveBadgeText,

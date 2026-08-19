@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/shared/text_style_cache.dart';
 
 class TvFullscreenButton extends StatelessWidget {
   final bool showControls;
@@ -62,7 +62,7 @@ class TvStandbyWatermark extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'MCFAN OUTREACH',
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 20,
                 letterSpacing: 6,
                 fontWeight: FontWeight.bold,

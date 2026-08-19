@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../shared/text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -72,7 +72,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
                     size: 15,
                   ),
                   child: DefaultTextStyle(
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       color: isSelected
                           ? colors.scaffoldBackground
                           : colors.textSecondary,
@@ -126,7 +126,7 @@ class GlassSelect<T> extends StatelessWidget {
         if (label != null) ...[
           Text(
             label!,
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               color: colors.textSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -165,7 +165,7 @@ class GlassSelect<T> extends StatelessWidget {
                     children: [
                       Text(
                         item.label,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 12,
                           color: isCurrent
                               ? colors.goldPrimary
@@ -207,7 +207,7 @@ class GlassSelect<T> extends StatelessWidget {
                               selectedItem.label,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 12,
                                 color: colors.textPrimary,
                                 fontWeight: FontWeight.w600,

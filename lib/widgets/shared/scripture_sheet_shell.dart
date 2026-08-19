@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 import '../glass/glass_button.dart';
@@ -64,7 +64,7 @@ class ScriptureSheetShell extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 title,
-                style: GoogleFonts.outfit(
+                style: OutfitStyle.get(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
                   color: colors.foreground,

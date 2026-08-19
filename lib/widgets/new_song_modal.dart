@@ -172,7 +172,7 @@ class _NewSongModalState extends State<NewSongModal> {
                 const SizedBox(width: 3),
                 Text(
                   label,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: tagColor,
@@ -216,7 +216,7 @@ class _NewSongModalState extends State<NewSongModal> {
                 const SizedBox(width: 6),
                 Text(
                   '$slideCount ${slideCount == 1 ? 'Slide' : 'Slides'} Generated',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
                     color: colors.primary,
@@ -273,7 +273,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                 TextField(
                                   controller: _titleController,
                                   autofocus: true,
-                                  style: GoogleFonts.outfit(
+                                  style: OutfitStyle.get(
                                     fontSize: 13,
                                     color: colors.textPrimary,
                                   ),
@@ -337,7 +337,7 @@ class _NewSongModalState extends State<NewSongModal> {
                       const SizedBox(height: 4),
                       TextField(
                         controller: _artistController,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 13,
                           color: colors.textPrimary,
                         ),
@@ -367,7 +367,7 @@ class _NewSongModalState extends State<NewSongModal> {
                           ),
                           Text(
                             'Blank lines auto-split slides',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
                               color: colors.goldPrimary,
@@ -428,7 +428,7 @@ class _NewSongModalState extends State<NewSongModal> {
                         focusNode: _lyricsFocusNode,
                         minLines: 8,
                         maxLines: 12,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 12.5,
                           color: colors.textPrimary,
                           height: 1.4,
@@ -489,7 +489,7 @@ class _NewSongModalState extends State<NewSongModal> {
                           _titleController.text.trim().isEmpty
                               ? 'Key of $_selectedKey'
                               : '${_titleController.text.trim()} • Key of $_selectedKey',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
                             color: colors.primary,
@@ -530,7 +530,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                 const SizedBox(height: 8),
                                 Text(
                                   'Real-Time Slide Breakdown',
-                                  style: GoogleFonts.outfit(
+                                  style: OutfitStyle.get(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     color: colors.textPrimary,
@@ -540,7 +540,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                 Text(
                                   'As you type or paste lyrics on the left, presentation slides will automatically chunk and render here.',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.outfit(
+                                  style: OutfitStyle.get(
                                     fontSize: 10.5,
                                     color: colors.textMuted,
                                     height: 1.3,
@@ -606,7 +606,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                           ),
                                           child: Text(
                                             section.name.toUpperCase(),
-                                            style: GoogleFonts.outfit(
+                                            style: OutfitStyle.get(
                                               fontSize: 9,
                                               fontWeight: FontWeight.w800,
                                               color: accent,
@@ -628,7 +628,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                     ...section.lines.map(
                                       (line) => Text(
                                         line,
-                                        style: GoogleFonts.outfit(
+                                        style: OutfitStyle.get(
                                           fontSize: 11,
                                           color: colors.textPrimary,
                                           height: 1.3,

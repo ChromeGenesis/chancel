@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/shared/text_style_cache.dart';
 import '../../services/theme_service.dart';
 
 class SidebarTranslationSelector extends StatelessWidget {
@@ -89,7 +89,7 @@ class SidebarTranslationSelector extends StatelessWidget {
                 Expanded(
                   child: Text(
                     'Bible: $activeTranslation',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: colors.primary,
@@ -130,7 +130,7 @@ class SidebarTranslationSelector extends StatelessWidget {
           Expanded(
             child: Text(
               code,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                 color: isSelected ? colors.primary : colors.foreground,
@@ -147,7 +147,7 @@ class SidebarTranslationSelector extends StatelessWidget {
             ),
             child: Text(
               badge,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 9,
                 fontWeight: FontWeight.w600,
                 color: badge == 'Offline'

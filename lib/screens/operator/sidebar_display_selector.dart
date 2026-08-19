@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/shared/text_style_cache.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import '../../services/theme_service.dart';
 
@@ -79,7 +79,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                         isMultiScreen
                             ? '${availableDisplays.length} Screens Active'
                             : 'Single Monitor',
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: colors.textSecondary,
@@ -96,7 +96,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                       : (isMultiScreen
                             ? 'Projector connected'
                             : 'TV sub-window ready'),
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
                     color: isMultiScreen
@@ -121,7 +121,7 @@ class SidebarDisplaySelector extends StatelessWidget {
           enabled: false,
           child: Text(
             '1 Screen Detected',
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: 11,
               color: colors.textSecondary,
             ),
@@ -161,7 +161,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 11,
                           fontWeight: isSelected
                               ? FontWeight.bold
@@ -173,7 +173,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                       ),
                       Text(
                         res,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 9,
                           color: colors.textMuted,
                         ),
@@ -193,7 +193,7 @@ class SidebarDisplaySelector extends StatelessWidget {
                     ),
                     child: Text(
                       'Auto',
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 8,
                         fontWeight: FontWeight.bold,
                         color: colors.emeraldLive,
@@ -218,7 +218,7 @@ class SidebarDisplaySelector extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               'Rescan Displays',
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: colors.textSecondary,

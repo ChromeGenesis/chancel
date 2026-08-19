@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
@@ -40,7 +39,7 @@ class SettingsLogoSection extends StatelessWidget {
               children: [
                 Text(
                   'Church Logo & Branding',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: colors.textPrimary,
@@ -48,7 +47,7 @@ class SettingsLogoSection extends StatelessWidget {
                 ),
                 Text(
                   'Template, photo & name shown when you press LOGO (F4)',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11,
                     color: colors.textSecondary,
                   ),
@@ -105,7 +104,7 @@ class SettingsLogoSection extends StatelessWidget {
                   children: [
                     Text(
                       churchLogo.name,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
@@ -114,7 +113,7 @@ class SettingsLogoSection extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       logoTemplateById(churchLogo.template).label,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 11,
                         color: colors.goldPrimary,
                       ),

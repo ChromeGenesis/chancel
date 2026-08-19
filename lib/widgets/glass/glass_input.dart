@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../shared/text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -14,7 +14,7 @@ InputDecoration glassInputDecoration({
 
   return InputDecoration(
     hintText: hintText,
-    hintStyle: GoogleFonts.outfit(color: colors.textMuted, fontSize: 12),
+    hintStyle: OutfitStyle.get(color: colors.textMuted, fontSize: 12),
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     filled: true,

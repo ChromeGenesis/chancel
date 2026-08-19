@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../shared/text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -58,7 +58,7 @@ class GlassChip extends StatelessWidget {
                 ],
                 Text(
                   label,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                     color: textCol,

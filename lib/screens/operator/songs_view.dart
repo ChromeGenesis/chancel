@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
@@ -135,7 +134,7 @@ class _SongsViewState extends State<SongsView> {
                           _selectedFilter == 'custom'
                               ? 'No custom songs added yet'
                               : 'No songs found',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             color: colors.textMuted,
                             fontSize: 12,
                           ),
@@ -169,7 +168,7 @@ class _SongsViewState extends State<SongsView> {
               ? Center(
                   child: Text(
                     'Select a song from library',
-                    style: GoogleFonts.outfit(color: colors.textMuted),
+                    style: OutfitStyle.get(fontSize: 12, color: colors.textMuted),
                   ),
                 )
               : GlassMorphicCard(
@@ -190,7 +189,7 @@ class _SongsViewState extends State<SongsView> {
                             children: [
                               Text(
                                 widget.selectedSong!.title,
-                                style: GoogleFonts.outfit(
+                                style: OutfitStyle.get(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 14,
                                   color: colors.foreground,
@@ -198,7 +197,7 @@ class _SongsViewState extends State<SongsView> {
                               ),
                               Text(
                                 '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
-                                style: GoogleFonts.outfit(
+                                style: OutfitStyle.get(
                                   fontSize: 11,
                                   color: colors.primary,
                                 ),
@@ -207,7 +206,7 @@ class _SongsViewState extends State<SongsView> {
                           ),
                           Text(
                             'Click any slide to project live',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10,
                               color: colors.textMuted,
                             ),
@@ -251,7 +250,7 @@ class _SongsViewState extends State<SongsView> {
                                 children: [
                                   Text(
                                     section.name.toUpperCase(),
-                                    style: GoogleFonts.outfit(
+                                    style: OutfitStyle.get(
                                       color: colors.primary,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 11,
@@ -261,7 +260,7 @@ class _SongsViewState extends State<SongsView> {
                                   ...section.lines.map(
                                     (l) => Text(
                                       l,
-                                      style: GoogleFonts.outfit(
+                                      style: OutfitStyle.get(
                                         color: colors.foreground,
                                         fontSize: 12,
                                       ),

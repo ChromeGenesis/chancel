@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../models/models.dart';
 import '../screens/tv/tv_alert_ticker.dart';
@@ -158,14 +157,14 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
               controller: _textController,
               maxLines: 2,
               onChanged: (_) => setState(() {}),
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 13,
                 color: colors.foreground,
               ),
               decoration: InputDecoration(
                 hintText:
                     'Type alert text (e.g. Parent of Child #302 to Nursery, License Plate ABC-123...)',
-                hintStyle: GoogleFonts.outfit(
+                hintStyle: OutfitStyle.get(
                   fontSize: 12,
                   color: colors.textMuted,
                 ),
@@ -227,7 +226,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                       children: [
                         Text(
                           cat.name,
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 11.5,
                             fontWeight: isSelected
                                 ? FontWeight.bold
@@ -287,7 +286,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                           Text(
                             st.name,
                             textAlign: TextAlign.center,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10,
                               fontWeight: isSelected
                                   ? FontWeight.bold
@@ -346,7 +345,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                                 child: Center(
                                   child: Text(
                                     spd.toUpperCase(),
-                                    style: GoogleFonts.outfit(
+                                    style: OutfitStyle.get(
                                       fontSize: 10.5,
                                       fontWeight: isSel
                                           ? FontWeight.bold
@@ -414,7 +413,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                                     child: Center(
                                       child: Text(
                                         lp['label'] as String,
-                                        style: GoogleFonts.outfit(
+                                        style: OutfitStyle.get(
                                           fontSize: 10.5,
                                           fontWeight: isSel
                                               ? FontWeight.bold

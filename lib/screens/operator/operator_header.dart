@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
@@ -129,7 +128,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                     children: [
                       Text(
                         'Rhema Live',
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
                           color: colors.foreground,
@@ -150,7 +149,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                         ),
                         child: Text(
                           'STUDIO',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontWeight: FontWeight.w800,
                             fontSize: 9,
                             color: colors.primary,
@@ -161,7 +160,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                   ),
                   Text(
                     'Presentation',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 10,
                       color: colors.textSecondary,
                     ),
@@ -486,7 +485,7 @@ class _HeaderLogoControl extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           isActive ? 'LOGO ON' : 'LOGO (F4)',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             color: text,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

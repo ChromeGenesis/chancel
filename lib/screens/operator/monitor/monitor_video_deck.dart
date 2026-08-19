@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -45,7 +46,7 @@ class MonitorVideoDeck extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     'VIDEO CONTROLS',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 9,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.5,

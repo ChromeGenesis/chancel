@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -68,7 +67,7 @@ class LiveAlertTransportStrip extends StatelessWidget {
                 ),
                 child: Text(
                   activeAlert.category.toUpperCase(),
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 9.5,
                     fontWeight: FontWeight.bold,
                     color: colors.primary,
@@ -78,7 +77,7 @@ class LiveAlertTransportStrip extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 'Speed: ${activeAlert.speed.toUpperCase()} · ${activeAlert.loopCount == 0 ? "Continuous" : "${activeAlert.loopCount}x Loop"}',
-                style: GoogleFonts.outfit(
+                style: OutfitStyle.get(
                   fontSize: 10.5,
                   color: colors.textSecondary,
                 ),

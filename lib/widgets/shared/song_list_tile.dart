@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../models/models.dart';
 import '../../services/theme_service.dart';
@@ -61,7 +61,7 @@ class SongListTile extends StatelessWidget {
                     children: [
                       Text(
                         song.title,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
                           color: isSelected
@@ -73,7 +73,7 @@ class SongListTile extends StatelessWidget {
                       ),
                       Text(
                         song.artist,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 10,
                           color: colors.textMuted,
                         ),
@@ -103,7 +103,7 @@ class SongListTile extends StatelessWidget {
                         ),
                         child: Text(
                           'CUSTOM',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             color: colors.goldPrimary,
                             fontSize: 8,
                             fontWeight: FontWeight.w700,
@@ -123,7 +123,7 @@ class SongListTile extends StatelessWidget {
                       ),
                       child: Text(
                         '${song.sections.length} Slides',
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           color: colors.primary,
                           fontSize: 9,
                           fontWeight: FontWeight.bold,

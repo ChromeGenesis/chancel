@@ -210,7 +210,7 @@ class _LiveCountdownTransportStripState
                     ),
                     Text(
                       label,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         color: colors.goldPrimary,
@@ -302,7 +302,7 @@ class _LiveCountdownTransportStripState
                   children: [
                     Text(
                       activeCd.title,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
@@ -312,7 +312,7 @@ class _LiveCountdownTransportStripState
                     ),
                     Text(
                       activeCd.subtitle,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 10.5,
                         color: colors.textSecondary,
                       ),
@@ -323,7 +323,7 @@ class _LiveCountdownTransportStripState
               // Time Digits
               Text(
                 formatDurationMs(remainingSec.abs() * 1000),
-                style: GoogleFonts.outfit(
+                style: OutfitStyle.get(
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
                   color: remainingSec < 0 ? colors.roseDanger : colors.primary,

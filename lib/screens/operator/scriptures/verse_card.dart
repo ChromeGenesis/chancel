@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
@@ -55,7 +54,7 @@ class VerseCard extends StatelessWidget {
                       ),
                       child: Text(
                         verse.reference,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           color: colors.primary,
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
@@ -75,7 +74,7 @@ class VerseCard extends StatelessWidget {
                       child: Center(
                         child: Text(
                           '${verse.verse}',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             color: isLive
                                 ? colors.scaffoldBackground
                                 : colors.primary,
@@ -91,7 +90,7 @@ class VerseCard extends StatelessWidget {
           Expanded(
             child: Text(
               verse.text,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 13,
                 color: colors.foreground,
                 height: 1.35,

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../shared/text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 import 'glass_input.dart';
@@ -73,7 +73,7 @@ class GlassSearchField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
-      style: GoogleFonts.outfit(fontSize: fontSize, color: colors.foreground),
+      style: OutfitStyle.get(fontSize: fontSize, color: colors.foreground),
       decoration: glassInputDecoration(
         context: context,
         hintText: hintText,

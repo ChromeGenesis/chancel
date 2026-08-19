@@ -32,7 +32,7 @@ class SpokenReferencesStrip extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               'Spoken (${verses.length})',
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontWeight: FontWeight.bold,
                 fontSize: 11,
                 color: colors.foreground,
@@ -89,7 +89,7 @@ class SpokenReferencesStrip extends StatelessWidget {
                             children: [
                               Text(
                                 item.reference,
-                                style: GoogleFonts.outfit(
+                                style: OutfitStyle.get(
                                   color: isLive
                                       ? colors.textGold
                                       : colors.primary,

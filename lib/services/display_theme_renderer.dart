@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import '../widgets/shared/text_style_cache.dart';
+import 'package:flutter/material.dart';
 import '../models/models.dart';
 import 'css_gradient_parser.dart';
 

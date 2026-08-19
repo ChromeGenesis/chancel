@@ -84,7 +84,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                 children: [
                   Text(
                     'AI Citation Correction & Polish',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       color: colors.textPrimary,
@@ -95,7 +95,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     'OpenAI-compatible — works with Groq, Gemini, DeepSeek, OpenRouter.',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 10,
                       color: colors.textMuted,
                     ),
@@ -140,7 +140,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                       ),
                       Text(
                         'Auto-fills optimal model & endpoint',
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 10,
                           color: colors.textMuted,
                         ),
@@ -195,7 +195,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                               'model + base URL'
                         : 'Presets fill model + base URL · switching provider '
                               'clears the API key',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 9,
                       color: colors.textMuted,
                     ),
@@ -244,7 +244,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                               'fractions of a cent.'
                         : 'Correction is OFF — only the offline misrecognition '
                               'dictionary runs. Flip the switch to configure.',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 10,
                       color: colors.textMuted,
                     ),

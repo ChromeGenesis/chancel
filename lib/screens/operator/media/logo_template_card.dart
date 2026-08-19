@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
@@ -80,7 +79,7 @@ class LogoTemplateCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         label.toUpperCase(),
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
                           fontSize: 9,
                           letterSpacing: 0.3,
@@ -128,7 +127,7 @@ class LogoTemplateCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         description,
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 9.5,
                           fontWeight: FontWeight.w500,
                           color: noPhoto
@@ -240,7 +239,7 @@ class NewLogoTemplateCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   'NEW',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontWeight: FontWeight.bold,
                     fontSize: 9,
                     letterSpacing: 0.4,
@@ -275,7 +274,7 @@ class _InlineBadge extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: GoogleFonts.outfit(
+        style: OutfitStyle.get(
           fontSize: 7,
           fontWeight: FontWeight.w900,
           color: Colors.white70,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../services/logo_photo_picker.dart';
 import '../../../services/theme_service.dart';
@@ -51,7 +50,7 @@ class MediaTabButton extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 label,
-                style: GoogleFonts.outfit(
+                style: OutfitStyle.get(
                   fontSize: 12,
                   fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
                   color: isActive ? colors.primary : colors.textSecondary,
@@ -168,7 +167,7 @@ class _SubToggleBtn extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   label,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12,
                     fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
                     color: isActive

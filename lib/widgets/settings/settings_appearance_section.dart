@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -108,7 +107,7 @@ class SettingsAppearanceSection extends StatelessWidget {
                     const SizedBox(width: 6),
                     Text(
                       preset.label,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 11,
                         fontWeight: selected
                             ? FontWeight.bold

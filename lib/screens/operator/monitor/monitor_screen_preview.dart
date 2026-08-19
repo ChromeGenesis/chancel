@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
@@ -25,7 +25,7 @@ class MonitorScreenPreview extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'BLACKOUT ACTIVE',
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               color: Colors.redAccent,
               fontWeight: FontWeight.bold,
               fontSize: 12,
@@ -33,7 +33,7 @@ class MonitorScreenPreview extends StatelessWidget {
           ),
           Text(
             'Toggle ON AIR to restore projection',
-            style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10),
+            style: OutfitStyle.get(color: Colors.white54, fontSize: 10),
           ),
         ],
       );
@@ -46,7 +46,7 @@ class MonitorScreenPreview extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'BACKGROUND ONLY',
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               color: Colors.amber,
               fontWeight: FontWeight.bold,
               fontSize: 12,
@@ -54,7 +54,7 @@ class MonitorScreenPreview extends StatelessWidget {
           ),
           Text(
             'Press F3 to restore text',
-            style: GoogleFonts.outfit(color: Colors.white54, fontSize: 10),
+            style: OutfitStyle.get(color: Colors.white54, fontSize: 10),
           ),
         ],
       );
@@ -67,7 +67,7 @@ class MonitorScreenPreview extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Standby / Off Air',
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               color: Colors.white54,
               fontWeight: FontWeight.bold,
               fontSize: 12,
@@ -75,7 +75,7 @@ class MonitorScreenPreview extends StatelessWidget {
           ),
           Text(
             'Click any verse or slide to broadcast',
-            style: GoogleFonts.outfit(color: Colors.white30, fontSize: 10),
+            style: OutfitStyle.get(color: Colors.white30, fontSize: 10),
           ),
         ],
       );
@@ -285,7 +285,7 @@ class MonitorScreenPreview extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 9,
                     letterSpacing: 1,
                     color: Colors.white38,

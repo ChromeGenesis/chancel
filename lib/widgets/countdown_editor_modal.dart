@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../models/models.dart';
 import '../services/theme_service.dart';
@@ -146,7 +145,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                   children: [
                     Text(
                       title,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 11.5,
                         fontWeight: isSelected
                             ? FontWeight.bold
@@ -156,7 +155,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                     ),
                     Text(
                       description,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 9.5,
                         color: colors.textSecondary,
                       ),
@@ -235,7 +234,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
             const SizedBox(height: 5),
             TextField(
               controller: _titleController,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 13,
                 color: colors.textPrimary,
               ),
@@ -257,7 +256,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
             const SizedBox(height: 5),
             TextField(
               controller: _subtitleController,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 13,
                 color: colors.textPrimary,
               ),
@@ -298,7 +297,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                       children: [
                         Text(
                           'Minutes',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 12,
                             color: colors.textSecondary,
                           ),
@@ -316,7 +315,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                             ),
                             Text(
                               _minutes.toString().padLeft(2, '0'),
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: colors.primary,
@@ -353,7 +352,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                       children: [
                         Text(
                           'Seconds',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 12,
                             color: colors.textSecondary,
                           ),
@@ -373,7 +372,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                             ),
                             Text(
                               _seconds.toString().padLeft(2, '0'),
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                                 color: colors.primary,
@@ -438,7 +437,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
             const SizedBox(height: 5),
             TextField(
               controller: _endMsgController,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 13,
                 color: colors.textPrimary,
               ),
@@ -459,7 +458,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                 ),
                 Text(
                   'Count up in red (+00:01) if timer runs over',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11.5,
                     color: colors.textSecondary,
                   ),

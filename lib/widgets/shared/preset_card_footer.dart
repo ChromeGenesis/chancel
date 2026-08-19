@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -32,7 +32,7 @@ class PresetCardFooter extends StatelessWidget {
       children: [
         Text(
           isCurrent ? 'Broadcasting Now' : 'Click to Broadcast',
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: 9.5,
             fontWeight: FontWeight.w600,
             color: isCurrent ? accentColor : colors.textMuted,
@@ -92,7 +92,7 @@ class PresetCategoryTag extends StatelessWidget {
           ],
           Text(
             label.toUpperCase(),
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: 9,
               fontWeight: FontWeight.w800,
               color: color,

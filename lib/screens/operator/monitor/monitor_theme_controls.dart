@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -41,7 +40,7 @@ class MonitorThemeControls extends StatelessWidget {
         // Theme & Typography Controls Header
         Text(
           'OUTPUT STYLING & THEMES',
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: 11,
             fontWeight: FontWeight.bold,
             letterSpacing: 0.8,

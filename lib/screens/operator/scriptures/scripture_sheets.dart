@@ -56,7 +56,7 @@ void showTranscriptSheet(
               ? Center(
                   child: Text(
                     'No speech captured yet.',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       color: colors.textMuted,
                       fontSize: 12,
                     ),
@@ -79,7 +79,7 @@ void showTranscriptSheet(
                               ),
                               TextSpan(
                                 text: item.text,
-                                style: GoogleFonts.outfit(
+                                style: OutfitStyle.get(
                                   color: colors.textSecondary,
                                   fontSize: 12,
                                 ),
@@ -166,7 +166,7 @@ void showSpokenReferencesSheet(
                     ),
                     child: Text(
                       item.reference,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         color: colors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 11,
@@ -179,7 +179,7 @@ void showSpokenReferencesSheet(
                       item.text,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 11,
                         color: colors.textSecondary,
                         height: 1.3,

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -31,7 +31,7 @@ class MediaEmptyState extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: colors.textSecondary,
@@ -40,7 +40,7 @@ class MediaEmptyState extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: 12,
               color: colors.textSecondary.withAlpha(145),
             ),

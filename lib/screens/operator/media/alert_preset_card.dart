@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
@@ -75,7 +74,7 @@ class AlertPresetCard extends StatelessWidget {
                     ),
                     Text(
                       preset.loopCount == 0 ? '∞' : '${preset.loopCount}x',
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                         color: isCurrent ? accentColor : colors.textMuted,
@@ -91,7 +90,7 @@ class AlertPresetCard extends StatelessWidget {
                     preset.text,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,
                       height: 1.25,

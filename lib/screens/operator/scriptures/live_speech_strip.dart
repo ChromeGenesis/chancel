@@ -74,7 +74,7 @@ class LiveSpeechStrip extends StatelessWidget {
                   finalLine.isEmpty ? 'Listening…' : finalLine,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12,
                     color: colors.textSecondary,
                   ),

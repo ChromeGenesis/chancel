@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
 import '../../services/theme_service.dart';
@@ -141,7 +140,7 @@ class OperatorSidebar extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
                     color: isActive
