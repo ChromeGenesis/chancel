@@ -9,6 +9,7 @@ import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../services/video_thumbnail_manager.dart';
+import '../../../widgets/glass_widgets.dart';
 
 /// Studio-grade live video preview rendered directly inside the Live Monitor pane.
 class LiveMonitorVideoPreview extends StatefulWidget {
@@ -224,40 +225,21 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
+                  LiveBadge(
+                    label: widget.state.isVideoPlaying ? 'LIVE VIDEO' : 'PAUSED',
+                    color: widget.state.isVideoPlaying
+                        ? colors.roseDanger.withAlpha(220)
+                        : Colors.amber.withAlpha(220),
+                    textColor: Colors.white,
+                    showDot: true,
+                    dotColor: Colors.white,
+                    fontSize: 8.5,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
                       vertical: 2.5,
                     ),
-                    decoration: BoxDecoration(
-                      color: widget.state.isVideoPlaying
-                          ? colors.roseDanger.withAlpha(220)
-                          : Colors.amber.withAlpha(220),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          widget.state.isVideoPlaying ? 'LIVE VIDEO' : 'PAUSED',
-                          style: GoogleFonts.outfit(
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.5,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ],
-                    ),
+                    borderRadius: 5,
+                    margin: EdgeInsets.zero,
                   ),
                   if (widget.state.isVideoLooping)
                     Container(

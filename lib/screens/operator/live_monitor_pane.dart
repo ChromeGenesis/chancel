@@ -4,6 +4,7 @@ import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/glass_widgets.dart';
 import 'monitor/monitor_active_deck.dart';
 import 'monitor/monitor_screen_preview.dart';
 import 'monitor/monitor_theme_controls.dart';
@@ -52,14 +53,10 @@ class LiveMonitorPane extends StatelessWidget {
                     children: [
                       Icon(Icons.tv, size: 16, color: colors.primary),
                       const SizedBox(width: 6),
-                      Text(
+                      const SectionLabel(
                         'LIVE MONITOR',
-                        style: GoogleFonts.outfit(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
-                          color: colors.textSecondary,
-                        ),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
                       ),
                     ],
                   ),

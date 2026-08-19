@@ -3,9 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../services/theme_service.dart';
-import 'glass/glass_button.dart';
-import 'glass/glass_input.dart';
-import 'shared/glass_modal_shell.dart';
+import 'glass_widgets.dart';
 
 /// Modal dialog that allows operators to increment or decrement the live countdown
 /// by any custom amount of minutes and seconds.
@@ -230,13 +228,12 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const SectionLabel(
                       'Minutes',
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: colors.textSecondary,
-                      ),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0,
+                      isUppercase: false,
                     ),
                     const SizedBox(height: 5),
                     TextField(
@@ -273,13 +270,12 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const SectionLabel(
                       'Seconds',
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: colors.textSecondary,
-                      ),
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0,
+                      isUppercase: false,
                     ),
                     const SizedBox(height: 5),
                     TextField(
@@ -305,13 +301,12 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
           const SizedBox(height: 18),
 
           // Quick Presets
-          Text(
+          const SectionLabel(
             'Quick Presets',
-            style: GoogleFonts.outfit(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
-              color: colors.textSecondary,
-            ),
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0,
+            isUppercase: false,
           ),
           const SizedBox(height: 8),
           Wrap(

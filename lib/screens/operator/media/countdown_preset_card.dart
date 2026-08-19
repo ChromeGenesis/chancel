@@ -24,8 +24,7 @@ class CountdownPresetCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.isDark;
-    final durationStr =
-        '${preset.totalSeconds ~/ 60}:${(preset.totalSeconds % 60).toString().padLeft(2, '0')}';
+    final durationStr = formatDurationMs(preset.totalSeconds * 1000);
 
     return HoverBuilder(
       builder: (context, isHovered) {

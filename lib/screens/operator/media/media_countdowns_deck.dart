@@ -1,10 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
-import '../../../services/theme_service.dart';
 import '../../../widgets/countdown_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
 import 'countdown_preset_card.dart';
@@ -139,7 +137,6 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final state = _displaySync.state;
     final activeCd = state.activeCountdown;
     final isCdLive =
@@ -167,15 +164,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
           ],
 
           // 2. Preset Library Section Header
-          Text(
-            'SERVICE COUNTDOWN PRESETS',
-            style: GoogleFonts.outfit(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.0,
-              color: colors.textSecondary,
-            ),
-          ),
+          const SectionLabel('SERVICE COUNTDOWN PRESETS'),
           const SizedBox(height: 10),
 
           // 3. Presets Grid

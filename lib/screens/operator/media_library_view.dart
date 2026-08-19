@@ -205,7 +205,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
   }
 }
 
-class _MediaLibraryFab extends StatefulWidget {
+class _MediaLibraryFab extends StatelessWidget {
   final IconData icon;
   final String label;
   final String shortcut;
@@ -219,86 +219,78 @@ class _MediaLibraryFab extends StatefulWidget {
   });
 
   @override
-  State<_MediaLibraryFab> createState() => _MediaLibraryFabState();
-}
-
-class _MediaLibraryFabState extends State<_MediaLibraryFab> {
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
-          height: 42,
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          decoration: BoxDecoration(
-            color: _isHovered ? colors.textGold : colors.primary,
-            borderRadius: BorderRadius.circular(21),
-            border: Border.all(color: colors.primary, width: 1.2),
-            boxShadow: [
-              BoxShadow(
-                color: colors.goldGlow,
-                blurRadius: _isHovered ? 16 : 10,
-                offset: const Offset(0, 4),
-              ),
-              BoxShadow(
-                color: Colors.black.withAlpha(90),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(widget.icon, size: 17, color: const Color(0xFF0A0A0A)),
-              const SizedBox(width: 8),
-              Text(
-                widget.label,
-                style: GoogleFonts.outfit(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFF0A0A0A),
-                  letterSpacing: 0.2,
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return GestureDetector(
+          onTap: onPressed,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: isHovered ? colors.textGold : colors.primary,
+              borderRadius: BorderRadius.circular(21),
+              border: Border.all(color: colors.primary, width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.goldGlow,
+                  blurRadius: isHovered ? 16 : 10,
+                  offset: const Offset(0, 4),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 2.5,
+                BoxShadow(
+                  color: Colors.black.withAlpha(90),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.black.withAlpha(45),
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(
-                    color: Colors.black.withAlpha(50),
-                    width: 0.9,
-                  ),
-                ),
-                child: Text(
-                  widget.shortcut,
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 17, color: const Color(0xFF0A0A0A)),
+                const SizedBox(width: 8),
+                Text(
+                  label,
                   style: GoogleFonts.outfit(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
                     color: const Color(0xFF0A0A0A),
-                    letterSpacing: 0.4,
+                    letterSpacing: 0.2,
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withAlpha(45),
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: Colors.black.withAlpha(50),
+                      width: 0.9,
+                    ),
+                  ),
+                  child: Text(
+                    shortcut,
+                    style: GoogleFonts.outfit(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0A0A0A),
+                      letterSpacing: 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

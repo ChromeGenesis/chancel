@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
 import '../../services/theme_service.dart';
+import '../../widgets/glass_widgets.dart';
 import 'sidebar_display_selector.dart';
 import 'sidebar_translation_selector.dart';
 
@@ -49,17 +50,9 @@ class OperatorSidebar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Section Heading
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            child: Text(
-              'WORKSPACES',
-              style: GoogleFonts.outfit(
-                fontSize: 10,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-                color: colors.textMuted,
-              ),
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: SectionLabel('WORKSPACES'),
           ),
           const SizedBox(height: 6),
 

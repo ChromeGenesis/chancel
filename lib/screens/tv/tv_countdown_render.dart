@@ -60,16 +60,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
   }
 
   String _formatTime(int totalSec, {bool isOvertime = false}) {
-    final absSec = totalSec.abs();
-    final hours = absSec ~/ 3600;
-    final mins = (absSec % 3600) ~/ 60;
-    final secs = absSec % 60;
-
     final prefix = isOvertime ? '+' : '';
-    if (hours > 0) {
-      return '$prefix${hours.toString().padLeft(2, '0')}:${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
-    }
-    return '$prefix${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+    return '$prefix${formatDurationMs(totalSec.abs() * 1000)}';
   }
 
   @override
