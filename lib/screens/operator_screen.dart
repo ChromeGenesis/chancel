@@ -475,6 +475,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
             _prevVerse();
           }
         }
+      } else if (event.logicalKey == LogicalKeyboardKey.keyS &&
+          HardwareKeyboard.instance.isControlPressed) {
+        _openSettingsDialog();
       } else if (event.logicalKey == LogicalKeyboardKey.keyM &&
           HardwareKeyboard.instance.isControlPressed) {
         _toggleListening();

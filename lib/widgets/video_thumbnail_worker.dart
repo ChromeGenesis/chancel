@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 import '../services/logger.dart';
 import '../services/video_thumbnail_manager.dart';
@@ -25,6 +26,7 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
       logLevel: MPVLogLevel.warn,
     ),
   );
+  late final VideoController _controller = VideoController(_player);
   bool _disposed = false;
 
   @override
@@ -39,21 +41,27 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
     if (!File(videoPath).existsSync()) return null;
     try {
       await _player.open(Media(videoPath), play: true);
-      // Wait for player to start decoding or reach a playable buffer
+      // Wait for player to start decoding stream
       await Future.any([
-        _player.stream.position.firstWhere((p) => p.inMilliseconds >= 200),
+        _player.stream.position.firstWhere((p) => p.inMilliseconds >= 250),
         _player.stream.buffer.firstWhere((b) => b.inMilliseconds > 0),
-        Future.delayed(const Duration(milliseconds: 1200)),
+        Future.delayed(const Duration(milliseconds: 1000)),
       ]);
 
       if (_disposed) return null;
+      // Seek slightly past initial black intro frames
+      try {
+        await _player.seek(const Duration(milliseconds: 800));
+        await Future.delayed(const Duration(milliseconds: 150));
+      } catch (_) {}
+
+      if (_disposed) return null;
       await _player.pause();
-      await Future.delayed(const Duration(milliseconds: 150));
+      await Future.delayed(const Duration(milliseconds: 100));
 
       if (_disposed) return null;
       Uint8List? bytes = await _player.screenshot(format: 'image/jpeg');
-
-      // If null, retry once without format restriction
+      bytes ??= await _player.screenshot(format: 'image/png');
       bytes ??= await _player.screenshot();
       return bytes;
     } catch (e) {
@@ -65,7 +73,6 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
   @override
   void reassemble() {
     super.reassemble();
-    // Unregister worker so no capture can be queued during teardown.
     VideoThumbnailManager.instance.registerWorker(null);
     try {
       _player.stop();
@@ -85,7 +92,12 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
 
   @override
   Widget build(BuildContext context) {
-    // No Video widget — screenshot() is entirely headless.
-    return const SizedBox.shrink();
+    return SizedBox(
+      width: 1,
+      height: 1,
+      child: Offstage(
+        child: Video(controller: _controller),
+      ),
+    );
   }
 }

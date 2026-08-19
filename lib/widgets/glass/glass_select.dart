@@ -182,45 +182,48 @@ class GlassSelect<T> extends StatelessWidget {
                 );
               }).toList();
             },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: colors.inputBackground,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: colors.inputBorder, width: 1.0),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (prefixIcon != null) ...[
-                          prefixIcon!,
-                          const SizedBox(width: 6),
-                        ],
-                        Flexible(
-                          child: Text(
-                            selectedItem.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.outfit(
-                              fontSize: 12,
-                              color: colors.textPrimary,
-                              fontWeight: FontWeight.w600,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: colors.inputBackground,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: colors.inputBorder, width: 1.0),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (prefixIcon != null) ...[
+                            prefixIcon!,
+                            const SizedBox(width: 6),
+                          ],
+                          Flexible(
+                            child: Text(
+                              selectedItem.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.outfit(
+                                fontSize: 12,
+                                color: colors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    Icons.unfold_more_rounded,
-                    size: 16,
-                    color: colors.textSecondary,
-                  ),
-                ],
+                    Icon(
+                      Icons.unfold_more_rounded,
+                      size: 16,
+                      color: colors.textSecondary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

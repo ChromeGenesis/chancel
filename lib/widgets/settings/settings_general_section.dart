@@ -24,6 +24,25 @@ class SettingsGeneralSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Scripture Search Translation
+        const SectionLabel(
+          'Scripture Search Index',
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          isUppercase: false,
+        ),
+        const SizedBox(height: 6),
+        GlassSegmentedControl<String>(
+          selectedValue: (searchTranslation == 'KJV') ? 'KJV' : 'AUTO',
+          onValueChanged: (v) => onSearchTranslationChanged(v),
+          children: const {
+            'AUTO': Text('Dynamic (Active)'),
+            'KJV': Text('KJV Index'),
+          },
+        ),
+        const SizedBox(height: 14),
+
         // Default Translation
         const SectionLabel(
           'Default Bible Translation',
@@ -44,30 +63,6 @@ class SettingsGeneralSection extends StatelessWidget {
           }).toList(),
           onChanged: (v) {
             if (v != null) onTranslationChanged(v);
-          },
-        ),
-        const SizedBox(height: 14),
-
-        // Scripture Search Translation
-        const SectionLabel(
-          'Scripture Search Index',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0,
-          isUppercase: false,
-        ),
-        const SizedBox(height: 4),
-        GlassSelect<String>(
-          value: searchTranslation,
-          items: translations.map((t) {
-            return GlassSelectItem(
-              value: t,
-              label:
-                  '$t (${BibleEngine.offlineTranslations.contains(t) ? 'Offline' : 'Online'})',
-            );
-          }).toList(),
-          onChanged: (v) {
-            if (v != null) onSearchTranslationChanged(v);
           },
         ),
       ],

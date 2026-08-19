@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -98,42 +97,19 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: colors.surface.withAlpha(context.isDark ? 60 : 100),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: colors.border.withAlpha(context.isDark ? 40 : 25),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.sort, size: 13, color: colors.primary),
-                  const SizedBox(width: 4),
-                  DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _sortBy,
-                      dropdownColor: context.isDark ? const Color(0xFF1E2430) : Colors.white,
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        color: colors.foreground,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      icon: Icon(Icons.arrow_drop_down, size: 16, color: colors.textSecondary),
-                      isDense: true,
-                      items: const [
-                        DropdownMenuItem(value: 'newest', child: Text('Recently Added')),
-                        DropdownMenuItem(value: 'oldest', child: Text('Oldest First')),
-                        DropdownMenuItem(value: 'name', child: Text('Name (A-Z)')),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) setState(() => _sortBy = val);
-                      },
-                    ),
-                  ),
+            SizedBox(
+              width: 165,
+              child: GlassSelect<String>(
+                value: _sortBy,
+                prefixIcon: Icon(Icons.sort, size: 14, color: colors.primary),
+                items: const [
+                  GlassSelectItem(value: 'newest', label: 'Recently Added'),
+                  GlassSelectItem(value: 'oldest', label: 'Oldest First'),
+                  GlassSelectItem(value: 'name', label: 'Name (A-Z)'),
                 ],
+                onChanged: (val) {
+                  if (val != null) setState(() => _sortBy = val);
+                },
               ),
             ),
           ],

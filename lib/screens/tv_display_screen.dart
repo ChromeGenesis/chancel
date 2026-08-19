@@ -497,7 +497,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               scale: state.imageZoom,
                               child: Image.file(
                                 File(state.activePhotoPath),
-                                fit: BoxFit.fill,
+                                fit: BoxFit.contain,
                                 errorBuilder: (_, e, s) => const Center(
                                   child: Icon(
                                     Icons.broken_image,

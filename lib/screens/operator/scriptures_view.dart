@@ -109,38 +109,18 @@ class _ScripturesViewState extends State<ScripturesView> {
   }
 
   Future<List<VerseItem>> _runSearch(String query) async {
-    final searchCode = SettingsService.instance.searchTranslation;
-    final results = await BibleEngine.searchBible(
+    final searchSetting = SettingsService.instance.searchTranslation;
+    final targetCode = widget.activeTranslation.toUpperCase();
+    final searchCode = (searchSetting == 'AUTO' || searchSetting == 'CURRENT')
+        ? targetCode
+        : searchSetting.toUpperCase();
+
+    return BibleEngine.searchBible(
       query,
       translation: searchCode,
+      targetTranslation: targetCode,
       testament: widget.testamentFilter,
     );
-
-    // If the active translation differs from the search index translation,
-    // fetch the text in the active translation for display & projection.
-    if (widget.activeTranslation.toUpperCase() == searchCode.toUpperCase()) {
-      return results;
-    }
-
-    final targetCode = widget.activeTranslation.toUpperCase();
-    final mapped = await Future.wait(
-      results.map((item) async {
-        final text = await BibleEngine.getVerseText(
-          item.reference,
-          translation: targetCode,
-        );
-        return VerseItem(
-          reference: item.reference,
-          book: item.book,
-          chapter: item.chapter,
-          verse: item.verse,
-          text: text.isNotEmpty ? text : item.text,
-          translation: targetCode,
-        );
-      }),
-    );
-
-    return mapped;
   }
 
   void _onSearchChanged(String query) {
@@ -156,11 +136,8 @@ class _ScripturesViewState extends State<ScripturesView> {
       return;
     }
 
-    // Do not call setState on every keystroke, let the debounce timer do it
-    _debounceTimer = Timer(const Duration(milliseconds: 220), () async {
+    _debounceTimer = Timer(const Duration(milliseconds: 140), () async {
       if (!mounted) return;
-      setState(() => _isSearching = true);
-
       final results = await _runSearch(trimmed);
 
       if (mounted) {

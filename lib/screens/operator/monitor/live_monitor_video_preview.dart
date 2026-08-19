@@ -8,6 +8,7 @@ import 'package:media_kit_video/media_kit_video.dart';
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
+import '../../../services/video_thumbnail_manager.dart';
 
 /// Studio-grade live video preview rendered directly inside the Live Monitor pane.
 class LiveMonitorVideoPreview extends StatefulWidget {
@@ -62,6 +63,10 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
         dur.inMilliseconds,
         isPlaying: _player.state.playing,
       );
+      if (_loadedPath.isNotEmpty &&
+          VideoThumbnailManager.instance.getCachedThumbnail(_loadedPath) == null) {
+        _captureAndSaveLiveThumbnail(_loadedPath);
+      }
     });
 
     _playSub = _player.stream.playing.listen((playing) {
@@ -71,6 +76,17 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
         isPlaying: playing,
       );
     });
+  }
+
+  Future<void> _captureAndSaveLiveThumbnail(String path) async {
+    try {
+      await Future.delayed(const Duration(milliseconds: 600));
+      if (_disposed || _loadedPath != path) return;
+      final bytes = await _player.screenshot(format: 'image/jpeg');
+      if (bytes != null && bytes.isNotEmpty) {
+        await VideoThumbnailManager.instance.saveThumbnailBytes(path, bytes);
+      }
+    } catch (_) {}
   }
 
   @override

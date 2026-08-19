@@ -21,7 +21,7 @@ class VideoThumbnailManager extends ChangeNotifier {
 
   void registerWorker(ThumbnailWorkerCallback? worker) {
     _worker = worker;
-    if (_worker != null && _queue.isNotEmpty) {
+    if (_worker != null && _queue.isNotEmpty && !_isProcessing) {
       _processQueue();
     }
   }
@@ -46,7 +46,7 @@ class VideoThumbnailManager extends ChangeNotifier {
       if (changed) {
         notifyListeners();
       }
-      if (_queue.isNotEmpty && _worker != null) {
+      if (_queue.isNotEmpty && _worker != null && !_isProcessing) {
         _processQueue();
       }
     } catch (e) {
@@ -74,7 +74,7 @@ class VideoThumbnailManager extends ChangeNotifier {
     if (videoPath.isEmpty) return null;
     if (_cache.containsKey(videoPath)) {
       final path = _cache[videoPath]!;
-      if (File(path).existsSync()) return path;
+      if (File(path).existsSync() && File(path).lengthSync() > 0) return path;
     }
 
     final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
@@ -87,7 +87,9 @@ class VideoThumbnailManager extends ChangeNotifier {
 
     if (!_queue.contains(videoPath)) {
       _queue.add(videoPath);
-      _processQueue();
+      if (_worker != null && !_isProcessing) {
+        _processQueue();
+      }
     }
 
     return null;
@@ -106,32 +108,35 @@ class VideoThumbnailManager extends ChangeNotifier {
   }
 
   void _processQueue() async {
-    if (_isProcessing || _queue.isEmpty) return;
+    if (_isProcessing || _queue.isEmpty || _worker == null) return;
     _isProcessing = true;
 
-    while (_queue.isNotEmpty) {
-      final videoPath = _queue.removeAt(0);
+    while (_queue.isNotEmpty && _worker != null) {
+      final videoPath = _queue.first;
       try {
         final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
 
         if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
           _cache[videoPath] = thumbFile.path;
+          _queue.removeAt(0);
           notifyListeners();
           continue;
         }
 
-        if (_worker != null) {
-          final bytes = await _worker!(videoPath);
-          if (bytes != null && bytes.isNotEmpty) {
-            await thumbFile.writeAsBytes(bytes);
-            _cache[videoPath] = thumbFile.path;
-            notifyListeners();
-          }
+        final bytes = await _worker!(videoPath);
+        if (bytes != null && bytes.isNotEmpty) {
+          await thumbFile.writeAsBytes(bytes);
+          _cache[videoPath] = thumbFile.path;
+          notifyListeners();
         }
       } catch (e) {
         Logger.warning('Thumbnail queue item error: $e');
+      } finally {
+        if (_queue.isNotEmpty && _queue.first == videoPath) {
+          _queue.removeAt(0);
+        }
       }
-      await Future.delayed(const Duration(milliseconds: 50));
+      await Future.delayed(const Duration(milliseconds: 60));
     }
 
     _isProcessing = false;

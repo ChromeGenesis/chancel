@@ -1,6 +1,6 @@
 import 'dart:io';
+import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -94,42 +94,19 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: colors.surface.withAlpha(context.isDark ? 60 : 100),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: colors.border.withAlpha(context.isDark ? 40 : 25),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.sort, size: 13, color: colors.primary),
-                  const SizedBox(width: 4),
-                  DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _sortBy,
-                      dropdownColor: context.isDark ? const Color(0xFF1E2430) : Colors.white,
-                      style: GoogleFonts.outfit(
-                        fontSize: 11,
-                        color: colors.foreground,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      icon: Icon(Icons.arrow_drop_down, size: 16, color: colors.textSecondary),
-                      isDense: true,
-                      items: const [
-                        DropdownMenuItem(value: 'newest', child: Text('Recently Added')),
-                        DropdownMenuItem(value: 'oldest', child: Text('Oldest First')),
-                        DropdownMenuItem(value: 'name', child: Text('Name (A-Z)')),
-                      ],
-                      onChanged: (val) {
-                        if (val != null) setState(() => _sortBy = val);
-                      },
-                    ),
-                  ),
+            SizedBox(
+              width: 165,
+              child: GlassSelect<String>(
+                value: _sortBy,
+                prefixIcon: Icon(Icons.sort, size: 14, color: colors.primary),
+                items: const [
+                  GlassSelectItem(value: 'newest', label: 'Recently Added'),
+                  GlassSelectItem(value: 'oldest', label: 'Oldest First'),
+                  GlassSelectItem(value: 'name', label: 'Name (A-Z)'),
                 ],
+                onChanged: (val) {
+                  if (val != null) setState(() => _sortBy = val);
+                },
               ),
             ),
           ],
@@ -148,7 +125,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
                     crossAxisCount: 4,
                     crossAxisSpacing: 10,
                     mainAxisSpacing: 10,
-                    childAspectRatio: 1.2,
+                    childAspectRatio: 1.45,
                   ),
                   itemCount: photos.length,
                   itemBuilder: (ctx, idx) {
@@ -222,14 +199,28 @@ class _PhotoCardItem extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.file(
-                    File(path),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, e, s) => Container(
-                      color: colors.surface,
-                      child: Icon(
-                        Icons.broken_image,
-                        color: colors.textSecondary,
+                  // Ambient blurred backdrop so the container always matches the image tones
+                  ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Image.file(
+                      File(path),
+                      fit: BoxFit.cover,
+                      color: Colors.black.withAlpha(context.isDark ? 90 : 40),
+                      colorBlendMode: BlendMode.darken,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  // Foreground image centered and fully contained (never cropped/distorted)
+                  Center(
+                    child: Image.file(
+                      File(path),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, e, s) => Container(
+                        color: colors.surface,
+                        child: Icon(
+                          Icons.broken_image,
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ),
                   ),

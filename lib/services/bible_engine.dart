@@ -248,11 +248,13 @@ class BibleEngine {
   static Future<List<VerseItem>> searchBible(
     String query, {
     String translation = 'KJV',
+    String? targetTranslation,
     BibleTestamentFilter testament = BibleTestamentFilter.all,
     int limit = 50,
   }) => _BibleSearch.searchBible(
     query,
     translation: translation,
+    targetTranslation: targetTranslation,
     testament: testament,
     limit: limit,
   );

@@ -350,106 +350,226 @@ class _BibleSearch {
     }
   }
 
+  /// Builds a sanitized, high-precision SQLite FTS5 search expression.
+  static String _buildFtsQuery(String query) {
+    final cleaned = query.replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ').trim();
+    if (cleaned.isEmpty) return '';
+
+    final words = cleaned
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+
+    if (words.isEmpty) return '';
+
+    final filtered = words.length > 1
+        ? words.where((w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase())).toList()
+        : words;
+
+    final searchWords = filtered.isNotEmpty ? filtered : words;
+
+    if (searchWords.length == 1) {
+      return '${searchWords.first}*';
+    }
+
+    final phrase = '"${searchWords.join(' ')}"';
+    final andKeywords = searchWords.map((w) => '$w*').join(' AND ');
+    return '$phrase OR ($andKeywords)';
+  }
+
   /// Full-text search with relevance ranking, exact-phrase prioritization, and testament filtering.
-  /// Uses the inverted index for O(postings) candidate narrowing.
+  /// Uses native SQLite FTS5 index for instant sub-millisecond query performance.
   static Future<List<VerseItem>> searchBible(
     String query, {
     String translation = 'KJV',
+    String? targetTranslation,
     BibleTestamentFilter testament = BibleTestamentFilter.all,
     int limit = 50,
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
-    final code = translation.toUpperCase();
+    final searchCode = translation.toUpperCase();
+    final displayCode = (targetTranslation ?? translation).toUpperCase();
 
-    // 1. Direct reference lookup (instant)
+    // 1. Direct reference lookup (instant < 0.1ms)
     final parsed = BibleEngine.parseReferenceString(trimmed);
-    if (parsed != null) {
-      if (testament.matchesBookIndex(parsed.bookMeta.index)) {
-        final text = await _BibleDataset.getVerseText(
-          parsed.reference,
-          translation: code,
-        );
-        // A verse that doesn't exist comes back empty or echoing the
-        // reference itself ("Psalms 23:19" — Psalm 23 has only 6 verses).
-        // Never fabricate a card for it.
-        if (text.isNotEmpty && text != parsed.reference) {
-          return [
-            VerseItem(
-              reference: parsed.reference,
-              book: parsed.book,
-              chapter: parsed.chapter,
-              verse: parsed.verseStart,
-              text: text,
-              translation: code,
-            ),
-          ];
-        }
-        return [];
-      } else {
-        return [];
-      }
-    }
-
-    // 2. Topic / Story Concept Lookup & Semantic Vector Search (Instant AI Concept Match)
-    await _BibleTopics._ensureTopicsLoaded();
-    final topicVerses = _BibleTopics._findTopicVerses(trimmed);
-    final List<VerseItem> semanticResults = [];
-    final Set<String> seenRefs = {};
-
-    for (final ref in topicVerses) {
-      final p = BibleEngine.parseReferenceString(ref);
-      if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
-        final text = await _BibleDataset.getVerseText(ref, translation: code);
-        semanticResults.add(
-          VerseItem(
-            reference: ref,
-            book: p.book,
-            chapter: p.chapter,
-            verse: p.verseStart,
-            text: text,
-            translation: code,
-          ),
-        );
-        seenRefs.add(ref);
-      }
-    }
-
-    // Run on-device ONNX Vector search for concepts/paraphrases
-    if (trimmed.length >= 4) {
-      final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
-        trimmed,
-        topK: 10,
-        minScore: 0.48,
+    if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {
+      final text = await _BibleDataset.getVerseText(
+        parsed.reference,
+        translation: displayCode,
       );
-      for (final m in vectorMatches) {
-        final ref = m.reference;
-        if (!seenRefs.contains(ref)) {
-          final p = BibleEngine.parseReferenceString(ref);
-          if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
-            final text = await _BibleDataset.getVerseText(
-              ref,
-              translation: code,
+      if (text.isNotEmpty && text != parsed.reference) {
+        return [
+          VerseItem(
+            reference: parsed.reference,
+            book: parsed.book,
+            chapter: parsed.chapter,
+            verse: parsed.verseStart,
+            text: text,
+            translation: displayCode,
+          ),
+        ];
+      }
+    }
+
+    // 2. Direct chapter lookup (e.g. "Psalm 23" or "Gen 1")
+    if (parsed != null && parsed.verseEnd == null) {
+      final chapterVerses = await _BibleDataset.getChapterVerses(
+        parsed.book,
+        parsed.chapter,
+        translation: displayCode,
+      );
+      if (chapterVerses.isNotEmpty) {
+        return chapterVerses;
+      }
+    }
+
+    // 3. High-Speed Native SQLite FTS5 Search
+    await _BibleDataset._initDatabase();
+    final db = _BibleDataset._db;
+
+    if (db != null) {
+      final List<VerseItem> results = [];
+      final Set<String> seenRefs = {};
+
+      final ftsQuery = _buildFtsQuery(trimmed);
+      if (ftsQuery.isNotEmpty) {
+        try {
+          String testamentClause = '';
+          if (testament == BibleTestamentFilter.ot) {
+            testamentClause = ' AND search_v.book_index < 39';
+          } else if (testament == BibleTestamentFilter.nt) {
+            testamentClause = ' AND search_v.book_index >= 39';
+          }
+
+          final String sql;
+          final List<dynamic> params;
+
+          if (searchCode == displayCode) {
+            sql = '''
+              SELECT search_v.book_name, search_v.book_index, search_v.chapter, search_v.verse, search_v.text
+              FROM verses search_v
+              WHERE search_v.id IN (
+                SELECT rowid FROM verses_fts WHERE verses_fts MATCH ?
+              )
+              AND search_v.translation = ?$testamentClause
+              LIMIT ?
+            ''';
+            params = [ftsQuery, searchCode, limit];
+          } else {
+            sql = '''
+              SELECT target.book_name, target.book_index, target.chapter, target.verse, target.text
+              FROM verses search_v
+              JOIN verses target ON target.book_name = search_v.book_name 
+                                AND target.chapter = search_v.chapter 
+                                AND target.verse = search_v.verse 
+                                AND target.translation = ?
+              WHERE search_v.id IN (
+                SELECT rowid FROM verses_fts WHERE verses_fts MATCH ?
+              )
+              AND search_v.translation = ?$testamentClause
+              LIMIT ?
+            ''';
+            params = [displayCode, ftsQuery, searchCode, limit];
+          }
+
+          final ResultSet rows = db.select(sql, params);
+          for (final row in rows) {
+            final bookName = row['book_name'] as String;
+            final ch = row['chapter'] as int;
+            final v = row['verse'] as int;
+            final ref = '$bookName $ch:$v';
+            if (seenRefs.contains(ref)) continue;
+            seenRefs.add(ref);
+
+            final rawText = row['text'] as String;
+            results.add(
+              VerseItem(
+                reference: ref,
+                book: bookName,
+                chapter: ch,
+                verse: v,
+                text: BibleEngine.cleanVerseText(rawText),
+                translation: displayCode,
+              ),
             );
-            semanticResults.add(
+          }
+        } catch (e) {
+          Logger.warning('SQLite FTS5 search error for "$trimmed": $e');
+        }
+      }
+
+      // If FTS returned solid matches, return immediately with zero isolate lag
+      if (results.length >= 3) {
+        return results;
+      }
+
+      // 4. Topic & Semantic Vector fallback (instant topic lookup or semantic vector)
+      await _BibleTopics._ensureTopicsLoaded();
+      final topicVerses = _BibleTopics._findTopicVerses(trimmed);
+      for (final ref in topicVerses) {
+        if (seenRefs.contains(ref)) continue;
+        final p = BibleEngine.parseReferenceString(ref);
+        if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
+          final text = await _BibleDataset.getVerseText(ref, translation: displayCode);
+          if (text.isNotEmpty && text != ref) {
+            results.add(
               VerseItem(
                 reference: ref,
                 book: p.book,
                 chapter: p.chapter,
                 verse: p.verseStart,
                 text: text,
-                translation: code,
+                translation: displayCode,
               ),
             );
             seenRefs.add(ref);
           }
         }
       }
+
+      if (trimmed.length >= 4 && results.length < 5) {
+        final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
+          trimmed,
+          topK: 10,
+          minScore: 0.48,
+        );
+        for (final m in vectorMatches) {
+          final ref = m.reference;
+          if (!seenRefs.contains(ref)) {
+            final p = BibleEngine.parseReferenceString(ref);
+            if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
+              final text = await _BibleDataset.getVerseText(
+                ref,
+                translation: displayCode,
+              );
+              if (text.isNotEmpty && text != ref) {
+                results.add(
+                  VerseItem(
+                    reference: ref,
+                    book: p.book,
+                    chapter: p.chapter,
+                    verse: p.verseStart,
+                    text: text,
+                    translation: displayCode,
+                  ),
+                );
+                seenRefs.add(ref);
+              }
+            }
+          }
+        }
+      }
+
+      if (results.isNotEmpty) return results;
     }
 
-    // 3. Full-text search with ranking across offline verses
-    await _BibleDataset.loadBibleDataset(code);
-    final indexedVerses = _BibleDataset._ensureIndexed(code);
+    // 5. Fallback in-memory inverted index (only if SQLite unavailable)
+    final List<VerseItem> semanticResults = [];
+    final Set<String> seenRefs = {};
+
+    await _BibleDataset.loadBibleDataset(searchCode);
+    final indexedVerses = _BibleDataset._ensureIndexed(searchCode);
     if (indexedVerses.isEmpty) return semanticResults;
 
     final normalizedQuery = trimmed.toLowerCase();
@@ -468,7 +588,7 @@ class _BibleSearch {
 
     // Use inverted index to narrow candidates.
     final candidateIndices = _intersectPostings(
-      code,
+      searchCode,
       keywords,
       indexedVerses.length,
     );
@@ -611,7 +731,7 @@ class _BibleSearch {
         chapter: s.verse.chapter,
         verse: s.verse.verse,
         text: s.verse.text,
-        translation: code,
+        translation: displayCode,
       );
     }).toList();
 

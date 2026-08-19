@@ -365,13 +365,16 @@ class MonitorScreenPreview extends StatelessWidget {
         key: ValueKey('prev_photo_${state.activePhotoPath}'),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(13),
-          child: Transform.scale(
-            scale: state.imageZoom,
-            child: Image.file(
-              File(state.activePhotoPath),
-              fit: BoxFit.cover,
-              errorBuilder: (_, e, s) => const Center(
-                child: Icon(Icons.broken_image, color: Colors.white38),
+          child: Container(
+            color: Colors.black,
+            child: Transform.scale(
+              scale: state.imageZoom,
+              child: Image.file(
+                File(state.activePhotoPath),
+                fit: BoxFit.contain,
+                errorBuilder: (_, e, s) => const Center(
+                  child: Icon(Icons.broken_image, color: Colors.white38),
+                ),
               ),
             ),
           ),
