@@ -411,14 +411,14 @@ class MonitorActiveDeck extends StatelessWidget {
             _DeckSectionHeader(
               icon: Icons.timer,
               label: 'COUNTDOWN TIMER',
-              color: Colors.orange,
+              color: colors.goldPrimary,
             ),
             Text(
               '$minutes:$seconds',
               style: GoogleFonts.firaCode(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Colors.orange,
+                color: colors.goldPrimary,
               ),
             ),
           ],
@@ -430,7 +430,7 @@ class MonitorActiveDeck extends StatelessWidget {
               icon: Icon(cd.isRunning ? Icons.pause : Icons.play_arrow),
               iconSize: 16,
               tooltip: cd.isRunning ? 'Pause' : 'Start',
-              color: Colors.orange,
+              color: colors.goldPrimary,
               onPressed: displaySync.toggleCountdownPlay,
             ),
             IconButton(
@@ -565,8 +565,12 @@ class MonitorActiveDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Edit Alert button
-            GestureDetector(
+            _DeckPillButton(
+              label: 'Edit Alert',
+              icon: Icons.edit_outlined,
+              color: colors.primary,
+              backgroundAlpha: 30,
+              borderAlpha: 90,
               onTap: () {
                 AlertEditorModal.show(
                   context,
@@ -576,75 +580,15 @@ class MonitorActiveDeck extends StatelessWidget {
                   },
                 );
               },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.primary.withAlpha(30),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: colors.primary.withAlpha(90),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 11,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Edit Alert',
-                      style: GoogleFonts.outfit(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.bold,
-                        color: colors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
-
-            // Dismiss button
-            GestureDetector(
+            _DeckPillButton(
+              label: 'Dismiss',
+              icon: Icons.stop_circle_outlined,
+              color: colors.roseDanger,
+              backgroundAlpha: 35,
+              borderAlpha: 120,
+              fontWeight: FontWeight.w800,
               onTap: displaySync.dismissAlert,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.roseDanger.withAlpha(35),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: colors.roseDanger.withAlpha(120),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.stop_circle_outlined,
-                      size: 11,
-                      color: colors.roseDanger,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Dismiss',
-                      style: GoogleFonts.outfit(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: colors.roseDanger,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
@@ -743,6 +687,58 @@ class _DeckSectionHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// A small tappable pill button used in the alert transport row.
+/// Combines a coloured icon + label inside a rounded outlined container.
+class _DeckPillButton extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  final int backgroundAlpha;
+  final int borderAlpha;
+  final FontWeight fontWeight;
+  final VoidCallback onTap;
+
+  const _DeckPillButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    required this.backgroundAlpha,
+    required this.borderAlpha,
+    required this.onTap,
+    this.fontWeight = FontWeight.bold,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withAlpha(backgroundAlpha),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: color.withAlpha(borderAlpha)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 11, color: color),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.outfit(
+                fontSize: 9.5,
+                fontWeight: fontWeight,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

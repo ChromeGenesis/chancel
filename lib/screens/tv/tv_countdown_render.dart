@@ -206,6 +206,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             Text(
               cd.title.toUpperCase(),
               textAlign: TextAlign.center,
+              maxLines: isPreview ? 1 : null,
+              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
               style: GoogleFonts.outfit(
                 fontSize: titleSize * 0.85,
                 fontWeight: FontWeight.w800,
@@ -283,6 +285,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             Text(
               cd.title.toUpperCase(),
               textAlign: TextAlign.center,
+              maxLines: isPreview ? 1 : null,
+              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
               style: GoogleFonts.merriweather(
                 fontSize: titleSize * 0.9,
                 fontWeight: FontWeight.bold,
@@ -368,6 +372,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             Text(
               cd.title,
               textAlign: TextAlign.center,
+              maxLines: isPreview ? 1 : null,
+              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
               style: GoogleFonts.outfit(
                 fontSize: titleSize * 0.75,
                 fontWeight: FontWeight.w600,
@@ -417,6 +423,8 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             child: Text(
               cd.title.toUpperCase(),
               textAlign: TextAlign.center,
+              maxLines: isPreview ? 1 : null,
+              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
               style: GoogleFonts.outfit(
                 fontSize: titleSize * 0.8,
                 fontWeight: FontWeight.w800,

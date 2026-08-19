@@ -92,6 +92,31 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     });
   }
 
+  // ── IPC helpers ─────────────────────────────────────────────────────────
+  /// Sends an IPC call to the first non-self window (the main operator window).
+  /// Returns the result cast to [T], or null on any error / timeout.
+  Future<T?> _sendToMainWindow<T>(
+    String method, [
+    Map<String, dynamic>? args,
+  ]) async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        if (wc.windowId == current.windowId) continue;
+        try {
+          final result = await wc
+              .invokeMethod<T>(method, args)
+              .timeout(const Duration(milliseconds: 1500));
+          return result;
+        } catch (_) {
+          continue;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   Future<void> _sendVideoProgress(int posMs, int durMs, bool playing) async {
     if (_disposed || _sendingVideoProgress) return;
     if (_displaySync.state.contentType != ContentType.video ||
@@ -100,23 +125,14 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
     _sendingVideoProgress = true;
     try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
-        try {
-          await wc
-              .invokeMethod('report_video_status', {
-                'positionMs': posMs,
-                'durationMs': durMs,
-                'isPlaying': playing,
-              })
-              .timeout(const Duration(milliseconds: 1500));
-          break;
-        } catch (_) {}
-      }
-    } catch (_) {}
-    _sendingVideoProgress = false;
+      await _sendToMainWindow('report_video_status', {
+        'positionMs': posMs,
+        'durationMs': durMs,
+        'isPlaying': playing,
+      });
+    } finally {
+      _sendingVideoProgress = false;
+    }
   }
 
   /// Pulls the current display state from the main operator window over the
@@ -130,29 +146,15 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (_polling) return;
     _polling = true;
     try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
-        try {
-          final stateJson = await wc
-              .invokeMethod<String>('get_display_state')
-              .timeout(const Duration(milliseconds: 1500));
-          if (stateJson == null || stateJson.isEmpty) continue;
-          final parsed = DisplayState.fromJson(json.decode(stateJson));
-          if (json.encode(_displaySync.state.toJson()) != stateJson) {
-            _displaySync.updateFromBroadcast(parsed);
-            if (mounted) setState(() {});
-          }
-          // First window that answered is the main operator app.
-          break;
-        } catch (e) {
-          // A stale/ghost window entry (e.g. a closed projector relaunched)
-          // must not block sync — try the next window.
-          continue;
+      final stateJson = await _sendToMainWindow<String>('get_display_state');
+      if (stateJson != null && stateJson.isNotEmpty) {
+        final parsed = DisplayState.fromJson(json.decode(stateJson));
+        if (json.encode(_displaySync.state.toJson()) != stateJson) {
+          _displaySync.updateFromBroadcast(parsed);
+          if (mounted) setState(() {});
         }
       }
-    } catch (e) {
+    } catch (_) {
       // Main window handler may not be registered yet — retry next tick.
     } finally {
       _polling = false;
@@ -339,53 +341,11 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
   }
 
-  // ── Zoom via main window IPC ─────────────────────────────────────────────
-  // The projector never changes zoom locally — it sends the command to the
-  // main window, which owns the state and broadcasts it back to every window
-  // so the operator console and projector stay in lockstep.
+  void _zoomIn() => _sendToMainWindow('set_image_zoom', {'delta': 0.1});
+  void _zoomOut() => _sendToMainWindow('set_image_zoom', {'delta': -0.1});
+  void _resetZoom() => _sendToMainWindow('reset_image_zoom');
 
-  Future<void> _sendZoomCommand(
-    String method, {
-    Map<String, dynamic>? args,
-  }) async {
-    try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
-        try {
-          await wc
-              .invokeMethod(method, args)
-              .timeout(const Duration(milliseconds: 1500));
-          break; // First non-self window is the main operator window
-        } catch (_) {
-          continue;
-        }
-      }
-    } catch (e) {
-      Logger.error('Zoom IPC error: $e');
-    }
-  }
-
-  void _zoomIn() => _sendZoomCommand('set_image_zoom', args: {'delta': 0.1});
-  void _zoomOut() => _sendZoomCommand('set_image_zoom', args: {'delta': -0.1});
-  void _resetZoom() => _sendZoomCommand('reset_image_zoom');
-
-  Future<void> _sendDismissAlert() async {
-    try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
-        try {
-          await wc
-              .invokeMethod('dismiss_alert')
-              .timeout(const Duration(milliseconds: 1500));
-          break;
-        } catch (_) {}
-      }
-    } catch (_) {}
-  }
+  Future<void> _sendDismissAlert() => _sendToMainWindow('dismiss_alert');
 
   @override
   Widget build(BuildContext context) {
@@ -441,28 +401,28 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         // Video shortcuts on projector
         const SingleActivator(LogicalKeyboardKey.space): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendZoomCommand('projector_video_toggle');
+            _sendToMainWindow('projector_video_toggle');
           }
         },
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendZoomCommand(
+            _sendToMainWindow(
               'projector_video_seek_relative',
-              args: {'deltaMs': -5000},
+              {'deltaMs': -5000},
             );
           }
         },
         const SingleActivator(LogicalKeyboardKey.arrowRight): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendZoomCommand(
+            _sendToMainWindow(
               'projector_video_seek_relative',
-              args: {'deltaMs': 5000},
+              {'deltaMs': 5000},
             );
           }
         },
         const SingleActivator(LogicalKeyboardKey.keyR): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendZoomCommand('projector_video_restart');
+            _sendToMainWindow('projector_video_restart');
           }
         },
       },

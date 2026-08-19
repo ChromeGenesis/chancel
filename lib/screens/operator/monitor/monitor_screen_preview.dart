@@ -347,11 +347,16 @@ class MonitorScreenPreview extends StatelessWidget {
         key: ValueKey(
           'prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}',
         ),
-        child: TvCountdownRender(
-          state: state,
-          calculatedHeaderSize: calculatedHeaderSize,
-          calculatedBodySize: calculatedBodySize,
-          isPreview: true,
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: TvCountdownRender(
+              state: state,
+              calculatedHeaderSize: calculatedHeaderSize,
+              calculatedBodySize: calculatedBodySize,
+              isPreview: true,
+            ),
+          ),
         ),
       );
     } else if (state.contentType == ContentType.photo &&
