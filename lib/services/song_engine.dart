@@ -268,42 +268,80 @@ class SongEngine {
     _saveCustomSongs();
   }
 
-  List<SongSection> _parseLyricsToSections(String lyrics) {
-    final lines = lyrics.split('\n');
+  static final RegExp _headerPattern = RegExp(
+    r'^(?:\[([^\]]+)\]|(verse\s*\d*|chorus\s*\d*|bridge\s*\d*|pre-?chorus\s*\d*|outro|tag|intro|ending|hook|interlude)\s*:?)$',
+    caseSensitive: false,
+  );
+
+  static List<SongSection> parseLyricsToSections(String lyrics) {
+    final rawLines = lyrics.split('\n');
     final List<SongSection> sections = [];
-    String currentSectionName = 'Verse 1';
+    int autoVerseIndex = 1;
+    String? explicitHeader;
     List<String> currentLines = [];
 
-    for (var line in lines) {
-      final trimmed = line.trim();
-      if (trimmed.isEmpty) continue;
+    void flushSection() {
+      if (currentLines.isEmpty) return;
+      final name = explicitHeader ?? 'Verse $autoVerseIndex';
+      if (explicitHeader == null) {
+        autoVerseIndex++;
+      }
+      sections.add(SongSection(name: name, lines: List.from(currentLines)));
+      currentLines.clear();
+      explicitHeader = null;
+    }
 
-      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+    for (var line in rawLines) {
+      final trimmed = line.trim();
+
+      if (trimmed.isEmpty) {
         if (currentLines.isNotEmpty) {
-          sections.add(
-            SongSection(
-              name: currentSectionName,
-              lines: List.from(currentLines),
-            ),
-          );
-          currentLines.clear();
+          flushSection();
         }
-        currentSectionName = trimmed.substring(1, trimmed.length - 1);
+        continue;
+      }
+
+      final headerMatch = _headerPattern.firstMatch(trimmed);
+      if (headerMatch != null) {
+        flushSection();
+        final rawName =
+            headerMatch.group(1) ?? headerMatch.group(2) ?? trimmed;
+        explicitHeader = _formatSectionTitle(rawName);
+        if (explicitHeader!.toLowerCase().startsWith('verse')) {
+          final numMatch = RegExp(r'\d+').firstMatch(explicitHeader!);
+          if (numMatch != null) {
+            autoVerseIndex =
+                (int.tryParse(numMatch.group(0)!) ?? autoVerseIndex) + 1;
+          }
+        }
       } else {
         currentLines.add(trimmed);
       }
     }
 
-    if (currentLines.isNotEmpty) {
-      sections.add(SongSection(name: currentSectionName, lines: currentLines));
-    }
+    flushSection();
 
     return sections.isEmpty
         ? [
-            SongSection(name: 'Verse 1', lines: [lyrics]),
+            SongSection(
+              name: 'Verse 1',
+              lines: lyrics.trim().isEmpty ? [] : [lyrics.trim()],
+            ),
           ]
         : sections;
   }
+
+  static String _formatSectionTitle(String raw) {
+    final cleaned = raw.replaceAll(RegExp(r'[\[\]:]'), '').trim();
+    if (cleaned.isEmpty) return 'Verse';
+    return cleaned.split(' ').map((word) {
+      if (word.isEmpty) return '';
+      return word[0].toUpperCase() + word.substring(1);
+    }).join(' ');
+  }
+
+  List<SongSection> _parseLyricsToSections(String lyrics) =>
+      parseLyricsToSections(lyrics);
 
   static final List<SongItem> defaultSongs = [
     SongItem(
