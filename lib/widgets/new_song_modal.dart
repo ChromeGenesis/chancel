@@ -77,10 +77,16 @@ class _NewSongModalState extends State<NewSongModal> {
   void _insertTag(String tag) {
     final text = _lyricsController.text;
     final selection = _lyricsController.selection;
-    final tagText = text.isEmpty || text.endsWith('\n') ? '$tag\n' : '\n\n$tag\n';
+    final tagText = text.isEmpty || text.endsWith('\n')
+        ? '$tag\n'
+        : '\n\n$tag\n';
 
     if (selection.isValid && selection.start >= 0) {
-      final newText = text.replaceRange(selection.start, selection.end, tagText);
+      final newText = text.replaceRange(
+        selection.start,
+        selection.end,
+        tagText,
+      );
       final newCursorPos = selection.start + tagText.length;
       _lyricsController.value = TextEditingValue(
         text: newText,
@@ -189,7 +195,7 @@ class _NewSongModalState extends State<NewSongModal> {
 
     return GlassModalShell(
       width: 860,
-      maxHeight: 560,
+      maxHeight: 615,
       icon: Icon(Icons.music_note, color: colors.goldPrimary, size: 20),
       title: 'Add New Song / Hymn',
       subtitle: 'Compose or paste lyrics with real-time multi-slide preview',
@@ -233,7 +239,7 @@ class _NewSongModalState extends State<NewSongModal> {
         ),
       ],
       body: SizedBox(
-        height: 380,
+        height: 420,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -241,8 +247,9 @@ class _NewSongModalState extends State<NewSongModal> {
             Expanded(
               flex: 6,
               child: ScrollConfiguration(
-                behavior:
-                    ScrollConfiguration.of(context).copyWith(scrollbars: false),
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(scrollbars: false),
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,8 +308,10 @@ class _NewSongModalState extends State<NewSongModal> {
                                 GlassSelect<String>(
                                   value: _selectedKey,
                                   items: _musicalKeys
-                                      .map((k) =>
-                                          GlassSelectItem(value: k, label: k))
+                                      .map(
+                                        (k) =>
+                                            GlassSelectItem(value: k, label: k),
+                                      )
                                       .toList(),
                                   onChanged: (v) {
                                     if (v != null) {
@@ -417,8 +426,8 @@ class _NewSongModalState extends State<NewSongModal> {
                       TextField(
                         controller: _lyricsController,
                         focusNode: _lyricsFocusNode,
-                        minLines: 5,
-                        maxLines: 7,
+                        minLines: 6,
+                        maxLines: 8,
                         style: GoogleFonts.outfit(
                           fontSize: 12.5,
                           color: colors.textPrimary,
@@ -438,10 +447,7 @@ class _NewSongModalState extends State<NewSongModal> {
             const SizedBox(width: 16),
 
             // Vertical Divider
-            Container(
-              width: 1,
-              color: colors.divider,
-            ),
+            Container(width: 1, color: colors.divider),
             const SizedBox(width: 16),
 
             // ── RIGHT COLUMN: Live Slide Deck Preview ─────────────────────────
@@ -498,7 +504,8 @@ class _NewSongModalState extends State<NewSongModal> {
 
                   // Slide Cards Container
                   Expanded(
-                    child: sections.isEmpty ||
+                    child:
+                        sections.isEmpty ||
                             sections.every((s) => s.lines.isEmpty)
                         ? Container(
                             width: double.infinity,
@@ -507,7 +514,9 @@ class _NewSongModalState extends State<NewSongModal> {
                               color: colors.surface.withAlpha(isDark ? 50 : 80),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: colors.border.withAlpha(isDark ? 30 : 20),
+                                color: colors.border.withAlpha(
+                                  isDark ? 30 : 20,
+                                ),
                               ),
                             ),
                             child: Column(
@@ -560,14 +569,15 @@ class _NewSongModalState extends State<NewSongModal> {
                               final accent = isChorus
                                   ? colors.goldPrimary
                                   : isBridge
-                                      ? colors.emeraldLive
-                                      : colors.primary;
+                                  ? colors.emeraldLive
+                                  : colors.primary;
 
                               return Container(
                                 padding: const EdgeInsets.all(9),
                                 decoration: BoxDecoration(
-                                  color: colors.surface
-                                      .withAlpha(isDark ? 90 : 130),
+                                  color: colors.surface.withAlpha(
+                                    isDark ? 90 : 130,
+                                  ),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: accent.withAlpha(isDark ? 60 : 40),
@@ -587,10 +597,12 @@ class _NewSongModalState extends State<NewSongModal> {
                                             vertical: 2,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: accent
-                                                .withAlpha(isDark ? 35 : 45),
-                                            borderRadius:
-                                                BorderRadius.circular(4),
+                                            color: accent.withAlpha(
+                                              isDark ? 35 : 45,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              4,
+                                            ),
                                           ),
                                           child: Text(
                                             section.name.toUpperCase(),
