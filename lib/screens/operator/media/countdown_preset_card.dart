@@ -61,31 +61,13 @@ class CountdownPresetCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                // ── Header Row ──────────────────────────────────────────
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withAlpha(40),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(
-                          color: colors.primary.withAlpha(80),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        preset.style.toUpperCase(),
-                        style: GoogleFonts.outfit(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w800,
-                          color: colors.primary,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
+                    PresetCategoryTag(
+                      color: colors.primary,
+                      label: preset.style,
                     ),
                     Text(
                       durationStr,
@@ -97,6 +79,7 @@ class CountdownPresetCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                // ── Title & Subtitle ────────────────────────────────────
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -122,30 +105,11 @@ class CountdownPresetCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      isCurrent ? 'Broadcasting Now' : 'Click to Broadcast',
-                      style: GoogleFonts.outfit(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: isCurrent ? colors.primary : colors.textMuted,
-                      ),
-                    ),
-                    InkWell(
-                      onTap: onEdit,
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.all(3.0),
-                        child: Icon(
-                          Icons.edit_outlined,
-                          size: 14,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+                // ── Bottom Action Row ───────────────────────────────────
+                PresetCardFooter(
+                  isCurrent: isCurrent,
+                  accentColor: colors.primary,
+                  onEdit: onEdit,
                 ),
               ],
             ),

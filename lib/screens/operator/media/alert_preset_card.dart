@@ -68,39 +68,10 @@ class AlertPresetCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: accentColor.withAlpha(35),
-                        borderRadius: BorderRadius.circular(5),
-                        border: Border.all(
-                          color: accentColor.withAlpha(80),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            AlertItem.iconForName(preset.iconName),
-                            size: 11,
-                            color: accentColor,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            preset.category.toUpperCase(),
-                            style: GoogleFonts.outfit(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: accentColor,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
+                    PresetCategoryTag(
+                      color: accentColor,
+                      label: preset.category,
+                      icon: AlertItem.iconForName(preset.iconName),
                     ),
                     Text(
                       preset.loopCount == 0 ? '∞' : '${preset.loopCount}x',
@@ -130,30 +101,10 @@ class AlertPresetCard extends StatelessWidget {
                 ),
 
                 // ── Bottom Action Row ───────────────────────────────────
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      isCurrent ? 'Broadcasting Now' : 'Click to Broadcast',
-                      style: GoogleFonts.outfit(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: isCurrent ? accentColor : colors.textMuted,
-                      ),
-                    ),
-                    InkWell(
-                      onTap: onEdit,
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.all(3.0),
-                        child: Icon(
-                          Icons.edit_outlined,
-                          size: 14,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
+                PresetCardFooter(
+                  isCurrent: isCurrent,
+                  accentColor: accentColor,
+                  onEdit: onEdit,
                 ),
               ],
             ),

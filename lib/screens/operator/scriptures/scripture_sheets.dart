@@ -8,75 +8,8 @@ import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
-/// Reusable frosted bottom sheet shell for scripture overlays & transcripts.
-class _ScriptureSheetShell extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String title;
-  final List<Widget> actions;
-  final Widget child;
-
-  const _ScriptureSheetShell({
-    required this.icon,
-    required this.iconColor,
-    required this.title,
-    this.actions = const [],
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.6,
-      margin: const EdgeInsets.all(12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.surface.withAlpha(245),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.borderGlass, width: 1.0),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(100),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: iconColor),
-              const SizedBox(width: 6),
-              Text(
-                title,
-                style: GoogleFonts.outfit(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: colors.foreground,
-                ),
-              ),
-              const Spacer(),
-              ...actions,
-              const SizedBox(width: 6),
-              GlassIconButton(
-                icon: Icons.close,
-                tooltip: 'Close',
-                size: 28,
-                iconSize: 14,
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Expanded(child: child),
-        ],
-      ),
-    );
-  }
-}
+// ScriptureSheetShell lives in lib/widgets/shared/scripture_sheet_shell.dart
+// and is exported via glass_widgets.dart.
 
 /// Bottom sheet with the full live session transcript (settled lines plus the
 /// current interim), with a copy-all action.
@@ -91,7 +24,7 @@ void showTranscriptSheet(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final colors = ctx.colors;
-      return _ScriptureSheetShell(
+      return ScriptureSheetShell(
         icon: Icons.radio,
         iconColor: colors.roseDanger,
         title: 'Live Session Transcript',
@@ -188,7 +121,7 @@ void showSpokenReferencesSheet(
     backgroundColor: Colors.transparent,
     builder: (ctx) {
       final colors = ctx.colors;
-      return _ScriptureSheetShell(
+      return ScriptureSheetShell(
         icon: Icons.auto_awesome,
         iconColor: colors.primary,
         title: 'Spoken References (${verses.length})',
