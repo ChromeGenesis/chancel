@@ -27,24 +27,33 @@ class _BibleDataset {
     }
   }
 
+  static const int _kDbVersion = 2;
+  static const String _kDbVersionKey = 'bible_db_version';
+
   static Future<void> _initDatabase() async {
     if (_db != null || _isDbInitializing) return;
     _isDbInitializing = true;
     try {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/bible_translations.db');
+      final prefs = await SharedPreferences.getInstance();
+      final currentVersion = prefs.getInt(_kDbVersionKey) ?? 0;
 
-      final assetByteData = await rootBundle.load(AppAssets.bibleTranslationsDb);
-      final bytes = assetByteData.buffer.asUint8List(
-        assetByteData.offsetInBytes,
-        assetByteData.lengthInBytes,
-      );
-
-      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.length) {
+      if (!dbFile.existsSync() || currentVersion < _kDbVersion) {
+        final assetByteData = await rootBundle.load(AppAssets.bibleTranslationsDb);
+        final bytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
         await dbFile.writeAsBytes(bytes, flush: true);
+        await prefs.setInt(_kDbVersionKey, _kDbVersion);
       }
 
       _db = sqlite3.open(dbFile.path);
+      _db!.execute('PRAGMA journal_mode = WAL;');
+      _db!.execute('PRAGMA synchronous = NORMAL;');
+      // Warm up FTS5 root pages into OS cache
+      _db!.select('SELECT rowid FROM verses_fts LIMIT 1;');
     } catch (e) {
       Logger.error('Failed to open bible_translations.db: $e');
     } finally {

@@ -505,30 +505,34 @@ class _BibleSearch {
       }
 
       // 4. Topic & Semantic Vector fallback (only when text FTS returns no direct matches)
-      await _BibleTopics._ensureTopicsLoaded();
-      final topicVerses = _BibleTopics._findTopicVerses(trimmed);
-      for (final ref in topicVerses) {
-        if (seenRefs.contains(ref)) continue;
-        final p = BibleEngine.parseReferenceString(ref);
-        if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
-          final text = await _BibleDataset.getVerseText(ref, translation: displayCode);
-          if (text.isNotEmpty && text != ref) {
-            results.add(
-              VerseItem(
-                reference: ref,
-                book: p.book,
-                chapter: p.chapter,
-                verse: p.verseStart,
-                text: text,
-                translation: displayCode,
-              ),
-            );
-            seenRefs.add(ref);
+      if (results.isEmpty && trimmed.length >= 3) {
+        await _BibleTopics._ensureTopicsLoaded();
+        final topicVerses = _BibleTopics._findTopicVerses(trimmed);
+        for (final ref in topicVerses) {
+          if (seenRefs.contains(ref)) continue;
+          final p = BibleEngine.parseReferenceString(ref);
+          if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
+            final text = await _BibleDataset.getVerseText(ref, translation: displayCode);
+            if (text.isNotEmpty && text != ref) {
+              results.add(
+                VerseItem(
+                  reference: ref,
+                  book: p.book,
+                  chapter: p.chapter,
+                  verse: p.verseStart,
+                  text: text,
+                  translation: displayCode,
+                ),
+              );
+              seenRefs.add(ref);
+            }
           }
         }
       }
 
-      if (results.length < 5) {
+      // Semantic vector search: only run if the engine is already loaded in memory
+      // and query is a multi-word concept (never block interactive typing to load 50MB model)
+      if (results.length < 5 && _BibleVectorSearch.isLoaded && trimmed.length >= 10 && trimmed.contains(' ')) {
         final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
           trimmed,
           topK: 10,

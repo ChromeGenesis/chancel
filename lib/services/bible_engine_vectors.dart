@@ -16,6 +16,7 @@ class _BibleVectorSearch {
   static List<String>? _verseRefs;
   static bool _isVectorEngineLoaded = false;
   static bool _isLoadingVectors = false;
+  static bool get isLoaded => _isVectorEngineLoaded;
 
   // Background worker isolate: owns copies of the vocab, verse vectors and
   // refs plus a handle to the shared native ONNX session (a process-wide
