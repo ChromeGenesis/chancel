@@ -123,19 +123,12 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
           child: Row(
             children: [
               Container(
-                width: 28,
-                height: 28,
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? colors.primary.withAlpha(50)
-                      : Colors.white.withAlpha(15),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected
-                        ? colors.primary.withAlpha(140)
-                        : Colors.white.withAlpha(30),
-                    width: 0.8,
-                  ),
+                      ? colors.primary.withAlpha(isDark ? 50 : 40)
+                      : colors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(7),
                 ),
                 child: Icon(
                   icon,
@@ -209,359 +202,289 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    return Center(
-      child: Material(
-        color: Colors.transparent,
-        child: Container(
-          width: 520,
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: colors.surface.withAlpha(245),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.borderGlass, width: 1.0),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(120),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
+    return GlassModalShell(
+      width: 520,
+      icon: Icon(Icons.timer_outlined, color: colors.goldPrimary, size: 18),
+      title: widget.isNew ? 'Create Countdown' : 'Edit Countdown',
+      actions: [
+        GlassButton(
+          label: 'Cancel',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(width: 8),
+        GlassButton(
+          label: 'Broadcast Live',
+          isPrimary: true,
+          icon: const Icon(Icons.play_arrow, size: 15),
+          onPressed: _submit,
+        ),
+      ],
+      body: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Title
+            const SectionLabel(
+              'Countdown Title',
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0,
+              isUppercase: false,
+            ),
+            const SizedBox(height: 5),
+            TextField(
+              controller: _titleController,
+              style: GoogleFonts.outfit(
+                fontSize: 13,
+                color: colors.textPrimary,
               ),
-            ],
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              decoration: glassInputDecoration(
+                context: context,
+                hintText: 'e.g. Pre-Service Welcome',
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Subtitle
+            const SectionLabel(
+              'Subtitle / Caption',
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0,
+              isUppercase: false,
+            ),
+            const SizedBox(height: 5),
+            TextField(
+              controller: _subtitleController,
+              style: GoogleFonts.outfit(
+                fontSize: 13,
+                color: colors.textPrimary,
+              ),
+              decoration: glassInputDecoration(
+                context: context,
+                hintText: 'e.g. Service Begins In',
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Duration Stepper (Minutes & Seconds)
+            const SectionLabel(
+              'Duration (Minutes : Seconds)',
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0,
+              isUppercase: false,
+            ),
+            const SizedBox(height: 6),
+            Row(
               children: [
-                // Header
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
+                // Minutes picker
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withAlpha(isDark ? 140 : 180),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: colors.border.withAlpha(isDark ? 30 : 20),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            color: colors.goldPrimary.withAlpha(40),
-                            borderRadius: BorderRadius.circular(9),
-                            border: Border.all(
-                              color: colors.goldPrimary.withAlpha(90),
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.timer_outlined,
-                            color: colors.goldPrimary,
-                            size: 18,
+                        Text(
+                          'Minutes',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: colors.textSecondary,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Text(
-                          widget.isNew ? 'Create Countdown' : 'Edit Countdown',
-                          style: GoogleFonts.outfit(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
-                          ),
+                        Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.remove, size: 16),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                if (_minutes > 0) {
+                                  setState(() => _minutes--);
+                                }
+                              },
+                            ),
+                            Text(
+                              _minutes.toString().padLeft(2, '0'),
+                              style: GoogleFonts.outfit(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: colors.primary,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.add, size: 16),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => setState(() => _minutes++),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                    GlassIconButton(
-                      icon: Icons.close,
-                      size: 28,
-                      iconSize: 15,
-                      onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Seconds picker
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Title
-                Text(
-                  'Countdown Title',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                TextField(
-                  controller: _titleController,
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
-                  decoration: glassInputDecoration(
-                    context: context,
-                    hintText: 'e.g. Pre-Service Welcome',
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Subtitle
-                Text(
-                  'Subtitle / Caption',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                TextField(
-                  controller: _subtitleController,
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
-                  decoration: glassInputDecoration(
-                    context: context,
-                    hintText: 'e.g. Service Begins In',
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Duration Stepper (Minutes & Seconds)
-                Text(
-                  'Duration (Minutes : Seconds)',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    // Minutes picker
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.surface.withAlpha(isDark ? 140 : 180),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: colors.border.withAlpha(isDark ? 30 : 20),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withAlpha(isDark ? 140 : 180),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: colors.border.withAlpha(isDark ? 30 : 20),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Seconds',
+                          style: GoogleFonts.outfit(
+                            fontSize: 12,
+                            color: colors.textSecondary,
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Row(
                           children: [
+                            IconButton(
+                              icon: const Icon(Icons.remove, size: 16),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                if (_seconds >= 5) {
+                                  setState(() => _seconds -= 5);
+                                } else {
+                                  setState(() => _seconds = 0);
+                                }
+                              },
+                            ),
                             Text(
-                              'Minutes',
+                              _seconds.toString().padLeft(2, '0'),
                               style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                color: colors.textSecondary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: colors.primary,
                               ),
                             ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.remove, size: 16),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () {
-                                    if (_minutes > 0) {
-                                      setState(() => _minutes--);
-                                    }
-                                  },
-                                ),
-                                Text(
-                                  _minutes.toString().padLeft(2, '0'),
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: colors.primary,
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.add, size: 16),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () => setState(() => _minutes++),
-                                ),
-                              ],
+                            IconButton(
+                              icon: const Icon(Icons.add, size: 16),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                if (_seconds <= 50) {
+                                  setState(() => _seconds += 5);
+                                } else {
+                                  setState(() => _seconds = 59);
+                                }
+                              },
                             ),
                           ],
                         ),
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    // Seconds picker
-                    Expanded(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.surface.withAlpha(isDark ? 140 : 180),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: colors.border.withAlpha(isDark ? 30 : 20),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Seconds',
-                              style: GoogleFonts.outfit(
-                                fontSize: 12,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.remove, size: 16),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () {
-                                    if (_seconds >= 5) {
-                                      setState(() => _seconds -= 5);
-                                    } else {
-                                      setState(() => _seconds = 0);
-                                    }
-                                  },
-                                ),
-                                Text(
-                                  _seconds.toString().padLeft(2, '0'),
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: colors.primary,
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.add, size: 16),
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () {
-                                    if (_seconds <= 50) {
-                                      setState(() => _seconds += 5);
-                                    } else {
-                                      setState(() => _seconds = 59);
-                                    }
-                                  },
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Visual Style Selector
-                Text(
-                  'Display Progress Style',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: colors.textSecondary,
                   ),
-                ),
-                const SizedBox(height: 6),
-                GridView.count(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
-                  childAspectRatio: 2.8,
-                  children: [
-                    _buildStyleCard(
-                      id: 'ring',
-                      title: 'Circular Ring',
-                      description: 'Circular gauge (Debates & Timers)',
-                      icon: Icons.timelapse_outlined,
-                    ),
-                    _buildStyleCard(
-                      id: 'glow',
-                      title: 'Linear Glow',
-                      description: 'Horizontal neon bar (Broadcast)',
-                      icon: Icons.linear_scale,
-                    ),
-                    _buildStyleCard(
-                      id: 'sanctuary',
-                      title: 'Linear Royal',
-                      description: 'Serif gradient bar (Church)',
-                      icon: Icons.church_outlined,
-                    ),
-                    _buildStyleCard(
-                      id: 'minimal',
-                      title: 'Minimal Clean',
-                      description: 'Text-only timer display',
-                      icon: Icons.hourglass_empty_outlined,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // End Message
-                Text(
-                  'Completion Message',
-                  style: GoogleFonts.outfit(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                TextField(
-                  controller: _endMsgController,
-                  style: GoogleFonts.outfit(
-                    fontSize: 13,
-                    color: isDark ? Colors.white : Colors.black87,
-                  ),
-                  decoration: glassInputDecoration(
-                    context: context,
-                    hintText: 'e.g. Welcome to Sanctuary',
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Overtime toggle
-                Row(
-                  children: [
-                    Checkbox(
-                      value: _countUp,
-                      activeColor: colors.primary,
-                      onChanged: (v) => setState(() => _countUp = v ?? true),
-                    ),
-                    Text(
-                      'Count up in red (+00:01) if timer runs over',
-                      style: GoogleFonts.outfit(
-                        fontSize: 11.5,
-                        color: isDark ? Colors.white70 : Colors.black87,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // Buttons
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    GlassButton(
-                      label: 'Cancel',
-                      onPressed: () => Navigator.of(context).pop(),
-                    ),
-                    const SizedBox(width: 8),
-                    GlassButton(
-                      label: 'Broadcast Live',
-                      isPrimary: true,
-                      icon: const Icon(Icons.play_arrow, size: 15),
-                      onPressed: _submit,
-                    ),
-                  ],
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 14),
+
+            // Visual Style Selector
+            const SectionLabel(
+              'Display Progress Style',
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0,
+              isUppercase: false,
+            ),
+            const SizedBox(height: 6),
+            GridView.count(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisCount: 2,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 2.8,
+              children: [
+                _buildStyleCard(
+                  id: 'ring',
+                  title: 'Circular Ring',
+                  description: 'Circular gauge (Debates & Timers)',
+                  icon: Icons.timelapse_outlined,
+                ),
+                _buildStyleCard(
+                  id: 'glow',
+                  title: 'Linear Glow',
+                  description: 'Horizontal neon bar (Broadcast)',
+                  icon: Icons.linear_scale,
+                ),
+                _buildStyleCard(
+                  id: 'sanctuary',
+                  title: 'Linear Royal',
+                  description: 'Serif gradient bar (Church)',
+                  icon: Icons.church_outlined,
+                ),
+                _buildStyleCard(
+                  id: 'minimal',
+                  title: 'Minimal Clean',
+                  description: 'Text-only timer display',
+                  icon: Icons.hourglass_empty_outlined,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+
+            // End Message
+            const SectionLabel(
+              'Completion Message',
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0,
+              isUppercase: false,
+            ),
+            const SizedBox(height: 5),
+            TextField(
+              controller: _endMsgController,
+              style: GoogleFonts.outfit(
+                fontSize: 13,
+                color: colors.textPrimary,
+              ),
+              decoration: glassInputDecoration(
+                context: context,
+                hintText: 'e.g. Welcome to Sanctuary',
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // Overtime toggle
+            Row(
+              children: [
+                Checkbox(
+                  value: _countUp,
+                  activeColor: colors.primary,
+                  onChanged: (v) => setState(() => _countUp = v ?? true),
+                ),
+                Text(
+                  'Count up in red (+00:01) if timer runs over',
+                  style: GoogleFonts.outfit(
+                    fontSize: 11.5,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

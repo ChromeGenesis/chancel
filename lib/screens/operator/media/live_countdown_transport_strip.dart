@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
 
 /// Top control strip showing live countdown state, ticking time digits, and transport buttons.
 class LiveCountdownTransportStrip extends StatelessWidget {
@@ -71,32 +72,14 @@ class LiveCountdownTransportStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
+              LiveBadge(
+                label: isRunning ? 'LIVE ON AIR' : 'PAUSED',
+                color: isRunning ? colors.live : colors.goldPrimary,
+                fontSize: 10,
+                showDot: true,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: isRunning ? colors.live : colors.goldPrimary,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isRunning ? Icons.fiber_manual_record : Icons.pause,
-                      size: 10,
-                      color: colors.liveBadgeText,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isRunning ? 'LIVE ON AIR' : 'PAUSED',
-                      style: GoogleFonts.outfit(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        color: colors.liveBadgeText,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
+                borderRadius: 5,
+                margin: EdgeInsets.zero,
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -129,14 +129,13 @@ class CorrectionSettingsSection extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
+                      const Expanded(
+                        child: SectionLabel(
                           'Provider Preset',
-                          style: GoogleFonts.outfit(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textSecondary,
-                          ),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0,
+                          isUppercase: false,
                         ),
                       ),
                       Text(
@@ -164,13 +163,12 @@ class CorrectionSettingsSection extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Text(
+                  const SectionLabel(
                     'Model & Endpoint',
-                    style: GoogleFonts.outfit(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: colors.textSecondary,
-                    ),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0,
+                    isUppercase: false,
                   ),
                   const SizedBox(height: 4),
                   TextField(

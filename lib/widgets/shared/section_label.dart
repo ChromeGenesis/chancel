@@ -12,22 +12,26 @@ class SectionLabel extends StatelessWidget {
   final String text;
   final double fontSize;
   final double letterSpacing;
+  final FontWeight fontWeight;
+  final bool isUppercase;
 
   const SectionLabel(
     this.text, {
     super.key,
     this.fontSize = 11.0,
     this.letterSpacing = 1.0,
+    this.fontWeight = FontWeight.w800,
+    this.isUppercase = true,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Text(
-      text,
+      isUppercase ? text.toUpperCase() : text,
       style: GoogleFonts.outfit(
         fontSize: fontSize,
-        fontWeight: FontWeight.w800,
+        fontWeight: fontWeight,
         letterSpacing: letterSpacing,
         color: colors.textSecondary,
       ),

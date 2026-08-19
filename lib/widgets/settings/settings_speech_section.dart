@@ -16,13 +16,12 @@ class SettingsSpeechSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        const SectionLabel(
           'Deepgram Live Speech API Key',
-          style: GoogleFonts.outfit(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: colors.textSecondary,
-          ),
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          isUppercase: false,
         ),
         const SizedBox(height: 4),
         TextField(

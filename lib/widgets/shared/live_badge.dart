@@ -28,6 +28,15 @@ class LiveBadge extends StatelessWidget {
   /// Font size. Defaults to 8.
   final double fontSize;
 
+  /// Custom padding. Defaults to horizontal 5, vertical 1.5.
+  final EdgeInsetsGeometry? padding;
+
+  /// Custom margin. Defaults to left 4.
+  final EdgeInsetsGeometry? margin;
+
+  /// Custom border radius. Defaults to 3.
+  final double borderRadius;
+
   const LiveBadge({
     super.key,
     required this.label,
@@ -36,6 +45,9 @@ class LiveBadge extends StatelessWidget {
     this.showDot = false,
     this.dotColor,
     this.fontSize = 8.0,
+    this.padding,
+    this.margin = const EdgeInsets.only(left: 4),
+    this.borderRadius = 3.0,
   });
 
   /// Convenience: green "LIVE" badge (default appearance).
@@ -45,7 +57,10 @@ class LiveBadge extends StatelessWidget {
       textColor = null,
       showDot = false,
       dotColor = null,
-      fontSize = 8.0;
+      fontSize = 8.0,
+      padding = null,
+      margin = const EdgeInsets.only(left: 4),
+      borderRadius = 3.0;
 
   /// Convenience: gold "ARMED" badge for selected-but-not-live items.
   const LiveBadge.armed({super.key})
@@ -54,7 +69,10 @@ class LiveBadge extends StatelessWidget {
       textColor = null,
       showDot = false,
       dotColor = null,
-      fontSize = 7.0;
+      fontSize = 7.0,
+      padding = null,
+      margin = const EdgeInsets.only(left: 4),
+      borderRadius = 3.0;
 
   @override
   Widget build(BuildContext context) {
@@ -63,14 +81,15 @@ class LiveBadge extends StatelessWidget {
     final fg = textColor ?? colors.liveBadgeText;
 
     return Container(
-      margin: const EdgeInsets.only(left: 4),
-      padding: EdgeInsets.symmetric(
-        horizontal: showDot ? 5.0 : 5.0,
-        vertical: 1.5,
-      ),
+      margin: margin,
+      padding: padding ??
+          EdgeInsets.symmetric(
+            horizontal: showDot ? 5.0 : 5.0,
+            vertical: 1.5,
+          ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(borderRadius),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -79,7 +98,10 @@ class LiveBadge extends StatelessWidget {
             Container(
               width: 5,
               height: 5,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: fg),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: dotColor ?? fg,
+              ),
             ),
             const SizedBox(width: 4),
           ],

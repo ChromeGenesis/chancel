@@ -475,38 +475,18 @@ class MonitorActiveDeck extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
+                LiveBadge(
+                  label: 'ALERT LIVE',
+                  color: colors.goldPrimary,
+                  textColor: Colors.black,
+                  showDot: true,
+                  fontSize: 8.5,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 6,
                     vertical: 2,
                   ),
-                  decoration: BoxDecoration(
-                    color: colors.goldPrimary,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.black,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'ALERT LIVE',
-                        style: GoogleFonts.outfit(
-                          fontSize: 8.5,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.black,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
+                  borderRadius: 4,
+                  margin: EdgeInsets.zero,
                 ),
                 const SizedBox(width: 6),
                 Text(

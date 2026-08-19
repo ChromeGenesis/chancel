@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/bible_engine.dart';
-import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 
 class SettingsGeneralSection extends StatelessWidget {
@@ -19,19 +17,16 @@ class SettingsGeneralSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Default Translation
-        Text(
+        const SectionLabel(
           'Default Bible Translation',
-          style: GoogleFonts.outfit(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: colors.textSecondary,
-          ),
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          isUppercase: false,
         ),
         const SizedBox(height: 4),
         GlassSelect<String>(

@@ -77,7 +77,6 @@ class _SongsViewState extends State<SongsView> {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
-    final isDark = context.isDark;
 
     return Row(
       children: [
@@ -123,98 +122,10 @@ class _SongsViewState extends State<SongsView> {
                   physics: const BouncingScrollPhysics(),
                   itemBuilder: (ctx, idx) {
                     final song = _filteredSongs[idx];
-                    final isSelected = widget.selectedSong?.id == song.id;
-
-                    final bg = isSelected
-                        ? (isDark
-                              ? colors.goldPrimary.withAlpha(40)
-                              : colors.goldPrimary.withAlpha(25))
-                        : (isDark
-                              ? colors.surface.withAlpha(30)
-                              : Colors.white.withAlpha(190));
-
-                    final border = isSelected
-                        ? colors.goldPrimary
-                        : (isDark
-                              ? Colors.white.withAlpha(20)
-                              : Colors.black.withAlpha(15));
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 5),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () => widget.onSelectSong(song),
-                          child: Ink(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: bg,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: border,
-                                width: isSelected ? 1.4 : 1.0,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        song.title,
-                                        style: GoogleFonts.outfit(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 12,
-                                          color: isSelected
-                                              ? colors.goldPrimary
-                                              : colors.foreground,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      Text(
-                                        song.artist,
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 10,
-                                          color: colors.textMuted,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colors.surfaceVariant,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    '${song.sections.length} Slides',
-                                    style: GoogleFonts.outfit(
-                                      color: colors.primary,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                    return SongListTile(
+                      song: song,
+                      isSelected: widget.selectedSong?.id == song.id,
+                      onTap: () => widget.onSelectSong(song),
                     );
                   },
                 ),

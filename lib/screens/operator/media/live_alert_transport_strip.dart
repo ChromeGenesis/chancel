@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
 import '../../tv/tv_alert_ticker.dart';
 
 /// Top control strip displaying the currently-active scrolling alert ticker with live controls.
@@ -49,32 +50,13 @@ class LiveAlertTransportStrip extends StatelessWidget {
           // ── Header Row ──────────────────────────────────────────────
           Row(
             children: [
-              Container(
+              LiveBadge(
+                label: 'ALERT LIVE ON AIR',
+                fontSize: 10,
+                showDot: true,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: colors.live,
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.fiber_manual_record,
-                      size: 10,
-                      color: colors.liveBadgeText,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'ALERT LIVE ON AIR',
-                      style: GoogleFonts.outfit(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w900,
-                        color: colors.liveBadgeText,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
+                borderRadius: 5,
+                margin: EdgeInsets.zero,
               ),
               const SizedBox(width: 10),
               Container(

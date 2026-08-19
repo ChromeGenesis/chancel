@@ -92,9 +92,7 @@ class CountdownPresetCard extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
-                        color: isCurrent
-                            ? colors.primary
-                            : (isDark ? Colors.white : Colors.black87),
+                        color: isCurrent ? colors.primary : colors.textPrimary,
                       ),
                     ),
                   ],

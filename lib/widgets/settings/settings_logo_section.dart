@@ -43,14 +43,14 @@ class SettingsLogoSection extends StatelessWidget {
                   style: GoogleFonts.outfit(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                    color: colors.textPrimary,
                   ),
                 ),
                 Text(
                   'Template, photo & name shown when you press LOGO (F4)',
                   style: GoogleFonts.outfit(
                     fontSize: 11,
-                    color: isDark ? Colors.white60 : const Color(0xFF64748B),
+                    color: colors.textSecondary,
                   ),
                 ),
               ],
@@ -108,7 +108,7 @@ class SettingsLogoSection extends StatelessWidget {
                       style: GoogleFonts.outfit(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
+                        color: colors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),

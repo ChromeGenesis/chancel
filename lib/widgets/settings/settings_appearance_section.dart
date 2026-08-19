@@ -26,13 +26,12 @@ class SettingsAppearanceSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Theme Switcher (Dark / Light / System)
-        Text(
+        const SectionLabel(
           'Application Theme Mode',
-          style: GoogleFonts.outfit(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: colors.textSecondary,
-          ),
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          isUppercase: false,
         ),
         const SizedBox(height: 6),
         GlassSegmentedControl<ThemeMode>(
@@ -65,13 +64,12 @@ class SettingsAppearanceSection extends StatelessWidget {
         const SizedBox(height: 14),
 
         // Accent color picker
-        Text(
+        const SectionLabel(
           'App Accent Color',
-          style: GoogleFonts.outfit(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: colors.textSecondary,
-          ),
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          isUppercase: false,
         ),
         const SizedBox(height: 6),
         Wrap(
