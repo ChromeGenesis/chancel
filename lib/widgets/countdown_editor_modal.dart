@@ -416,32 +416,14 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
               childAspectRatio: 2.8,
-              children: [
-                _buildStyleCard(
-                  id: 'ring',
-                  title: 'Circular Ring',
-                  description: 'Circular gauge (Debates & Timers)',
-                  icon: Icons.timelapse_outlined,
-                ),
-                _buildStyleCard(
-                  id: 'glow',
-                  title: 'Linear Glow',
-                  description: 'Horizontal neon bar (Broadcast)',
-                  icon: Icons.linear_scale,
-                ),
-                _buildStyleCard(
-                  id: 'sanctuary',
-                  title: 'Linear Royal',
-                  description: 'Serif gradient bar (Church)',
-                  icon: Icons.church_outlined,
-                ),
-                _buildStyleCard(
-                  id: 'minimal',
-                  title: 'Minimal Clean',
-                  description: 'Text-only timer display',
-                  icon: Icons.hourglass_empty_outlined,
-                ),
-              ],
+              children: CountdownItem.defaultStyles.map((st) {
+                return _buildStyleCard(
+                  id: st.id,
+                  title: st.title,
+                  description: st.description,
+                  icon: st.icon,
+                );
+              }).toList(),
             ),
             const SizedBox(height: 14),
 

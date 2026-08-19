@@ -368,6 +368,47 @@ class CountdownItem {
     countUpWhenFinished: json['countUpWhenFinished'] ?? true,
     targetEpochMs: json['targetEpochMs'] ?? 0,
   );
+
+  static const List<CountdownStyleOption> defaultStyles = [
+    CountdownStyleOption(
+      id: 'ring',
+      title: 'Circular Ring',
+      description: 'Circular gauge (Debates & Timers)',
+      icon: Icons.timelapse_outlined,
+    ),
+    CountdownStyleOption(
+      id: 'glow',
+      title: 'Linear Glow',
+      description: 'Horizontal neon bar (Broadcast)',
+      icon: Icons.linear_scale,
+    ),
+    CountdownStyleOption(
+      id: 'sanctuary',
+      title: 'Linear Royal',
+      description: 'Serif gradient bar (Church)',
+      icon: Icons.church_outlined,
+    ),
+    CountdownStyleOption(
+      id: 'minimal',
+      title: 'Minimal Clean',
+      description: 'Text-only timer display',
+      icon: Icons.hourglass_empty_outlined,
+    ),
+  ];
+}
+
+class CountdownStyleOption {
+  final String id;
+  final String title;
+  final String description;
+  final IconData icon;
+
+  const CountdownStyleOption({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.icon,
+  });
 }
 
 class DisplayThemeConfig {
@@ -575,7 +616,134 @@ class AlertItem {
         return const Color(0xFFF59E0B);
     }
   }
+
+  /// Standard preset categories available in the alert editor and quick-fire bar.
+  static const List<AlertCategoryOption> defaultCategories = [
+    AlertCategoryOption(name: 'Notice', icon: 'campaign', style: 'amber'),
+    AlertCategoryOption(name: 'Nursery', icon: 'child_care', style: 'amber'),
+    AlertCategoryOption(name: 'Vehicle', icon: 'directions_car', style: 'crimson'),
+    AlertCategoryOption(name: 'Urgent', icon: 'notifications_active', style: 'crimson'),
+    AlertCategoryOption(name: 'Giving', icon: 'volunteer_activism', style: 'emerald'),
+    AlertCategoryOption(name: 'Welcome', icon: 'favorite', style: 'purple'),
+    AlertCategoryOption(name: 'General', icon: 'info', style: 'amber'),
+  ];
+
+  /// Standard preset color themes available for alerts.
+  static const List<AlertStyleOption> defaultStyles = [
+    AlertStyleOption(id: 'amber', name: 'Amber Gold', color: Color(0xFFF59E0B)),
+    AlertStyleOption(id: 'crimson', name: 'Crimson Red', color: Color(0xFFEF4444)),
+    AlertStyleOption(id: 'emerald', name: 'Emerald Green', color: Color(0xFF10B981)),
+    AlertStyleOption(id: 'midnight', name: 'Midnight Cyan', color: Color(0xFF38BDF8)),
+    AlertStyleOption(id: 'purple', name: 'Royal Purple', color: Color(0xFFA855F7)),
+  ];
 }
+
+class AlertCategoryOption {
+  final String name;
+  final String icon;
+  final String style;
+
+  const AlertCategoryOption({
+    required this.name,
+    required this.icon,
+    this.style = 'amber',
+  });
+}
+
+class AlertStyleOption {
+  final String id;
+  final String name;
+  final Color color;
+
+  const AlertStyleOption({
+    required this.id,
+    required this.name,
+    required this.color,
+  });
+}
+
+/// Ticker rendering colors for live TV lower-third banners.
+class AlertThemeColors {
+  final Color bgStart;
+  final Color bgEnd;
+  final Color badgeBg;
+  final Color badgeText;
+  final Color border;
+  final Color textColor;
+  final Color glow;
+
+  const AlertThemeColors({
+    required this.bgStart,
+    required this.bgEnd,
+    required this.badgeBg,
+    required this.badgeText,
+    required this.border,
+    required this.textColor,
+    required this.glow,
+  });
+
+  static AlertThemeColors forStyle(String style) {
+    switch (style.toLowerCase()) {
+      case 'crimson':
+      case 'urgent':
+      case 'red':
+        return const AlertThemeColors(
+          bgStart: Color(0xE62A0808),
+          bgEnd: Color(0xF0180404),
+          badgeBg: Color(0xFFE53935),
+          badgeText: Colors.white,
+          border: Color(0x99EF5350),
+          textColor: Color(0xFFFFF0F0),
+          glow: Color(0x66E53935),
+        );
+      case 'emerald':
+      case 'green':
+        return const AlertThemeColors(
+          bgStart: Color(0xE6052014),
+          bgEnd: Color(0xF002120B),
+          badgeBg: Color(0xFF10B981),
+          badgeText: Color(0xFF021E12),
+          border: Color(0x9934D399),
+          textColor: Color(0xFFF0FDF4),
+          glow: Color(0x6610B981),
+        );
+      case 'midnight':
+      case 'blue':
+        return const AlertThemeColors(
+          bgStart: Color(0xE60A1428),
+          bgEnd: Color(0xF0050A14),
+          badgeBg: Color(0xFF38BDF8),
+          badgeText: Color(0xFF041829),
+          border: Color(0x9938BDF8),
+          textColor: Color(0xFFF0F9FF),
+          glow: Color(0x6638BDF8),
+        );
+      case 'purple':
+        return const AlertThemeColors(
+          bgStart: Color(0xE61E0B2B),
+          bgEnd: Color(0xF0100518),
+          badgeBg: Color(0xFFA855F7),
+          badgeText: Colors.white,
+          border: Color(0x99C084FC),
+          textColor: Color(0xFFFAF5FF),
+          glow: Color(0x66A855F7),
+        );
+      case 'amber':
+      case 'gold':
+      default:
+        return const AlertThemeColors(
+          bgStart: Color(0xE6241704),
+          bgEnd: Color(0xF0140D02),
+          badgeBg: Color(0xFFF59E0B),
+          badgeText: Color(0xFF1A1002),
+          border: Color(0x99FBBF24),
+          textColor: Color(0xFFFFFBEB),
+          glow: Color(0x66F59E0B),
+        );
+    }
+  }
+}
+
 
 
 class DisplayState {

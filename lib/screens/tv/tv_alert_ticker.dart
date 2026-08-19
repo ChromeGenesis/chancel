@@ -97,102 +97,9 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     super.dispose();
   }
 
-  IconData _getIconData(String name) {
-    switch (name.toLowerCase()) {
-      case 'child_care':
-      case 'nursery':
-        return Icons.child_care;
-      case 'directions_car':
-      case 'car':
-      case 'vehicle':
-        return Icons.directions_car;
-      case 'notifications_active':
-      case 'urgent':
-      case 'alarm':
-        return Icons.notifications_active;
-      case 'volunteer_activism':
-      case 'giving':
-      case 'tithe':
-        return Icons.volunteer_activism;
-      case 'favorite':
-      case 'heart':
-      case 'welcome':
-        return Icons.favorite;
-      case 'info':
-      case 'info_outline':
-        return Icons.info_outline;
-      case 'church':
-        return Icons.church;
-      case 'campaign':
-      default:
-        return Icons.campaign;
-    }
-  }
-
-  _AlertThemeColors _getThemeColors(String style) {
-    switch (style.toLowerCase()) {
-      case 'crimson':
-      case 'urgent':
-      case 'red':
-        return const _AlertThemeColors(
-          bgStart: Color(0xE62A0808),
-          bgEnd: Color(0xF0180404),
-          badgeBg: Color(0xFFE53935),
-          badgeText: Colors.white,
-          border: Color(0x99EF5350),
-          textColor: Color(0xFFFFF0F0),
-          glow: Color(0x66E53935),
-        );
-      case 'emerald':
-      case 'green':
-        return const _AlertThemeColors(
-          bgStart: Color(0xE6052014),
-          bgEnd: Color(0xF002120B),
-          badgeBg: Color(0xFF10B981),
-          badgeText: Color(0xFF021E12),
-          border: Color(0x9934D399),
-          textColor: Color(0xFFF0FDF4),
-          glow: Color(0x6610B981),
-        );
-      case 'midnight':
-      case 'blue':
-        return const _AlertThemeColors(
-          bgStart: Color(0xE60A1428),
-          bgEnd: Color(0xF0050A14),
-          badgeBg: Color(0xFF38BDF8),
-          badgeText: Color(0xFF041829),
-          border: Color(0x9938BDF8),
-          textColor: Color(0xFFF0F9FF),
-          glow: Color(0x6638BDF8),
-        );
-      case 'purple':
-        return const _AlertThemeColors(
-          bgStart: Color(0xE61E0B2B),
-          bgEnd: Color(0xF0100518),
-          badgeBg: Color(0xFFA855F7),
-          badgeText: Colors.white,
-          border: Color(0x99C084FC),
-          textColor: Color(0xFFFAF5FF),
-          glow: Color(0x66A855F7),
-        );
-      case 'amber':
-      case 'gold':
-      default:
-        return const _AlertThemeColors(
-          bgStart: Color(0xE6241704),
-          bgEnd: Color(0xF0140D02),
-          badgeBg: Color(0xFFF59E0B),
-          badgeText: Color(0xFF1A1002),
-          border: Color(0x99FBBF24),
-          textColor: Color(0xFFFFFBEB),
-          glow: Color(0x66F59E0B),
-        );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = _getThemeColors(widget.alert.style);
+    final colors = AlertThemeColors.forStyle(widget.alert.style);
     final isPreview = widget.isPreview;
     final height = isPreview ? 27.0 : 54.0;
     final iconSize = isPreview ? 11.0 : 20.0;
@@ -232,7 +139,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    _getIconData(widget.alert.iconName),
+                    AlertItem.iconForName(widget.alert.iconName),
                     size: iconSize,
                     color: colors.badgeText,
                   ),
@@ -313,22 +220,4 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   }
 }
 
-class _AlertThemeColors {
-  final Color bgStart;
-  final Color bgEnd;
-  final Color badgeBg;
-  final Color badgeText;
-  final Color border;
-  final Color textColor;
-  final Color glow;
 
-  const _AlertThemeColors({
-    required this.bgStart,
-    required this.bgEnd,
-    required this.badgeBg,
-    required this.badgeText,
-    required this.border,
-    required this.textColor,
-    required this.glow,
-  });
-}

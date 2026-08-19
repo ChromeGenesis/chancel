@@ -190,36 +190,14 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                     const SectionLabel('QUICK-FIRE LIVE ALERT'),
                     const Spacer(),
                     // Quick Category Badges
-                    ...[
-                      {'name': 'Notice', 'icon': 'campaign', 'style': 'amber'},
-                      {
-                        'name': 'Nursery',
-                        'icon': 'child_care',
-                        'style': 'amber',
-                      },
-                      {
-                        'name': 'Vehicle',
-                        'icon': 'directions_car',
-                        'style': 'crimson',
-                      },
-                      {
-                        'name': 'Urgent',
-                        'icon': 'notifications_active',
-                        'style': 'crimson',
-                      },
-                      {
-                        'name': 'Giving',
-                        'icon': 'volunteer_activism',
-                        'style': 'emerald',
-                      },
-                    ].map((cat) {
-                      final isSel = _quickCategory == cat['name'];
+                    ...AlertItem.defaultCategories.map((cat) {
+                      final isSel = _quickCategory == cat.name;
                       return GestureDetector(
                         onTap: () {
                           setState(() {
-                            _quickCategory = cat['name']!;
-                            _quickIcon = cat['icon']!;
-                            _quickStyle = cat['style']!;
+                            _quickCategory = cat.name;
+                            _quickIcon = cat.icon;
+                            _quickStyle = cat.style;
                           });
                         },
                         child: Container(
@@ -240,7 +218,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                             ),
                           ),
                           child: Text(
-                            cat['name']!,
+                            cat.name,
                             style: GoogleFonts.outfit(
                               fontSize: 10,
                               fontWeight: isSel

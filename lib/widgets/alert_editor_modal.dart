@@ -60,23 +60,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
   late String _selectedSpeed;
   late int _selectedLoopCount;
 
-  final List<Map<String, String>> _categories = [
-    {'name': 'Notice', 'icon': 'campaign'},
-    {'name': 'Nursery', 'icon': 'child_care'},
-    {'name': 'Vehicle', 'icon': 'directions_car'},
-    {'name': 'Urgent', 'icon': 'notifications_active'},
-    {'name': 'Giving', 'icon': 'volunteer_activism'},
-    {'name': 'Welcome', 'icon': 'favorite'},
-    {'name': 'General', 'icon': 'info'},
-  ];
 
-  final List<Map<String, dynamic>> _styles = [
-    {'id': 'amber', 'name': 'Amber Gold', 'color': const Color(0xFFF59E0B)},
-    {'id': 'crimson', 'name': 'Crimson Red', 'color': const Color(0xFFEF4444)},
-    {'id': 'emerald', 'name': 'Emerald Green', 'color': const Color(0xFF10B981)},
-    {'id': 'midnight', 'name': 'Midnight Cyan', 'color': const Color(0xFF38BDF8)},
-    {'id': 'purple', 'name': 'Royal Purple', 'color': const Color(0xFFA855F7)},
-  ];
 
   @override
   void initState() {
@@ -211,13 +195,13 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: _categories.map((cat) {
-                final isSelected = _selectedCategory == cat['name'];
+              children: AlertItem.defaultCategories.map((cat) {
+                final isSelected = _selectedCategory == cat.name;
                 return GestureDetector(
                   onTap: () {
                     setState(() {
-                      _selectedCategory = cat['name']!;
-                      _selectedIcon = cat['icon']!;
+                      _selectedCategory = cat.name;
+                      _selectedIcon = cat.icon;
                     });
                   },
                   child: AnimatedContainer(
@@ -242,7 +226,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          cat['name']!,
+                          cat.name,
                           style: GoogleFonts.outfit(
                             fontSize: 11.5,
                             fontWeight: isSelected
@@ -265,12 +249,12 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
             const SectionLabel('BANNER COLOR THEME'),
             const SizedBox(height: 8),
             Row(
-              children: _styles.map((st) {
-                final isSelected = _selectedStyle == st['id'];
-                final color = st['color'] as Color;
+              children: AlertItem.defaultStyles.map((st) {
+                final isSelected = _selectedStyle == st.id;
+                final color = st.color;
                 return Expanded(
                   child: GestureDetector(
-                    onTap: () => setState(() => _selectedStyle = st['id']),
+                    onTap: () => setState(() => _selectedStyle = st.id),
                     child: Container(
                       margin: const EdgeInsets.symmetric(horizontal: 3),
                       padding: const EdgeInsets.symmetric(
@@ -301,7 +285,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            st['name'] as String,
+                            st.name,
                             textAlign: TextAlign.center,
                             style: GoogleFonts.outfit(
                               fontSize: 10,
