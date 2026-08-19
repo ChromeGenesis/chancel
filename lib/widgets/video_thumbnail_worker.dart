@@ -2,13 +2,15 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 
 import '../services/logger.dart';
 import '../services/video_thumbnail_manager.dart';
 
-/// Invisible off-screen worker widget that enables media_kit to extract HD video thumbnails
-/// in the background without needing the user to play the video.
+/// Background worker widget that extracts video thumbnails via media_kit.
+///
+/// Does NOT create a [VideoController] or register any Flutter GPU texture —
+/// [Player.screenshot()] works headlessly, and omitting the texture eliminates
+/// the D3D/ANGLE VideoOutput callback that crashes during hot-restart cleanup.
 class VideoThumbnailWorker extends StatefulWidget {
   const VideoThumbnailWorker({super.key});
 
@@ -23,7 +25,7 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
       logLevel: MPVLogLevel.warn,
     ),
   );
-  late final VideoController _controller = VideoController(_player);
+  bool _disposed = false;
 
   @override
   void initState() {
@@ -33,10 +35,11 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
   }
 
   Future<Uint8List?> _captureFrame(String videoPath) async {
+    if (_disposed) return null;
     if (!File(videoPath).existsSync()) return null;
     try {
       await _player.open(Media(videoPath), play: true);
-      // Wait for the first frame to render into the texture
+      // Wait for the player to decode at least 30ms of content.
       await _player.stream.position
           .firstWhere((p) => p.inMilliseconds >= 30)
           .timeout(
@@ -44,9 +47,11 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
             onTimeout: () => Duration.zero,
           );
 
+      if (_disposed) return null;
       await _player.pause();
       await Future.delayed(const Duration(milliseconds: 100));
 
+      if (_disposed) return null;
       final bytes = await _player.screenshot(format: 'image/jpeg');
       return bytes;
     } catch (e) {
@@ -58,6 +63,8 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
   @override
   void reassemble() {
     super.reassemble();
+    // Unregister worker so no capture can be queued during teardown.
+    VideoThumbnailManager.instance.registerWorker(null);
     try {
       _player.stop();
     } catch (_) {}
@@ -65,6 +72,7 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
 
   @override
   void dispose() {
+    _disposed = true;
     VideoThumbnailManager.instance.registerWorker(null);
     try {
       _player.stop();
@@ -75,20 +83,7 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
 
   @override
   Widget build(BuildContext context) {
-    // 1x1 offscreen video canvas required by media_kit texture pipeline
-    return SizedBox(
-      width: 1,
-      height: 1,
-      child: Opacity(
-        opacity: 0.01,
-        child: Video(
-          controller: _controller,
-          controls: NoVideoControls,
-          subtitleViewConfiguration: const SubtitleViewConfiguration(
-            visible: false,
-          ),
-        ),
-      ),
-    );
+    // No Video widget — screenshot() is entirely headless.
+    return const SizedBox.shrink();
   }
 }

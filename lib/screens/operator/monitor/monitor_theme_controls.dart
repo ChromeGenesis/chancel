@@ -138,8 +138,9 @@ class MonitorThemeControls extends StatelessWidget {
                 items: const [
                   GlassSelectItem(value: 'fade', label: 'Fade (Crossfade)'),
                   GlassSelectItem(value: 'slide', label: 'Slide (Push)'),
-                  GlassSelectItem(value: 'zoom', label: 'Zoom (Cinematic)'),
-                  GlassSelectItem(value: 'blur', label: 'Blur (Dissolve)'),
+                  GlassSelectItem(value: 'rise', label: 'Rise (Slide Up)'),
+                  GlassSelectItem(value: 'zoom', label: 'Zoom In (Scale Up)'),
+                  GlassSelectItem(value: 'zoom_out', label: 'Settle (Scale Down)'),
                   GlassSelectItem(value: 'cut', label: 'Cut (Instant)'),
                 ],
                 onChanged: (val) {

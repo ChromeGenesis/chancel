@@ -33,12 +33,11 @@ class GlassTile extends StatefulWidget {
 
 class _GlassTileState extends State<GlassTile> {
   bool _isHovered = false;
-  bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final bgAlpha = _isPressed ? 45 : (_isHovered ? 25 : 0);
+    final bgAlpha = _isHovered ? 25 : 0;
 
     return MouseRegion(
       cursor: widget.onTap != null
@@ -47,14 +46,8 @@ class _GlassTileState extends State<GlassTile> {
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       child: GestureDetector(
-        onTapDown: (_) => setState(() => _isPressed = true),
-        onTapUp: (_) {
-          setState(() => _isPressed = false);
-          widget.onTap?.call();
-        },
-        onTapCancel: () => setState(() => _isPressed = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
+        onTap: widget.onTap,
+        child: Container(
           color: Colors.white.withAlpha(bgAlpha),
           padding: widget.padding,
           child: Row(

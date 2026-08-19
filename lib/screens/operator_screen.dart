@@ -176,6 +176,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
   Future<void> _loadChapterForVerse(String ref) async {
     final parsed = BibleEngine.parseReferenceString(ref);
     if (parsed != null) {
+      if (_browseBook == parsed.book && _browseChapter == parsed.chapter) {
+        return; // Already viewing this chapter — skip redundant async query and list rebuild
+      }
       final verses = await BibleEngine.getChapterVerses(
         parsed.book,
         parsed.chapter,

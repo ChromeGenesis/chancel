@@ -371,7 +371,7 @@ class DisplayThemeConfig {
   final String fontFamily; // 'segoe', 'georgia'
   final String customBg;
   final bool showTranslation;
-  final String transitionType; // 'fade', 'slide', 'zoom', 'cut', 'blur'
+  final String transitionType; // 'fade', 'slide', 'rise', 'zoom', 'zoom_out', 'cut'
   final int transitionDurationMs; // 0 to 1000 ms
 
   DisplayThemeConfig({

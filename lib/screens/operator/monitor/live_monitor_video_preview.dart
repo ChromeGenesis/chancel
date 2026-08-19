@@ -32,6 +32,7 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
   StreamSubscription? _durSub;
   StreamSubscription? _playSub;
   int _lastReportedPosMs = -1;
+  bool _disposed = false;
 
   @override
   void initState() {
@@ -79,6 +80,7 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
   }
 
   Future<void> _syncPlayerWithState() async {
+    if (_disposed) return;
     final path = widget.state.activeVideoPath;
     if (path.isEmpty || !File(path).existsSync()) return;
 
@@ -111,6 +113,13 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
   @override
   void reassemble() {
     super.reassemble();
+    // Cancel subscriptions first so no callbacks fire during stop
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _playSub?.cancel();
+    _posSub = null;
+    _durSub = null;
+    _playSub = null;
     try {
       _player.stop();
     } catch (_) {}
@@ -118,6 +127,9 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
 
   @override
   void dispose() {
+    _disposed = true;
+    // Cancel subscriptions before any player interaction to prevent
+    // callbacks firing into a disposed object.
     _posSub?.cancel();
     _durSub?.cancel();
     _playSub?.cancel();

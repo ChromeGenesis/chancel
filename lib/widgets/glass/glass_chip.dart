@@ -39,8 +39,7 @@ class GlassChip extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           clipBehavior: Clip.antiAlias,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: bg,

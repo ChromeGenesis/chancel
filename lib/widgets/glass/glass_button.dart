@@ -85,8 +85,7 @@ class _GlassButtonState extends State<GlassButton> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(widget.borderRadius),
           clipBehavior: Clip.antiAlias,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
+          child: Container(
             padding: widget.padding,
             decoration: BoxDecoration(
               color: bg,
@@ -198,8 +197,7 @@ class _GlassIconButtonState extends State<GlassIconButton> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(9.0),
           clipBehavior: Clip.antiAlias,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
+          child: Container(
             width: widget.size,
             height: widget.size,
             decoration: BoxDecoration(

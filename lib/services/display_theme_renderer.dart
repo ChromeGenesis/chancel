@@ -310,27 +310,57 @@ class DisplayThemeRenderer {
     );
   }
 
-  /// Builds the animated slide transition based on the configured transition type.
+  /// Builds the animated transition based on the configured transition type.
+  ///
+  /// [isPreview] amplifies slide/zoom offsets so they remain visible in the
+  /// small live-monitor preview pane (where 4 % movement is imperceptible).
   static Widget buildTransition({
     required Widget child,
     required Animation<double> animation,
     required String transitionType,
+    bool isPreview = false,
   }) {
     switch (transitionType.toLowerCase()) {
       case 'slide':
+        // Preview needs a bigger push to be visible at thumbnail scale.
+        final dx = isPreview ? 0.18 : 0.06;
         return SlideTransition(
-          position:
-              Tween<Offset>(
-                begin: const Offset(0.04, 0),
-                end: Offset.zero,
-              ).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-              ),
+          position: Tween<Offset>(
+            begin: Offset(dx, 0),
+            end: Offset.zero,
+          ).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+          ),
           child: FadeTransition(opacity: animation, child: child),
         );
       case 'zoom':
+        // Preview needs a larger scale delta to be perceptible.
+        final begin = isPreview ? 0.82 : 0.94;
         return ScaleTransition(
-          scale: Tween<double>(begin: 0.95, end: 1.0).animate(
+          scale: Tween<double>(begin: begin, end: 1.0).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+          ),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      case 'rise':
+      case 'slide_up':
+        // Smooth upward glide from bottom
+        final dy = isPreview ? 0.22 : 0.08;
+        return SlideTransition(
+          position: Tween<Offset>(
+            begin: Offset(0, dy),
+            end: Offset.zero,
+          ).animate(
+            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+          ),
+          child: FadeTransition(opacity: animation, child: child),
+        );
+      case 'zoom_out':
+      case 'settle':
+        // Starts slightly oversized and settles into sharp position
+        final beginScale = isPreview ? 1.20 : 1.07;
+        return ScaleTransition(
+          scale: Tween<double>(begin: beginScale, end: 1.0).animate(
             CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
           ),
           child: FadeTransition(opacity: animation, child: child),
@@ -338,9 +368,17 @@ class DisplayThemeRenderer {
       case 'cut':
         return child;
       case 'fade':
-      case 'blur':
       default:
-        return FadeTransition(opacity: animation, child: child);
+        // True optical cross-dissolve: smooth S-curve prevents the mid-transition
+        // luminance drop, so the new slide dissolves seamlessly over the old one
+        // without fading to black.
+        return FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeInOutCubic,
+          ),
+          child: child,
+        );
     }
   }
 

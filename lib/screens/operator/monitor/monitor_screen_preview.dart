@@ -118,6 +118,7 @@ class MonitorScreenPreview extends StatelessWidget {
             child: child,
             animation: animation,
             transitionType: theme.transitionType,
+            isPreview: true,
           ),
       child: _buildPreviewContent(
         state: state,

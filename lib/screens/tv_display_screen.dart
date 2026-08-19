@@ -43,6 +43,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   int _lastReportedPosMs = -1;
   bool _polling = false;
   bool _sendingVideoProgress = false;
+  bool _disposed = false;
 
   @override
   void initState() {
@@ -91,7 +92,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   Future<void> _sendVideoProgress(int posMs, int durMs, bool playing) async {
-    if (_sendingVideoProgress) return;
+    if (_disposed || _sendingVideoProgress) return;
     if (_displaySync.state.contentType != ContentType.video ||
         _currentVideoPath.isEmpty) {
       return;
@@ -250,6 +251,13 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   @override
   void reassemble() {
     super.reassemble();
+    // Cancel subscriptions first so no callbacks fire during stop
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _playSub?.cancel();
+    _posSub = null;
+    _durSub = null;
+    _playSub = null;
     try {
       _player.stop();
     } catch (_) {}
@@ -257,7 +265,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
   @override
   void dispose() {
+    _disposed = true;
     _syncPollTimer?.cancel();
+    // Cancel subscriptions before any player interaction to prevent
+    // callbacks firing into a disposed object.
     _posSub?.cancel();
     _durSub?.cancel();
     _playSub?.cancel();

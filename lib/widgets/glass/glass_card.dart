@@ -111,8 +111,7 @@ class GlassMorphicCard extends StatelessWidget {
           ]
         : boxShadow ?? style.boxShadow;
 
-    Widget body = AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    Widget body = Container(
       padding: padding ?? style.padding,
       decoration: BoxDecoration(
         color: effectiveBg,

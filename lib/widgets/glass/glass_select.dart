@@ -44,8 +44,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(7.0),
               clipBehavior: Clip.antiAlias,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
+              child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 5,
