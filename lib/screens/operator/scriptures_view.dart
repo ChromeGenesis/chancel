@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../services/bible_engine.dart';
 import '../../services/deepgram_live_service.dart';
 import '../../services/display_sync.dart';
+import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 import 'scriptures_view_widgets.dart';
@@ -108,11 +109,38 @@ class _ScripturesViewState extends State<ScripturesView> {
   }
 
   Future<List<VerseItem>> _runSearch(String query) async {
-    return BibleEngine.searchBible(
+    final searchCode = SettingsService.instance.searchTranslation;
+    final results = await BibleEngine.searchBible(
       query,
-      translation: widget.activeTranslation,
+      translation: searchCode,
       testament: widget.testamentFilter,
     );
+
+    // If the active translation differs from the search index translation,
+    // fetch the text in the active translation for display & projection.
+    if (widget.activeTranslation.toUpperCase() == searchCode.toUpperCase()) {
+      return results;
+    }
+
+    final targetCode = widget.activeTranslation.toUpperCase();
+    final mapped = await Future.wait(
+      results.map((item) async {
+        final text = await BibleEngine.getVerseText(
+          item.reference,
+          translation: targetCode,
+        );
+        return VerseItem(
+          reference: item.reference,
+          book: item.book,
+          chapter: item.chapter,
+          verse: item.verse,
+          text: text.isNotEmpty ? text : item.text,
+          translation: targetCode,
+        );
+      }),
+    );
+
+    return mapped;
   }
 
   void _onSearchChanged(String query) {

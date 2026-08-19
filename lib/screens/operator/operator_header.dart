@@ -14,6 +14,7 @@ class OperatorHeader extends StatelessWidget {
   final double audioLevel;
   final VoidCallback onToggleListening;
   final VoidCallback onLaunchProjector;
+  final bool isProjectorActive;
   final VoidCallback onOpenSettings;
   final bool isRehearsing;
   final VoidCallback onToggleRehearsal;
@@ -24,6 +25,7 @@ class OperatorHeader extends StatelessWidget {
     required this.audioLevel,
     required this.onToggleListening,
     required this.onLaunchProjector,
+    this.isProjectorActive = false,
     required this.onOpenSettings,
     this.isRehearsing = false,
     this.onToggleRehearsal = _noop,
@@ -170,11 +172,14 @@ class OperatorHeader extends StatelessWidget {
               ),
               const SizedBox(width: 8),
 
-              // Projector Window Launch
-              GlassButton(
-                icon: const Icon(Icons.connected_tv, size: 14),
-                label: 'PROJECT (F5)',
-                isPrimary: true,
+              // Projector Window Launch / Toggle
+              GlassIconButton(
+                icon: Icons.connected_tv,
+                tooltip: isProjectorActive
+                    ? 'Hide Projector Window (F5)'
+                    : 'Project to Screen (F5)',
+                isActive: isProjectorActive,
+                activeColor: colors.primary,
                 onPressed: onLaunchProjector,
               ),
               const SizedBox(width: 8),

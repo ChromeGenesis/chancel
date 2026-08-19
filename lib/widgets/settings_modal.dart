@@ -35,6 +35,7 @@ class _SettingsModalState extends State<SettingsModal> {
   late final TextEditingController _correctionModelController;
   late bool _correctionEnabled;
   late String _defaultTranslation;
+  late String _searchTranslation;
   late String _correctionProvider;
   late ThemeMode _selectedThemeMode;
   late AccentPreset _selectedAccent;
@@ -57,6 +58,7 @@ class _SettingsModalState extends State<SettingsModal> {
     final settings = SettingsService.instance;
     _keyController = TextEditingController(text: settings.deepgramApiKey);
     _defaultTranslation = settings.defaultTranslation;
+    _searchTranslation = settings.searchTranslation;
     _selectedThemeMode = AppThemeService.instance.themeMode;
     _selectedAccent = AppThemeService.instance.accent;
     _correctionKeyController = TextEditingController(
@@ -118,6 +120,9 @@ class _SettingsModalState extends State<SettingsModal> {
     if (settings.defaultTranslation != _defaultTranslation) {
       changes.add('Default Translation ($_defaultTranslation)');
     }
+    if (settings.searchTranslation != _searchTranslation) {
+      changes.add('Search Index ($_searchTranslation)');
+    }
     if (themeService.themeMode != _selectedThemeMode) {
       final modeName = switch (_selectedThemeMode) {
         ThemeMode.system => 'System Theme',
@@ -145,6 +150,7 @@ class _SettingsModalState extends State<SettingsModal> {
       correctionKey: correctionKey,
       autoPush: settings.autoPush,
       translation: _defaultTranslation,
+      searchTranslation: _searchTranslation,
       correctionBaseUrl: correctionBaseUrl,
       correctionModel: correctionModel,
       correctionEnabled: _correctionEnabled,
@@ -211,10 +217,16 @@ class _SettingsModalState extends State<SettingsModal> {
                     const SizedBox(height: 14),
                     SettingsGeneralSection(
                       defaultTranslation: _defaultTranslation,
+                      searchTranslation: _searchTranslation,
                       translations: _translations,
                       onTranslationChanged: (v) {
                         if (v != null) {
                           setState(() => _defaultTranslation = v);
+                        }
+                      },
+                      onSearchTranslationChanged: (v) {
+                        if (v != null) {
+                          setState(() => _searchTranslation = v);
                         }
                       },
                     ),

@@ -9,31 +9,65 @@ import '../../widgets/glass_snackbar.dart';
 /// Helper for managing and launching projector / TV display windows.
 class OperatorWindowHelper {
   static bool _isLaunching = false;
+  static bool _isProjectorWindowOpen = false;
+  static bool get isProjectorWindowOpen => _isProjectorWindowOpen;
 
-  static Future<void> launchProjectorWindow({
+  static Future<bool> isProjectorActive() async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      final existingWindows = await WindowController.getAll();
+      for (final wc in existingWindows) {
+        if (wc.windowId != current.windowId) {
+          final visible = await wc.isVisible();
+          _isProjectorWindowOpen = visible;
+          return visible;
+        }
+      }
+    } catch (_) {}
+    _isProjectorWindowOpen = false;
+    return false;
+  }
+
+  static Future<bool> launchProjectorWindow({
     required BuildContext context,
     required Display? selectedDisplay,
     required List<Display> availableDisplays,
   }) async {
-    if (_isLaunching) return;
+    if (_isLaunching) return _isProjectorWindowOpen;
     _isLaunching = true;
     try {
       final current = await WindowController.fromCurrentEngine();
       final existingWindows = await WindowController.getAll();
 
-      // Check if a projector window is already open
+      // Check if a projector window already exists
       for (final wc in existingWindows) {
         if (wc.windowId != current.windowId) {
-          await wc.show();
-          if (context.mounted) {
-            GlassSnackbar.show(
-              context,
-              type: SnackType.info,
-              title: 'Projector Window Active',
-              message: 'Brought existing TV display window to front.',
-            );
+          final isCurrentlyVisible = await wc.isVisible();
+          if (isCurrentlyVisible) {
+            await wc.hide();
+            _isProjectorWindowOpen = false;
+            if (context.mounted) {
+              GlassSnackbar.show(
+                context,
+                type: SnackType.info,
+                title: 'Projector Window Hidden',
+                message: 'Hidden the external display projection window.',
+              );
+            }
+            return false;
+          } else {
+            await wc.show();
+            _isProjectorWindowOpen = true;
+            if (context.mounted) {
+              GlassSnackbar.show(
+                context,
+                type: SnackType.success,
+                title: 'Projector Window Restored',
+                message: 'Restored the external display projection window.',
+              );
+            }
+            return true;
           }
-          return;
         }
       }
 
@@ -78,6 +112,7 @@ class OperatorWindowHelper {
       );
 
       await window.show();
+      _isProjectorWindowOpen = true;
       if (context.mounted) {
         GlassSnackbar.show(
           context,
@@ -87,6 +122,7 @@ class OperatorWindowHelper {
               'TV display window opened on ${targetDisplay?.name ?? "external display"}.',
         );
       }
+      return true;
     } catch (e) {
       Logger.error('Error launching projector window: $e');
       if (context.mounted) {
@@ -97,6 +133,7 @@ class OperatorWindowHelper {
           message: 'Failed to launch display window: $e',
         );
       }
+      return false;
     } finally {
       _isLaunching = false;
     }

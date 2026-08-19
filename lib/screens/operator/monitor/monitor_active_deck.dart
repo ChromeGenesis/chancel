@@ -250,22 +250,33 @@ class MonitorActiveDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _DeckSectionHeader(
-              icon: Icons.menu_book,
-              label: 'SCRIPTURE CUE',
-              color: colors.primary,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.menu_book, size: 17, color: colors.primary),
+                const SizedBox(width: 6),
+                Text(
+                  'SCRIPTURE CUE',
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.6,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ],
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
               decoration: BoxDecoration(
                 color: colors.primary.withAlpha(25),
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(color: colors.primary.withAlpha(80)),
               ),
               child: Text(
-                verse.reference,
+                '${verse.reference} (${verse.translation})',
                 style: GoogleFonts.outfit(
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: colors.primary,
                 ),
@@ -274,37 +285,25 @@ class MonitorActiveDeck extends StatelessWidget {
           ],
         ),
 
-        // Verse preview snippet
-        Text(
-          verse.text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.outfit(
-            fontSize: 10,
-            color: colors.textMuted,
-            fontStyle: FontStyle.italic,
-          ),
-        ),
-
         // Stepper Buttons
         Row(
           children: [
             Expanded(
               child: GlassButton(
-                icon: const Icon(Icons.arrow_back, size: 13),
-                label: 'Prev Verse (◄)',
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                fontSize: 10,
+                icon: const Icon(Icons.arrow_back, size: 15),
+                label: 'Prev Verse',
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                fontSize: 12,
                 onPressed: onPrevVerse,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 10),
             Expanded(
               child: GlassButton(
-                icon: const Icon(Icons.arrow_forward, size: 13),
-                label: 'Next Verse (►)',
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                fontSize: 10,
+                icon: const Icon(Icons.arrow_forward, size: 15),
+                label: 'Next Verse',
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                fontSize: 12,
                 isPrimary: true,
                 onPressed: onNextVerse,
               ),

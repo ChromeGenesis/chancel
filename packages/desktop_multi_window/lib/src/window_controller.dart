@@ -115,6 +115,19 @@ class WindowController {
     }
   }
 
+  /// Whether this window is currently visible.
+  Future<bool> isVisible() async {
+    try {
+      final value = await _channel.invokeMethod<bool>(
+        'window_is_visible',
+        {'windowId': windowId},
+      );
+      return value ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   @optionalTypeArgs
   Future<T?> invokeMethod<T>(String method, [dynamic arguments]) =>
       _windowChannel.invokeMethod<T>(method, arguments);

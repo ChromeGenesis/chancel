@@ -16,6 +16,7 @@ class SettingsService extends ChangeNotifier {
 
   static const String _keyAutoPush = 'rhema_auto_push';
   static const String _keyDefaultTranslation = 'rhema_default_translation';
+  static const String _keySearchTranslation = 'rhema_search_translation';
   static const String _keyCorrectionBaseUrl = 'rhema_correction_base_url';
   static const String _keyCorrectionModel = 'rhema_correction_model';
   static const String _keyCorrectionEnabled = 'rhema_correction_enabled';
@@ -28,6 +29,7 @@ class SettingsService extends ChangeNotifier {
   String _correctionApiKey = '';
   bool _autoPush = false;
   String _defaultTranslation = 'KJV';
+  String _searchTranslation = 'KJV';
   String _correctionBaseUrl = TranscriptCorrector.defaultBaseUrl;
   String _correctionModel = TranscriptCorrector.defaultModel;
   bool _correctionEnabled = false;
@@ -39,6 +41,7 @@ class SettingsService extends ChangeNotifier {
   String get correctionApiKey => _correctionApiKey;
   bool get autoPush => _autoPush;
   String get defaultTranslation => _defaultTranslation;
+  String get searchTranslation => _searchTranslation;
   String get correctionBaseUrl => _correctionBaseUrl;
   String get correctionModel => _correctionModel;
   bool get correctionEnabled => _correctionEnabled;
@@ -54,6 +57,7 @@ class SettingsService extends ChangeNotifier {
       _correctionApiKey = secrets.correctionKey;
       _autoPush = prefs.getBool(_keyAutoPush) ?? false;
       _defaultTranslation = prefs.getString(_keyDefaultTranslation) ?? 'KJV';
+      _searchTranslation = prefs.getString(_keySearchTranslation) ?? 'KJV';
       _correctionBaseUrl =
           prefs.getString(_keyCorrectionBaseUrl) ??
           TranscriptCorrector.defaultBaseUrl;
@@ -107,12 +111,21 @@ class SettingsService extends ChangeNotifier {
     unawaited(_saveString(_keyDefaultTranslation, value));
   }
 
+  /// Updates Bible search translation and persists immediately.
+  set searchTranslation(String value) {
+    if (_searchTranslation == value) return;
+    _searchTranslation = value;
+    notifyListeners();
+    unawaited(_saveString(_keySearchTranslation, value));
+  }
+
   /// Atomically saves all settings from the settings modal.
   Future<void> saveAll({
     required String deepgramKey,
     required String correctionKey,
     required bool autoPush,
     required String translation,
+    String? searchTranslation,
     required String correctionBaseUrl,
     required String correctionModel,
     required bool correctionEnabled,
@@ -121,6 +134,9 @@ class SettingsService extends ChangeNotifier {
     _correctionApiKey = correctionKey;
     _autoPush = autoPush;
     _defaultTranslation = translation;
+    if (searchTranslation != null) {
+      _searchTranslation = searchTranslation;
+    }
     _correctionBaseUrl = correctionBaseUrl.isNotEmpty
         ? correctionBaseUrl
         : TranscriptCorrector.defaultBaseUrl;
@@ -141,6 +157,7 @@ class SettingsService extends ChangeNotifier {
     await Future.wait([
       prefs.setBool(_keyAutoPush, _autoPush),
       prefs.setString(_keyDefaultTranslation, _defaultTranslation),
+      prefs.setString(_keySearchTranslation, _searchTranslation),
       prefs.setString(_keyCorrectionBaseUrl, _correctionBaseUrl),
       prefs.setString(_keyCorrectionModel, _correctionModel),
       prefs.setBool(_keyCorrectionEnabled, _correctionEnabled),

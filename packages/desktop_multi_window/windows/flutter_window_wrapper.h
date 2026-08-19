@@ -89,6 +89,9 @@ class FlutterWindowWrapper {
       result->Success();
     } else if (method == "window_is_fullscreen") {
       result->Success(flutter::EncodableValue(is_fullscreen_));
+    } else if (method == "window_is_visible") {
+      bool visible = hwnd_ != nullptr && ::IsWindowVisible(hwnd_) == TRUE;
+      result->Success(flutter::EncodableValue(visible));
     } else {
       result->Error("-1", "unknown method: " + method);
     }

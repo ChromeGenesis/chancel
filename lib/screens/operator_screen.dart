@@ -56,6 +56,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   // Multi-Screen State
   bool _isMultiScreen = false;
+  bool _isProjectorActive = false;
   List<Display> _availableDisplays = [];
   Display? _selectedDisplay;
 
@@ -364,11 +365,14 @@ class _OperatorScreenState extends State<OperatorScreen> {
   Future<void> _launchProjectorWindow() async {
     await _initScreens();
     if (!mounted) return;
-    await OperatorWindowHelper.launchProjectorWindow(
+    final newState = await OperatorWindowHelper.launchProjectorWindow(
       context: context,
       selectedDisplay: _selectedDisplay,
       availableDisplays: _availableDisplays,
     );
+    if (mounted) {
+      setState(() => _isProjectorActive = newState);
+    }
   }
 
   void _openSettingsDialog() {
@@ -593,6 +597,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
                     audioLevel: _audioLevel,
                     onToggleListening: _toggleListening,
                     onLaunchProjector: _launchProjectorWindow,
+                    isProjectorActive: _isProjectorActive,
                     onOpenSettings: _openSettingsDialog,
                     isRehearsing: _displaySync.rehearsalMode,
                     onToggleRehearsal: _toggleRehearsal,
