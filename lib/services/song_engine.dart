@@ -1,77 +1,219 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
+import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqlite3/sqlite3.dart';
 import '../constants/app_assets.dart';
 import '../models/models.dart';
 import 'logger.dart';
 
-List<SongItem> _parseSongsJson(String jsonStr) {
-  final List<dynamic> raw = json.decode(jsonStr);
-  return raw.map((e) => SongItem.fromJson(e as Map<String, dynamic>)).toList();
-}
-
 class SongEngine {
   static final SongEngine instance = SongEngine._();
   static const String _storageKey = 'rhema_songs_database';
+  static const String _customStorageKey = 'rhema_custom_songs_database';
 
+  Database? _db;
   List<SongItem> _songs = [];
+  List<SongItem> _customSongs = [];
   bool _isLoaded = false;
 
   List<SongItem> get songs => _songs;
+  List<SongItem> get customSongs => _customSongs;
   bool get isLoaded => _isLoaded;
 
   SongEngine._() {
-    // Only the bundled defaults are available immediately. The full
-    // ~23MB worship_songs.json database loads lazily the first time the
-    // Songs tab opens (SongsView calls loadSongsAsync) — eagerly parsing
-    // it at startup was a big chunk of the app's idle RAM.
     _songs = List.from(defaultSongs);
   }
 
   Future<void> loadSongsAsync() async {
+    if (_isLoaded) return;
     try {
       final customLoaded = await _loadCustomSongs();
-      final bundledSongs = await _loadBundledSongs();
+      _customSongs = customLoaded;
 
-      final Map<String, SongItem> merged = {};
+      await _initDatabase();
 
-      // 1. First add bundled songs
-      for (final s in bundledSongs) {
-        merged[s.id] = s;
+      if (_db != null) {
+        final bundled = _queryInitialBundledSongs();
+        final Map<String, SongItem> merged = {};
+
+        // 1. Add custom saved songs first so they appear at the top
+        for (final s in _customSongs) {
+          merged[s.id] = s;
+        }
+
+        // 2. Add defaults
+        for (final s in defaultSongs) {
+          merged[s.id] = s;
+        }
+
+        // 3. Add bundled songs
+        for (final s in bundled) {
+          merged[s.id] = s;
+        }
+
+        _songs = merged.values.toList();
+      } else {
+        _songs = [..._customSongs, ...defaultSongs];
       }
-
-      // 2. Add defaults
-      for (final s in defaultSongs) {
-        merged[s.id] = s;
-      }
-
-      // 3. Add custom saved songs on top
-      for (final s in customLoaded) {
-        merged[s.id] = s;
-      }
-
-      _songs = merged.values.toList();
       _isLoaded = true;
     } catch (e) {
-      Logger.error('Error loading complete songs database: $e');
+      Logger.error('Error loading songs SQLite database: $e');
+      _songs = [..._customSongs, ...defaultSongs];
+      _isLoaded = true;
     }
   }
 
-  Future<List<SongItem>> _loadBundledSongs() async {
+  Future<void> _initDatabase() async {
+    if (_db != null) return;
     try {
-      final jsonStr = await rootBundle.loadString(AppAssets.worshipSongsJson);
-      return await compute(_parseSongsJson, jsonStr);
+      final docDir = await getApplicationSupportDirectory();
+      final dbFile = File('${docDir.path}/worship_songs.db');
+
+      // Copy asset to app support directory if not present or updated
+      final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
+      final bytes = assetByteData.buffer.asUint8List(
+        assetByteData.offsetInBytes,
+        assetByteData.lengthInBytes,
+      );
+
+      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.length) {
+        await dbFile.writeAsBytes(bytes, flush: true);
+      }
+
+      _db = sqlite3.open(dbFile.path);
     } catch (e) {
-      Logger.error('Error loading bundled worship_songs.json: $e');
+      Logger.error('Failed to open worship_songs.db: $e');
+    }
+  }
+
+  List<SongItem> _queryInitialBundledSongs({int limit = 500}) {
+    if (_db == null) return [];
+    try {
+      final ResultSet result = _db!.select(
+        'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT ?',
+        [limit],
+      );
+
+      return result.map((row) {
+        final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
+        final sections = sectionsRaw
+            .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+            .toList();
+
+        return SongItem(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          artist: row['artist'] as String,
+          key: (row['key'] as String?) ?? 'C',
+          ccli: (row['ccli'] as String?) ?? '',
+          category: (row['category'] as String?) ?? 'Worship',
+          sections: sections,
+        );
+      }).toList();
+    } catch (e) {
+      Logger.error('Error querying bundled songs: $e');
       return [];
     }
+  }
+
+  /// Lightning-fast full-text search across Title, Artist, and full Lyrics
+  List<SongItem> searchSongs(String query, {String filter = 'all'}) {
+    final clean = query.trim();
+
+    if (filter == 'custom') {
+      if (clean.isEmpty) return List.from(_customSongs);
+      final qLower = clean.toLowerCase();
+      return _customSongs.where((s) =>
+        s.title.toLowerCase().contains(qLower) ||
+        s.artist.toLowerCase().contains(qLower) ||
+        s.sections.any((sec) => sec.lines.any((l) => l.toLowerCase().contains(qLower)))
+      ).toList();
+    }
+
+    if (clean.isEmpty) {
+      return List.from(_songs);
+    }
+
+    final List<SongItem> results = [];
+    final Set<String> matchedIds = {};
+
+    // 1. Search in custom songs first
+    final qLower = clean.toLowerCase();
+    for (final s in _customSongs) {
+      if (s.title.toLowerCase().contains(qLower) ||
+          s.artist.toLowerCase().contains(qLower) ||
+          s.sections.any((sec) => sec.lines.any((l) => l.toLowerCase().contains(qLower)))) {
+        results.add(s);
+        matchedIds.add(s.id);
+      }
+    }
+
+    // 2. Query SQLite FTS5 for bundled library
+    if (_db != null) {
+      try {
+        // Prepare FTS5 query tokenized with wildcard
+        final ftsTokens = clean
+            .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
+            .split(RegExp(r'\s+'))
+            .where((w) => w.isNotEmpty)
+            .map((w) => '$w*')
+            .join(' ');
+
+        if (ftsTokens.isNotEmpty) {
+          final ResultSet ftsRows = _db!.select('''
+            SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json
+            FROM songs_fts f
+            JOIN songs s ON f.id = s.id
+            WHERE songs_fts MATCH ?
+            LIMIT 100
+          ''', [ftsTokens]);
+
+          for (final row in ftsRows) {
+            final id = row['id'] as String;
+            if (matchedIds.contains(id)) continue;
+            matchedIds.add(id);
+
+            final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
+            final sections = sectionsRaw
+                .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+                .toList();
+
+            results.add(SongItem(
+              id: id,
+              title: row['title'] as String,
+              artist: row['artist'] as String,
+              key: (row['key'] as String?) ?? 'C',
+              ccli: (row['ccli'] as String?) ?? '',
+              category: (row['category'] as String?) ?? 'Worship',
+              sections: sections,
+            ));
+          }
+        }
+      } catch (e) {
+        Logger.error('FTS search error: $e');
+      }
+    }
+
+    // 3. Fallback check on in-memory default songs if needed
+    for (final s in defaultSongs) {
+      if (!matchedIds.contains(s.id) &&
+          (s.title.toLowerCase().contains(qLower) ||
+           s.artist.toLowerCase().contains(qLower))) {
+        results.add(s);
+        matchedIds.add(s.id);
+      }
+    }
+
+    return results;
   }
 
   Future<List<SongItem>> _loadCustomSongs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_storageKey);
+      var saved = prefs.getString(_customStorageKey);
+      saved ??= prefs.getString(_storageKey);
       if (saved != null) {
         final List<dynamic> list = json.decode(saved);
         return list
@@ -84,31 +226,46 @@ class SongEngine {
     return [];
   }
 
-  Future<void> _saveSongs() async {
+  Future<void> _saveCustomSongs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final list = _songs.map((s) => s.toJson()).toList();
-      await prefs.setString(_storageKey, json.encode(list));
+      final list = _customSongs.map((s) => s.toJson()).toList();
+      await prefs.setString(_customStorageKey, json.encode(list));
     } catch (e) {
-      Logger.error('Error saving songs: $e');
+      Logger.error('Error saving custom songs: $e');
     }
+  }
+
+  bool isCustomSong(String songId) {
+    return _customSongs.any((s) => s.id == songId) || songId.startsWith('song-custom-');
   }
 
   SongItem addSong({
     required String title,
     required String artist,
     required String lyrics,
+    String key = 'C',
+    String category = 'Custom',
   }) {
     final sections = _parseLyricsToSections(lyrics);
     final newSong = SongItem(
-      id: 'song-${DateTime.now().millisecondsSinceEpoch}',
+      id: 'song-custom-${DateTime.now().millisecondsSinceEpoch}',
       title: title,
       artist: artist,
+      key: key,
+      category: category,
       sections: sections,
     );
+    _customSongs.insert(0, newSong);
     _songs.insert(0, newSong);
-    _saveSongs();
+    _saveCustomSongs();
     return newSong;
+  }
+
+  void deleteCustomSong(String songId) {
+    _customSongs.removeWhere((s) => s.id == songId);
+    _songs.removeWhere((s) => s.id == songId);
+    _saveCustomSongs();
   }
 
   List<SongSection> _parseLyricsToSections(String lyrics) {

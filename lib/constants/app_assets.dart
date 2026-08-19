@@ -12,6 +12,10 @@ abstract final class AppAssets {
 
   // Songs & Hymns Dataset
   static const String worshipSongsJson = '$_dataDir/worship_songs.json';
+  static const String worshipSongsDb = '$_dataDir/worship_songs.db';
+
+  // SQLite Database Datasets
+  static const String bibleTranslationsDb = '$_dataDir/bible_translations.db';
 
   /// Returns the asset path for a specific Bible translation JSON (e.g. `assets/bible-kjv.json`).
   static String bibleTranslationJson(String translationCode) {

@@ -71,7 +71,12 @@ class _NewSongModalState extends State<NewSongModal> {
       return;
     }
 
-    SongEngine.instance.addSong(title: title, artist: artist, lyrics: lyrics);
+    SongEngine.instance.addSong(
+      title: title,
+      artist: artist,
+      lyrics: lyrics,
+      key: _selectedKey,
+    );
 
     widget.onSongAdded();
     GlassSnackbar.show(

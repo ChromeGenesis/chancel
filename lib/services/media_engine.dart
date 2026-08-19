@@ -70,11 +70,12 @@ class MediaEngine extends ChangeNotifier {
 
   void addVideo(String path) {
     if (path.isEmpty) return;
-    _videoList.remove(path);
-    _videoList.insert(0, path);
-    _saveMedia();
-    notifyListeners();
-    unawaited(VideoThumbnailManager.instance.initCache([path]));
+    if (!_videoList.contains(path)) {
+      _videoList.insert(0, path);
+      _saveMedia();
+      notifyListeners();
+      unawaited(VideoThumbnailManager.instance.initCache([path]));
+    }
   }
 
   void removeVideo(String path) {
@@ -86,10 +87,11 @@ class MediaEngine extends ChangeNotifier {
 
   void addPhoto(String path) {
     if (path.isEmpty) return;
-    _photoList.remove(path);
-    _photoList.insert(0, path);
-    _saveMedia();
-    notifyListeners();
+    if (!_photoList.contains(path)) {
+      _photoList.insert(0, path);
+      _saveMedia();
+      notifyListeners();
+    }
   }
 
   void removePhoto(String path) {

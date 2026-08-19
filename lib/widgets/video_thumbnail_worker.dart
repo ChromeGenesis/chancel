@@ -39,20 +39,22 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
     if (!File(videoPath).existsSync()) return null;
     try {
       await _player.open(Media(videoPath), play: true);
-      // Wait for the player to decode at least 30ms of content.
-      await _player.stream.position
-          .firstWhere((p) => p.inMilliseconds >= 30)
-          .timeout(
-            const Duration(milliseconds: 1500),
-            onTimeout: () => Duration.zero,
-          );
+      // Wait for player to start decoding or reach a playable buffer
+      await Future.any([
+        _player.stream.position.firstWhere((p) => p.inMilliseconds >= 200),
+        _player.stream.buffer.firstWhere((b) => b.inMilliseconds > 0),
+        Future.delayed(const Duration(milliseconds: 1200)),
+      ]);
 
       if (_disposed) return null;
       await _player.pause();
-      await Future.delayed(const Duration(milliseconds: 100));
+      await Future.delayed(const Duration(milliseconds: 150));
 
       if (_disposed) return null;
-      final bytes = await _player.screenshot(format: 'image/jpeg');
+      Uint8List? bytes = await _player.screenshot(format: 'image/jpeg');
+
+      // If null, retry once without format restriction
+      bytes ??= await _player.screenshot();
       return bytes;
     } catch (e) {
       Logger.warning('Worker captureFrame failed for $videoPath: $e');

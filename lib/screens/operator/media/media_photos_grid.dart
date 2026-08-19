@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -19,6 +20,7 @@ class MediaPhotosGrid extends StatefulWidget {
 class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   final MediaEngine _mediaEngine = MediaEngine.instance;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -36,6 +38,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _displaySync.removeListener(_onStateChanged);
     _mediaEngine.removeListener(_onStateChanged);
     LogoTemplateStore.instance.removeListener(_onStateChanged);
@@ -50,46 +53,126 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     if (mounted) setState(() {});
   }
 
+  String _sortBy = 'newest'; // 'newest', 'oldest', 'name'
+  String _searchQuery = '';
+
   @override
   Widget build(BuildContext context) {
-    final photos = _mediaEngine.photoList;
+    final colors = context.colors;
+    var photos = List<String>.from(_mediaEngine.photoList);
     final state = _displaySync.state;
 
-    if (photos.isEmpty) {
-      return const MediaEmptyState(
-        icon: Icons.photo_library_outlined,
-        title: 'No photos in library',
-        subtitle: 'Click "Choose Photo" above to add one',
-      );
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      photos = photos.where((p) {
+        final name = p.split(Platform.pathSeparator).last.toLowerCase();
+        return name.contains(q);
+      }).toList();
     }
 
-    return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 1.2,
-      ),
-      itemCount: photos.length,
-      itemBuilder: (ctx, idx) {
-        final path = photos[idx];
-        final isLive =
-            state.isLive &&
-            !state.isClear &&
-            state.contentType == ContentType.photo &&
-            state.activePhotoPath == path;
+    if (_sortBy == 'oldest') {
+      photos = photos.reversed.toList();
+    } else if (_sortBy == 'name') {
+      photos.sort((a, b) {
+        final nameA = a.split(Platform.pathSeparator).last.toLowerCase();
+        final nameB = b.split(Platform.pathSeparator).last.toLowerCase();
+        return nameA.compareTo(nameB);
+      });
+    }
 
-        return _PhotoCardItem(
-          path: path,
-          isLive: isLive,
-          onTap: () => _displaySync.setLivePhoto(path),
-          onDelete: () {
-            setState(() {
-              _mediaEngine.removePhoto(path);
-            });
-          },
-        );
-      },
+    return Column(
+      children: [
+        // Search and Sort Control Bar
+        Row(
+          children: [
+            Expanded(
+              child: GlassSearchField(
+                controller: _searchController,
+                hintText: 'Filter photos by name...',
+                fontSize: 11,
+                onChanged: (v) => setState(() => _searchQuery = v.trim()),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: colors.surface.withAlpha(context.isDark ? 60 : 100),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: colors.border.withAlpha(context.isDark ? 40 : 25),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.sort, size: 13, color: colors.primary),
+                  const SizedBox(width: 4),
+                  DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _sortBy,
+                      dropdownColor: context.isDark ? const Color(0xFF1E2430) : Colors.white,
+                      style: GoogleFonts.outfit(
+                        fontSize: 11,
+                        color: colors.foreground,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      icon: Icon(Icons.arrow_drop_down, size: 16, color: colors.textSecondary),
+                      isDense: true,
+                      items: const [
+                        DropdownMenuItem(value: 'newest', child: Text('Recently Added')),
+                        DropdownMenuItem(value: 'oldest', child: Text('Oldest First')),
+                        DropdownMenuItem(value: 'name', child: Text('Name (A-Z)')),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => _sortBy = val);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        Expanded(
+          child: photos.isEmpty
+              ? const MediaEmptyState(
+                  icon: Icons.photo_library_outlined,
+                  title: 'No photos in library',
+                  subtitle: 'Click "Add Photo" above to add one',
+                )
+              : GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 1.2,
+                  ),
+                  itemCount: photos.length,
+                  itemBuilder: (ctx, idx) {
+                    final path = photos[idx];
+                    final isLive =
+                        state.isLive &&
+                        !state.isClear &&
+                        state.contentType == ContentType.photo &&
+                        state.activePhotoPath == path;
+
+                    return _PhotoCardItem(
+                      path: path,
+                      isLive: isLive,
+                      onTap: () => _displaySync.setLivePhoto(path),
+                      onDelete: () {
+                        setState(() {
+                          _mediaEngine.removePhoto(path);
+                        });
+                      },
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 }

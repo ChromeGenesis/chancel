@@ -28,6 +28,7 @@ class _SongsViewState extends State<SongsView> {
   final TextEditingController _searchController = TextEditingController();
   final SongEngine _songEngine = SongEngine.instance;
 
+  String _selectedFilter = 'all'; // 'all' | 'custom'
   List<SongItem> _filteredSongs = [];
 
   @override
@@ -43,27 +44,14 @@ class _SongsViewState extends State<SongsView> {
         }
       });
     } else {
-      _filteredSongs = List.from(_songEngine.songs);
+      _filterSongs();
     }
   }
 
   void _filterSongs() {
-    final query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) {
-      setState(() {
-        _filteredSongs = List.from(_songEngine.songs);
-      });
-      return;
-    }
-
+    final query = _searchController.text.trim();
     setState(() {
-      _filteredSongs = _songEngine.songs
-          .where(
-            (s) =>
-                s.title.toLowerCase().contains(query) ||
-                s.artist.toLowerCase().contains(query),
-          )
-          .toList();
+      _filteredSongs = _songEngine.searchSongs(query, filter: _selectedFilter);
     });
   }
 
@@ -112,23 +100,62 @@ class _SongsViewState extends State<SongsView> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
+
+              // Filter Tabs (All vs Custom)
+              Row(
+                children: [
+                  GlassChip(
+                    label: 'All Songs (${_songEngine.songs.length})',
+                    isSelected: _selectedFilter == 'all',
+                    onTap: () {
+                      setState(() => _selectedFilter = 'all');
+                      _filterSongs();
+                    },
+                  ),
+                  const SizedBox(width: 6),
+                  GlassChip(
+                    label: 'Custom (${_songEngine.customSongs.length})',
+                    icon: const Icon(Icons.star, size: 12),
+                    isSelected: _selectedFilter == 'custom',
+                    onTap: () {
+                      setState(() => _selectedFilter = 'custom');
+                      _filterSongs();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
 
               // Optimized Smooth Scrolling Song List
               Expanded(
-                child: ListView.builder(
-                  itemCount: _filteredSongs.length,
-                  itemExtent: 54.0,
-                  physics: const BouncingScrollPhysics(),
-                  itemBuilder: (ctx, idx) {
-                    final song = _filteredSongs[idx];
-                    return SongListTile(
-                      song: song,
-                      isSelected: widget.selectedSong?.id == song.id,
-                      onTap: () => widget.onSelectSong(song),
-                    );
-                  },
-                ),
+                child: _filteredSongs.isEmpty
+                    ? Center(
+                        child: Text(
+                          _selectedFilter == 'custom'
+                              ? 'No custom songs added yet'
+                              : 'No songs found',
+                          style: GoogleFonts.outfit(
+                            color: colors.textMuted,
+                            fontSize: 12,
+                          ),
+                        ),
+                      )
+                    : ListView.builder(
+                        itemCount: _filteredSongs.length,
+                        itemExtent: 54.0,
+                        physics: const BouncingScrollPhysics(),
+                        itemBuilder: (ctx, idx) {
+                          final song = _filteredSongs[idx];
+                          final isCustom = _songEngine.isCustomSong(song.id);
+                          return SongListTile(
+                            song: song,
+                            isSelected: widget.selectedSong?.id == song.id,
+                            isCustom: isCustom,
+                            onTap: () => widget.onSelectSong(song),
+                          );
+                        },
+                      ),
               ),
             ],
           ),

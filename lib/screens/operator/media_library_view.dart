@@ -52,6 +52,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
       ],
     );
     if (file != null && mounted) {
+      MediaEngine.instance.addVideo(file.path);
       DisplaySyncService.instance.setLiveVideo(file.path);
       GlassSnackbar.show(
         context,
