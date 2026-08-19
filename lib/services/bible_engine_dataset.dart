@@ -8,6 +8,10 @@ class _BibleDataset {
   static final Map<String, List<dynamic>> _cachedDatasets = {};
   static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
   static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
+  /// Precomputed root → list-of-word-keys mapping for fast prefix lookups.
+  /// Built once during [_ensureIndexed] so [_postingsFor] never scans the
+  /// full inverted index for root-prefix fallback.
+  static final Map<String, Map<String, List<String>>> _rootPrefixMaps = {};
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
 
@@ -127,6 +131,7 @@ class _BibleDataset {
         }
         _indexedByTranslation[code] = list;
         _invertedIndexes[code] = inverted;
+        _rootPrefixMaps[code] = _buildRootPrefixMap(inverted);
         return list;
       } catch (e) {
         Logger.error('Error indexing translation from SQLite ($code): $e');
@@ -173,6 +178,7 @@ class _BibleDataset {
     }
     _indexedByTranslation[code] = list;
     _invertedIndexes[code] = inverted;
+    _rootPrefixMaps[code] = _buildRootPrefixMap(inverted);
     return list;
   }
 
@@ -201,9 +207,21 @@ class _BibleDataset {
     // christian. (Only relevant when the exact form isn't in the index.)
     final root = _stripInflections(word);
     if (root.length >= 4) {
-      for (final key in inverted.keys) {
-        if (_stripInflections(key).startsWith(root)) {
-          addKey(key);
+      final prefixMap = _rootPrefixMaps[code];
+      if (prefixMap != null) {
+        // O(1) lookup: find all index words that share the same stripped root
+        final matchingKeys = prefixMap[root];
+        if (matchingKeys != null) {
+          for (final key in matchingKeys) {
+            addKey(key);
+          }
+        }
+      } else {
+        // Fallback: scan if prefix map not built yet
+        for (final key in inverted.keys) {
+          if (_stripInflections(key).startsWith(root)) {
+            addKey(key);
+          }
         }
       }
     }
@@ -220,6 +238,19 @@ class _BibleDataset {
       }
     }
     return w;
+  }
+
+  /// Builds a root → word-keys map from the inverted index for O(1) prefix
+  /// lookups. Each index word is stripped to its root and bucketed.
+  static Map<String, List<String>> _buildRootPrefixMap(
+    Map<String, List<int>> inverted,
+  ) {
+    final map = <String, List<String>>{};
+    for (final key in inverted.keys) {
+      final root = _stripInflections(key);
+      (map[root] ??= []).add(key);
+    }
+    return map;
   }
 
   static List<String> _expandBiblicalStems(String word) {

@@ -77,7 +77,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
     _selectedSong = _songEngine.songs.isNotEmpty
         ? _songEngine.songs.first
         : null;
-    _displaySync.addListener(_onDisplaySyncUpdate);
     _settings.addListener(_onSettingsUpdate);
     _speechController = SpeechCitationController(
       getTranslation: () => _activeTranslation,
@@ -129,7 +128,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   @override
   void dispose() {
-    _displaySync.removeListener(_onDisplaySyncUpdate);
     _settings.removeListener(_onSettingsUpdate);
     _liveService?.stop();
     _speechController.dispose();
@@ -137,9 +135,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
     super.dispose();
   }
 
-  void _onDisplaySyncUpdate() {
-    if (mounted) setState(() {});
-  }
+
 
   Future<void> _initScreens() async {
     try {
@@ -603,8 +599,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
                     onLaunchProjector: _launchProjectorWindow,
                     isProjectorActive: _isProjectorActive,
                     onOpenSettings: _openSettingsDialog,
-                    isRehearsing: _displaySync.rehearsalMode,
-                    onToggleRehearsal: _toggleRehearsal,
                   ),
 
                   // 2. Main Studio Content Area (3-Column Layout)

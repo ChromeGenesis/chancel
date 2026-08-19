@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -29,7 +29,7 @@ class SectionLabel extends StatelessWidget {
     final colors = context.colors;
     return Text(
       isUppercase ? text.toUpperCase() : text,
-      style: GoogleFonts.outfit(
+      style: OutfitStyle.get(
         fontSize: fontSize,
         fontWeight: fontWeight,
         letterSpacing: letterSpacing,

@@ -20,6 +20,12 @@ class DisplaySyncService extends ChangeNotifier {
   bool _rehearsalMode = false;
   DisplayState _rehearsalState = DisplayState();
 
+  /// Monotonically increasing counter that bumps on every live-state mutation.
+  /// Sub-windows compare this cheap integer instead of full JSON serialization
+  /// to detect whether the state has changed since their last poll.
+  int _stateGeneration = 0;
+  int get stateGeneration => _stateGeneration;
+
   bool get rehearsalMode => _rehearsalMode;
 
   /// The real, projector-facing state — unaffected by rehearsal mode. Used by
@@ -40,6 +46,7 @@ class DisplaySyncService extends ChangeNotifier {
       notifyListeners();
     } else {
       _state = next;
+      _stateGeneration++;
       _saveState();
     }
   }
@@ -114,6 +121,7 @@ class DisplaySyncService extends ChangeNotifier {
 
   void updateFromBroadcast(DisplayState newState) {
     _state = newState;
+    _stateGeneration++;
     notifyListeners();
   }
 
@@ -130,6 +138,7 @@ class DisplaySyncService extends ChangeNotifier {
         final parsed = DisplayState.fromJson(json.decode(saved));
         if (json.encode(_state.toJson()) != saved) {
           _state = parsed;
+          _stateGeneration++;
           notifyListeners();
         }
       }
@@ -520,7 +529,7 @@ class DisplaySyncService extends ChangeNotifier {
       notifyListeners();
     } else {
       _state = updated;
-      notifyListeners();
+      _stateGeneration++; notifyListeners();
     }
   }
 
