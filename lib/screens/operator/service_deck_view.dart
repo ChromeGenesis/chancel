@@ -176,64 +176,44 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                 ),
 
                 // ── Context Header / Sub-toggles ──────────────────────────────
-                if (_activeTab == _ServiceDeckTab.templates) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(
+                Builder(
+                  builder: (context) {
+                    final (headerIcon, headerText) = switch (_activeTab) {
+                      _ServiceDeckTab.templates => (
                         Icons.dashboard_customize_outlined,
-                        size: 15,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
                         'Branded church identity & logo templates',
-                        style: GoogleFonts.outfit(
-                          fontSize: 11,
-                          color: colors.textSecondary,
-                        ),
                       ),
-                    ],
-                  ),
-                ] else if (_activeTab == _ServiceDeckTab.countdowns) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(
+                      _ServiceDeckTab.countdowns => (
                         Icons.timer_outlined,
-                        size: 15,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
                         'Pre-service countdown clocks & sermon timers synchronized live',
-                        style: GoogleFonts.outfit(
-                          fontSize: 11.5,
-                          color: colors.textSecondary,
-                        ),
                       ),
-                    ],
-                  ),
-                ] else if (_activeTab == _ServiceDeckTab.alerts) ...[
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Icon(
+                      _ServiceDeckTab.alerts => (
                         Icons.campaign_outlined,
-                        size: 15,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
                         'Live lower-third marquee tickers, nursery calls & urgent church notices',
-                        style: GoogleFonts.outfit(
-                          fontSize: 11.5,
-                          color: colors.textSecondary,
-                        ),
                       ),
-                    ],
-                  ),
-                ],
+                    };
+
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Icon(headerIcon, size: 15, color: colors.primary),
+                            const SizedBox(width: 6),
+                            Text(
+                              headerText,
+                              style: GoogleFonts.outfit(
+                                fontSize: 11.5,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
 
                 const SizedBox(height: 10),
 

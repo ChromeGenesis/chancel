@@ -401,7 +401,7 @@ class _MicControlState extends State<_MicControl>
 /// A split-style button for LOGO:
 /// - Left side: toggles the logo on/off (F4)
 /// - Right side: pencil icon button to edit logo & branding
-class _HeaderLogoControl extends StatefulWidget {
+class _HeaderLogoControl extends StatelessWidget {
   final bool isLogoActive;
   final VoidCallback onToggle;
   final VoidCallback onEdit;
@@ -413,118 +413,108 @@ class _HeaderLogoControl extends StatefulWidget {
   });
 
   @override
-  State<_HeaderLogoControl> createState() => _HeaderLogoControlState();
-}
-
-class _HeaderLogoControlState extends State<_HeaderLogoControl> {
-  bool _isHoveredMain = false;
-  bool _isHoveredEdit = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isActive = widget.isLogoActive;
+    final isActive = isLogoActive;
 
-    final baseBg = isActive
-        ? (_isHoveredMain
-              ? colors.roseDanger.withAlpha(180)
-              : colors.roseDanger.withAlpha(120))
-        : colors.border.withAlpha(_isHoveredMain ? 35 : 18);
+    return HoverBuilder(
+      builder: (context, isHoveredMain) {
+        final baseBg = isActive
+            ? (isHoveredMain
+                  ? colors.roseDanger.withAlpha(180)
+                  : colors.roseDanger.withAlpha(120))
+            : colors.border.withAlpha(isHoveredMain ? 35 : 18);
 
-    final baseBorder = isActive
-        ? colors.roseDanger
-        : colors.border.withAlpha(_isHoveredMain ? 50 : 25);
+        final baseBorder = isActive
+            ? colors.roseDanger
+            : colors.border.withAlpha(isHoveredMain ? 50 : 25);
 
-    final text = isActive ? Colors.white : colors.textPrimary;
+        final text = isActive ? Colors.white : colors.textPrimary;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(10),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        height: 34,
-        decoration: BoxDecoration(
-          color: baseBg,
+        return ClipRRect(
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: baseBorder, width: 1.0),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Main button: toggle logo
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              onEnter: (_) => setState(() => _isHoveredMain = true),
-              onExit: (_) => setState(() => _isHoveredMain = false),
-              child: GestureDetector(
-                onTap: widget.onToggle,
-                child: Container(
-                  color: Colors.transparent,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 11,
-                    vertical: 7,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconTheme(
-                        data: IconThemeData(color: text, size: 14),
-                        child: const Icon(Icons.church, size: 14),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        isActive ? 'LOGO ON' : 'LOGO (F4)',
-                        style: GoogleFonts.outfit(
-                          color: text,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+          clipBehavior: Clip.antiAlias,
+          child: Container(
+            height: 34,
+            decoration: BoxDecoration(
+              color: baseBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: baseBorder, width: 1.0),
             ),
-            // Divider
-            Container(
-              width: 1,
-              height: 18,
-              color: isActive
-                  ? Colors.white.withAlpha(60)
-                  : colors.border.withAlpha(30),
-            ),
-            // Edit button: opens logo modal
-            MouseRegion(
-              cursor: SystemMouseCursors.click,
-              onEnter: (_) => setState(() => _isHoveredEdit = true),
-              onExit: (_) => setState(() => _isHoveredEdit = false),
-              child: Tooltip(
-                message: 'Edit Logo & Branding',
-                child: GestureDetector(
-                  onTap: widget.onEdit,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Main button: toggle logo
+                GestureDetector(
+                  onTap: onToggle,
                   child: Container(
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    color: _isHoveredEdit
-                        ? colors.border.withAlpha(35)
-                        : Colors.transparent,
-                    child: Center(
-                      child: Icon(
-                        Icons.edit_outlined,
-                        size: 13,
-                        color: _isHoveredEdit
-                            ? (isActive ? Colors.white : colors.goldPrimary)
-                            : (isActive
-                                  ? Colors.white70
-                                  : colors.textSecondary),
-                      ),
+                    color: Colors.transparent,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 7,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconTheme(
+                          data: IconThemeData(color: text, size: 14),
+                          child: const Icon(Icons.church, size: 14),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          isActive ? 'LOGO ON' : 'LOGO (F4)',
+                          style: GoogleFonts.outfit(
+                            color: text,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              ),
+                // Divider
+                Container(
+                  width: 1,
+                  height: 18,
+                  color: isActive
+                      ? Colors.white.withAlpha(60)
+                      : colors.border.withAlpha(30),
+                ),
+                // Edit button: opens logo modal
+                HoverBuilder(
+                  builder: (context, isHoveredEdit) {
+                    return Tooltip(
+                      message: 'Edit Logo & Branding',
+                      child: GestureDetector(
+                        onTap: onEdit,
+                        child: Container(
+                          height: 34,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          color: isHoveredEdit
+                              ? colors.border.withAlpha(35)
+                              : Colors.transparent,
+                          child: Center(
+                            child: Icon(
+                              Icons.edit_outlined,
+                              size: 13,
+                              color: isHoveredEdit
+                                  ? (isActive ? Colors.white : colors.goldPrimary)
+                                  : (isActive
+                                        ? Colors.white70
+                                        : colors.textSecondary),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
