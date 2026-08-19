@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 class VerseItem {
   final String reference;
   final String book;
@@ -224,10 +226,10 @@ class ChurchLogoInfo {
   final String id;
 
   ChurchLogoInfo({
-    this.name = 'Rhema Sanctuary',
-    this.tagline = 'Living Word of God',
+    this.name = 'Mcfan Sanctuary',
+    this.tagline = 'Magnitude of Christ For All Nations Outreach',
     this.template = 'emblem',
-    this.monogram = 'R',
+    this.monogram = 'M',
     this.imagePath = '',
     this.id = '',
   });
@@ -262,13 +264,19 @@ class ChurchLogoInfo {
   };
 
   factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) {
-    // Migrate the old default (Greek rho 'Ρ', which renders as a "P") to the
-    // app letter so saved logos stop showing a P everywhere.
-    var monogram = json['monogram'] as String? ?? 'R';
-    if (monogram == 'Ρ') monogram = 'R';
+    var monogram = json['monogram'] as String? ?? 'M';
+    if (monogram == 'Ρ' || monogram == 'R') monogram = 'M';
+    var name = json['name'] as String? ?? 'Mcfan Sanctuary';
+    if (name == 'Rhema Sanctuary') name = 'Mcfan Sanctuary';
+    var tagline =
+        json['tagline'] as String? ??
+        'Magnitude of Christ For All Nations Outreach';
+    if (tagline == 'Living Word of God') {
+      tagline = 'Magnitude of Christ For All Nations Outreach';
+    }
     return ChurchLogoInfo(
-      name: json['name'] ?? 'Rhema Sanctuary',
-      tagline: json['tagline'] ?? 'Living Word of God',
+      name: name,
+      tagline: tagline,
       template: json['template'] ?? 'emblem',
       monogram: monogram,
       imagePath: json['imagePath'] ?? '',
@@ -371,7 +379,8 @@ class DisplayThemeConfig {
   final String fontFamily; // 'segoe', 'georgia'
   final String customBg;
   final bool showTranslation;
-  final String transitionType; // 'fade', 'slide', 'rise', 'zoom', 'zoom_out', 'cut'
+  final String
+  transitionType; // 'fade', 'slide', 'rise', 'zoom', 'zoom_out', 'cut'
   final int transitionDurationMs; // 0 to 1000 ms
 
   DisplayThemeConfig({
@@ -438,6 +447,137 @@ class DisplayThemeConfig {
 
 enum ContentType { scripture, song, media, logo, photo, video, countdown }
 
+class AlertItem {
+  final String id;
+  final String text;
+  final String
+  category; // 'Nursery', 'Vehicle', 'Notice', 'Urgent', 'Giving', 'Welcome', 'General'
+  final String
+  iconName; // 'child_care', 'directions_car', 'campaign', 'notifications_active', 'volunteer_activism', 'favorite', 'info'
+  final String style; // 'amber', 'crimson', 'emerald', 'midnight', 'purple'
+  final String speed; // 'slow', 'normal', 'fast'
+  final int
+  loopCount; // 0 = continuous / infinite, 1 = 1x, 2 = 2x, 3 = 3x, 5 = 5x
+  final bool isLive;
+  final int createdAtEpochMs;
+
+  AlertItem({
+    required this.id,
+    required this.text,
+    this.category = 'Notice',
+    this.iconName = 'campaign',
+    this.style = 'amber',
+    this.speed = 'normal',
+    this.loopCount = 0,
+    this.isLive = true,
+    int? createdAtEpochMs,
+  }) : createdAtEpochMs =
+           createdAtEpochMs ?? DateTime.now().millisecondsSinceEpoch;
+
+  AlertItem copyWith({
+    String? id,
+    String? text,
+    String? category,
+    String? iconName,
+    String? style,
+    String? speed,
+    int? loopCount,
+    bool? isLive,
+    int? createdAtEpochMs,
+  }) {
+    return AlertItem(
+      id: id ?? this.id,
+      text: text ?? this.text,
+      category: category ?? this.category,
+      iconName: iconName ?? this.iconName,
+      style: style ?? this.style,
+      speed: speed ?? this.speed,
+      loopCount: loopCount ?? this.loopCount,
+      isLive: isLive ?? this.isLive,
+      createdAtEpochMs: createdAtEpochMs ?? this.createdAtEpochMs,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'text': text,
+    'category': category,
+    'iconName': iconName,
+    'style': style,
+    'speed': speed,
+    'loopCount': loopCount,
+    'isLive': isLive,
+    'createdAtEpochMs': createdAtEpochMs,
+  };
+
+  factory AlertItem.fromJson(Map<String, dynamic> json) => AlertItem(
+    id: json['id'] ?? '',
+    text: json['text'] ?? '',
+    category: json['category'] ?? 'Notice',
+    iconName: json['iconName'] ?? 'campaign',
+    style: json['style'] ?? 'amber',
+    speed: json['speed'] ?? 'normal',
+    loopCount: json['loopCount'] ?? 0,
+    isLive: json['isLive'] ?? true,
+    createdAtEpochMs: json['createdAtEpochMs'] ?? 0,
+  );
+
+  // ── Presentation helpers ────────────────────────────────────────────────
+
+  /// Maps [iconName] strings (as stored in JSON / model) to Material [IconData].
+  /// Single source of truth — previously duplicated in AlertPresetCard view.
+  static IconData iconForName(String iconName) {
+    switch (iconName.toLowerCase()) {
+      case 'child_care':
+      case 'nursery':
+        return Icons.child_care;
+      case 'directions_car':
+      case 'car':
+      case 'vehicle':
+        return Icons.directions_car;
+      case 'notifications_active':
+      case 'urgent':
+        return Icons.notifications_active;
+      case 'volunteer_activism':
+      case 'giving':
+        return Icons.volunteer_activism;
+      case 'favorite':
+      case 'welcome':
+        return Icons.favorite;
+      case 'info':
+      case 'info_outline':
+        return Icons.info_outline;
+      case 'campaign':
+      default:
+        return Icons.campaign;
+    }
+  }
+
+  /// Maps [style] strings to a display accent [Color].
+  /// Single source of truth — previously duplicated in AlertPresetCard view.
+  static Color colorForStyle(String style) {
+    switch (style.toLowerCase()) {
+      case 'crimson':
+      case 'urgent':
+      case 'red':
+        return const Color(0xFFEF4444);
+      case 'emerald':
+      case 'green':
+        return const Color(0xFF10B981);
+      case 'midnight':
+      case 'blue':
+        return const Color(0xFF38BDF8);
+      case 'purple':
+        return const Color(0xFFA855F7);
+      case 'amber':
+      case 'gold':
+      default:
+        return const Color(0xFFF59E0B);
+    }
+  }
+}
+
+
 class DisplayState {
   final bool isLive;
   final bool isBlack;
@@ -447,6 +587,7 @@ class DisplayState {
   final LiveSongSlidePayload? activeSongSlide;
   final MediaItem? activeMedia;
   final CountdownItem? activeCountdown;
+  final AlertItem? activeAlert;
   final ChurchLogoInfo churchLogo;
   final DisplayThemeConfig theme;
 
@@ -487,6 +628,7 @@ class DisplayState {
     this.activeSongSlide,
     this.activeMedia,
     this.activeCountdown,
+    this.activeAlert,
     this.imageZoom = 1.0,
     this.activePhotoPath = '',
     this.activeVideoPath = '',
@@ -510,6 +652,8 @@ class DisplayState {
     LiveSongSlidePayload? activeSongSlide,
     MediaItem? activeMedia,
     CountdownItem? activeCountdown,
+    AlertItem? activeAlert,
+    bool clearAlert = false,
     double? imageZoom,
     String? activePhotoPath,
     String? activeVideoPath,
@@ -531,6 +675,7 @@ class DisplayState {
       activeSongSlide: activeSongSlide ?? this.activeSongSlide,
       activeMedia: activeMedia ?? this.activeMedia,
       activeCountdown: activeCountdown ?? this.activeCountdown,
+      activeAlert: clearAlert ? null : (activeAlert ?? this.activeAlert),
       imageZoom: imageZoom ?? this.imageZoom,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
       activeVideoPath: activeVideoPath ?? this.activeVideoPath,
@@ -554,6 +699,7 @@ class DisplayState {
     'activeSongSlide': activeSongSlide?.toJson(),
     'activeMedia': activeMedia?.toJson(),
     'activeCountdown': activeCountdown?.toJson(),
+    'activeAlert': activeAlert?.toJson(),
     'imageZoom': imageZoom,
     'activePhotoPath': activePhotoPath,
     'activeVideoPath': activeVideoPath,
@@ -586,6 +732,9 @@ class DisplayState {
         : null,
     activeCountdown: json['activeCountdown'] != null
         ? CountdownItem.fromJson(json['activeCountdown'])
+        : null,
+    activeAlert: json['activeAlert'] != null
+        ? AlertItem.fromJson(json['activeAlert'])
         : null,
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
     activePhotoPath: json['activePhotoPath'] ?? '',

@@ -74,7 +74,7 @@ class OperatorHeader extends StatelessWidget {
                 ),
                 child: Center(
                   child: Text(
-                    'R',
+                    'M',
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       color: colors.scaffoldBackground,

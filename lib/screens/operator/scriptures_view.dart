@@ -244,47 +244,13 @@ class _ScripturesViewState extends State<ScripturesView> {
             // Search Input with Debounce & Instant In-Memory Indexing
             Expanded(
               flex: 5,
-              child: TextField(
+              child: GlassSearchField(
                 controller: _searchController,
+                hintText: "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
                 onChanged: _onSearchChanged,
-                onSubmitted: (_) => _onSearchSubmitted(),
-                style: GoogleFonts.outfit(
-                  fontSize: 13,
-                  color: colors.foreground,
-                ),
-                decoration: glassInputDecoration(
-                  context: context,
-                  hintText:
-                      "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
-                  prefixIcon: Icon(
-                    Icons.search,
-                    size: 18,
-                    color: colors.primary,
-                  ),
-                  suffixIcon: _isSearching
-                      ? Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: colors.primary,
-                            ),
-                          ),
-                        )
-                      : (_searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.close, size: 16),
-                                color: colors.textMuted,
-                                splashRadius: 14,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _onSearchChanged('');
-                                },
-                              )
-                            : null),
-                ),
+                onSubmitted: _onSearchSubmitted,
+                isLoading: _isSearching,
+                fontSize: 13,
               ),
             ),
             const SizedBox(width: 8),

@@ -61,7 +61,7 @@ class TvStandbyWatermark extends StatelessWidget {
             const Icon(Icons.auto_awesome, size: 72, color: Colors.amber),
             const SizedBox(height: 16),
             Text(
-              'RHEMA SANCTUARY',
+              'MCFAN OUTREACH',
               style: GoogleFonts.outfit(
                 fontSize: 20,
                 letterSpacing: 6,

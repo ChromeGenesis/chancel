@@ -4,7 +4,9 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
+import '../../../widgets/alert_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
+
 
 class MonitorActiveDeck extends StatelessWidget {
   final DisplaySyncService displaySync;
@@ -40,31 +42,37 @@ class MonitorActiveDeck extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context) {
-    // 1. Video Active
+    // 1. Alert Active & Live
+    if (state.activeAlert != null &&
+        (state.isLive || state.activeAlert!.isLive)) {
+      return _buildAlertDeck(context, state.activeAlert!);
+    }
+
+    // 2. Video Active
     if (state.contentType == ContentType.video &&
         state.activeVideoPath.isNotEmpty) {
       return _buildVideoDeck(context);
     }
 
-    // 2. Scripture Active
+    // 3. Scripture Active
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
       return _buildScriptureDeck(context);
     }
 
-    // 3. Song Active
+    // 4. Song Active
     if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
       return _buildSongDeck(context);
     }
 
-    // 4. Countdown Active
+    // 5. Countdown Active
     if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
       return _buildCountdownDeck(context);
     }
 
-    // 5. Standby / Photo / Logo / Idle
+    // 6. Standby / Photo / Logo / Idle
     return _buildStandbyDeck(context);
   }
 
@@ -83,20 +91,10 @@ class MonitorActiveDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Icon(Icons.videocam, size: 13, color: colors.primary),
-                const SizedBox(width: 4),
-                Text(
-                  'VIDEO CONTROLS',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+            _DeckSectionHeader(
+              icon: Icons.videocam,
+              label: 'VIDEO CONTROLS',
+              color: colors.primary,
             ),
             Text(
               '${formatDurationMs(posMs)} / ${formatDurationMs(durMs)}',
@@ -251,20 +249,10 @@ class MonitorActiveDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Icon(Icons.menu_book, size: 13, color: colors.primary),
-                const SizedBox(width: 5),
-                Text(
-                  'SCRIPTURE CUE',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+            _DeckSectionHeader(
+              icon: Icons.menu_book,
+              label: 'SCRIPTURE CUE',
+              color: colors.primary,
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -338,20 +326,10 @@ class MonitorActiveDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Icon(Icons.music_note, size: 13, color: colors.goldPrimary),
-                const SizedBox(width: 5),
-                Text(
-                  'SONG LYRICS',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+            _DeckSectionHeader(
+              icon: Icons.music_note,
+              label: 'SONG LYRICS',
+              color: colors.goldPrimary,
             ),
             Flexible(
               child: Text(
@@ -430,20 +408,10 @@ class MonitorActiveDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Icon(Icons.timer, size: 13, color: Colors.orange),
-                const SizedBox(width: 5),
-                Text(
-                  'COUNTDOWN TIMER',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+            _DeckSectionHeader(
+              icon: Icons.timer,
+              label: 'COUNTDOWN TIMER',
+              color: Colors.orange,
             ),
             Text(
               '$minutes:$seconds',
@@ -492,16 +460,230 @@ class MonitorActiveDeck extends StatelessWidget {
     );
   }
 
+  // ── 0. Active Alert Controls ─────────────────────────────────────────────
+  Widget _buildAlertDeck(BuildContext context, AlertItem alert) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header: Badge + Speed/Loop Indicators
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.goldPrimary,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 5,
+                        height: 5,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'ALERT LIVE',
+                        style: GoogleFonts.outfit(
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.black,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  alert.category.toUpperCase(),
+                  style: GoogleFonts.outfit(
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    color: colors.primary,
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withAlpha(isDark ? 100 : 150),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: colors.border.withAlpha(isDark ? 40 : 25),
+                    ),
+                  ),
+                  child: Text(
+                    alert.speed.toUpperCase(),
+                    style: GoogleFonts.outfit(
+                      fontSize: 8,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withAlpha(isDark ? 100 : 150),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: colors.border.withAlpha(isDark ? 40 : 25),
+                    ),
+                  ),
+                  child: Text(
+                    alert.loopCount == 0 ? '∞ LOOP' : '${alert.loopCount}X',
+                    style: GoogleFonts.outfit(
+                      fontSize: 8,
+                      fontWeight: FontWeight.bold,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+
+        // Live text preview snippet
+        Text(
+          alert.text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.outfit(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: colors.textPrimary,
+          ),
+        ),
+
+        // Action Transport Buttons
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Edit Alert button
+            GestureDetector(
+              onTap: () {
+                AlertEditorModal.show(
+                  context,
+                  initial: alert,
+                  onSaveAndBroadcast: (updated) {
+                    displaySync.setLiveAlert(updated);
+                  },
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.primary.withAlpha(30),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: colors.primary.withAlpha(90),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 11,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Edit Alert',
+                      style: GoogleFonts.outfit(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.bold,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // Dismiss button
+            GestureDetector(
+              onTap: displaySync.dismissAlert,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.roseDanger.withAlpha(35),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: colors.roseDanger.withAlpha(120),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.stop_circle_outlined,
+                      size: 11,
+                      color: colors.roseDanger,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Dismiss',
+                      style: GoogleFonts.outfit(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: colors.roseDanger,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   // ── 5. Standby / Ready Status ────────────────────────────────────────────
   Widget _buildStandbyDeck(BuildContext context) {
     final colors = context.colors;
+
+    // Data-driven: each state maps title + subtitle + icon + iconColor.
     final isLogo = state.contentType == ContentType.logo;
     final isPhoto = state.contentType == ContentType.photo;
 
-    String title = 'LIVE FEED READY';
-    String subtitle = 'Standby for cue or presentation';
-    IconData icon = Icons.sensors;
-    Color iconColor = colors.emeraldLive;
+    final String title;
+    final String subtitle;
+    final IconData icon;
+    final Color iconColor;
 
     if (isLogo) {
       title = 'CHURCH LOGO LIVE';
@@ -513,6 +695,11 @@ class MonitorActiveDeck extends StatelessWidget {
       subtitle = state.activePhotoPath.split(r'[\/]').last;
       icon = Icons.image;
       iconColor = colors.primary;
+    } else {
+      title = 'LIVE FEED READY';
+      subtitle = 'Standby for cue or presentation';
+      icon = Icons.sensors;
+      iconColor = colors.emeraldLive;
     }
 
     return Column(
@@ -540,6 +727,40 @@ class MonitorActiveDeck extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.outfit(fontSize: 10, color: colors.textMuted),
+        ),
+      ],
+    );
+  }
+}
+
+/// Compact deck-section header: small icon + uppercase label in a single Row.
+/// Used inside [MonitorActiveDeck] to title each content-type transport panel.
+class _DeckSectionHeader extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _DeckSectionHeader({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: color),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: GoogleFonts.outfit(
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+            color: context.colors.textSecondary,
+          ),
         ),
       ],
     );

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/logo_templates.dart';
+import 'first_bank_giving_template.dart';
 
 /// Single render path for the church logo screen, shared by the TV projector,
 /// the live-monitor preview, the Settings preview and the Media template cards.
@@ -81,8 +82,11 @@ class ChurchLogoView extends StatelessWidget {
         return _minimal(context);
       case 'badge':
         return _badge(context);
-      case 'banner':
-        return _banner(context);
+      case 'giving':
+        return FirstBankGivingTemplate(
+          nameFontSize: nameFontSize,
+          taglineFontSize: taglineFontSize,
+        );
       case 'cross':
         return _cross(context);
       default:
@@ -206,59 +210,17 @@ class ChurchLogoView extends StatelessWidget {
     );
   }
 
-  Widget _banner(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: nameFontSize * 0.7,
-            vertical: nameFontSize * 0.16,
-          ),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFB45309), Color(0xFFF59E0B), Color(0xFFD97706)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
-            borderRadius: BorderRadius.circular(nameFontSize * 0.16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.amber.withAlpha(76),
-                blurRadius: 28,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Text(
-            logo.name,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: nameFontSize,
-              fontWeight: FontWeight.w900,
-              color: const Color(0xFF0A0A0A),
-            ),
-          ),
-        ),
-        SizedBox(height: nameFontSize * 0.24),
-        _tagline(context),
-      ],
-    );
-  }
-
   Widget _cross(BuildContext context) {
     final barWidth = emblemSize * 0.16;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Both beams centered in the same box, overlapped via Stack.
         SizedBox(
           width: emblemSize * 0.92,
           height: emblemSize * 0.92,
           child: Stack(
             children: [
               Center(
-                // Vertical beam
                 child: Container(
                   width: barWidth,
                   height: emblemSize * 0.92,
@@ -280,7 +242,6 @@ class ChurchLogoView extends StatelessWidget {
                 ),
               ),
               Center(
-                // Horizontal beam
                 child: Container(
                   width: emblemSize * 0.92,
                   height: barWidth,
@@ -304,6 +265,8 @@ class ChurchLogoView extends StatelessWidget {
       ],
     );
   }
+
+
 
   // ── Shared pieces ────────────────────────────────────────────────────────
 

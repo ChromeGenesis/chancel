@@ -12,6 +12,7 @@ import '../services/display_sync.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/logger.dart';
 import '../widgets/church_logo_view.dart';
+import 'tv/tv_alert_ticker.dart';
 import 'tv/tv_countdown_render.dart';
 import 'tv/tv_fullscreen_overlay.dart';
 import 'tv/tv_media_render.dart';
@@ -370,6 +371,22 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   void _zoomOut() => _sendZoomCommand('set_image_zoom', args: {'delta': -0.1});
   void _resetZoom() => _sendZoomCommand('reset_image_zoom');
 
+  Future<void> _sendDismissAlert() async {
+    try {
+      final current = await WindowController.fromCurrentEngine();
+      final windows = await WindowController.getAll();
+      for (final wc in windows) {
+        if (wc.windowId == current.windowId) continue;
+        try {
+          await wc
+              .invokeMethod('dismiss_alert')
+              .timeout(const Duration(milliseconds: 1500));
+          break;
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = _displaySync.state;
@@ -584,6 +601,22 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               ),
                             ),
                           ),
+                        ),
+                      ),
+
+                    // 6. Live Alert Lower-Third Ticker Overlay (Marquee)
+                    if (state.activeAlert != null &&
+                        (state.isLive || state.activeAlert!.isLive))
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: TvAlertTicker(
+                          key: ValueKey(
+                            'alert_${state.activeAlert!.id}_${state.activeAlert!.createdAtEpochMs}',
+                          ),
+                          alert: state.activeAlert!,
+                          onCompleted: _sendDismissAlert,
                         ),
                       ),
                   ],

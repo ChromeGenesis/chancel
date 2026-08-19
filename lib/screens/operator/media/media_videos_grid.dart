@@ -1,12 +1,11 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/media_engine.dart';
-import '../../../services/theme_service.dart';
 import '../../../services/video_thumbnail_manager.dart';
+import '../../../widgets/glass_widgets.dart';
 import 'video_card_item.dart';
 
 /// Studio-grade grid of saved videos with clean thumbnail rendering and transport controls.
@@ -56,39 +55,15 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final videos = _mediaEngine.videoList;
     final state = _displaySync.state;
 
+
     if (videos.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.videocam_outlined,
-              size: 44,
-              color: colors.textSecondary.withAlpha(70),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No videos in library',
-              style: GoogleFonts.outfit(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Click "Pick Video…" above to add videos to your deck',
-              style: GoogleFonts.outfit(
-                fontSize: 11,
-                color: colors.textSecondary.withAlpha(140),
-              ),
-            ),
-          ],
-        ),
+      return const MediaEmptyState(
+        icon: Icons.videocam_outlined,
+        title: 'No videos in library',
+        subtitle: 'Click "Pick Video…" above to add videos to your deck',
       );
     }
 

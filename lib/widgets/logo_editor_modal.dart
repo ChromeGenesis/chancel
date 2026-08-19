@@ -83,13 +83,13 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
 
   ChurchLogoInfo get _draft => ChurchLogoInfo(
     name: _nameController.text.trim().isEmpty
-        ? 'Rhema Sanctuary'
+        ? 'Mcfan Outreach'
         : _nameController.text.trim(),
     tagline: _taglineController.text.trim().isEmpty
-        ? 'Living Word of God'
+        ? 'Magnitude of Christ For All Nations Outreach'
         : _taglineController.text.trim(),
     monogram: _monogramController.text.trim().isEmpty
-        ? 'R'
+        ? 'M'
         : _monogramController.text.trim().characters.first,
     template: _template,
     imagePath: _imagePath,

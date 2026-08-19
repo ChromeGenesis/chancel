@@ -7,15 +7,15 @@ import '../../services/logo_photo_picker.dart';
 import '../../services/logo_templates.dart';
 import '../../services/media_engine.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/alert_editor_modal.dart';
 import '../../widgets/countdown_editor_modal.dart';
 import '../../widgets/glass_widgets.dart';
-import '../../widgets/slide_editor_modal.dart';
+import 'media/media_alerts_deck.dart';
 import 'media/media_countdowns_deck.dart';
-import 'media/media_library_grid.dart';
 import 'media/media_logo_deck.dart';
 import 'media/media_tab_bar.dart';
 
-enum _ServiceDeckTab { templates, countdowns }
+enum _ServiceDeckTab { templates, countdowns, alerts }
 
 class ServiceDeckView extends StatefulWidget {
   final VoidCallback onRefresh;
@@ -28,9 +28,6 @@ class ServiceDeckView extends StatefulWidget {
 
 class _ServiceDeckViewState extends State<ServiceDeckView> {
   _ServiceDeckTab _activeTab = _ServiceDeckTab.templates;
-
-  /// Sub-toggle inside Templates: logos vs slides.
-  bool _showLogos = true;
 
   /// Attaches a picked photo to the currently-applied logo template card.
   Future<void> _pickLogoPhoto() async {
@@ -62,11 +59,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
   void _triggerPrimaryAction() {
     switch (_activeTab) {
       case _ServiceDeckTab.templates:
-        if (_showLogos) {
-          _pickLogoPhoto();
-        } else {
-          SlideEditorModal.show(context, onSlideSaved: widget.onRefresh);
-        }
+        _pickLogoPhoto();
         break;
       case _ServiceDeckTab.countdowns:
         CountdownEditorModal.show(
@@ -91,6 +84,21 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
           },
         );
         break;
+      case _ServiceDeckTab.alerts:
+        AlertEditorModal.show(
+          context,
+          onSaveAndBroadcast: (item) {
+            DisplaySyncService.instance.setLiveAlert(item);
+            GlassSnackbar.show(
+              context,
+              type: SnackType.success,
+              title: 'Alert Broadcast Live',
+              message:
+                  'Lower-third ticker is now scrolling on the live projection.',
+            );
+          },
+        );
+        break;
     }
   }
 
@@ -99,13 +107,19 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
     final colors = context.colors;
 
     final (fabLabel, fabIcon, fabShortcut) = switch (_activeTab) {
-      _ServiceDeckTab.templates =>
-        _showLogos
-            ? ('Add Photo', Icons.add_photo_alternate_outlined, 'Ctrl+N')
-            : ('New Slide', Icons.add, 'Ctrl+N'),
+      _ServiceDeckTab.templates => (
+        'Add Photo',
+        Icons.add_photo_alternate_outlined,
+        'Ctrl+N',
+      ),
       _ServiceDeckTab.countdowns => (
         'Custom Countdown',
         Icons.add_alarm_outlined,
+        'Ctrl+N',
+      ),
+      _ServiceDeckTab.alerts => (
+        'New Alert',
+        Icons.campaign_outlined,
         'Ctrl+N',
       ),
     };
@@ -149,6 +163,14 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                           () => _activeTab = _ServiceDeckTab.countdowns,
                         ),
                       ),
+                      MediaTabButton(
+                        icon: Icons.campaign_outlined,
+                        label: 'Alerts',
+                        isActive: _activeTab == _ServiceDeckTab.alerts,
+                        onTap: () => setState(
+                          () => _activeTab = _ServiceDeckTab.alerts,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -158,15 +180,14 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                   const SizedBox(height: 10),
                   Row(
                     children: [
-                      MediaSubToggle(
-                        showLogos: _showLogos,
-                        onChanged: (v) => setState(() => _showLogos = v),
+                      Icon(
+                        Icons.dashboard_customize_outlined,
+                        size: 15,
+                        color: colors.primary,
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 6),
                       Text(
-                        _showLogos
-                            ? 'Branded church identity & logo templates'
-                            : 'Custom announcement and presentation slides',
+                        'Branded church identity & logo templates',
                         style: GoogleFonts.outfit(
                           fontSize: 11,
                           color: colors.textSecondary,
@@ -193,6 +214,25 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                       ),
                     ],
                   ),
+                ] else if (_activeTab == _ServiceDeckTab.alerts) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.campaign_outlined,
+                        size: 15,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Live lower-third marquee tickers, nursery calls & urgent church notices',
+                        style: GoogleFonts.outfit(
+                          fontSize: 11.5,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
 
                 const SizedBox(height: 10),
@@ -200,11 +240,9 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                 // ── Content area ──────────────────────────────────────────────
                 Expanded(
                   child: switch (_activeTab) {
-                    _ServiceDeckTab.templates =>
-                      _showLogos
-                          ? const MediaLogoDeck()
-                          : MediaLibraryGrid(onRefresh: widget.onRefresh),
+                    _ServiceDeckTab.templates => const MediaLogoDeck(),
                     _ServiceDeckTab.countdowns => const MediaCountdownsDeck(),
+                    _ServiceDeckTab.alerts => const MediaAlertsDeck(),
                   },
                 ),
               ],

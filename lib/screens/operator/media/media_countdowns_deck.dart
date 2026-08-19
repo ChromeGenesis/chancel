@@ -25,15 +25,15 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
   final List<CountdownItem> _presets = [
     CountdownItem(
       id: 'pre_service_5m',
-      title: 'MCFAN Sunday Worship',
+      title: 'Mcfan Outreach Sunday Worship',
       subtitle: 'Service Begins In',
       totalSeconds: 300,
       style: 'glow',
-      endMessage: 'Welcome to MCFAN Outreach!',
+      endMessage: 'Welcome to Mcfan Outreach!',
     ),
     CountdownItem(
       id: 'debate_session_3m',
-      title: 'MCFAN Debate / Speech',
+      title: 'Mcfan Outreach Debate',
       subtitle: 'Timed Presentation / Debate',
       totalSeconds: 180,
       style: 'ring',
@@ -42,7 +42,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
     ),
     CountdownItem(
       id: 'fellowship_10m',
-      title: 'MCFAN Welcome & Fellowship',
+      title: 'Mcfan Outreach Welcome & Fellowship',
       subtitle: 'Gathering In',
       totalSeconds: 600,
       style: 'ring',
@@ -50,7 +50,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
     ),
     CountdownItem(
       id: 'prelude_15m',
-      title: 'MCFAN Sanctuary Prelude',
+      title: 'Mcfan Outreach Sanctuary Prelude',
       subtitle: 'Sunday Service Starting In',
       totalSeconds: 900,
       style: 'ring',

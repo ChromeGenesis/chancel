@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
 import '../../../widgets/church_logo_view.dart';
+import '../../tv/tv_alert_ticker.dart';
 import '../../tv/tv_countdown_render.dart';
 import 'live_monitor_video_preview.dart';
 
@@ -111,7 +112,7 @@ class MonitorScreenPreview extends StatelessWidget {
     final calculatedSubSize = ((headerFont * 0.75) * multiplier)
         .roundToDouble();
 
-    return AnimatedSwitcher(
+    final mainPreview = AnimatedSwitcher(
       duration: DisplayThemeRenderer.getTransitionDuration(theme),
       transitionBuilder: (child, animation) =>
           DisplayThemeRenderer.buildTransition(
@@ -129,6 +130,34 @@ class MonitorScreenPreview extends StatelessWidget {
         headerFont: headerFont,
       ),
     );
+
+    if (state.activeAlert != null &&
+        (state.isLive || state.activeAlert!.isLive)) {
+      return Stack(
+        children: [
+          Positioned.fill(child: mainPreview),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(13),
+              ),
+              child: TvAlertTicker(
+                key: ValueKey(
+                  'prev_alert_${state.activeAlert!.id}_${state.activeAlert!.createdAtEpochMs}',
+                ),
+                alert: state.activeAlert!,
+                isPreview: true,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return mainPreview;
   }
 
   Widget _buildPreviewContent({

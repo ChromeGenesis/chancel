@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -30,7 +29,6 @@ class _SongsViewState extends State<SongsView> {
   final SongEngine _songEngine = SongEngine.instance;
 
   List<SongItem> _filteredSongs = [];
-  Timer? _debounceTimer;
 
   @override
   void initState() {
@@ -47,13 +45,6 @@ class _SongsViewState extends State<SongsView> {
     } else {
       _filteredSongs = List.from(_songEngine.songs);
     }
-  }
-
-  void _onSearchChanged(String query) {
-    _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 100), () {
-      if (mounted) _filterSongs();
-    });
   }
 
   void _filterSongs() {
@@ -78,7 +69,6 @@ class _SongsViewState extends State<SongsView> {
 
   @override
   void dispose() {
-    _debounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -99,33 +89,12 @@ class _SongsViewState extends State<SongsView> {
               Row(
                 children: [
                   Expanded(
-                    child: TextField(
+                    child: DebouncedSearchField(
                       controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      style: GoogleFonts.outfit(
-                        fontSize: 12,
-                        color: colors.foreground,
-                      ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'Search songs & hymns...',
-                        prefixIcon: Icon(
-                          Icons.search,
-                          size: 16,
-                          color: colors.primary,
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.close, size: 14),
-                                color: colors.textMuted,
-                                splashRadius: 14,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  _filterSongs();
-                                },
-                              )
-                            : null,
-                      ),
+                      hintText: 'Search songs & hymns...',
+                      onDebouncedChanged: (_) => _filterSongs(),
+                      debounceMs: 100,
+                      fontSize: 12,
                     ),
                   ),
                   const SizedBox(width: 8),

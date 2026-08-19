@@ -51,10 +51,10 @@ const List<LogoTemplate> kLogoTemplates = [
     icon: Icons.circle_outlined,
   ),
   LogoTemplate(
-    id: 'banner',
-    label: 'Gold Banner',
-    description: 'Gold ribbon banner',
-    icon: Icons.flag,
+    id: 'giving',
+    label: 'Tithes & Offering',
+    description: 'First Bank giving card',
+    icon: Icons.volunteer_activism,
   ),
   LogoTemplate(
     id: 'cross',
@@ -91,9 +91,10 @@ LogoTemplate logoTemplateById(String id) {
 class LogoTemplateStore extends ChangeNotifier {
   static final LogoTemplateStore instance = LogoTemplateStore._();
 
-  // v2: reseeds built-ins with the photo-on-photo-and-blank rule; the v1
-  // store (photo only on the last-applied style) made Blank look empty.
-  static const String _storageKey = 'rhema_logo_templates_v2';
+  // v3: replaced 'banner' with 'giving' (First Bank tithes card); bumping
+  // forces a fresh reseed so the new template appears and the orphaned banner
+  // slot (which renders blank) is cleaned out.
+  static const String _storageKey = 'rhema_logo_templates_v3';
 
   List<ChurchLogoInfo> _templates = [];
   bool _loaded = false;

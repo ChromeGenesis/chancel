@@ -4,9 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
 
 /// Individual video item card in the operator media library with preview & controls.
-class VideoCardItem extends StatefulWidget {
+class VideoCardItem extends StatelessWidget {
   final String path;
   final String fileName;
   final String extension;
@@ -40,14 +41,7 @@ class VideoCardItem extends StatefulWidget {
     required this.onDelete,
   });
 
-  @override
-  State<VideoCardItem> createState() => _VideoCardItemState();
-}
-
-class _VideoCardItemState extends State<VideoCardItem> {
-  bool _isHovered = false;
-
-  Widget _buildFallbackBg(RhemaColors colors) {
+  Widget _buildFallbackBg() {
     return Container(
       color: const Color(0xFF0B0F17),
       child: const Center(
@@ -59,365 +53,339 @@ class _VideoCardItemState extends State<VideoCardItem> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final hasThumb =
-        widget.thumbPath != null && File(widget.thumbPath!).existsSync();
+    final hasThumb = thumbPath != null && File(thumbPath!).existsSync();
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: widget.isLive
-                  ? colors.live
-                  : _isHovered
-                  ? colors.border.withAlpha(context.isDark ? 80 : 50)
-                  : colors.border.withAlpha(context.isDark ? 30 : 20),
-              width: widget.isLive ? 1.5 : 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(widget.isLive ? 140 : 80),
-                blurRadius: widget.isLive ? 10 : 6,
-                offset: const Offset(0, 2),
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isLive
+                    ? colors.live
+                    : isHovered
+                    ? colors.border.withAlpha(context.isDark ? 80 : 50)
+                    : colors.border.withAlpha(context.isDark ? 30 : 20),
+                width: isLive ? 1.5 : 1.0,
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // 1. Background Thumbnail Image
-                if (hasThumb)
-                  Image.file(
-                    File(widget.thumbPath!),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, e, s) => _buildFallbackBg(colors),
-                  )
-                else
-                  _buildFallbackBg(colors),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(isLive ? 140 : 80),
+                  blurRadius: isLive ? 10 : 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 1. Background Thumbnail Image
+                  if (hasThumb)
+                    Image.file(
+                      File(thumbPath!),
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, e, s) => _buildFallbackBg(),
+                    )
+                  else
+                    _buildFallbackBg(),
 
-                // 2. Subtle Dark Gradient Vignette for crisp text contrast
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withAlpha(160),
-                          Colors.transparent,
-                          Colors.black.withAlpha(200),
-                        ],
-                        stops: const [0.0, 0.45, 1.0],
+                  // 2. Subtle Dark Gradient Vignette for crisp text contrast
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withAlpha(160),
+                            Colors.transparent,
+                            Colors.black.withAlpha(200),
+                          ],
+                          stops: const [0.0, 0.45, 1.0],
+                        ),
                       ),
                     ),
                   ),
-                ),
 
-                // 3. Top Row: Format badge, Filename & Live Badge / Delete Action
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  right: 8,
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4.5,
-                          vertical: 1.5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(170),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(
-                            color: Colors.white.withAlpha(35),
-                            width: 0.5,
-                          ),
-                        ),
-                        child: Text(
-                          widget.extension,
-                          style: GoogleFonts.outfit(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.3,
-                            color: Colors.white70,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          widget.fileName,
-                          style: GoogleFonts.outfit(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                            shadows: const [
-                              Shadow(color: Colors.black, blurRadius: 4),
-                            ],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (widget.isLive) ...[
-                        const SizedBox(width: 4),
+                  // 3. Top Row: Format badge, Filename & Live Badge / Delete Action
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    right: 8,
+                    child: Row(
+                      children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+                            horizontal: 4.5,
+                            vertical: 1.5,
                           ),
                           decoration: BoxDecoration(
-                            color: widget.isPlaying
-                                ? colors.live
-                                : colors.goldPrimary,
+                            color: Colors.black.withAlpha(170),
                             borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 4,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: colors.liveBadgeText,
-                                ),
-                              ),
-                              const SizedBox(width: 3.5),
-                              Text(
-                                widget.isPlaying ? 'ON AIR' : 'PAUSED',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w900,
-                                  color: colors.liveBadgeText,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ] else if (_isHovered) ...[
-                        const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: widget.onDelete,
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withAlpha(180),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.close,
-                              size: 11,
-                              color: colors.roseDanger,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-
-                // 4. Center Action: Sleek Transport Controls
-                Center(
-                  child: widget.isLive
-                      ? Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withAlpha(160),
-                            borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: Colors.white.withAlpha(30),
+                              color: Colors.white.withAlpha(35),
                               width: 0.5,
                             ),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.replay),
-                                iconSize: 16,
-                                tooltip: 'Restart',
-                                color: Colors.white70,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 26,
-                                  minHeight: 26,
-                                ),
-                                onPressed: widget.onRestart,
-                              ),
-                              const SizedBox(width: 4),
-                              GestureDetector(
-                                onTap: widget.onTogglePlay,
-                                child: Container(
-                                  padding: const EdgeInsets.all(6),
-                                  decoration: BoxDecoration(
-                                    color: colors.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    widget.isPlaying
-                                        ? Icons.pause
-                                        : Icons.play_arrow,
-                                    size: 16,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              IconButton(
-                                icon: const Icon(Icons.stop),
-                                iconSize: 16,
-                                tooltip: 'Stop',
-                                color: colors.roseDanger,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(
-                                  minWidth: 26,
-                                  minHeight: 26,
-                                ),
-                                onPressed: widget.onStop,
-                              ),
-                            ],
+                          child: Text(
+                            extension,
+                            style: GoogleFonts.outfit(
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
+                              color: Colors.white70,
+                            ),
                           ),
-                        )
-                      : AnimatedOpacity(
-                          duration: const Duration(milliseconds: 140),
-                          opacity: _isHovered ? 1.0 : 0.0,
-                          child: Container(
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            fileName,
+                            style: GoogleFonts.outfit(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              shadows: const [
+                                Shadow(color: Colors.black, blurRadius: 4),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (isLive) ...[
+                          const SizedBox(width: 4),
+                          LiveBadge(
+                            label: isPlaying ? 'ON AIR' : 'PAUSED',
+                            color: isPlaying ? colors.live : colors.goldPrimary,
+                            textColor: colors.liveBadgeText,
+                            showDot: true,
+                            dotColor: colors.liveBadgeText,
+                            fontSize: 8,
+                          ),
+                        ] else if (isHovered) ...[
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: onDelete,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(180),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.close,
+                                size: 11,
+                                color: colors.roseDanger,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+
+                  // 4. Center Action: Sleek Transport Controls
+                  Center(
+                    child: isLive
+                        ? Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
+                              horizontal: 8,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withAlpha(170),
-                              borderRadius: BorderRadius.circular(16),
+                              color: Colors.black.withAlpha(160),
+                              borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: Colors.white.withAlpha(40),
+                                color: Colors.white.withAlpha(30),
                                 width: 0.5,
                               ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(
-                                  Icons.play_arrow,
-                                  size: 14,
-                                  color: Colors.white,
+                                IconButton(
+                                  icon: const Icon(Icons.replay),
+                                  iconSize: 16,
+                                  tooltip: 'Restart',
+                                  color: Colors.white70,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 26,
+                                    minHeight: 26,
+                                  ),
+                                  onPressed: onRestart,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  'Play on Air',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
+                                GestureDetector(
+                                  onTap: onTogglePlay,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: colors.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      isPlaying
+                                          ? Icons.pause
+                                          : Icons.play_arrow,
+                                      size: 16,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  icon: const Icon(Icons.stop),
+                                  iconSize: 16,
+                                  tooltip: 'Stop',
+                                  color: colors.roseDanger,
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 26,
+                                    minHeight: 26,
+                                  ),
+                                  onPressed: onStop,
+                                ),
+                              ],
+                            ),
+                          )
+                        : AnimatedOpacity(
+                            duration: const Duration(milliseconds: 140),
+                            opacity: isHovered ? 1.0 : 0.0,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(170),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: Colors.white.withAlpha(40),
+                                  width: 0.5,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.play_arrow,
+                                    size: 14,
                                     color: Colors.white,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Play on Air',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                ),
+                  ),
 
-                // 5. Bottom Row: Progress Scrubber or Duration / Status
-                Positioned(
-                  bottom: 6,
-                  left: 8,
-                  right: 8,
-                  child: widget.isLive && widget.durMs > 0
-                      ? Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(2),
-                              child: LinearProgressIndicator(
-                                value: widget.progress,
-                                minHeight: 2.5,
-                                backgroundColor: Colors.white24,
-                                valueColor: const AlwaysStoppedAnimation<Color>(
-                                  Color(0xFF10B981),
+                  // 5. Bottom Row: Progress Scrubber or Duration / Status
+                  Positioned(
+                    bottom: 6,
+                    left: 8,
+                    right: 8,
+                    child: isLive && durMs > 0
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(2),
+                                child: LinearProgressIndicator(
+                                  value: progress,
+                                  minHeight: 2.5,
+                                  backgroundColor: Colors.white24,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF10B981),
+                                      ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 3),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  formatDurationMs(widget.posMs),
-                                  style: GoogleFonts.firaCode(
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF10B981),
+                              const SizedBox(height: 3),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    formatDurationMs(posMs),
+                                    style: GoogleFonts.firaCode(
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF10B981),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  formatDurationMs(widget.durMs),
-                                  style: GoogleFonts.firaCode(
-                                    fontSize: 8,
-                                    color: Colors.white70,
+                                  Text(
+                                    formatDurationMs(durMs),
+                                    style: GoogleFonts.firaCode(
+                                      fontSize: 8,
+                                      color: Colors.white70,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        )
-                      : Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Row(
-                              children: [
-                                Icon(
-                                  Icons.ondemand_video,
-                                  size: 10,
-                                  color: Colors.white54,
-                                ),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Video Deck',
-                                  style: TextStyle(
-                                    fontSize: 8.5,
+                                ],
+                              ),
+                            ],
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(
+                                    Icons.ondemand_video,
+                                    size: 10,
                                     color: Colors.white54,
                                   ),
-                                ),
-                              ],
-                            ),
-                            if (hasThumb)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                  vertical: 1,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withAlpha(120),
-                                  borderRadius: BorderRadius.circular(3),
-                                ),
-                                child: Text(
-                                  'READY',
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 7.5,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white60,
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Video Deck',
+                                    style: TextStyle(
+                                      fontSize: 8.5,
+                                      color: Colors.white54,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (hasThumb)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withAlpha(120),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Text(
+                                    'READY',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 7.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white60,
+                                    ),
                                   ),
                                 ),
-                              ),
-                          ],
-                        ),
-                ),
-              ],
+                            ],
+                          ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -120,6 +120,9 @@ void main(List<String> args) async {
           case 'projector_video_restart':
             DisplaySyncService.instance.restartVideo();
             return null;
+          case 'dismiss_alert':
+            DisplaySyncService.instance.dismissAlert();
+            return null;
         }
         return null;
       });

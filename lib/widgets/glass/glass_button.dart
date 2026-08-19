@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/theme_service.dart';
+import '../shared/hover_builder.dart';
 
 /// A sleek frosted glass button with glow & hover animations.
-class GlassButton extends StatefulWidget {
+class GlassButton extends StatelessWidget {
   final Widget? icon;
   final String label;
   final VoidCallback? onPressed;
@@ -33,104 +34,95 @@ class GlassButton extends StatefulWidget {
   });
 
   @override
-  State<GlassButton> createState() => _GlassButtonState();
-}
-
-class _GlassButtonState extends State<GlassButton> {
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    Color bg;
-    Color border;
-    Color text;
+    return HoverBuilder(
+      cursor: onPressed != null ? SystemMouseCursors.click : MouseCursor.defer,
+      builder: (context, isHovered) {
+        Color bg;
+        Color border;
+        Color text;
 
-    if (widget.isPrimary) {
-      bg = _isHovered ? colors.textGold : colors.goldPrimary;
-      border = colors.goldPrimary;
-      text = const Color(0xFF0A0A0A);
-    } else if (widget.isDanger) {
-      bg = _isHovered
-          ? colors.roseDanger.withAlpha(180)
-          : colors.roseDanger.withAlpha(120);
-      border = colors.roseDanger;
-      text = Colors.white;
-    } else if (widget.isSuccess) {
-      bg = _isHovered ? colors.emeraldLive : const Color(0xFF059669);
-      border = colors.emeraldLive;
-      text = Colors.white;
-    } else {
-      bg =
-          widget.color ??
-          (isDark
-              ? Colors.white.withAlpha(_isHovered ? 40 : 20)
-              : Colors.black.withAlpha(_isHovered ? 25 : 12));
-      border = isDark
-          ? Colors.white.withAlpha(_isHovered ? 50 : 25)
-          : Colors.black.withAlpha(_isHovered ? 35 : 18);
-      text = widget.textColor ?? colors.textPrimary;
-    }
+        if (isPrimary) {
+          bg = isHovered ? colors.textGold : colors.goldPrimary;
+          border = colors.goldPrimary;
+          text = const Color(0xFF0A0A0A);
+        } else if (isDanger) {
+          bg = isHovered
+              ? colors.roseDanger.withAlpha(180)
+              : colors.roseDanger.withAlpha(120);
+          border = colors.roseDanger;
+          text = Colors.white;
+        } else if (isSuccess) {
+          bg = isHovered ? colors.emeraldLive : const Color(0xFF059669);
+          border = colors.emeraldLive;
+          text = Colors.white;
+        } else {
+          bg =
+              color ??
+              (isDark
+                  ? Colors.white.withAlpha(isHovered ? 40 : 20)
+                  : Colors.black.withAlpha(isHovered ? 25 : 12));
+          border = isDark
+              ? Colors.white.withAlpha(isHovered ? 50 : 25)
+              : Colors.black.withAlpha(isHovered ? 35 : 18);
+          text = textColor ?? colors.textPrimary;
+        }
 
-    return MouseRegion(
-      cursor: widget.onPressed != null
-          ? SystemMouseCursors.click
-          : MouseCursor.defer,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onPressed,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(widget.borderRadius),
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            padding: widget.padding,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(widget.borderRadius),
-              border: Border.all(color: border, width: 1.0),
-              boxShadow: _isHovered && widget.isPrimary
-                  ? [
-                      BoxShadow(
-                        color: colors.goldGlow,
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (widget.icon != null) ...[
-                  IconTheme(
-                    data: IconThemeData(color: text, size: widget.fontSize + 2),
-                    child: widget.icon!,
+        return GestureDetector(
+          onTap: onPressed,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(borderRadius),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              padding: padding,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(borderRadius),
+                border: Border.all(color: border, width: 1.0),
+                boxShadow: isHovered && isPrimary
+                    ? [
+                        BoxShadow(
+                          color: colors.goldGlow,
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[
+                    IconTheme(
+                      data: IconThemeData(color: text, size: fontSize + 2),
+                      child: icon!,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(
+                    label,
+                    style: GoogleFonts.outfit(
+                      color: text,
+                      fontSize: fontSize,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  const SizedBox(width: 6),
                 ],
-                Text(
-                  widget.label,
-                  style: GoogleFonts.outfit(
-                    color: text,
-                    fontSize: widget.fontSize,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
 
 /// Glass icon button with hover animations.
-class GlassIconButton extends StatefulWidget {
+class GlassIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
@@ -155,66 +147,57 @@ class GlassIconButton extends StatefulWidget {
   });
 
   @override
-  State<GlassIconButton> createState() => _GlassIconButtonState();
-}
-
-class _GlassIconButtonState extends State<GlassIconButton> {
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    final bg = widget.isActive
-        ? (widget.activeColor ?? colors.goldPrimary)
-        : (widget.color ??
-              (isDark
-                  ? Colors.white.withAlpha(_isHovered ? 40 : 18)
-                  : Colors.black.withAlpha(_isHovered ? 25 : 10)));
+    Widget btn = HoverBuilder(
+      cursor: onPressed != null ? SystemMouseCursors.click : MouseCursor.defer,
+      builder: (context, isHovered) {
+        final bg = isActive
+            ? (activeColor ?? colors.goldPrimary)
+            : (color ??
+                  (isDark
+                      ? Colors.white.withAlpha(isHovered ? 40 : 18)
+                      : Colors.black.withAlpha(isHovered ? 25 : 10)));
 
-    final border = widget.isActive
-        ? (widget.activeColor ?? colors.goldPrimary)
-        : (isDark
-              ? Colors.white.withAlpha(_isHovered ? 60 : 30)
-              : Colors.black.withAlpha(_isHovered ? 40 : 18));
+        final border = isActive
+            ? (activeColor ?? colors.goldPrimary)
+            : (isDark
+                  ? Colors.white.withAlpha(isHovered ? 60 : 30)
+                  : Colors.black.withAlpha(isHovered ? 40 : 18));
 
-    final iconCol = widget.isActive
-        ? Colors.black
-        : (widget.iconColor ??
-              (isDark
-                  ? (_isHovered ? Colors.white : Colors.white70)
-                  : (_isHovered ? Colors.black : Colors.black87)));
+        final iconCol = isActive
+            ? Colors.black
+            : (iconColor ??
+                  (isDark
+                      ? (isHovered ? Colors.white : Colors.white70)
+                      : (isHovered ? Colors.black : Colors.black87)));
 
-    Widget btn = MouseRegion(
-      cursor: widget.onPressed != null
-          ? SystemMouseCursors.click
-          : MouseCursor.defer,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onPressed,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(9.0),
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            width: widget.size,
-            height: widget.size,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(9.0),
-              border: Border.all(color: border, width: 1.0),
-            ),
-            child: Center(
-              child: Icon(widget.icon, size: widget.iconSize, color: iconCol),
+        return GestureDetector(
+          onTap: onPressed,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(9.0),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(9.0),
+                border: Border.all(color: border, width: 1.0),
+              ),
+              child: Center(
+                child: Icon(icon, size: iconSize, color: iconCol),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
 
-    if (widget.tooltip != null) {
-      return Tooltip(message: widget.tooltip!, child: btn);
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: btn);
     }
     return btn;
   }

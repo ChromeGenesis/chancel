@@ -1,13 +1,18 @@
 /// Barrel of the glassmorphic widget library.
 ///
 /// Kept as a single import point for callers; the implementations live in
-/// focused files under `glass/`.
+/// focused files under `glass/` and `shared/`.
 library;
 
 export 'glass/glass_button.dart';
 export 'glass/glass_card.dart';
 export 'glass/glass_chip.dart';
 export 'glass/glass_input.dart';
+export 'glass/glass_search_field.dart';
 export 'glass/glass_select.dart';
 export 'glass/glass_tile.dart';
 export 'glass_snackbar.dart';
+export 'shared/hover_builder.dart';
+export 'shared/live_badge.dart';
+export 'shared/media_empty_state.dart';
+export 'shared/section_label.dart';

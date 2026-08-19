@@ -523,4 +523,23 @@ class DisplaySyncService extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  // ── Alert Ticker Controls ───────────────────────────────────────────────
+
+  /// Pushes an alert live to the screen ticker (rehearsal-aware).
+  void setLiveAlert(AlertItem alert) {
+    _commit(_target.copyWith(activeAlert: alert));
+  }
+
+  /// Dismisses and removes the current active live alert ticker.
+  void dismissAlert() {
+    if (_target.activeAlert != null) {
+      _commit(_target.copyWith(clearAlert: true));
+    }
+  }
+
+  /// Updates properties of the active alert.
+  void updateLiveAlert(AlertItem alert) {
+    _commit(_target.copyWith(activeAlert: alert));
+  }
 }

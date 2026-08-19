@@ -113,7 +113,7 @@ class MediaSubToggle extends StatelessWidget {
   }
 }
 
-class _SubToggleBtn extends StatefulWidget {
+class _SubToggleBtn extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool isActive;
@@ -127,70 +127,61 @@ class _SubToggleBtn extends StatefulWidget {
   });
 
   @override
-  State<_SubToggleBtn> createState() => _SubToggleBtnState();
-}
-
-class _SubToggleBtnState extends State<_SubToggleBtn> {
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.isDark;
-    final isActive = widget.isActive;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: isActive
-                ? colors.primary
-                : _isHovered
-                ? colors.border.withAlpha(isDark ? 25 : 15)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(7),
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: colors.goldGlow,
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                widget.icon,
-                size: 13,
-                color: isActive
-                    ? const Color(0xFF0A0A0A)
-                    : colors.textSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                widget.label,
-                style: GoogleFonts.outfit(
-                  fontSize: 12,
-                  fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? colors.primary
+                  : isHovered
+                  ? colors.border.withAlpha(isDark ? 25 : 15)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
+              boxShadow: isActive
+                  ? [
+                      BoxShadow(
+                        color: colors.goldGlow,
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 13,
                   color: isActive
                       ? const Color(0xFF0A0A0A)
                       : colors.textSecondary,
-                  letterSpacing: 0.2,
                 ),
-              ),
-            ],
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: GoogleFonts.outfit(
+                    fontSize: 12,
+                    fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
+                    color: isActive
+                        ? const Color(0xFF0A0A0A)
+                        : colors.textSecondary,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

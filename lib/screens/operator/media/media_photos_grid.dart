@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/logo_templates.dart';
 import '../../../services/media_engine.dart';
 import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
 
 /// Grid of saved photos with persistent library support. Tap to project full-screen.
 class MediaPhotosGrid extends StatefulWidget {
@@ -52,38 +52,14 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final photos = _mediaEngine.photoList;
     final state = _displaySync.state;
 
     if (photos.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.photo_library_outlined,
-              size: 48,
-              color: colors.textSecondary.withAlpha(80),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No photos in library',
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: colors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Click "Choose Photo" above to add one',
-              style: GoogleFonts.outfit(
-                fontSize: 12,
-                color: colors.textSecondary.withAlpha(150),
-              ),
-            ),
-          ],
-        ),
+      return const MediaEmptyState(
+        icon: Icons.photo_library_outlined,
+        title: 'No photos in library',
+        subtitle: 'Click "Choose Photo" above to add one',
       );
     }
 
@@ -118,7 +94,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   }
 }
 
-class _PhotoCardItem extends StatefulWidget {
+class _PhotoCardItem extends StatelessWidget {
   final String path;
   final bool isLive;
   final VoidCallback onTap;
@@ -132,105 +108,80 @@ class _PhotoCardItem extends StatefulWidget {
   });
 
   @override
-  State<_PhotoCardItem> createState() => _PhotoCardItemState();
-}
-
-class _PhotoCardItemState extends State<_PhotoCardItem> {
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: widget.isLive
-                  ? colors.live
-                  : _isHovered
-                  ? colors.border.withAlpha(context.isDark ? 80 : 50)
-                  : colors.border.withAlpha(context.isDark ? 30 : 20),
-              width: widget.isLive ? 1.5 : 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(widget.isLive ? 140 : 80),
-                blurRadius: widget.isLive ? 10 : 6,
-                offset: const Offset(0, 2),
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isLive
+                    ? colors.live
+                    : isHovered
+                    ? colors.border.withAlpha(context.isDark ? 80 : 50)
+                    : colors.border.withAlpha(context.isDark ? 30 : 20),
+                width: isLive ? 1.5 : 1.0,
               ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(9),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.file(
-                  File(widget.path),
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, e, s) => Container(
-                    color: colors.surface,
-                    child: Icon(
-                      Icons.broken_image,
-                      color: colors.textSecondary,
-                    ),
-                  ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(isLive ? 140 : 80),
+                  blurRadius: isLive ? 10 : 6,
+                  offset: const Offset(0, 2),
                 ),
-                if (widget.isLive)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.live,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'LIVE',
-                        style: GoogleFonts.outfit(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w900,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-                  )
-                else if (_isHovered)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: GestureDetector(
-                      onTap: widget.onDelete,
-                      child: Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withAlpha(160),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close,
-                          size: 12,
-                          color: colors.roseDanger,
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(9),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(
+                    File(path),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, e, s) => Container(
+                      color: colors.surface,
+                      child: Icon(
+                        Icons.broken_image,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                  if (isLive)
+                    const Positioned(
+                      top: 6,
+                      right: 6,
+                      child: LiveBadge.live(),
+                    )
+                  else if (isHovered)
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: GestureDetector(
+                        onTap: onDelete,
+                        child: Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withAlpha(160),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.close,
+                            size: 12,
+                            color: colors.roseDanger,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

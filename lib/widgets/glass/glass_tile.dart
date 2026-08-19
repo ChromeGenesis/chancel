@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../services/theme_service.dart';
+import '../shared/hover_builder.dart';
 
 /// Individual glass tile for menus, settings, and list views.
-class GlassTile extends StatefulWidget {
+class GlassTile extends StatelessWidget {
   final Widget? prefix;
   final Widget title;
   final Widget? subtitle;
@@ -28,89 +29,81 @@ class GlassTile extends StatefulWidget {
   });
 
   @override
-  State<GlassTile> createState() => _GlassTileState();
-}
-
-class _GlassTileState extends State<GlassTile> {
-  bool _isHovered = false;
-
-  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final bgAlpha = _isHovered ? 25 : 0;
 
-    return MouseRegion(
-      cursor: widget.onTap != null
-          ? SystemMouseCursors.click
-          : MouseCursor.defer,
-      onEnter: (_) => setState(() => _isHovered = true),
-      onExit: (_) => setState(() => _isHovered = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: Container(
-          color: Colors.white.withAlpha(bgAlpha),
-          padding: widget.padding,
-          child: Row(
-            children: [
-              if (widget.prefix != null) ...[
-                SizedBox(
-                  width: 24,
-                  child: Align(
-                    alignment: Alignment.center,
-                    child: IconTheme(
-                      data: IconThemeData(color: colors.goldPrimary, size: 18),
-                      child: widget.prefix!,
+    return HoverBuilder(
+      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
+      builder: (context, isHovered) {
+        final bgAlpha = isHovered ? 25 : 0;
+
+        return GestureDetector(
+          onTap: onTap,
+          child: Container(
+            color: Colors.white.withAlpha(bgAlpha),
+            padding: padding,
+            child: Row(
+              children: [
+                if (prefix != null) ...[
+                  SizedBox(
+                    width: 24,
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: IconTheme(
+                        data: IconThemeData(color: colors.goldPrimary, size: 18),
+                        child: prefix!,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DefaultTextStyle(
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      child: widget.title,
-                    ),
-                    if (widget.subtitle != null) ...[
-                      const SizedBox(height: 2),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
                       DefaultTextStyle(
                         style: TextStyle(
-                          color: colors.textMuted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w300,
+                          color: colors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
                         ),
-                        child: widget.subtitle!,
+                        child: title,
                       ),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        DefaultTextStyle(
+                          style: TextStyle(
+                            color: colors.textMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w300,
+                          ),
+                          child: subtitle!,
+                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-              if (widget.details != null) ...[
-                const SizedBox(width: 8),
-                DefaultTextStyle(
-                  style: TextStyle(
-                    color: colors.goldPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
                   ),
-                  child: widget.details!,
                 ),
+                if (details != null) ...[
+                  const SizedBox(width: 8),
+                  DefaultTextStyle(
+                    style: TextStyle(
+                      color: colors.goldPrimary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    child: details!,
+                  ),
+                ],
+                if (suffix != null) ...[
+                  const SizedBox(width: 8),
+                  suffix!,
+                ],
               ],
-              if (widget.suffix != null) ...[
-                const SizedBox(width: 8),
-                widget.suffix!,
-              ],
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
