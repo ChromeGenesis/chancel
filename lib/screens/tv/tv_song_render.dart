@@ -60,22 +60,45 @@ class TvSongRender extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        ...songSlide.lines.map(
-          (line) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4.0),
-            child: Text(
-              line,
-              textAlign: TextAlign.center,
-              style: DisplayThemeRenderer.getTextStyle(
-                fontSize: calculatedBodySize,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-                fontFamily: theme.fontFamily,
-                lineHeight: 1.3,
-              ),
+        ...songSlide.lines.map((line) {
+          final parsed = ParsedLyricLine.parse(line);
+          final showSub = theme.showTranslation && parsed.hasTranslation;
+          final primaryText = theme.showTranslation ? (parsed.hasTranslation ? parsed.primary : line) : parsed.primary;
+
+          return Padding(
+            padding: EdgeInsets.symmetric(vertical: showSub ? 3.0 : 4.0),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  primaryText,
+                  textAlign: TextAlign.center,
+                  style: DisplayThemeRenderer.getTextStyle(
+                    fontSize: calculatedBodySize,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    fontFamily: theme.fontFamily,
+                    lineHeight: 1.25,
+                  ),
+                ),
+                if (showSub) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    parsed.translation!,
+                    textAlign: TextAlign.center,
+                    style: DisplayThemeRenderer.getTextStyle(
+                      fontSize: (calculatedBodySize * 0.58).clamp(16.0, 50.0),
+                      fontWeight: FontWeight.w500,
+                      color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(220),
+                      fontFamily: theme.fontFamily,
+                      lineHeight: 1.2,
+                    ).copyWith(fontStyle: FontStyle.italic),
+                  ),
+                ],
+              ],
             ),
-          ),
-        ),
+          );
+        }),
         const SizedBox(height: 16),
         Text(
           '${songSlide.songTitle} • ${songSlide.songArtist}',

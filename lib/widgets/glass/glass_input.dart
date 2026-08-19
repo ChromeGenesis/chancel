@@ -7,19 +7,21 @@ import '../../services/theme_service.dart';
 InputDecoration glassInputDecoration({
   required BuildContext context,
   required String hintText,
+  TextStyle? hintStyle,
   Widget? prefixIcon,
   Widget? suffixIcon,
+  EdgeInsetsGeometry? contentPadding,
 }) {
   final colors = context.colors;
 
   return InputDecoration(
     hintText: hintText,
-    hintStyle: GoogleFonts.outfit(color: colors.textMuted, fontSize: 12),
+    hintStyle: hintStyle ?? GoogleFonts.outfit(color: colors.textSecondary.withAlpha(180), fontSize: 12),
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
     filled: true,
     fillColor: colors.inputBackground,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+    contentPadding: contentPadding ?? const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(10),
       borderSide: BorderSide(color: colors.inputBorder, width: 1.0),

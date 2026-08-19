@@ -104,6 +104,7 @@ class MonitorScreenPreview extends StatelessWidget {
       multiplier = DisplayThemeRenderer.getSongScale(
         state.activeSongSlide!.lines,
         isPreview: true,
+        showTranslation: theme.showTranslation,
       );
     }
 
@@ -265,23 +266,49 @@ class MonitorScreenPreview extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                ...state.activeSongSlide!.lines.map(
-                  (l) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 1.5),
-                    child: Text(
-                      l,
-                      textAlign: TextAlign.center,
-                      style: DisplayThemeRenderer.getTextStyle(
-                        fontSize: calculatedBodySize,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: theme.fontFamily,
-                        lineHeight: 1.25,
-                        isPreview: true,
-                      ),
+                ...state.activeSongSlide!.lines.map((l) {
+                  final parsed = ParsedLyricLine.parse(l);
+                  final showSub = theme.showTranslation && parsed.hasTranslation;
+                  final primaryText = theme.showTranslation
+                      ? (parsed.hasTranslation ? parsed.primary : l)
+                      : parsed.primary;
+
+                  return Padding(
+                    padding: EdgeInsets.symmetric(vertical: showSub ? 1.0 : 1.5),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          primaryText,
+                          textAlign: TextAlign.center,
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize: calculatedBodySize,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            fontFamily: theme.fontFamily,
+                            lineHeight: 1.2,
+                            isPreview: true,
+                          ),
+                        ),
+                        if (showSub) ...[
+                          const SizedBox(height: 1),
+                          Text(
+                            parsed.translation!,
+                            textAlign: TextAlign.center,
+                            style: DisplayThemeRenderer.getTextStyle(
+                              fontSize: (calculatedBodySize * 0.58).clamp(6.0, 20.0),
+                              fontWeight: FontWeight.w500,
+                              color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(220),
+                              fontFamily: theme.fontFamily,
+                              lineHeight: 1.15,
+                              isPreview: true,
+                            ).copyWith(fontStyle: FontStyle.italic),
+                          ),
+                        ],
+                      ],
                     ),
-                  ),
-                ),
+                  );
+                }),
                 const SizedBox(height: 4),
                 Text(
                   '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',

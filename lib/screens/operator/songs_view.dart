@@ -55,6 +55,64 @@ class _SongsViewState extends State<SongsView> {
     });
   }
 
+  void _confirmDeleteSong(SongItem song) {
+    showDialog(
+      context: context,
+      builder: (ctx) => GlassModalShell(
+        width: 420,
+        maxHeight: 240,
+        icon: Icon(Icons.delete_outline, color: ctx.colors.roseDanger, size: 20),
+        title: 'Delete Custom Song',
+        subtitle: 'Are you sure you want to remove "${song.title}"?',
+        actions: [
+          GlassButton(
+            label: 'Cancel',
+            onPressed: () => Navigator.of(ctx).pop(),
+          ),
+          const SizedBox(width: 8),
+          GlassButton(
+            label: 'Delete Song',
+            isPrimary: true,
+            icon: const Icon(Icons.delete_forever, size: 14),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _songEngine.deleteCustomSong(song.id);
+              final displaySync = DisplaySyncService.instance;
+              if (displaySync.state.activeSongSlide?.songId == song.id) {
+                displaySync.toggleLive(false);
+              }
+              _filterSongs();
+              if (widget.selectedSong?.id == song.id) {
+                if (_filteredSongs.isNotEmpty) {
+                  widget.onSelectSong(_filteredSongs.first);
+                } else if (_songEngine.songs.isNotEmpty) {
+                  widget.onSelectSong(_songEngine.songs.first);
+                }
+              }
+              GlassSnackbar.show(
+                context,
+                type: SnackType.info,
+                title: 'Song Deleted',
+                message: '"${song.title}" was removed.',
+              );
+            },
+          ),
+        ],
+        body: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8.0),
+          child: Text(
+            'This will permanently delete this song from your custom library. Bundled default hymns remain untouched.',
+            style: GoogleFonts.outfit(
+              fontSize: 12,
+              color: ctx.colors.textSecondary,
+              height: 1.4,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -153,6 +211,9 @@ class _SongsViewState extends State<SongsView> {
                             isSelected: widget.selectedSong?.id == song.id,
                             isCustom: isCustom,
                             onTap: () => widget.onSelectSong(song),
+                            onDelete: isCustom
+                                ? () => _confirmDeleteSong(song)
+                                : null,
                           );
                         },
                       ),
@@ -205,12 +266,26 @@ class _SongsViewState extends State<SongsView> {
                               ),
                             ],
                           ),
-                          Text(
-                            'Click any slide to project live',
-                            style: GoogleFonts.outfit(
-                              fontSize: 10,
-                              color: colors.textMuted,
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_songEngine.isCustomSong(widget.selectedSong!.id)) ...[
+                                GlassIconButton(
+                                  icon: Icons.delete_outline,
+                                  tooltip: 'Delete this song',
+                                  iconColor: colors.roseDanger,
+                                  onPressed: () => _confirmDeleteSong(widget.selectedSong!),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              Text(
+                                'Click any slide to project live',
+                                style: GoogleFonts.outfit(
+                                  fontSize: 10,
+                                  color: colors.textMuted,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -258,15 +333,37 @@ class _SongsViewState extends State<SongsView> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  ...section.lines.map(
-                                    (l) => Text(
-                                      l,
-                                      style: GoogleFonts.outfit(
-                                        color: colors.foreground,
-                                        fontSize: 12,
+                                  ...section.lines.map((l) {
+                                    final parsed = ParsedLyricLine.parse(l);
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 2.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            parsed.hasTranslation ? parsed.primary : l,
+                                            style: GoogleFonts.outfit(
+                                              color: colors.foreground,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          if (parsed.hasTranslation)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 1.5),
+                                              child: Text(
+                                                parsed.translation!,
+                                                style: GoogleFonts.outfit(
+                                                  color: colors.goldPrimary.withAlpha(220),
+                                                  fontSize: 10.5,
+                                                  fontStyle: FontStyle.italic,
+                                                ),
+                                              ),
+                                            ),
+                                        ],
                                       ),
-                                    ),
-                                  ),
+                                    );
+                                  }),
                                 ],
                               ),
                             );

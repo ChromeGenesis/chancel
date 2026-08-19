@@ -10,6 +10,7 @@ class SongListTile extends StatelessWidget {
   final bool isSelected;
   final bool isCustom;
   final VoidCallback onTap;
+  final VoidCallback? onDelete;
 
   const SongListTile({
     super.key,
@@ -17,6 +18,7 @@ class SongListTile extends StatelessWidget {
     required this.isSelected,
     this.isCustom = false,
     required this.onTap,
+    this.onDelete,
   });
 
   @override
@@ -130,6 +132,24 @@ class SongListTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (onDelete != null) ...[
+                      const SizedBox(width: 4),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: onDelete,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4.0),
+                            child: Icon(
+                              Icons.delete_outline,
+                              size: 14,
+                              color: colors.roseDanger.withAlpha(200),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ],

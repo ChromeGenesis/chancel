@@ -232,22 +232,39 @@ class DisplayThemeRenderer {
   }
 
   /// Auto-shrink multiplier for song slides, based on line count and the
-  /// longest line. Same preview/projector split as [getScriptureScale].
-  static double getSongScale(List<String> lines, {bool isPreview = false}) {
+  /// longest primary line. Same preview/projector split as [getScriptureScale].
+  static double getSongScale(
+    List<String> lines, {
+    bool isPreview = false,
+    bool showTranslation = true,
+  }) {
     final count = lines.length;
     var maxLen = 0;
+    var hasTranslations = false;
+
     for (final l in lines) {
-      if (l.length > maxLen) maxLen = l.length;
+      final parsed = ParsedLyricLine.parse(l);
+      final len = (showTranslation && parsed.hasTranslation)
+          ? (parsed.primary.length > (parsed.translation?.length ?? 0)
+              ? parsed.primary.length
+              : (parsed.translation?.length ?? 0) * 0.75).round()
+          : parsed.primary.length;
+      if (len > maxLen) maxLen = len;
+      if (parsed.hasTranslation) hasTranslations = true;
     }
+
+    // If translations are present and shown, effectively double line density
+    final effectiveCount = (showTranslation && hasTranslations) ? count * 1.5 : count.toDouble();
+
     if (isPreview) {
-      if (count <= 3 && maxLen <= 40) return 1.0;
-      if (count <= 5 && maxLen <= 50) return 0.88;
-      if (count <= 7) return 0.76;
+      if (effectiveCount <= 3 && maxLen <= 40) return 1.0;
+      if (effectiveCount <= 5 && maxLen <= 50) return 0.88;
+      if (effectiveCount <= 7) return 0.76;
       return 0.65;
     }
-    if (count <= 4 && maxLen <= 45) return 1.0;
-    if (count <= 6 && maxLen <= 55) return 0.84;
-    if (count <= 8) return 0.70;
+    if (effectiveCount <= 4 && maxLen <= 45) return 1.0;
+    if (effectiveCount <= 6 && maxLen <= 55) return 0.84;
+    if (effectiveCount <= 8) return 0.70;
     return 0.58;
   }
 

@@ -70,6 +70,60 @@ class SongSection {
   );
 }
 
+/// Structured representation of a single song lyric line with optional translation.
+class ParsedLyricLine {
+  final String original;
+  final String primary;
+  final String? translation;
+
+  const ParsedLyricLine({
+    required this.original,
+    required this.primary,
+    this.translation,
+  });
+
+  bool get hasTranslation => translation != null && translation!.isNotEmpty;
+
+  static ParsedLyricLine parse(String line) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty) {
+      return const ParsedLyricLine(original: '', primary: '');
+    }
+
+    // Pattern 1: Slashes "Original // Translation"
+    if (trimmed.contains('//')) {
+      final parts = trimmed.split('//');
+      final p = parts[0].trim();
+      final t = parts.sublist(1).join('//').trim();
+      if (p.isNotEmpty && t.isNotEmpty) {
+        return ParsedLyricLine(original: trimmed, primary: p, translation: t);
+      }
+    }
+
+    // Pattern 2: Trailing parentheses: "Obata obie okwu m (When God arrives...)"
+    final parenMatch = RegExp(r'^(.*?)\s*\(([^)]+)\)\s*$').firstMatch(trimmed);
+    if (parenMatch != null) {
+      final p = (parenMatch.group(1) ?? '').trim();
+      final t = (parenMatch.group(2) ?? '').trim();
+      if (p.isNotEmpty && t.isNotEmpty) {
+        return ParsedLyricLine(original: trimmed, primary: p, translation: t);
+      }
+    }
+
+    // Pattern 3: Trailing square brackets (not a header): "Obata obie okwu m [When God arrives...]"
+    final bracketMatch = RegExp(r'^(.*?)\s*\[([^\]]+)\]\s*$').firstMatch(trimmed);
+    if (bracketMatch != null) {
+      final p = (bracketMatch.group(1) ?? '').trim();
+      final t = (bracketMatch.group(2) ?? '').trim();
+      if (p.isNotEmpty && t.isNotEmpty) {
+        return ParsedLyricLine(original: trimmed, primary: p, translation: t);
+      }
+    }
+
+    return ParsedLyricLine(original: trimmed, primary: trimmed);
+  }
+}
+
 class SongItem {
   final String id;
   final String title;

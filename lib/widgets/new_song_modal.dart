@@ -74,6 +74,50 @@ class _NewSongModalState extends State<NewSongModal> {
     return SongEngine.parseLyricsToSections(text);
   }
 
+  int get _bilingualLineCount {
+    int count = 0;
+    for (final sec in _parsedSections) {
+      for (final line in sec.lines) {
+        if (ParsedLyricLine.parse(line).hasTranslation) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  void _insertTranslation() {
+    final text = _lyricsController.text;
+    final selection = _lyricsController.selection;
+
+    if (selection.isValid && selection.start >= 0 && selection.end > selection.start) {
+      // User selected some text: wrap it in parentheses as translation
+      final selectedText = text.substring(selection.start, selection.end);
+      final wrapped = '($selectedText)';
+      final newText = text.replaceRange(selection.start, selection.end, wrapped);
+      _lyricsController.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection(
+          baseOffset: selection.start + 1,
+          extentOffset: selection.start + 1 + selectedText.length,
+        ),
+      );
+    } else {
+      // Insert (Translation) at current cursor or end of line
+      const insertStr = ' (Translation)';
+      final insertPos = selection.isValid && selection.start >= 0 ? selection.start : text.length;
+      final newText = text.replaceRange(insertPos, insertPos, insertStr);
+      _lyricsController.value = TextEditingValue(
+        text: newText,
+        selection: TextSelection(
+          baseOffset: insertPos + 2,
+          extentOffset: insertPos + insertStr.length - 1, // Highlights "Translation" so user types immediately
+        ),
+      );
+    }
+    _lyricsFocusNode.requestFocus();
+  }
+
   void _insertTag(String tag) {
     final text = _lyricsController.text;
     final selection = _lyricsController.selection;
@@ -194,8 +238,8 @@ class _NewSongModalState extends State<NewSongModal> {
     final slideCount = sections.where((s) => s.lines.isNotEmpty).length;
 
     return GlassModalShell(
-      width: 860,
-      maxHeight: 680,
+      width: 980,
+      maxHeight: 780,
       icon: Icon(Icons.music_note, color: colors.goldPrimary, size: 20),
       title: 'Add New Song / Hymn',
       subtitle: 'Compose or paste lyrics with real-time multi-slide preview',
@@ -239,209 +283,328 @@ class _NewSongModalState extends State<NewSongModal> {
         ),
       ],
       body: SizedBox(
-        height: 460,
+        height: 560,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ── LEFT COLUMN: Metadata & Lyrics Editor ─────────────────────────
             Expanded(
               flex: 6,
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
-                child: SingleChildScrollView(
-                  child: Column(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Combined Metadata Row: Title + Key + Artist
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Title & Key Row
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 4,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SectionLabel(
-                                  'Song Title',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0,
-                                  isUppercase: false,
-                                ),
-                                const SizedBox(height: 4),
-                                TextField(
-                                  controller: _titleController,
-                                  autofocus: true,
-                                  style: GoogleFonts.outfit(
-                                    fontSize: 13,
-                                    color: colors.textPrimary,
-                                  ),
-                                  decoration: glassInputDecoration(
-                                    context: context,
-                                    hintText:
-                                        'e.g. Way Maker, Great Are You Lord',
-                                    prefixIcon: Icon(
-                                      Icons.title,
-                                      size: 16,
-                                      color: colors.goldPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionLabel(
+                              'Song Title',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
+                              isUppercase: false,
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            flex: 2,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const SectionLabel(
-                                  'Key',
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0,
-                                  isUppercase: false,
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: _titleController,
+                              autofocus: true,
+                              style: GoogleFonts.outfit(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                              decoration: glassInputDecoration(
+                                context: context,
+                                hintText: 'e.g. Eze Abata, Way Maker',
+                                hintStyle: GoogleFonts.outfit(
+                                  color: Colors.white.withAlpha(140),
+                                  fontSize: 12,
                                 ),
-                                const SizedBox(height: 4),
-                                GlassSelect<String>(
-                                  value: _selectedKey,
-                                  items: _musicalKeys
-                                      .map(
-                                        (k) =>
-                                            GlassSelectItem(value: k, label: k),
-                                      )
-                                      .toList(),
-                                  onChanged: (v) {
-                                    if (v != null) {
-                                      setState(() => _selectedKey = v);
-                                    }
-                                  },
+                                prefixIcon: Icon(
+                                  Icons.title,
+                                  size: 15,
+                                  color: colors.goldPrimary,
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-
-                      // Artist / Author
-                      const SectionLabel(
-                        'Artist / Author',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0,
-                        isUppercase: false,
-                      ),
-                      const SizedBox(height: 4),
-                      TextField(
-                        controller: _artistController,
-                        style: GoogleFonts.outfit(
-                          fontSize: 13,
-                          color: colors.textPrimary,
-                        ),
-                        decoration: glassInputDecoration(
-                          context: context,
-                          hintText:
-                              'e.g. Sinach, Hillsong Worship, Traditional',
-                          prefixIcon: Icon(
-                            Icons.person_outline,
-                            size: 16,
-                            color: colors.goldPrimary,
-                          ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 10),
-
-                      // Quick Section Tags Toolbar
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const SectionLabel(
-                            'Lyrics & Stanzas',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0,
-                            isUppercase: false,
-                          ),
-                          Text(
-                            'Blank lines auto-split slides',
-                            style: GoogleFonts.outfit(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                              color: colors.goldPrimary,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionLabel(
+                              'Key',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
+                              isUppercase: false,
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Quick-Insert Tag Chips Bar
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          _buildQuickTagChip(
-                            context: context,
-                            label: 'Verse',
-                            tag: '[Verse]',
-                            color: colors.primary,
-                          ),
-                          _buildQuickTagChip(
-                            context: context,
-                            label: 'Chorus',
-                            tag: '[Chorus]',
-                            color: colors.goldPrimary,
-                          ),
-                          _buildQuickTagChip(
-                            context: context,
-                            label: 'Bridge',
-                            tag: '[Bridge]',
-                            color: colors.emeraldLive,
-                          ),
-                          _buildQuickTagChip(
-                            context: context,
-                            label: 'Pre-Chorus',
-                            tag: '[Pre-Chorus]',
-                            color: Colors.cyanAccent,
-                          ),
-                          _buildQuickTagChip(
-                            context: context,
-                            label: 'Tag',
-                            tag: '[Tag]',
-                            color: Colors.amberAccent,
-                          ),
-                          _buildQuickTagChip(
-                            context: context,
-                            label: 'Outro',
-                            tag: '[Outro]',
-                            color: colors.roseDanger,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-
-                      // Lyrics Textarea
-                      TextField(
-                        controller: _lyricsController,
-                        focusNode: _lyricsFocusNode,
-                        minLines: 8,
-                        maxLines: 12,
-                        style: GoogleFonts.outfit(
-                          fontSize: 12.5,
-                          color: colors.textPrimary,
-                          height: 1.4,
+                            const SizedBox(height: 4),
+                            GlassSelect<String>(
+                              value: _selectedKey,
+                              items: _musicalKeys
+                                  .map(
+                                    (k) =>
+                                        GlassSelectItem(value: k, label: k),
+                                  )
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => _selectedKey = v);
+                                }
+                              },
+                            ),
+                          ],
                         ),
-                        decoration: glassInputDecoration(
-                          context: context,
-                          hintText:
-                              'Paste or type lyrics here...\n\nBlank lines will automatically split stanzas into separate slides.\n\nExample:\nYou are here, moving in our midst\nI worship You, I worship You\n\n[Chorus]\nWay Maker, Miracle Worker\nPromise Keeper, Light in the darkness\nMy God, that is who You are',
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SectionLabel(
+                              'Artist / Author',
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0,
+                              isUppercase: false,
+                            ),
+                            const SizedBox(height: 4),
+                            TextField(
+                              controller: _artistController,
+                              style: GoogleFonts.outfit(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                              decoration: glassInputDecoration(
+                                context: context,
+                                hintText: 'e.g. Chinyere Udoma',
+                                hintStyle: GoogleFonts.outfit(
+                                  color: Colors.white.withAlpha(140),
+                                  fontSize: 12,
+                                ),
+                                prefixIcon: Icon(
+                                  Icons.person_outline,
+                                  size: 15,
+                                  color: colors.goldPrimary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                ),
+                  const SizedBox(height: 10),
+
+                  // Quick Section Tags Toolbar
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const SectionLabel(
+                        'Lyrics & Stanzas',
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0,
+                        isUppercase: false,
+                      ),
+                      Text(
+                        'Blank lines auto-split slides',
+                        style: GoogleFonts.outfit(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: colors.goldPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+
+                  // Quick-Insert Tag Chips Bar
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      _buildQuickTagChip(
+                        context: context,
+                        label: 'Verse',
+                        tag: '[Verse]',
+                        color: colors.primary,
+                      ),
+                      _buildQuickTagChip(
+                        context: context,
+                        label: 'Chorus',
+                        tag: '[Chorus]',
+                        color: colors.goldPrimary,
+                      ),
+                      _buildQuickTagChip(
+                        context: context,
+                        label: 'Bridge',
+                        tag: '[Bridge]',
+                        color: colors.emeraldLive,
+                      ),
+                      _buildQuickTagChip(
+                        context: context,
+                        label: 'Pre-Chorus',
+                        tag: '[Pre-Chorus]',
+                        color: Colors.cyanAccent,
+                      ),
+                      _buildQuickTagChip(
+                        context: context,
+                        label: 'Tag',
+                        tag: '[Tag]',
+                        color: Colors.amberAccent,
+                      ),
+                      _buildQuickTagChip(
+                        context: context,
+                        label: 'Outro',
+                        tag: '[Outro]',
+                        color: colors.roseDanger,
+                      ),
+                      HoverBuilder(
+                        builder: (context, isHovered) {
+                          return GestureDetector(
+                            onTap: _insertTranslation,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 140),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isHovered
+                                    ? colors.goldPrimary.withAlpha(
+                                        isDark ? 65 : 75,
+                                      )
+                                    : colors.goldPrimary.withAlpha(
+                                        isDark ? 35 : 45,
+                                      ),
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(
+                                  color: isHovered
+                                      ? colors.goldPrimary
+                                      : colors.goldPrimary.withAlpha(
+                                          isDark ? 140 : 120,
+                                        ),
+                                  width: 1.0,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.translate,
+                                    size: 12,
+                                    color: colors.goldPrimary,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    '+ Translation (...)',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: colors.goldPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Persistent Translation Helper & Status Banner
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceVariant.withAlpha(
+                        isDark ? 150 : 200,
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: _bilingualLineCount > 0
+                            ? colors.goldPrimary.withAlpha(160)
+                            : colors.border.withAlpha(isDark ? 80 : 60),
+                        width: 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          _bilingualLineCount > 0
+                              ? Icons.auto_awesome
+                              : Icons.translate,
+                          size: 14,
+                          color: colors.goldPrimary,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            _bilingualLineCount > 0
+                                ? '$_bilingualLineCount bilingual subtext line${_bilingualLineCount == 1 ? '' : 's'} detected • interlinear preview active'
+                                : 'Add English translations in (brackets) or click "+ Translation" to show subtext.',
+                            style: GoogleFonts.outfit(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: _bilingualLineCount > 0
+                                  ? colors.goldPrimary
+                                  : Colors.white.withAlpha(220),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Lyrics Textarea (Expanded to horizontally bottom-align with preview card)
+                  Expanded(
+                    child: TextField(
+                      controller: _lyricsController,
+                      focusNode: _lyricsFocusNode,
+                      maxLines: null,
+                      expands: true,
+                      textAlignVertical: TextAlignVertical.top,
+                      style: GoogleFonts.outfit(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        height: 1.45,
+                      ),
+                      decoration: glassInputDecoration(
+                        context: context,
+                        contentPadding: const EdgeInsets.all(14),
+                        hintText:
+                            'Paste or type lyrics here...\n\n• Blank lines will automatically split stanzas into separate slides.\n• Add translations in brackets like "Obata obie okwu m (When God arrives...)" or with slashes "// ..."\n\nExample:\n[Chorus]\nObata obie okwu m (When God arrives, prayers are answered)\nObata obu wa agha (When God arrives, He fights my battles)\n\n[Verse 1]\nWay Maker, Miracle Worker\nPromise Keeper, Light in the darkness\nMy God, that is who You are',
+                        hintStyle: GoogleFonts.outfit(
+                          color: Colors.white.withAlpha(160),
+                          fontSize: 12.5,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 16),
@@ -476,27 +639,65 @@ class _NewSongModalState extends State<NewSongModal> {
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.surfaceVariant,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          _titleController.text.trim().isEmpty
-                              ? 'Key of $_selectedKey'
-                              : '${_titleController.text.trim()} • Key of $_selectedKey',
-                          style: GoogleFonts.outfit(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: colors.primary,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_bilingualLineCount > 0) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.goldPrimary.withAlpha(isDark ? 35 : 45),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: colors.goldPrimary.withAlpha(90),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.translate, size: 9, color: colors.goldPrimary),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'BILINGUAL',
+                                    style: GoogleFonts.outfit(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      color: colors.goldPrimary,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.surfaceVariant,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              _titleController.text.trim().isEmpty
+                                  ? 'Key of $_selectedKey'
+                                  : '${_titleController.text.trim()} • Key of $_selectedKey',
+                              style: GoogleFonts.outfit(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: colors.primary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        ],
                       ),
                     ],
                   ),
@@ -541,9 +742,9 @@ class _NewSongModalState extends State<NewSongModal> {
                                   'As you type or paste lyrics on the left, presentation slides will automatically chunk and render here.',
                                   textAlign: TextAlign.center,
                                   style: GoogleFonts.outfit(
-                                    fontSize: 10.5,
-                                    color: colors.textMuted,
-                                    height: 1.3,
+                                    fontSize: 11.5,
+                                    color: Colors.white70,
+                                    height: 1.4,
                                   ),
                                 ),
                               ],
@@ -580,7 +781,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                   ),
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: accent.withAlpha(isDark ? 60 : 40),
+                                    color: accent.withAlpha(isDark ? 80 : 60),
                                     width: 1.0,
                                   ),
                                 ),
@@ -598,7 +799,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: accent.withAlpha(
-                                              isDark ? 35 : 45,
+                                              isDark ? 45 : 55,
                                             ),
                                             borderRadius: BorderRadius.circular(
                                               4,
@@ -607,7 +808,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                           child: Text(
                                             section.name.toUpperCase(),
                                             style: GoogleFonts.outfit(
-                                              fontSize: 9,
+                                              fontSize: 9.5,
                                               fontWeight: FontWeight.w800,
                                               color: accent,
                                               letterSpacing: 0.4,
@@ -617,24 +818,47 @@ class _NewSongModalState extends State<NewSongModal> {
                                         Text(
                                           'Slide ${idx + 1} of ${sections.length}',
                                           style: GoogleFonts.firaCode(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.w600,
-                                            color: colors.textMuted,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white70,
                                           ),
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 5),
-                                    ...section.lines.map(
-                                      (line) => Text(
-                                        line,
-                                        style: GoogleFonts.outfit(
-                                          fontSize: 11,
-                                          color: colors.textPrimary,
-                                          height: 1.3,
-                                        ),
-                                      ),
-                                    ),
+                                     const SizedBox(height: 5),
+                                     ...section.lines.map((line) {
+                                       final parsed = ParsedLyricLine.parse(line);
+                                       return Padding(
+                                         padding: const EdgeInsets.symmetric(vertical: 1.5),
+                                         child: Column(
+                                           crossAxisAlignment: CrossAxisAlignment.start,
+                                           children: [
+                                             Text(
+                                               parsed.hasTranslation ? parsed.primary : line,
+                                               style: GoogleFonts.outfit(
+                                                 fontSize: 12,
+                                                 fontWeight: FontWeight.w700,
+                                                 color: Colors.white,
+                                                 height: 1.3,
+                                               ),
+                                             ),
+                                             if (parsed.hasTranslation)
+                                               Padding(
+                                                 padding: const EdgeInsets.only(top: 1.5),
+                                                 child: Text(
+                                                   parsed.translation!,
+                                                   style: GoogleFonts.outfit(
+                                                     fontSize: 10.5,
+                                                     fontWeight: FontWeight.w600,
+                                                     color: colors.goldPrimary,
+                                                     fontStyle: FontStyle.italic,
+                                                   ),
+                                                 ),
+                                               ),
+                                           ],
+                                         ),
+                                       );
+                                     }),
                                   ],
                                 ),
                               );
