@@ -71,14 +71,12 @@ class SongEngine {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/worship_songs.db');
 
-      // Copy asset to app support directory if not present or updated
-      final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
-      final bytes = assetByteData.buffer.asUint8List(
-        assetByteData.offsetInBytes,
-        assetByteData.lengthInBytes,
-      );
-
-      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.length) {
+      if (!dbFile.existsSync()) {
+        final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
+        final bytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
         await dbFile.writeAsBytes(bytes, flush: true);
       }
 

@@ -104,6 +104,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   Future<void> _loadInitialScriptures() async {
     await _loadBrowseChapter();
     BibleEngine.preWarmTranslations(priority: _activeTranslation);
+    unawaited(_songEngine.loadSongsAsync());
 
     // If a verse is already live from previous state, sync it with the active translation
     final live = _displaySync.state.activeScripture;

@@ -90,6 +90,8 @@ class _ScripturesViewState extends State<ScripturesView> {
   bool _isSearching = false;
   Timer? _debounceTimer;
 
+  int _searchSeq = 0;
+
   @override
   void didUpdateWidget(ScripturesView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -127,6 +129,7 @@ class _ScripturesViewState extends State<ScripturesView> {
     _debounceTimer?.cancel();
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
+      _searchSeq++;
       if (_searchResults.isNotEmpty || _isSearching) {
         setState(() {
           _searchResults = [];
@@ -136,11 +139,17 @@ class _ScripturesViewState extends State<ScripturesView> {
       return;
     }
 
-    _debounceTimer = Timer(const Duration(milliseconds: 140), () async {
-      if (!mounted) return;
+    final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
+    final debounceDuration = isDirectRef
+        ? const Duration(milliseconds: 30)
+        : const Duration(milliseconds: 100);
+
+    _debounceTimer = Timer(debounceDuration, () async {
+      final seq = ++_searchSeq;
+      if (mounted) setState(() => _isSearching = true);
       final results = await _runSearch(trimmed);
 
-      if (mounted) {
+      if (mounted && seq == _searchSeq) {
         setState(() {
           _searchResults = results;
           _isSearching = false;
@@ -161,9 +170,10 @@ class _ScripturesViewState extends State<ScripturesView> {
       return;
     }
     _debounceTimer?.cancel();
+    final seq = ++_searchSeq;
     setState(() => _isSearching = true);
     _runSearch(query).then((results) {
-      if (!mounted) return;
+      if (!mounted || seq != _searchSeq) return;
       setState(() {
         _searchResults = results;
         _isSearching = false;

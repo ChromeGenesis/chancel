@@ -362,6 +362,12 @@ class _BibleSearch {
 
     if (words.isEmpty) return '';
 
+    // If single word and it is a pure stop word (e.g. 'for', 'the', 'and'),
+    // skip massive whole-dictionary posting scans while typing
+    if (words.length == 1 && _kStopWords.contains(words.first.toLowerCase())) {
+      return '';
+    }
+
     final filtered = words.length > 1
         ? words.where((w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase())).toList()
         : words;
@@ -369,11 +375,12 @@ class _BibleSearch {
     final searchWords = filtered.isNotEmpty ? filtered : words;
 
     if (searchWords.length == 1) {
-      return '${searchWords.first}*';
+      final w = searchWords.first;
+      return w.length <= 2 ? w : '$w*';
     }
 
     final phrase = '"${searchWords.join(' ')}"';
-    final andKeywords = searchWords.map((w) => '$w*').join(' AND ');
+    final andKeywords = searchWords.map((w) => w.length <= 2 ? w : '$w*').join(' AND ');
     return '$phrase OR ($andKeywords)';
   }
 
@@ -437,9 +444,9 @@ class _BibleSearch {
         try {
           String testamentClause = '';
           if (testament == BibleTestamentFilter.ot) {
-            testamentClause = ' AND search_v.book_index < 39';
+            testamentClause = ' AND v.book_index < 39';
           } else if (testament == BibleTestamentFilter.nt) {
-            testamentClause = ' AND search_v.book_index >= 39';
+            testamentClause = ' AND v.book_index >= 39';
           }
 
           final String sql;
@@ -447,27 +454,20 @@ class _BibleSearch {
 
           if (searchCode == displayCode) {
             sql = '''
-              SELECT search_v.book_name, search_v.book_index, search_v.chapter, search_v.verse, search_v.text
-              FROM verses search_v
-              WHERE search_v.id IN (
-                SELECT rowid FROM verses_fts WHERE verses_fts MATCH ?
-              )
-              AND search_v.translation = ?$testamentClause
+              SELECT v.book_name, v.book_index, v.chapter, v.verse, f.text
+              FROM verses_fts f
+              JOIN verses v ON v.id = f.verse_id
+              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
               LIMIT ?
             ''';
             params = [ftsQuery, searchCode, limit];
           } else {
             sql = '''
-              SELECT target.book_name, target.book_index, target.chapter, target.verse, target.text
-              FROM verses search_v
-              JOIN verses target ON target.book_name = search_v.book_name 
-                                AND target.chapter = search_v.chapter 
-                                AND target.verse = search_v.verse 
-                                AND target.translation = ?
-              WHERE search_v.id IN (
-                SELECT rowid FROM verses_fts WHERE verses_fts MATCH ?
-              )
-              AND search_v.translation = ?$testamentClause
+              SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
+              FROM verses_fts f
+              JOIN verses v ON v.id = f.verse_id
+              JOIN translation_verses tv ON tv.verse_id = f.verse_id AND tv.translation = ?
+              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
               LIMIT ?
             ''';
             params = [displayCode, ftsQuery, searchCode, limit];
@@ -499,12 +499,12 @@ class _BibleSearch {
         }
       }
 
-      // If FTS returned solid matches, return immediately with zero isolate lag
-      if (results.length >= 3) {
+      // If FTS returned solid matches, return immediately with zero lag
+      if (results.isNotEmpty) {
         return results;
       }
 
-      // 4. Topic & Semantic Vector fallback (instant topic lookup or semantic vector)
+      // 4. Topic & Semantic Vector fallback (only when text FTS returns no direct matches)
       await _BibleTopics._ensureTopicsLoaded();
       final topicVerses = _BibleTopics._findTopicVerses(trimmed);
       for (final ref in topicVerses) {
@@ -528,7 +528,7 @@ class _BibleSearch {
         }
       }
 
-      if (trimmed.length >= 4 && results.length < 5) {
+      if (results.length < 5) {
         final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
           trimmed,
           topK: 10,
@@ -561,10 +561,11 @@ class _BibleSearch {
         }
       }
 
-      if (results.isNotEmpty) return results;
+      // SQLite is active: return results directly, never fall through to in-memory indexing
+      return results;
     }
 
-    // 5. Fallback in-memory inverted index (only if SQLite unavailable)
+    // 5. Fallback in-memory inverted index (only reachable if SQLite db is null)
     final List<VerseItem> semanticResults = [];
     final Set<String> seenRefs = {};
 

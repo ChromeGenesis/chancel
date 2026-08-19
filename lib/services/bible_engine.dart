@@ -173,14 +173,6 @@ class BibleEngine {
     if (code != 'KJV') {
       _BibleDataset.loadBibleDataset('KJV');
     }
-    unawaited(() async {
-      await _BibleDataset.loadBibleDataset(code);
-      _BibleDataset._ensureIndexed(code);
-      if (code != 'KJV') {
-        await _BibleDataset.loadBibleDataset('KJV');
-        _BibleDataset._ensureIndexed('KJV');
-      }
-    }());
   }
 
   // ── Dataset & retrieval ────────────────────────────────────────────────

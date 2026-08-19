@@ -94,7 +94,10 @@ class _BibleDataset {
     if (_db != null) {
       try {
         final ResultSet rows = _db!.select(
-          'SELECT book_name, book_index, chapter, verse, text FROM verses WHERE translation = ? ORDER BY id ASC',
+          'SELECT v.id, v.book_name, v.book_index, v.chapter, v.verse, tv.text '
+          'FROM verses v '
+          'JOIN translation_verses tv ON tv.verse_id = v.id AND tv.translation = ? '
+          'ORDER BY v.id ASC',
           [code],
         );
         final List<IndexedVerse> list = [];
@@ -327,8 +330,12 @@ class _BibleDataset {
         final vEnd = parsed.verseEnd ?? vStart;
 
         final ResultSet rows = _db!.select(
-          'SELECT verse, text FROM verses WHERE translation = ? AND book_name = ? AND chapter = ? AND verse >= ? AND verse <= ? ORDER BY verse ASC',
-          [code, bookMeta.name, parsed.chapter, vStart, vEnd],
+          'SELECT v.verse, tv.text '
+          'FROM verses v '
+          'JOIN translation_verses tv ON tv.verse_id = v.id AND tv.translation = ? '
+          'WHERE (v.book_name = ? OR v.book_index = ?) AND v.chapter = ? AND v.verse >= ? AND v.verse <= ? '
+          'ORDER BY v.verse ASC',
+          [code, bookMeta.name, bookMeta.index, parsed.chapter, vStart, vEnd],
         );
 
         if (rows.isNotEmpty) {
@@ -422,8 +429,12 @@ class _BibleDataset {
     if (_db != null) {
       try {
         final ResultSet rows = _db!.select(
-          'SELECT verse, text FROM verses WHERE translation = ? AND book_name = ? AND chapter = ? ORDER BY verse ASC',
-          [code, bookMeta.name, chapterNum],
+          'SELECT v.verse, tv.text '
+          'FROM verses v '
+          'JOIN translation_verses tv ON tv.verse_id = v.id AND tv.translation = ? '
+          'WHERE (v.book_name = ? OR v.book_index = ?) AND v.chapter = ? '
+          'ORDER BY v.verse ASC',
+          [code, bookMeta.name, bookMeta.index, chapterNum],
         );
 
         if (rows.isNotEmpty) {
