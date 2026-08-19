@@ -140,6 +140,9 @@ class GlassModalShell extends StatelessWidget {
       ],
     );
 
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final effectiveMaxHeight = (screenHeight - 88).clamp(300.0, maxHeight);
+
     return Center(
       child: Material(
         color: Colors.transparent,
@@ -150,7 +153,7 @@ class GlassModalShell extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Container(
             width: width,
-            constraints: BoxConstraints(maxHeight: maxHeight),
+            constraints: BoxConstraints(maxHeight: effectiveMaxHeight),
             padding: padding,
             decoration: BoxDecoration(
               color: colors.surface.withAlpha(245),
