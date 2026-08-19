@@ -28,6 +28,9 @@
 | **`GlassChip`** | `lib/widgets/glass/glass_chip.dart` | Compact toggleable chip/badge buttons. |
 | **`GlassModalShell`** | `lib/widgets/shared/glass_modal_shell.dart` | Standard modal dialog wrapper with frosted blur, ambient shadow, header pill, and footer action layout. |
 | **`SongListTile`** | `lib/widgets/shared/song_list_tile.dart` | Song library item tile with active selection border, artist subtitle, and slide count pill. |
+| **`PresetCardFooter`** | `lib/widgets/shared/preset_card_footer.dart` | Bottom action row for preset cards: broadcast status label + compact edit icon button. Use whenever a card needs a "Broadcasting Now / Click to Broadcast" footer with an edit trigger. |
+| **`PresetCategoryTag`** | `lib/widgets/shared/preset_card_footer.dart` | Pill-shaped category/style tag for card headers. Accepts `color`, `label`, and optional `icon`. Used in `AlertPresetCard` and `CountdownPresetCard`. |
+| **`ScriptureSheetShell`** | `lib/widgets/shared/scripture_sheet_shell.dart` | Frosted-glass 60%-viewport bottom-sheet container with header row (icon + title + optional actions + close button). Use as the root widget inside `showModalBottomSheet` for scripture/transcript overlays. |
 
 ---
 
@@ -51,6 +54,8 @@
 3. **Do not create a `StatefulWidget` just for `onEnter`/`onExit` hover** — wrap with `HoverBuilder`.
 4. **Do not duplicate font size calculation math** — route through `DisplayThemeRenderer`.
 5. **Always use semantic theme tokens** (`context.colors.textPrimary`, `textSecondary`, `borderSubtle`, `divider`) instead of ad-hoc `isDark ? Colors.white : Colors.black`.
+6. **Do not re-implement the preset card footer** — use `PresetCardFooter` (status label + edit button) and `PresetCategoryTag` (pill tag) for any new broadcast-preset cards.
+7. **Do not create ad-hoc bottom-sheet shells** — use `ScriptureSheetShell` inside `showModalBottomSheet` for any scripture or transcript overlay.
 
 ---
 
