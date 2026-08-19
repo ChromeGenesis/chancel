@@ -132,10 +132,7 @@ class GlassModalShell extends StatelessWidget {
         // ── 3. Footer Actions (Optional) ─────────────────────────────────────
         if (actions != null && actions!.isNotEmpty) ...[
           const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: actions!,
-          ),
+          Row(mainAxisAlignment: MainAxisAlignment.end, children: actions!),
         ],
       ],
     );
