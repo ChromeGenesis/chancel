@@ -83,14 +83,30 @@ class VideoCardItem extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 1. Background Thumbnail Image
-                  if (hasThumb)
+                  // 1. Background Thumbnail Image (Ambient blur backdrop + uncropped contain foreground)
+                  if (hasThumb) ...[
+                    // Ambient backdrop
                     Image.file(
                       File(thumbPath!),
                       fit: BoxFit.cover,
                       errorBuilder: (_, e, s) => _buildFallbackBg(),
-                    )
-                  else
+                    ),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withAlpha(160),
+                        ),
+                      ),
+                    ),
+                    // Sharp uncropped frame
+                    Center(
+                      child: Image.file(
+                        File(thumbPath!),
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, e, s) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ] else
                     _buildFallbackBg(),
 
                   // 2. Subtle Dark Gradient Vignette for crisp text contrast

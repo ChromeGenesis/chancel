@@ -302,7 +302,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     _playVideo(path);
     return Video(
       controller: _videoController,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       controls: NoVideoControls,
       subtitleViewConfiguration: const SubtitleViewConfiguration(
         visible: false,
