@@ -10,7 +10,7 @@ class ServiceCueCard extends StatelessWidget {
   final bool isSelected;
   final bool isLive;
   final VoidCallback onSelect;
-  final VoidCallback onFireLive;
+  final VoidCallback onDoubleTap;
   final VoidCallback onToggleCompleted;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
@@ -22,7 +22,7 @@ class ServiceCueCard extends StatelessWidget {
     required this.isSelected,
     required this.isLive,
     required this.onSelect,
-    required this.onFireLive,
+    required this.onDoubleTap,
     required this.onToggleCompleted,
     required this.onEdit,
     required this.onDelete,
@@ -37,6 +37,7 @@ class ServiceCueCard extends StatelessWidget {
       builder: (context, isHovered) {
         return GestureDetector(
           onTap: onSelect,
+          onDoubleTap: onDoubleTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             margin: const EdgeInsets.only(bottom: 8),
@@ -277,17 +278,6 @@ class ServiceCueCard extends StatelessWidget {
                 const SizedBox(width: 6),
 
                 // Quick Action Buttons
-                if (item.type != ServiceCueType.header) ...[
-                  GlassIconButton(
-                    icon: Icons.bolt_rounded,
-                    size: 28,
-                    iconSize: 15,
-                    tooltip: 'Broadcast Live (Space)',
-                    color: isLive ? colors.goldPrimary : colors.primary,
-                    onPressed: onFireLive,
-                  ),
-                  const SizedBox(width: 4),
-                ],
                 GlassIconButton(
                   icon: Icons.edit_outlined,
                   size: 28,

@@ -1,10 +1,10 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
 import 'bible_engine.dart';
+import 'database/app_database.dart';
+import 'database/database_seeder.dart';
 import 'display_sync.dart';
 import 'logger.dart';
 import 'media_engine.dart';
@@ -14,7 +14,6 @@ import 'song_engine.dart';
 class ServiceOrderService extends ChangeNotifier {
   static final ServiceOrderService instance = ServiceOrderService._();
 
-  static const String _storageKey = 'rhema_service_plans_v1';
   static const String _activePlanKey = 'rhema_active_plan_id';
 
   List<ServicePlan> _plans = [];
@@ -24,6 +23,12 @@ class ServiceOrderService extends ChangeNotifier {
 
   ServiceOrderService._() {
     _loadPlans();
+  }
+
+  Future<void> init() async {
+    if (!_isLoaded) {
+      await _loadPlans();
+    }
   }
 
   bool get isLoaded => _isLoaded;
@@ -48,27 +53,26 @@ class ServiceOrderService extends ChangeNotifier {
 
   Future<void> _loadPlans() async {
     try {
+      final db = AppDatabase.instance;
+      await db.init();
+
       final prefs = await SharedPreferences.getInstance();
-      final savedJson = prefs.getString(_storageKey);
       _activePlanId = prefs.getString(_activePlanKey);
 
-      if (savedJson != null && savedJson.isNotEmpty) {
-        final List<dynamic> decoded = json.decode(savedJson);
-        _plans = decoded.map((e) => ServicePlan.fromJson(e as Map<String, dynamic>)).toList();
-      }
+      _plans = db.getAllPlans();
 
       if (_plans.isEmpty) {
-        _plans = _buildDefaultTemplates();
-        await _savePlans();
+        DatabaseSeeder.seedDefaultServicePlans(db.db);
+        _plans = db.getAllPlans();
       }
 
       if (_activePlanId == null || !_plans.any((p) => p.id == _activePlanId)) {
-        _activePlanId = _plans.first.id;
+        _activePlanId = _plans.isNotEmpty ? _plans.first.id : null;
       }
     } catch (e) {
-      Logger.error('Error loading service order plans: $e');
+      Logger.error('Error loading service order plans from SQLite: $e');
       if (_plans.isEmpty) {
-        _plans = _buildDefaultTemplates();
+        _plans = DatabaseSeeder.buildDefaultServicePlans();
       }
     } finally {
       _isLoaded = true;
@@ -76,16 +80,10 @@ class ServiceOrderService extends ChangeNotifier {
     }
   }
 
-  Future<void> _savePlans() async {
-    try {
+  Future<void> _saveActivePlanPref() async {
+    if (_activePlanId != null) {
       final prefs = await SharedPreferences.getInstance();
-      final encoded = json.encode(_plans.map((p) => p.toJson()).toList());
-      await prefs.setString(_storageKey, encoded);
-      if (_activePlanId != null) {
-        await prefs.setString(_activePlanKey, _activePlanId!);
-      }
-    } catch (e) {
-      Logger.error('Error saving service order plans: $e');
+      await prefs.setString(_activePlanKey, _activePlanId!);
     }
   }
 
@@ -93,7 +91,7 @@ class ServiceOrderService extends ChangeNotifier {
     if (_activePlanId == planId) return;
     _activePlanId = planId;
     _activeCueIndex = 0;
-    _savePlans();
+    _saveActivePlanPref();
     notifyListeners();
   }
 
@@ -101,17 +99,19 @@ class ServiceOrderService extends ChangeNotifier {
     _plans.insert(0, plan);
     _activePlanId = plan.id;
     _activeCueIndex = 0;
-    await _savePlans();
+    AppDatabase.instance.savePlan(plan);
+    await _saveActivePlanPref();
     notifyListeners();
   }
 
   Future<void> updatePlan(ServicePlan updated) async {
     final index = _plans.indexWhere((p) => p.id == updated.id);
     if (index != -1) {
-      _plans[index] = updated.copyWith(
+      final modified = updated.copyWith(
         updatedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
       );
-      await _savePlans();
+      _plans[index] = modified;
+      AppDatabase.instance.savePlan(modified);
       notifyListeners();
     }
   }
@@ -129,24 +129,27 @@ class ServiceOrderService extends ChangeNotifier {
     _plans.insert(0, duplicated);
     _activePlanId = newId;
     _activeCueIndex = 0;
-    await _savePlans();
+    AppDatabase.instance.savePlan(duplicated);
+    await _saveActivePlanPref();
     notifyListeners();
   }
 
   Future<void> deletePlan(String planId) async {
     if (_plans.length <= 1) {
       // Keep at least one plan
-      final fresh = _buildSundayMorningTemplate();
+      final fresh = DatabaseSeeder.buildDefaultServicePlans().first;
       _plans = [fresh];
       _activePlanId = fresh.id;
+      AppDatabase.instance.savePlan(fresh);
     } else {
       _plans.removeWhere((p) => p.id == planId);
+      AppDatabase.instance.deletePlan(planId);
       if (_activePlanId == planId) {
         _activePlanId = _plans.first.id;
       }
     }
     _activeCueIndex = 0;
-    await _savePlans();
+    await _saveActivePlanPref();
     notifyListeners();
   }
 
@@ -379,211 +382,5 @@ class ServiceOrderService extends ChangeNotifier {
         // Stage markers do not modify TV projection directly, just advance the cue
         break;
     }
-  }
-
-  // ── Default Service Templates ─────────────────────────────────────────────
-
-  List<ServicePlan> _buildDefaultTemplates() {
-    return [
-      _buildSundayMorningTemplate(),
-      _buildMidweekCommunionTemplate(),
-      _buildYouthEncounterTemplate(),
-    ];
-  }
-
-  ServicePlan _buildSundayMorningTemplate() {
-    final now = DateTime.now();
-    return ServicePlan(
-      id: 'template_sunday_morning',
-      title: 'Sunday Morning Celebration',
-      theme: 'Faith Unshakable Series',
-      leader: 'Pastor David & Worship Team',
-      date: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
-      createdAtEpochMs: now.millisecondsSinceEpoch,
-      updatedAtEpochMs: now.millisecondsSinceEpoch,
-      items: [
-        const ServiceCueItem(
-          id: 'cue_sun_1',
-          type: ServiceCueType.countdown,
-          title: 'Pre-Service Countdown (5m)',
-          subtitle: 'Welcome to Sanctuary',
-          durationMinutes: 5,
-          notes: 'Start exactly 5 minutes before scheduled start time',
-          payload: {'countdownSeconds': 300},
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_2',
-          type: ServiceCueType.logo,
-          title: 'Opening Emblem & Welcome',
-          subtitle: 'Mcfan Sanctuary Identity',
-          durationMinutes: 3,
-          notes: 'Host opening prayer & call to worship',
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_3',
-          type: ServiceCueType.song,
-          title: 'Praise: Goodness of God',
-          subtitle: 'Bethel Music / Jenn Johnson',
-          durationMinutes: 8,
-          notes: 'High energy; repeat chorus 2x on bridge',
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_4',
-          type: ServiceCueType.song,
-          title: 'Worship: Way Maker',
-          subtitle: 'Sinach / Leeland',
-          durationMinutes: 10,
-          notes: 'Transition into deep worship; cue chorus when leader signals',
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_5',
-          type: ServiceCueType.header,
-          title: 'Welcome & Pastoral Greetings',
-          subtitle: 'Guest Recognition & Notices',
-          durationMinutes: 5,
-          notes: 'Display announcement slides if needed',
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_6',
-          type: ServiceCueType.scripture,
-          title: 'Hebrews 11:1-6',
-          subtitle: 'Now faith is the substance of things hoped for...',
-          durationMinutes: 4,
-          notes: 'Congregational scripture reading',
-          payload: {'scriptureRef': 'Hebrews 11:1', 'translation': 'KJV'},
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_7',
-          type: ServiceCueType.header,
-          title: 'Sermon / Message',
-          subtitle: 'Living by Faith in Difficult Times',
-          durationMinutes: 35,
-          notes: 'Keep AI Auto-Push on or cue scriptures as cited',
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_8',
-          type: ServiceCueType.logo,
-          title: 'Tithes & Offering Ministration',
-          subtitle: 'First Bank Giving Template',
-          durationMinutes: 7,
-          notes: 'Switch to giving template card on TV',
-          payload: {'logoTemplateId': 'giving'},
-        ),
-        const ServiceCueItem(
-          id: 'cue_sun_9',
-          type: ServiceCueType.header,
-          title: 'Benediction & Closing Fellowship',
-          subtitle: 'Final blessing',
-          durationMinutes: 3,
-          notes: 'Play post-service background music and outro slides',
-        ),
-      ],
-    );
-  }
-
-  ServicePlan _buildMidweekCommunionTemplate() {
-    final now = DateTime.now();
-    return ServicePlan(
-      id: 'template_midweek_communion',
-      title: 'Midweek Communion & Word',
-      theme: 'Covenant Blessings',
-      leader: 'Rev. Emmanuel',
-      date: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
-      createdAtEpochMs: now.millisecondsSinceEpoch,
-      updatedAtEpochMs: now.millisecondsSinceEpoch,
-      items: [
-        const ServiceCueItem(
-          id: 'cue_mid_1',
-          type: ServiceCueType.countdown,
-          title: 'Pre-Service Countdown (3m)',
-          subtitle: 'Midweek Bible Study',
-          durationMinutes: 3,
-          notes: 'Prepare communion elements on altar table',
-          payload: {'countdownSeconds': 180},
-        ),
-        const ServiceCueItem(
-          id: 'cue_mid_2',
-          type: ServiceCueType.song,
-          title: 'Hymn: Amazing Grace',
-          subtitle: 'John Newton',
-          durationMinutes: 6,
-          notes: 'Congregational hymn',
-        ),
-        const ServiceCueItem(
-          id: 'cue_mid_3',
-          type: ServiceCueType.scripture,
-          title: '1 Corinthians 11:23-26',
-          subtitle: 'For I have received of the Lord that which also I delivered unto you...',
-          durationMinutes: 5,
-          notes: 'Holy Communion ordinance scripture',
-          payload: {'scriptureRef': '1 Corinthians 11:23', 'translation': 'KJV'},
-        ),
-        const ServiceCueItem(
-          id: 'cue_mid_4',
-          type: ServiceCueType.header,
-          title: 'Exhortation & Breaking of Bread',
-          subtitle: 'Communion Distribution',
-          durationMinutes: 20,
-          notes: 'Soft instrumental worship in background',
-        ),
-        const ServiceCueItem(
-          id: 'cue_mid_5',
-          type: ServiceCueType.header,
-          title: 'Closing Prayer & Blessing',
-          subtitle: 'Dismissal',
-          durationMinutes: 4,
-          notes: 'Closing prayer',
-        ),
-      ],
-    );
-  }
-
-  ServicePlan _buildYouthEncounterTemplate() {
-    final now = DateTime.now();
-    return ServicePlan(
-      id: 'template_youth_encounter',
-      title: 'Youth & Worship Encounter',
-      theme: 'Ignite the Fire',
-      leader: 'Youth Ministry Team',
-      date: '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}',
-      createdAtEpochMs: now.millisecondsSinceEpoch,
-      updatedAtEpochMs: now.millisecondsSinceEpoch,
-      items: [
-        const ServiceCueItem(
-          id: 'cue_yth_1',
-          type: ServiceCueType.countdown,
-          title: 'Neon Glow Countdown (5m)',
-          subtitle: 'Youth Service Starting',
-          durationMinutes: 5,
-          notes: 'Dynamic countdown',
-          payload: {'countdownSeconds': 300},
-        ),
-        const ServiceCueItem(
-          id: 'cue_yth_2',
-          type: ServiceCueType.song,
-          title: 'Praise Set: 10,000 Reasons',
-          subtitle: 'Matt Redman',
-          durationMinutes: 12,
-          notes: 'Full band intro',
-        ),
-        const ServiceCueItem(
-          id: 'cue_yth_3',
-          type: ServiceCueType.scripture,
-          title: '1 Timothy 4:12',
-          subtitle: 'Let no man despise thy youth...',
-          durationMinutes: 3,
-          notes: 'Youth theme verse',
-          payload: {'scriptureRef': '1 Timothy 4:12', 'translation': 'KJV'},
-        ),
-        const ServiceCueItem(
-          id: 'cue_yth_4',
-          type: ServiceCueType.header,
-          title: 'Interactive Word & Altar Call',
-          subtitle: 'Ignited for Purpose',
-          durationMinutes: 30,
-          notes: 'Altar ministry prayer',
-        ),
-      ],
-    );
   }
 }

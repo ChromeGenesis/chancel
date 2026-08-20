@@ -1,16 +1,12 @@
 import 'dart:async' show unawaited;
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'database/app_database.dart';
 import 'logger.dart';
 import 'video_thumbnail_manager.dart';
 
 class MediaEngine extends ChangeNotifier {
   static final MediaEngine instance = MediaEngine._();
-  static const String _storageKey = 'rhema_media_library';
-  static const String _videosStorageKey = 'rhema_saved_videos';
-  static const String _photosStorageKey = 'rhema_saved_photos';
 
   List<MediaItem> _mediaList = [];
   List<String> _videoList = [];
@@ -27,44 +23,35 @@ class MediaEngine extends ChangeNotifier {
     _loadSavedMedia();
   }
 
-  Future<void> _loadSavedMedia() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_storageKey);
-      if (saved != null) {
-        final List<dynamic> list = json.decode(saved);
-        _mediaList = list
-            .map((e) => MediaItem.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-
-      final savedVideos = prefs.getStringList(_videosStorageKey);
-      if (savedVideos != null) {
-        _videoList = savedVideos;
-        unawaited(VideoThumbnailManager.instance.initCache(_videoList));
-      }
-
-      final savedPhotos = prefs.getStringList(_photosStorageKey);
-      if (savedPhotos != null) {
-        _photoList = savedPhotos;
-      }
-    } catch (e) {
-      Logger.error('Error loading media: $e');
-    } finally {
-      _isLoaded = true;
-      notifyListeners();
+  Future<void> init() async {
+    if (!_isLoaded) {
+      await _loadSavedMedia();
     }
   }
 
-  Future<void> _saveMedia() async {
+  Future<void> _loadSavedMedia() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = _mediaList.map((m) => m.toJson()).toList();
-      await prefs.setString(_storageKey, json.encode(list));
-      await prefs.setStringList(_videosStorageKey, _videoList);
-      await prefs.setStringList(_photosStorageKey, _photoList);
+      final db = AppDatabase.instance;
+      await db.init();
+
+      final dbMedia = db.getAllMediaItems();
+      if (dbMedia.isNotEmpty) {
+        _mediaList = dbMedia;
+      } else {
+        db.saveAllMediaItems(_mediaList);
+      }
+
+      _videoList = db.getMediaFilePaths('video');
+      _photoList = db.getMediaFilePaths('photo');
+
+      if (_videoList.isNotEmpty) {
+        unawaited(VideoThumbnailManager.instance.initCache(_videoList));
+      }
     } catch (e) {
-      Logger.error('Error saving media: $e');
+      Logger.error('Error loading media from SQLite: $e');
+    } finally {
+      _isLoaded = true;
+      notifyListeners();
     }
   }
 
@@ -72,7 +59,7 @@ class MediaEngine extends ChangeNotifier {
     if (path.isEmpty) return;
     if (!_videoList.contains(path)) {
       _videoList.insert(0, path);
-      _saveMedia();
+      AppDatabase.instance.saveMediaFilePaths('video', _videoList);
       notifyListeners();
       unawaited(VideoThumbnailManager.instance.initCache([path]));
     }
@@ -80,7 +67,7 @@ class MediaEngine extends ChangeNotifier {
 
   void removeVideo(String path) {
     _videoList.remove(path);
-    _saveMedia();
+    AppDatabase.instance.saveMediaFilePaths('video', _videoList);
     notifyListeners();
     unawaited(VideoThumbnailManager.instance.deleteThumbnail(path));
   }
@@ -89,14 +76,14 @@ class MediaEngine extends ChangeNotifier {
     if (path.isEmpty) return;
     if (!_photoList.contains(path)) {
       _photoList.insert(0, path);
-      _saveMedia();
+      AppDatabase.instance.saveMediaFilePaths('photo', _photoList);
       notifyListeners();
     }
   }
 
   void removePhoto(String path) {
     _photoList.remove(path);
-    _saveMedia();
+    AppDatabase.instance.saveMediaFilePaths('photo', _photoList);
     notifyListeners();
   }
 
@@ -120,7 +107,8 @@ class MediaEngine extends ChangeNotifier {
       thumb: 'custom',
     );
     _mediaList.insert(0, newSlide);
-    _saveMedia();
+    AppDatabase.instance.saveMediaItem(newSlide);
+    notifyListeners();
     return newSlide;
   }
 
@@ -128,13 +116,15 @@ class MediaEngine extends ChangeNotifier {
     final idx = _mediaList.indexWhere((m) => m.id == id);
     if (idx != -1) {
       _mediaList[idx] = updated;
-      _saveMedia();
+      AppDatabase.instance.saveMediaItem(updated);
+      notifyListeners();
     }
   }
 
   void deleteMedia(String id) {
     _mediaList.removeWhere((m) => m.id == id);
-    _saveMedia();
+    AppDatabase.instance.deleteMediaItem(id);
+    notifyListeners();
   }
 
   static final List<MediaItem> defaultMedia = [

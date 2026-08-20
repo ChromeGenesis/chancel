@@ -1,0 +1,645 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import '../../models/models.dart';
+import '../logger.dart';
+import 'database_seeder.dart';
+
+/// Central SQLite Application Database managing service plans, cues, custom songs,
+/// media items/assets, and church branding templates.
+class AppDatabase {
+  static final AppDatabase instance = AppDatabase._();
+
+  static const int _currentSchemaVersion = 2;
+  Database? _db;
+  bool _isInitialized = false;
+
+  AppDatabase._();
+
+  bool get isInitialized => _isInitialized;
+  Database get db {
+    if (_db == null) {
+      throw StateError('AppDatabase has not been initialized. Call init() first.');
+    }
+    return _db!;
+  }
+
+  /// Initializes the SQLite application database and runs seeding/migrations.
+  Future<void> init() async {
+    if (_isInitialized) return;
+
+    try {
+      final docDir = await getApplicationDocumentsDirectory();
+      final dbFile = File('${docDir.path}/rhema_app.db');
+
+      _db = sqlite3.open(dbFile.path);
+      _db!.execute('PRAGMA foreign_keys = ON;');
+      _db!.execute('PRAGMA journal_mode = WAL;');
+
+      _checkAndMigrateSchema();
+      _isInitialized = true;
+      Logger.info('AppDatabase initialized successfully at: ${dbFile.path}');
+    } catch (e) {
+      Logger.error('Failed to initialize AppDatabase: $e');
+      rethrow;
+    }
+  }
+
+  void _checkAndMigrateSchema() {
+    final versionResult = _db!.select('PRAGMA user_version;');
+    final currentVersion = versionResult.first.values.first as int;
+
+    if (currentVersion == 0) {
+      Logger.info('AppDatabase: Fresh database detected. Creating schema and seeding templates...');
+      _createTables();
+      DatabaseSeeder.seedAll(_db!);
+      _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
+    } else if (currentVersion < _currentSchemaVersion) {
+      Logger.info('AppDatabase: Migrating database from version $currentVersion to $_currentSchemaVersion');
+      _migrate(currentVersion, _currentSchemaVersion);
+      _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
+    }
+  }
+
+  void _createTables() {
+    // 1. Service Plans & Cues
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS service_plans (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        theme TEXT,
+        leader TEXT,
+        date TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    ''');
+
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS service_cues (
+        id TEXT PRIMARY KEY,
+        plan_id TEXT NOT NULL,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT,
+        duration_minutes INTEGER NOT NULL DEFAULT 5,
+        notes TEXT,
+        is_completed INTEGER NOT NULL DEFAULT 0,
+        payload_json TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (plan_id) REFERENCES service_plans (id) ON DELETE CASCADE
+      );
+    ''');
+
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS cue_presets (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT,
+        duration_minutes INTEGER NOT NULL DEFAULT 5,
+        icon_name TEXT,
+        payload_json TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
+    // 2. Custom User Worship Songs
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS custom_songs (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL,
+        musical_key TEXT NOT NULL DEFAULT 'C',
+        ccli TEXT,
+        category TEXT NOT NULL DEFAULT 'Custom',
+        sections_json TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    ''');
+
+    // 3. User Media Assets (Slides & Imported Media)
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS user_media (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Presentation',
+        type TEXT NOT NULL DEFAULT 'slide',
+        image_path TEXT,
+        video_path TEXT,
+        title_text TEXT,
+        subtitle_text TEXT,
+        created_at INTEGER NOT NULL
+      );
+    ''');
+
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS media_file_paths (
+        path TEXT PRIMARY KEY,
+        media_type TEXT NOT NULL, -- 'video' or 'photo'
+        added_at INTEGER NOT NULL
+      );
+    ''');
+
+    // 4. Church Identity & Logo Templates
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS church_logo_templates (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        tagline TEXT,
+        monogram TEXT,
+        template TEXT NOT NULL,
+        image_path TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
+      );
+    ''');
+
+    _db!.execute('CREATE INDEX IF NOT EXISTS idx_service_cues_plan_id ON service_cues(plan_id);');
+    _db!.execute('CREATE INDEX IF NOT EXISTS idx_cue_presets_type ON cue_presets(type);');
+    _db!.execute('CREATE INDEX IF NOT EXISTS idx_custom_songs_title ON custom_songs(title);');
+    _db!.execute('CREATE INDEX IF NOT EXISTS idx_media_file_paths_type ON media_file_paths(media_type);');
+  }
+
+  void _migrate(int fromVersion, int toVersion) {
+    if (fromVersion < 2) {
+      _createTables();
+    }
+  }
+
+  // ── Service Plans & Cues CRUD Operations ──────────────────────────────────
+
+  List<ServicePlan> getAllPlans() {
+    if (_db == null) return [];
+
+    try {
+      final plansResult = _db!.select(
+        'SELECT id, title, theme, leader, date, created_at, updated_at FROM service_plans ORDER BY updated_at DESC;',
+      );
+
+      final List<ServicePlan> plans = [];
+      for (final row in plansResult) {
+        final planId = row['id'] as String;
+        final cuesResult = _db!.select(
+          'SELECT id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json FROM service_cues WHERE plan_id = ? ORDER BY sort_order ASC;',
+          [planId],
+        );
+
+        final items = cuesResult.map((cRow) {
+          Map<String, dynamic> payload = {};
+          final payloadStr = cRow['payload_json'] as String?;
+          if (payloadStr != null && payloadStr.isNotEmpty) {
+            try {
+              payload = json.decode(payloadStr) as Map<String, dynamic>;
+            } catch (_) {}
+          }
+
+          return ServiceCueItem(
+            id: cRow['id'] as String,
+            type: ServiceCueType.fromString(cRow['type'] as String?),
+            title: cRow['title'] as String,
+            subtitle: (cRow['subtitle'] as String?) ?? '',
+            durationMinutes: (cRow['duration_minutes'] as int?) ?? 5,
+            notes: (cRow['notes'] as String?) ?? '',
+            isCompleted: (cRow['is_completed'] as int? ?? 0) == 1,
+            payload: payload,
+          );
+        }).toList();
+
+        plans.add(
+          ServicePlan(
+            id: planId,
+            title: row['title'] as String,
+            theme: (row['theme'] as String?) ?? '',
+            leader: (row['leader'] as String?) ?? '',
+            date: (row['date'] as String?) ?? '',
+            createdAtEpochMs: (row['created_at'] as int?) ?? 0,
+            updatedAtEpochMs: (row['updated_at'] as int?) ?? 0,
+            items: items,
+          ),
+        );
+      }
+
+      return plans;
+    } catch (e) {
+      Logger.error('AppDatabase.getAllPlans error: $e');
+      return [];
+    }
+  }
+
+  void savePlan(ServicePlan plan) {
+    if (_db == null) return;
+
+    _db!.execute('BEGIN TRANSACTION;');
+    try {
+      final planStmt = _db!.prepare('''
+        INSERT OR REPLACE INTO service_plans (id, title, theme, leader, date, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?);
+      ''');
+
+      planStmt.execute([
+        plan.id,
+        plan.title,
+        plan.theme,
+        plan.leader,
+        plan.date,
+        plan.createdAtEpochMs,
+        plan.updatedAtEpochMs,
+      ]);
+      planStmt.close();
+
+      _db!.execute('DELETE FROM service_cues WHERE plan_id = ?;', [plan.id]);
+
+      final cueStmt = _db!.prepare('''
+        INSERT INTO service_cues (id, plan_id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json, sort_order)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+
+      for (int i = 0; i < plan.items.length; i++) {
+        final cue = plan.items[i];
+        cueStmt.execute([
+          cue.id,
+          plan.id,
+          cue.type.name,
+          cue.title,
+          cue.subtitle,
+          cue.durationMinutes,
+          cue.notes,
+          cue.isCompleted ? 1 : 0,
+          json.encode(cue.payload),
+          i,
+        ]);
+      }
+      cueStmt.close();
+
+      _db!.execute('COMMIT;');
+    } catch (e) {
+      _db!.execute('ROLLBACK;');
+      Logger.error('AppDatabase.savePlan error for ${plan.id}: $e');
+      rethrow;
+    }
+  }
+
+  void deletePlan(String planId) {
+    if (_db == null) return;
+    try {
+      _db!.execute('DELETE FROM service_plans WHERE id = ?;', [planId]);
+    } catch (e) {
+      Logger.error('AppDatabase.deletePlan error for $planId: $e');
+    }
+  }
+
+  // ── Cue Presets & Templates Operations ───────────────────────────────────
+
+  List<PresetTemplateItem> getPresets({ServiceCueType? type}) {
+    if (_db == null) return [];
+
+    try {
+      final ResultSet result;
+      if (type != null) {
+        result = _db!.select(
+          'SELECT id, type, title, subtitle, duration_minutes, icon_name, payload_json, sort_order FROM cue_presets WHERE type = ? ORDER BY sort_order ASC;',
+          [type.name],
+        );
+      } else {
+        result = _db!.select(
+          'SELECT id, type, title, subtitle, duration_minutes, icon_name, payload_json, sort_order FROM cue_presets ORDER BY sort_order ASC;',
+        );
+      }
+
+      return result.map((row) {
+        Map<String, dynamic> payload = {};
+        final payloadStr = row['payload_json'] as String?;
+        if (payloadStr != null && payloadStr.isNotEmpty) {
+          try {
+            payload = json.decode(payloadStr) as Map<String, dynamic>;
+          } catch (_) {}
+        }
+
+        return PresetTemplateItem(
+          id: row['id'] as String,
+          type: ServiceCueType.fromString(row['type'] as String?),
+          title: row['title'] as String,
+          subtitle: (row['subtitle'] as String?) ?? '',
+          durationMinutes: (row['duration_minutes'] as int?) ?? 5,
+          iconName: (row['icon_name'] as String?) ?? '',
+          payload: payload,
+          sortOrder: (row['sort_order'] as int?) ?? 0,
+        );
+      }).toList();
+    } catch (e) {
+      Logger.error('AppDatabase.getPresets error: $e');
+      return [];
+    }
+  }
+
+  void savePreset(PresetTemplateItem preset) {
+    if (_db == null) return;
+    try {
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO cue_presets (id, type, title, subtitle, duration_minutes, icon_name, payload_json, sort_order)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+      stmt.execute([
+        preset.id,
+        preset.type.name,
+        preset.title,
+        preset.subtitle,
+        preset.durationMinutes,
+        preset.iconName,
+        json.encode(preset.payload),
+        preset.sortOrder,
+      ]);
+      stmt.close();
+    } catch (e) {
+      Logger.error('AppDatabase.savePreset error: $e');
+    }
+  }
+
+  // ── Custom User Worship Songs ─────────────────────────────────────────────
+
+  List<SongItem> getAllCustomSongs() {
+    if (_db == null) return [];
+    try {
+      final result = _db!.select(
+        'SELECT id, title, artist, musical_key, ccli, category, sections_json FROM custom_songs ORDER BY created_at DESC;',
+      );
+
+      return result.map((row) {
+        final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
+        final sections = sectionsRaw
+            .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+            .toList();
+
+        return SongItem(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          artist: row['artist'] as String,
+          key: (row['musical_key'] as String?) ?? 'C',
+          ccli: (row['ccli'] as String?) ?? '',
+          category: (row['category'] as String?) ?? 'Custom',
+          sections: sections,
+        );
+      }).toList();
+    } catch (e) {
+      Logger.error('AppDatabase.getAllCustomSongs error: $e');
+      return [];
+    }
+  }
+
+  void saveCustomSong(SongItem song) {
+    if (_db == null) return;
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM custom_songs WHERE id = ?), ?), ?);
+      ''');
+      stmt.execute([
+        song.id,
+        song.title,
+        song.artist,
+        song.key,
+        song.ccli,
+        song.category,
+        json.encode(song.sections.map((s) => s.toJson()).toList()),
+        song.id,
+        now,
+        now,
+      ]);
+      stmt.close();
+    } catch (e) {
+      Logger.error('AppDatabase.saveCustomSong error: $e');
+    }
+  }
+
+  void deleteCustomSong(String songId) {
+    if (_db == null) return;
+    try {
+      _db!.execute('DELETE FROM custom_songs WHERE id = ?;', [songId]);
+    } catch (e) {
+      Logger.error('AppDatabase.deleteCustomSong error: $e');
+    }
+  }
+
+  // ── User Media Assets & Library ───────────────────────────────────────────
+
+  List<MediaItem> getAllMediaItems() {
+    if (_db == null) return [];
+    try {
+      final result = _db!.select(
+        'SELECT id, title, category, type, image_path, title_text, subtitle_text, css_background, thumb FROM user_media ORDER BY created_at ASC;',
+      );
+
+      return result.map((row) {
+        return MediaItem(
+          id: row['id'] as String,
+          title: row['title'] as String,
+          category: (row['category'] as String?) ?? 'Presentation',
+          type: (row['type'] as String?) ?? 'slide',
+          imagePath: row['image_path'] as String?,
+          titleText: row['title_text'] as String?,
+          subtitleText: row['subtitle_text'] as String?,
+          cssBackground: row['css_background'] as String?,
+          thumb: (row['thumb'] as String?) ?? 'amber',
+        );
+      }).toList();
+    } catch (e) {
+      Logger.error('AppDatabase.getAllMediaItems error: $e');
+      return [];
+    }
+  }
+
+  void saveMediaItem(MediaItem item) {
+    if (_db == null) return;
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO user_media (id, title, category, type, image_path, title_text, subtitle_text, css_background, thumb, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT created_at FROM user_media WHERE id = ?), ?));
+      ''');
+      stmt.execute([
+        item.id,
+        item.title,
+        item.category,
+        item.type,
+        item.imagePath,
+        item.titleText,
+        item.subtitleText,
+        item.cssBackground,
+        item.thumb,
+        item.id,
+        now,
+      ]);
+      stmt.close();
+    } catch (e) {
+      Logger.error('AppDatabase.saveMediaItem error: $e');
+    }
+  }
+
+  void saveAllMediaItems(List<MediaItem> items) {
+    if (_db == null) return;
+    _db!.execute('BEGIN TRANSACTION;');
+    try {
+      _db!.execute('DELETE FROM user_media;');
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stmt = _db!.prepare('''
+        INSERT INTO user_media (id, title, category, type, image_path, title_text, subtitle_text, css_background, thumb, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+      for (final item in items) {
+        stmt.execute([
+          item.id,
+          item.title,
+          item.category,
+          item.type,
+          item.imagePath,
+          item.titleText,
+          item.subtitleText,
+          item.cssBackground,
+          item.thumb,
+          now,
+        ]);
+      }
+      stmt.close();
+      _db!.execute('COMMIT;');
+    } catch (e) {
+      _db!.execute('ROLLBACK;');
+      Logger.error('AppDatabase.saveAllMediaItems error: $e');
+    }
+  }
+
+  void deleteMediaItem(String mediaId) {
+    if (_db == null) return;
+    try {
+      _db!.execute('DELETE FROM user_media WHERE id = ?;', [mediaId]);
+    } catch (e) {
+      Logger.error('AppDatabase.deleteMediaItem error: $e');
+    }
+  }
+
+  List<String> getMediaFilePaths(String mediaType) {
+    if (_db == null) return [];
+    try {
+      final result = _db!.select(
+        'SELECT path FROM media_file_paths WHERE media_type = ? ORDER BY added_at DESC;',
+        [mediaType],
+      );
+      return result.map((r) => r['path'] as String).toList();
+    } catch (e) {
+      Logger.error('AppDatabase.getMediaFilePaths error: $e');
+      return [];
+    }
+  }
+
+  void saveMediaFilePaths(String mediaType, List<String> paths) {
+    if (_db == null) return;
+    _db!.execute('BEGIN TRANSACTION;');
+    try {
+      _db!.execute('DELETE FROM media_file_paths WHERE media_type = ?;', [mediaType]);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO media_file_paths (path, media_type, added_at)
+        VALUES (?, ?, ?);
+      ''');
+      for (int i = 0; i < paths.length; i++) {
+        stmt.execute([paths[i], mediaType, now - i]);
+      }
+      stmt.close();
+      _db!.execute('COMMIT;');
+    } catch (e) {
+      _db!.execute('ROLLBACK;');
+      Logger.error('AppDatabase.saveMediaFilePaths error: $e');
+    }
+  }
+
+  // ── Church Logo & Identity Templates ─────────────────────────────────────
+
+  List<ChurchLogoInfo> getAllLogoTemplates() {
+    if (_db == null) return [];
+    try {
+      final result = _db!.select(
+        'SELECT id, name, tagline, monogram, template, image_path, sort_order FROM church_logo_templates ORDER BY sort_order ASC;',
+      );
+      return result.map((row) {
+        return ChurchLogoInfo(
+          id: row['id'] as String,
+          name: row['name'] as String,
+          tagline: (row['tagline'] as String?) ?? '',
+          monogram: (row['monogram'] as String?) ?? '',
+          template: (row['template'] as String?) ?? 'emblem',
+          imagePath: (row['image_path'] as String?) ?? '',
+        );
+      }).toList();
+    } catch (e) {
+      Logger.error('AppDatabase.getAllLogoTemplates error: $e');
+      return [];
+    }
+  }
+
+  void saveLogoTemplate(ChurchLogoInfo logo, {int sortOrder = 0}) {
+    if (_db == null) return;
+    try {
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO church_logo_templates (id, name, tagline, monogram, template, image_path, sort_order, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+      stmt.execute([
+        logo.id,
+        logo.name,
+        logo.tagline,
+        logo.monogram,
+        logo.template,
+        logo.imagePath,
+        sortOrder,
+        DateTime.now().millisecondsSinceEpoch,
+      ]);
+      stmt.close();
+    } catch (e) {
+      Logger.error('AppDatabase.saveLogoTemplate error: $e');
+    }
+  }
+
+  void saveAllLogoTemplates(List<ChurchLogoInfo> templates) {
+    if (_db == null) return;
+    _db!.execute('BEGIN TRANSACTION;');
+    try {
+      _db!.execute('DELETE FROM church_logo_templates;');
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stmt = _db!.prepare('''
+        INSERT INTO church_logo_templates (id, name, tagline, monogram, template, image_path, sort_order, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+      for (int i = 0; i < templates.length; i++) {
+        final t = templates[i];
+        stmt.execute([
+          t.id,
+          t.name,
+          t.tagline,
+          t.monogram,
+          t.template,
+          t.imagePath,
+          i,
+          now,
+        ]);
+      }
+      stmt.close();
+      _db!.execute('COMMIT;');
+    } catch (e) {
+      _db!.execute('ROLLBACK;');
+      Logger.error('AppDatabase.saveAllLogoTemplates error: $e');
+    }
+  }
+
+  void deleteLogoTemplate(String templateId) {
+    if (_db == null) return;
+    try {
+      _db!.execute('DELETE FROM church_logo_templates WHERE id = ?;', [templateId]);
+    } catch (e) {
+      Logger.error('AppDatabase.deleteLogoTemplate error: $e');
+    }
+  }
+}

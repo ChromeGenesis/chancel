@@ -231,3 +231,48 @@ class ServicePlan {
     updatedAtEpochMs: json['updatedAtEpochMs'] ?? 0,
   );
 }
+
+/// Represents a reusable template/preset stored in SQLite for pickers (stage cues, alerts, countdowns, branding).
+class PresetTemplateItem {
+  final String id;
+  final ServiceCueType type;
+  final String title;
+  final String subtitle;
+  final int durationMinutes;
+  final String iconName;
+  final Map<String, dynamic> payload;
+  final int sortOrder;
+
+  const PresetTemplateItem({
+    required this.id,
+    required this.type,
+    required this.title,
+    this.subtitle = '',
+    this.durationMinutes = 5,
+    this.iconName = '',
+    this.payload = const {},
+    this.sortOrder = 0,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'type': type.name,
+    'title': title,
+    'subtitle': subtitle,
+    'durationMinutes': durationMinutes,
+    'iconName': iconName,
+    'payload': payload,
+    'sortOrder': sortOrder,
+  };
+
+  factory PresetTemplateItem.fromJson(Map<String, dynamic> json) => PresetTemplateItem(
+    id: json['id'] ?? '',
+    type: ServiceCueType.fromString(json['type']),
+    title: json['title'] ?? '',
+    subtitle: json['subtitle'] ?? '',
+    durationMinutes: json['durationMinutes'] ?? 5,
+    iconName: json['iconName'] ?? '',
+    payload: (json['payload'] as Map<String, dynamic>?) ?? {},
+    sortOrder: json['sortOrder'] ?? 0,
+  );
+}

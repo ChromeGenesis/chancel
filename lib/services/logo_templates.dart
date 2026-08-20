@@ -1,9 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import 'database/app_database.dart';
 import 'display_sync.dart';
 import 'logger.dart';
 
@@ -28,45 +26,47 @@ class LogoTemplate {
 const List<LogoTemplate> kLogoTemplates = [
   LogoTemplate(
     id: 'emblem',
-    label: 'Classic Emblem',
-    description: 'Gold monogram tile',
-    icon: Icons.church,
-  ),
-  LogoTemplate(
-    id: 'photo',
-    label: 'Church Photo',
-    description: 'Photo with name overlay',
-    icon: Icons.photo_camera_back,
-  ),
-  LogoTemplate(
-    id: 'minimal',
-    label: 'Minimal Text',
-    description: 'Centered text only',
-    icon: Icons.text_fields,
-  ),
-  LogoTemplate(
-    id: 'badge',
-    label: 'Circle Badge',
-    description: 'Ring monogram medallion',
-    icon: Icons.circle_outlined,
+    label: 'Emblem',
+    description: 'Gold-framed logo with typography and tagline',
+    icon: Icons.shield_outlined,
   ),
   LogoTemplate(
     id: 'giving',
-    label: 'Tithes & Offering',
-    description: 'First Bank giving card',
-    icon: Icons.volunteer_activism,
+    label: 'First Bank Giving',
+    description:
+        'First Bank tithes & offerings card with account numbers & USSD',
+    icon: Icons.account_balance_outlined,
   ),
   LogoTemplate(
-    id: 'cross',
-    label: 'Amber Cross',
-    description: 'Cross emblem style',
-    icon: Icons.add,
+    id: 'welcome',
+    label: 'Welcome',
+    description: 'Warm greeting layout for guests and pre-service',
+    icon: Icons.celebration_outlined,
+  ),
+  LogoTemplate(
+    id: 'photo',
+    label: 'Photo',
+    description: 'Photo card with monogram and church details',
+    icon: Icons.photo_outlined,
+  ),
+  LogoTemplate(
+    id: 'clean',
+    label: 'Clean',
+    description: 'Minimalist logo with subtitle for modern sanctuaries',
+    icon: Icons.crop_square_outlined,
   ),
   LogoTemplate(
     id: 'blank',
-    label: 'Blank',
-    description: 'Background only',
-    icon: Icons.crop_square,
+    label: 'Blank / Picture Only',
+    description:
+        'Pure background image with zero text overlays — perfect for custom flyer graphics',
+    icon: Icons.image_outlined,
+  ),
+  LogoTemplate(
+    id: 'bold',
+    label: 'Bold Gold',
+    description: 'Grand golden emblem for major conferences & vigils',
+    icon: Icons.workspace_premium_outlined,
   ),
 ];
 
@@ -74,11 +74,10 @@ LogoTemplate logoTemplateById(String id) {
   for (final t in kLogoTemplates) {
     if (t.id == id) return t;
   }
-  // Never silently fall back to a specific layout: an unknown id means the
-  // requesting side is running a different catalog version (e.g. a projector
-  // window that predates a template). Rendering nothing (the blank layout)
-  // is far less confusing than showing the wrong template — which is how a
-  // photo used to end up rendered as the Classic Emblem.
+  // Legacy aliases
+  if (id == 'cross' || id == 'dove') {
+    return kLogoTemplates.firstWhere((t) => t.id == 'emblem');
+  }
   return kLogoTemplates.firstWhere((t) => t.id == 'blank');
 }
 
@@ -87,14 +86,9 @@ LogoTemplate logoTemplateById(String id) {
 /// [ChurchLogoInfo] (name, tagline, style, monogram, photo), so editing one
 /// card never affects another and a photo attached to a card stays on that
 /// card. Built-ins are seeded once from the app's current logo config and the
-/// whole deck persists to SharedPreferences.
+/// whole deck persists to AppDatabase.
 class LogoTemplateStore extends ChangeNotifier {
   static final LogoTemplateStore instance = LogoTemplateStore._();
-
-  // v3: replaced 'banner' with 'giving' (First Bank tithes card); bumping
-  // forces a fresh reseed so the new template appears and the orphaned banner
-  // slot (which renders blank) is cleaned out.
-  static const String _storageKey = 'rhema_logo_templates_v3';
 
   List<ChurchLogoInfo> _templates = [];
   bool _loaded = false;
@@ -102,7 +96,7 @@ class LogoTemplateStore extends ChangeNotifier {
   /// All templates (built-ins first, then user-created), in deck order.
   List<ChurchLogoInfo> get templates => List.unmodifiable(_templates);
 
-  /// True once SharedPreferences has been consulted (deck can render then).
+  /// True once SQLite has been consulted (deck can render then).
   bool get isLoaded => _loaded;
 
   ChurchLogoInfo? byId(String id) {
@@ -148,40 +142,22 @@ class LogoTemplateStore extends ChangeNotifier {
 
   Future<void> _load() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_storageKey);
-      if (saved != null) {
-        final List<dynamic> list = json.decode(saved);
-        final loaded = list
-            .map((e) => ChurchLogoInfo.fromJson(e as Map<String, dynamic>))
-            .where((l) => l.id.isNotEmpty)
-            .toList();
-        _templates = loaded.isNotEmpty ? loaded : _seedAndGet();
+      final db = AppDatabase.instance;
+      await db.init();
+
+      final dbTemplates = db.getAllLogoTemplates();
+      if (dbTemplates.isNotEmpty) {
+        _templates = dbTemplates;
       } else {
-        _templates = _seedAndGet();
+        _seedFromCurrentConfig();
+        db.saveAllLogoTemplates(_templates);
       }
     } catch (e) {
-      Logger.error('Error loading logo templates: $e');
-      _templates = _seedAndGet();
-    }
-    _loaded = true;
-    notifyListeners();
-  }
-
-  List<ChurchLogoInfo> _seedAndGet() {
-    _seedFromCurrentConfig();
-    return _templates;
-  }
-
-  Future<void> _save() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _storageKey,
-        json.encode(_templates.map((l) => l.toJson()).toList()),
-      );
-    } catch (e) {
-      Logger.error('Error saving logo templates: $e');
+      Logger.error('Error loading logo templates from SQLite: $e');
+      _seedFromCurrentConfig();
+    } finally {
+      _loaded = true;
+      notifyListeners();
     }
   }
 
@@ -189,7 +165,7 @@ class LogoTemplateStore extends ChangeNotifier {
     final idx = _templates.indexWhere((l) => l.id == logo.id);
     if (idx == -1) return;
     _templates[idx] = logo;
-    await _save();
+    AppDatabase.instance.saveLogoTemplate(logo, sortOrder: idx);
     notifyListeners();
   }
 
@@ -200,14 +176,14 @@ class LogoTemplateStore extends ChangeNotifier {
       id: 'custom-${DateTime.now().millisecondsSinceEpoch}',
     );
     _templates.add(saved);
-    await _save();
+    AppDatabase.instance.saveLogoTemplate(saved, sortOrder: _templates.length - 1);
     notifyListeners();
     return saved;
   }
 
   Future<void> deleteTemplate(String id) async {
     _templates.removeWhere((l) => l.id == id);
-    await _save();
+    AppDatabase.instance.deleteLogoTemplate(id);
     notifyListeners();
   }
 }

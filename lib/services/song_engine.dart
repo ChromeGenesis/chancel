@@ -2,16 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 import '../constants/app_assets.dart';
 import '../models/models.dart';
+import 'database/app_database.dart';
+import 'database/database_seeder.dart';
 import 'logger.dart';
 
 class SongEngine {
   static final SongEngine instance = SongEngine._();
-  static const String _storageKey = 'rhema_songs_database';
-  static const String _customStorageKey = 'rhema_custom_songs_database';
 
   Database? _db;
   List<SongItem> _songs = [];
@@ -88,6 +87,8 @@ class SongEngine {
     }
     _songs = List.from(defaultSongs);
   }
+
+  Future<void> init() => loadSongsAsync();
 
   Future<void> loadSongsAsync() async {
     if (_isLoaded) return;
@@ -277,28 +278,19 @@ class SongEngine {
 
   Future<List<SongItem>> _loadCustomSongs() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      var saved = prefs.getString(_customStorageKey);
-      saved ??= prefs.getString(_storageKey);
-      if (saved != null) {
-        final List<dynamic> list = json.decode(saved);
-        return list
-            .map((e) => SongItem.fromJson(e as Map<String, dynamic>))
-            .toList();
-      }
-    } catch (e) {
-      Logger.error('Error loading custom songs: $e');
-    }
-    return [];
-  }
+      final db = AppDatabase.instance;
+      await db.init();
+      final songs = db.getAllCustomSongs();
+      if (songs.isNotEmpty) return songs;
 
-  Future<void> _saveCustomSongs() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = _customSongs.map((s) => s.toJson()).toList();
-      await prefs.setString(_customStorageKey, json.encode(list));
+      // First run: seed default custom songs directly into SQLite
+      for (final s in DatabaseSeeder.defaultCustomSongs) {
+        db.saveCustomSong(s);
+      }
+      return db.getAllCustomSongs();
     } catch (e) {
-      Logger.error('Error saving custom songs: $e');
+      Logger.error('Error loading custom songs from SQLite: $e');
+      return DatabaseSeeder.defaultCustomSongs;
     }
   }
 
@@ -325,7 +317,7 @@ class SongEngine {
     _customSongs.insert(0, newSong);
     _songs.insert(0, newSong);
     _songMap[newSong.id] = newSong;
-    _saveCustomSongs();
+    AppDatabase.instance.saveCustomSong(newSong);
     return newSong;
   }
 
@@ -333,7 +325,7 @@ class SongEngine {
     _customSongs.removeWhere((s) => s.id == songId);
     _songs.removeWhere((s) => s.id == songId);
     _songMap.remove(songId);
-    _saveCustomSongs();
+    AppDatabase.instance.deleteCustomSong(songId);
   }
 
   static final RegExp _headerPattern = RegExp(

@@ -213,6 +213,11 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): _openAddCueModal,
         const SingleActivator(LogicalKeyboardKey.pageDown): () => _service.advanceCue(),
         const SingleActivator(LogicalKeyboardKey.pageUp): () => _service.previousCue(),
+        const SingleActivator(LogicalKeyboardKey.space): () {
+          if (selectedCue != null) {
+            _service.fireCue(selectedCue);
+          }
+        },
         const SingleActivator(LogicalKeyboardKey.space, control: true): () {
           if (selectedCue != null) {
             _service.fireCue(selectedCue);
@@ -220,7 +225,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         },
       },
       child: Focus(
-        autofocus: false,
+        autofocus: true,
         child: Column(
           children: [
             // ── Top Header Toolbar ──────────────────────────────────────────
@@ -469,7 +474,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                           setState(() => _selectedCueIndex = index);
                                           _service.jumpToCue(index);
                                         },
-                                        onFireLive: () {
+                                        onDoubleTap: () {
                                           setState(() => _selectedCueIndex = index);
                                           _service.fireCue(item);
                                         },

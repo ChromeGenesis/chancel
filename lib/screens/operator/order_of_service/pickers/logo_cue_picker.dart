@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../models/models.dart';
+import '../../../../services/database/app_database.dart';
+import '../../../../services/database/database_seeder.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
+import '../../../../widgets/shared/app_icon_registry.dart';
 
 class LogoPresetItem {
   final String id;
@@ -27,37 +31,22 @@ class LogoCuePicker extends StatelessWidget {
     required this.onPresetSelected,
   });
 
-  static const List<LogoPresetItem> presets = [
-    LogoPresetItem(
-      id: 'emblem',
-      title: 'Sanctuary Church Emblem',
-      subtitle: 'Main church logo & sanctuary branding template',
-      icon: Icons.church_outlined,
-    ),
-    LogoPresetItem(
-      id: 'giving_first_bank',
-      title: 'First Bank Giving Template',
-      subtitle: 'Church bank accounts for tithes & offerings',
-      icon: Icons.account_balance_outlined,
-    ),
-    LogoPresetItem(
-      id: 'theme_banner',
-      title: 'Annual Faith Theme Banner',
-      subtitle: 'Vision, faith declaration & theme of the month',
-      icon: Icons.auto_awesome_outlined,
-    ),
-    LogoPresetItem(
-      id: 'welcome_emblem',
-      title: 'Welcome & Fellowship Emblem',
-      subtitle: 'First-time visitors greeting & reception slide',
-      icon: Icons.handshake_outlined,
-    ),
-  ];
+  List<LogoPresetItem> _getPresets() {
+    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.logo);
+    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultLogoPresets;
+    return items.map((p) => LogoPresetItem(
+      id: p.id,
+      title: p.title,
+      subtitle: p.subtitle,
+      icon: AppIconRegistry.resolve(p.iconName, fallback: Icons.church_outlined),
+    )).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final isDark = context.isDark;
+    final presets = _getPresets();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

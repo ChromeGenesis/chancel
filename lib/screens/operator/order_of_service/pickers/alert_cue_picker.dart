@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../models/models.dart';
+import '../../../../services/database/app_database.dart';
+import '../../../../services/database/database_seeder.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
 
@@ -13,16 +16,16 @@ class AlertCuePicker extends StatelessWidget {
     required this.onAlertSelected,
   });
 
-  static const List<String> samples = [
-    'Nursery Call: Parent of Baby #12 please come to the nursery',
-    'Vehicle Notice: Silver Sedan blocking the entrance driveway',
-    'Giving: Tithes & Offerings can be transferred to First Bank',
-    'Welcome to all our first time worshippers today!',
-  ];
+  List<String> _getAlerts() {
+    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.alert);
+    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultAlertPresets;
+    return items.map((p) => p.title).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final samples = _getAlerts();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

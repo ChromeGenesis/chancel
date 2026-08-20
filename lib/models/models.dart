@@ -60,7 +60,7 @@ class SongSection {
   final String name;
   final List<String> lines;
 
-  SongSection({required this.name, required this.lines});
+  const SongSection({required this.name, required this.lines});
 
   Map<String, dynamic> toJson() => {'name': name, 'lines': lines};
 
@@ -135,7 +135,7 @@ class SongItem {
   final String category;
   final List<SongSection> sections;
 
-  SongItem({
+  const SongItem({
     required this.id,
     required this.title,
     required this.artist,

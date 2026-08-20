@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../../models/models.dart';
+import '../../../../services/database/app_database.dart';
+import '../../../../services/database/database_seeder.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
 
@@ -23,16 +26,22 @@ class CountdownCuePicker extends StatelessWidget {
     required this.onPresetSelected,
   });
 
-  static const List<CountdownPresetItem> presets = [
-    CountdownPresetItem(label: '3 Minutes', seconds: 180),
-    CountdownPresetItem(label: '5 Minutes', seconds: 300),
-    CountdownPresetItem(label: '10 Minutes', seconds: 600),
-    CountdownPresetItem(label: '15 Minutes', seconds: 900),
-  ];
+  List<CountdownPresetItem> _getPresets() {
+    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.countdown);
+    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultCountdownPresets;
+    return items.map((p) {
+      final secs = p.payload['countdownSeconds'] as int? ?? (p.durationMinutes * 60);
+      return CountdownPresetItem(
+        label: '${secs ~/ 60} Minutes',
+        seconds: secs,
+      );
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final presets = _getPresets();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

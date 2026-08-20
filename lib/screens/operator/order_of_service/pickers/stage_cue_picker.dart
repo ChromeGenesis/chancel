@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../models/models.dart';
+import '../../../../services/database/app_database.dart';
+import '../../../../services/database/database_seeder.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
+import '../../../../widgets/shared/app_icon_registry.dart';
 
 class StageCuePresetItem {
   final String title;
@@ -27,68 +31,16 @@ class StageCuePicker extends StatelessWidget {
     required this.onPresetSelected,
   });
 
-  static const List<StageCuePresetItem> presets = [
-    StageCuePresetItem(
-      title: 'Welcome & Pastoral Greetings',
-      subtitle: 'Guest Reception & Announcements',
-      duration: 5,
-      icon: Icons.waving_hand_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Opening Prayer & Invocation',
-      subtitle: 'Service Dedication & Thanksgiving',
-      duration: 5,
-      icon: Icons.volunteer_activism_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Praise & Worship Session',
-      subtitle: 'Worship Team & Choir Ministrations',
-      duration: 20,
-      icon: Icons.music_note_rounded,
-    ),
-    StageCuePresetItem(
-      title: 'Congregational Scripture Reading',
-      subtitle: 'Passage Declaration & Reading',
-      duration: 5,
-      icon: Icons.menu_book_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Announcements & Upcoming Events',
-      subtitle: 'Church Secretary / Video Notices',
-      duration: 5,
-      icon: Icons.campaign_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Sermon / Main Message',
-      subtitle: 'Pastor / Guest Minister',
-      duration: 40,
-      icon: Icons.mic_external_on_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Tithes, Offering & Ministrations',
-      subtitle: 'Giving & Financial Blessing',
-      duration: 8,
-      icon: Icons.payments_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Altar Call & Healing Ministry',
-      subtitle: 'Salvation & Personal Ministry',
-      duration: 10,
-      icon: Icons.favorite_border_rounded,
-    ),
-    StageCuePresetItem(
-      title: 'Holy Communion Session',
-      subtitle: 'The Lord\'s Supper & Fellowship',
-      duration: 15,
-      icon: Icons.wine_bar_outlined,
-    ),
-    StageCuePresetItem(
-      title: 'Benediction & Closing Blessing',
-      subtitle: 'Pastoral Blessing & Dismissal',
-      duration: 3,
-      icon: Icons.star_border_rounded,
-    ),
-  ];
+  List<StageCuePresetItem> _getPresets() {
+    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.header);
+    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultStageCuePresets;
+    return items.map((p) => StageCuePresetItem(
+      title: p.title,
+      subtitle: p.subtitle,
+      duration: p.durationMinutes,
+      icon: AppIconRegistry.resolve(p.iconName, fallback: Icons.flag_outlined),
+    )).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +64,7 @@ class StageCuePicker extends StatelessWidget {
             child: Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: presets.map((preset) {
+              children: _getPresets().map((preset) {
                 final isChosen = currentTitle == preset.title;
                 return HoverBuilder(
                   builder: (context, isHovered) {
