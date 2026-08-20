@@ -461,8 +461,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                     itemBuilder: (context, index) {
                                       final item = cues[index];
                                       final isSelected = _selectedCueIndex == index;
-                                      final isLive = _displaySync.state.isLive &&
-                                          _service.activeCueIndex == index;
+                                      final isLive = _service.isCueLive(item, _displaySync.state);
 
                                       return ServiceCueCard(
                                         key: ValueKey(item.id),
@@ -495,8 +494,8 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                       cue: selectedCue,
                       cueIndex: _selectedCueIndex,
                       totalCues: cues.length,
-                      isLive: _displaySync.state.isLive &&
-                          _service.activeCueIndex == _selectedCueIndex,
+                      isLive: selectedCue != null &&
+                          _service.isCueLive(selectedCue, _displaySync.state),
                       onFireLive: () {
                         if (selectedCue != null) {
                           _service.fireCue(selectedCue);

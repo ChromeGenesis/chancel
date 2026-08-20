@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/logo_templates.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
@@ -195,34 +196,57 @@ class CuePreviewPane extends StatelessWidget {
         );
 
       case ServiceCueType.logo:
+        final tplId = cue.logoTemplateId ?? 'emblem';
+        final tpl = logoTemplateById(tplId);
+        final tplName = tpl.label;
+
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: colors.surface.withAlpha(isDark ? 120 : 160),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: colors.border.withAlpha(isDark ? 40 : 30),
+              color: colors.emeraldLive.withAlpha(80),
             ),
           ),
           child: Column(
             children: [
-              Icon(Icons.church_outlined, size: 28, color: colors.emeraldLive),
+              Icon(tpl.icon, size: 28, color: colors.emeraldLive),
               const SizedBox(height: 6),
               Text(
-                'Church Branding Template',
+                cue.title.isNotEmpty ? cue.title : tplName,
+                textAlign: TextAlign.center,
                 style: OutfitStyle.get(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: colors.foreground,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Displays sanctuary emblem & identity on live TV',
-                textAlign: TextAlign.center,
-                style: OutfitStyle.get(
-                  fontSize: 11,
-                  color: colors.textSecondary,
+              if (cue.subtitle.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  cue.subtitle,
+                  textAlign: TextAlign.center,
+                  style: OutfitStyle.get(
+                    fontSize: 11,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: colors.emeraldLive.withAlpha(isDark ? 30 : 20),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  'Preset: $tplName',
+                  style: OutfitStyle.get(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: colors.emeraldLive,
+                  ),
                 ),
               ),
             ],
@@ -270,12 +294,12 @@ class CuePreviewPane extends StatelessWidget {
 
       case ServiceCueType.header:
         return Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: colors.surface.withAlpha(isDark ? 120 : 160),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: colors.border.withAlpha(isDark ? 40 : 30),
+              color: colors.border.withAlpha(isDark ? 50 : 35),
             ),
           ),
           child: Column(
@@ -283,24 +307,44 @@ class CuePreviewPane extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(Icons.flag_outlined, size: 16, color: colors.textSecondary),
+                  Icon(Icons.flag_outlined, size: 16, color: colors.primary),
                   const SizedBox(width: 6),
                   Text(
-                    'Stage Agenda Cue',
+                    'Stage Agenda & Program Marker',
                     style: OutfitStyle.get(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: colors.foreground,
+                      color: colors.primary,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
-                'This is an internal timing marker for the service sequence.',
+                cue.title,
                 style: OutfitStyle.get(
-                  fontSize: 11.5,
-                  color: colors.textSecondary,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: colors.foreground,
+                ),
+              ),
+              if (cue.subtitle.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  cue.subtitle,
+                  style: OutfitStyle.get(
+                    fontSize: 12,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Projects service item title card on TV & updates stage sequence.',
+                style: OutfitStyle.get(
+                  fontSize: 11,
+                  fontStyle: FontStyle.italic,
+                  color: colors.textSecondary.withAlpha(180),
                 ),
               ),
             ],

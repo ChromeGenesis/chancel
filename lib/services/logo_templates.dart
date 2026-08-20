@@ -106,6 +106,29 @@ class LogoTemplateStore extends ChangeNotifier {
     return null;
   }
 
+  /// Single Source of Truth: resolves a ChurchLogoInfo from a template ID or alias.
+  ChurchLogoInfo resolveTemplate(String? id, {String fallbackTitle = '', String fallbackSubtitle = ''}) {
+    if (id != null && id.isNotEmpty) {
+      final exact = byId(id) ?? byId('tpl-$id');
+      if (exact != null) return exact;
+
+      // Find by template style name
+      for (final t in _templates) {
+        if (t.template == id) return t;
+      }
+    }
+
+    final current = DisplaySyncService.instance.state.churchLogo;
+    final style = id != null && id.isNotEmpty ? logoTemplateById(id).id : current.template;
+    return byId('tpl-$style') ??
+        ChurchLogoInfo(
+          id: id != null && id.isNotEmpty ? 'tpl-$id' : current.id,
+          name: fallbackTitle.isNotEmpty ? fallbackTitle : current.name,
+          tagline: fallbackSubtitle.isNotEmpty ? fallbackSubtitle : current.tagline,
+          template: style,
+        );
+  }
+
   LogoTemplateStore._() {
     _load();
   }

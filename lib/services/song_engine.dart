@@ -56,7 +56,7 @@ class SongEngine {
     return null;
   }
 
-  /// Resolves a song by ID or title with graceful fallback to first song or synthetic item.
+  /// Resolves a song by ID or title with graceful fallback.
   SongItem resolveSong({
     String? id,
     required String title,
@@ -66,17 +66,39 @@ class SongEngine {
       final song = getSongById(id);
       if (song != null) return song;
     }
-    final qLower = title.toLowerCase();
+
+    // Clean prefix like "Praise: ", "Worship: ", "Hymn: ", "Praise Set: "
+    final cleanTitle = title
+        .replaceFirst(RegExp(r'^(Praise|Worship|Hymn|Special Song|Choruses|Praise Set)\s*:\s*', caseSensitive: false), '')
+        .trim();
+
+    final qLowerClean = cleanTitle.toLowerCase();
+    final qLowerRaw = title.toLowerCase();
+
+    // 1. Exact match on raw or cleaned title
     for (final s in _songs) {
-      if (s.title.toLowerCase() == qLower) return s;
+      final sTitleLower = s.title.toLowerCase();
+      if (sTitleLower == qLowerClean || sTitleLower == qLowerRaw) return s;
     }
-    if (_songs.isNotEmpty) return _songs.first;
+
+    // 2. Contains match
+    for (final s in _songs) {
+      final sTitleLower = s.title.toLowerCase();
+      if (sTitleLower.contains(qLowerClean) || qLowerClean.contains(sTitleLower)) {
+        return s;
+      }
+    }
+
+    // 3. Fallback to synthetic item representing this song
     return SongItem(
-      id: 'song_synthetic_${DateTime.now().millisecondsSinceEpoch}',
-      title: title,
-      artist: fallbackArtist.isNotEmpty ? fallbackArtist : 'Unknown Artist',
+      id: 'song_synthetic_${cleanTitle.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase()}',
+      title: cleanTitle.isNotEmpty ? cleanTitle : title,
+      artist: fallbackArtist.isNotEmpty ? fallbackArtist : 'Worship Team',
       sections: [
-        SongSection(name: 'Verse 1', lines: [title, fallbackArtist]),
+        SongSection(
+          name: 'Verse 1',
+          lines: [cleanTitle.isNotEmpty ? cleanTitle : title, fallbackArtist],
+        ),
       ],
     );
   }

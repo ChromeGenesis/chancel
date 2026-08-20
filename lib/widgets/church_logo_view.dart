@@ -1,11 +1,12 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/logo_templates.dart';
+import '../services/theme_service.dart';
 import 'first_bank_giving_template.dart';
+import 'shared/text_style_cache.dart';
 
 /// Single render path for the church logo screen, shared by the TV projector,
 /// the live-monitor preview, the Settings preview and the Media template cards.
@@ -79,9 +80,12 @@ class ChurchLogoView extends StatelessWidget {
       case 'emblem':
         return _emblem(context);
       case 'minimal':
+      case 'clean':
         return _minimal(context);
       case 'badge':
         return _badge(context);
+      case 'welcome':
+        return _welcome(context);
       case 'giving':
         return FirstBankGivingTemplate(
           nameFontSize: nameFontSize,
@@ -268,6 +272,49 @@ class ChurchLogoView extends StatelessWidget {
 
 
 
+  Widget _welcome(BuildContext context) {
+    final colors = context.colors;
+    final badgeLabel = logo.tagline.isNotEmpty ? logo.tagline.toUpperCase() : 'WELCOME TO MCFAN';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: nameFontSize * 0.5,
+            vertical: nameFontSize * 0.15,
+          ),
+          decoration: BoxDecoration(
+            color: colors.goldPrimary.withAlpha(40),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: colors.goldPrimary.withAlpha(120)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.celebration_outlined, color: colors.goldPrimary, size: taglineFontSize * 1.2),
+              SizedBox(width: taglineFontSize * 0.4),
+              Text(
+                badgeLabel,
+                style: OutfitStyle.get(
+                  fontSize: taglineFontSize * 0.9,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 2.0,
+                  color: colors.goldPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: nameFontSize * 0.3),
+        _name(context),
+        if (logo.tagline.isNotEmpty && logo.tagline.toUpperCase() != badgeLabel) ...[
+          SizedBox(height: nameFontSize * 0.18),
+          _tagline(context),
+        ],
+      ],
+    );
+  }
+
   // ── Shared pieces ────────────────────────────────────────────────────────
 
   Widget _name(BuildContext context) {
@@ -285,14 +332,15 @@ class ChurchLogoView extends StatelessWidget {
   }
 
   Widget _tagline(BuildContext context) {
+    final colors = context.colors;
     return Text(
       logo.tagline.toUpperCase(),
       textAlign: TextAlign.center,
-      style: GoogleFonts.outfit(
+      style: OutfitStyle.get(
         fontSize: taglineFontSize,
         letterSpacing: taglineFontSize * 0.28,
         fontWeight: FontWeight.bold,
-        color: const Color(0xFFF59E0B),
+        color: colors.goldPrimary,
         shadows: const [
           Shadow(offset: Offset(0, 2), blurRadius: 8, color: Colors.black87),
         ],
@@ -412,11 +460,11 @@ class _PhotoTemplate extends StatelessWidget {
                         Text(
                           logo.tagline.toUpperCase(),
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: taglineFontSize * 0.72,
                             letterSpacing: taglineFontSize * 0.2,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFFF59E0B),
+                            color: context.colors.goldPrimary,
                             shadows: const [
                               Shadow(
                                 offset: Offset(0, 2),

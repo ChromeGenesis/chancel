@@ -534,6 +534,7 @@ class DatabaseSeeder {
             subtitle: 'Bethel Music / Jenn Johnson',
             durationMinutes: 8,
             notes: 'High energy; repeat chorus 2x on bridge',
+            payload: {'songId': 'goodness-of-god'},
           ),
           ServiceCueItem(
             id: 'cue_sun_4',
@@ -542,6 +543,7 @@ class DatabaseSeeder {
             subtitle: 'Sinach / Leeland',
             durationMinutes: 10,
             notes: 'Transition into deep worship; cue chorus when leader signals',
+            payload: {'songId': 'way-maker'},
           ),
           ServiceCueItem(
             id: 'cue_sun_5',
@@ -612,6 +614,7 @@ class DatabaseSeeder {
             subtitle: 'John Newton',
             durationMinutes: 6,
             notes: 'Congregational hymn',
+            payload: {'songId': 'amazing-grace'},
           ),
           ServiceCueItem(
             id: 'cue_mid_3',
@@ -665,6 +668,7 @@ class DatabaseSeeder {
             subtitle: 'Matt Redman',
             durationMinutes: 12,
             notes: 'Full band intro',
+            payload: {'songId': '10000-reasons'},
           ),
           ServiceCueItem(
             id: 'cue_yth_3',

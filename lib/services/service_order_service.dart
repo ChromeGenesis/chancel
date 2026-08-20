@@ -7,6 +7,7 @@ import 'database/app_database.dart';
 import 'database/database_seeder.dart';
 import 'display_sync.dart';
 import 'logger.dart';
+import 'logo_templates.dart';
 import 'media_engine.dart';
 import 'song_engine.dart';
 
@@ -49,6 +50,67 @@ class ServiceOrderService extends ChangeNotifier {
     if (plan == null || plan.items.isEmpty) return null;
     if (_activeCueIndex < 0 || _activeCueIndex >= plan.items.length) return null;
     return plan.items[_activeCueIndex];
+  }
+
+  /// Single Source of Truth: returns true if this cue is actively being projected on air.
+  bool isCueLive(ServiceCueItem cue, DisplayState displayState) {
+    if (!displayState.isLive || displayState.isBlack || displayState.isClear) return false;
+
+    switch (cue.type) {
+      case ServiceCueType.song:
+        if (displayState.contentType != ContentType.song || displayState.activeSongSlide == null) return false;
+        final activeSlide = displayState.activeSongSlide!;
+        if (cue.songId != null && cue.songId!.isNotEmpty) {
+          return activeSlide.songId == cue.songId;
+        }
+        return activeSlide.songTitle.toLowerCase().contains(cue.title.toLowerCase()) ||
+               cue.title.toLowerCase().contains(activeSlide.songTitle.toLowerCase());
+
+      case ServiceCueType.scripture:
+        if (displayState.contentType != ContentType.scripture || displayState.activeScripture == null) return false;
+        final activeVerse = displayState.activeScripture!;
+        final ref = cue.scriptureRef ?? cue.title;
+        return activeVerse.reference.toLowerCase().contains(ref.toLowerCase()) ||
+               ref.toLowerCase().contains(activeVerse.reference.toLowerCase());
+
+      case ServiceCueType.countdown:
+        if (displayState.contentType != ContentType.countdown || displayState.activeCountdown == null) return false;
+        final activeCd = displayState.activeCountdown!;
+        return activeCd.id == (cue.countdownId ?? 'cue_countdown_${cue.id}') ||
+               activeCd.title == cue.title;
+
+      case ServiceCueType.media:
+        if (displayState.contentType == ContentType.video) {
+          return cue.mediaPath == displayState.activeVideoPath;
+        }
+        if (displayState.contentType == ContentType.photo) {
+          return cue.mediaPath == displayState.activePhotoPath;
+        }
+        if (displayState.contentType == ContentType.media && displayState.activeMedia != null) {
+          return displayState.activeMedia!.id == cue.mediaId ||
+                 displayState.activeMedia!.title == cue.title;
+        }
+        return false;
+
+      case ServiceCueType.logo:
+        if (displayState.contentType != ContentType.logo) return false;
+        final tplId = cue.logoTemplateId;
+        if (tplId != null) {
+          return displayState.churchLogo.template.contains(tplId) ||
+                 tplId.contains(displayState.churchLogo.template) ||
+                 displayState.churchLogo.id.contains(cue.id);
+        }
+        return true;
+
+      case ServiceCueType.alert:
+        return displayState.activeAlert != null &&
+               displayState.activeAlert!.text == (cue.alertText ?? cue.title);
+
+      case ServiceCueType.header:
+        return displayState.contentType == ContentType.media &&
+               displayState.activeMedia != null &&
+               displayState.activeMedia!.id == 'cue_stage_${cue.id}';
+    }
   }
 
   Future<void> _loadPlans() async {
@@ -375,11 +437,27 @@ class ServiceOrderService extends ChangeNotifier {
         break;
 
       case ServiceCueType.logo:
+        final logoInfo = LogoTemplateStore.instance.resolveTemplate(
+          cue.logoTemplateId,
+          fallbackTitle: cue.title,
+          fallbackSubtitle: cue.subtitle,
+        );
+        displaySync.updateChurchLogo(logoInfo);
         displaySync.showLogo();
         break;
 
       case ServiceCueType.header:
-        // Stage markers do not modify TV projection directly, just advance the cue
+        final stageMedia = MediaItem(
+          id: 'cue_stage_${cue.id}',
+          title: cue.title,
+          category: 'Stage Agenda',
+          type: 'slide',
+          titleText: cue.title,
+          subtitleText: cue.subtitle.isNotEmpty
+              ? cue.subtitle
+              : (cue.notes.isNotEmpty ? cue.notes : (plan?.theme ?? 'Order of Service')),
+        );
+        displaySync.setLiveMedia(stageMedia);
         break;
     }
   }

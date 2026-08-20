@@ -74,6 +74,7 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
       _selectedCountdownSeconds = cue.countdownSeconds ?? 300;
       _selectedMediaId = cue.mediaId;
       _selectedMediaPath = cue.mediaPath;
+      _selectedLogoPreset = cue.logoTemplateId ?? 'emblem';
     } else {
       _applyDefaultTabValues(_selectedType);
     }

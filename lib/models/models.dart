@@ -922,7 +922,15 @@ class DisplayState {
     'activeScripture': activeScripture?.toJson(),
     'activeSongSlide': activeSongSlide?.toJson(),
     'activeMedia': activeMedia?.toJson(),
-    'activeCountdown': activeCountdown?.toJson(),
+    'activeCountdown': activeCountdown != null
+        ? (activeCountdown!.isRunning
+            ? activeCountdown!.copyWith(
+                isRunning: false,
+                remainingSeconds: activeCountdown!.calculateRemainingSeconds().clamp(0, activeCountdown!.totalSeconds),
+                targetEpochMs: 0,
+              ).toJson()
+            : activeCountdown!.toJson())
+        : null,
     'activeAlert': activeAlert?.toJson(),
     'imageZoom': imageZoom,
     'activePhotoPath': activePhotoPath,
