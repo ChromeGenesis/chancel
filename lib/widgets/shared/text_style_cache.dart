@@ -23,14 +23,16 @@ class OutfitStyle {
   static TextStyle get({
     required double fontSize,
     FontWeight fontWeight = FontWeight.w400,
+    FontStyle? fontStyle,
     Color? color,
     double? height,
     double? letterSpacing,
   }) {
-    final key = _key(fontSize, fontWeight, color, height, letterSpacing);
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing);
     return _cache.putIfAbsent(key, () => GoogleFonts.outfit(
       fontSize: fontSize,
       fontWeight: fontWeight,
+      fontStyle: fontStyle,
       color: color,
       height: height,
       letterSpacing: letterSpacing,
@@ -41,6 +43,7 @@ class OutfitStyle {
   static String _key(
     double fontSize,
     FontWeight fontWeight,
+    FontStyle? fontStyle,
     Color? color,
     double? height,
     double? letterSpacing,
@@ -48,6 +51,10 @@ class OutfitStyle {
     final buf = StringBuffer(fontSize.toStringAsFixed(1));
     buf.write(':');
     buf.write(fontWeight.value);
+    if (fontStyle != null) {
+      buf.write(':');
+      buf.write(fontStyle.name);
+    }
     if (color != null) {
       buf.write(':');
       buf.write(color.toARGB32().toRadixString(16));
@@ -76,14 +83,16 @@ class MerriweatherStyle {
   static TextStyle get({
     required double fontSize,
     FontWeight fontWeight = FontWeight.w400,
+    FontStyle? fontStyle,
     Color? color,
     double? height,
     double? letterSpacing,
   }) {
-    final key = _key(fontSize, fontWeight, color, height, letterSpacing);
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing);
     return _cache.putIfAbsent(key, () => GoogleFonts.merriweather(
       fontSize: fontSize,
       fontWeight: fontWeight,
+      fontStyle: fontStyle,
       color: color,
       height: height,
       letterSpacing: letterSpacing,
@@ -93,6 +102,7 @@ class MerriweatherStyle {
   static String _key(
     double fontSize,
     FontWeight fontWeight,
+    FontStyle? fontStyle,
     Color? color,
     double? height,
     double? letterSpacing,
@@ -100,6 +110,10 @@ class MerriweatherStyle {
     final buf = StringBuffer(fontSize.toStringAsFixed(1));
     buf.write(':');
     buf.write(fontWeight.value);
+    if (fontStyle != null) {
+      buf.write(':');
+      buf.write(fontStyle.name);
+    }
     if (color != null) {
       buf.write(':');
       buf.write(color.toARGB32().toRadixString(16));

@@ -101,7 +101,7 @@ class _SongsViewState extends State<SongsView> {
           padding: const EdgeInsets.symmetric(vertical: 8.0),
           child: Text(
             'This will permanently delete this song from your custom library. Bundled default hymns remain untouched.',
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: 12,
               color: ctx.colors.textSecondary,
               height: 1.4,
