@@ -16,13 +16,76 @@ class SongEngine {
   Database? _db;
   List<SongItem> _songs = [];
   List<SongItem> _customSongs = [];
+  final Map<String, SongItem> _songMap = {};
   bool _isLoaded = false;
 
   List<SongItem> get songs => _songs;
   List<SongItem> get customSongs => _customSongs;
   bool get isLoaded => _isLoaded;
 
+  SongItem? getSongById(String id) {
+    final cached = _songMap[id];
+    if (cached != null) return cached;
+
+    if (_db != null) {
+      try {
+        final stmt = _db!.prepare(
+          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs WHERE id = ? LIMIT 1',
+        );
+        final result = stmt.select([id]);
+        stmt.close();
+        if (result.isNotEmpty) {
+          final row = result.first;
+          final song = SongItem(
+            id: row['id'] as String,
+            title: row['title'] as String,
+            artist: row['artist'] as String? ?? 'Unknown Artist',
+            key: row['key'] as String? ?? 'C',
+            ccli: row['ccli'] as String? ?? '',
+            category: row['category'] as String? ?? 'Worship',
+            sections: (json.decode(row['sections_json'] as String) as List<dynamic>)
+                .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+                .toList(),
+          );
+          _songMap[id] = song;
+          return song;
+        }
+      } catch (e) {
+        Logger.error('Error querying song by ID from DB: $e');
+      }
+    }
+    return null;
+  }
+
+  /// Resolves a song by ID or title with graceful fallback to first song or synthetic item.
+  SongItem resolveSong({
+    String? id,
+    required String title,
+    String fallbackArtist = '',
+  }) {
+    if (id != null && id.isNotEmpty) {
+      final song = getSongById(id);
+      if (song != null) return song;
+    }
+    final qLower = title.toLowerCase();
+    for (final s in _songs) {
+      if (s.title.toLowerCase() == qLower) return s;
+    }
+    if (_songs.isNotEmpty) return _songs.first;
+    return SongItem(
+      id: 'song_synthetic_${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      artist: fallbackArtist.isNotEmpty ? fallbackArtist : 'Unknown Artist',
+      sections: [
+        SongSection(name: 'Verse 1', lines: [title, fallbackArtist]),
+      ],
+    );
+  }
+
   SongEngine._() {
+    for (final s in defaultSongs) {
+      _songMap[s.id] = s;
+    }
     _songs = List.from(defaultSongs);
   }
 
@@ -34,33 +97,38 @@ class SongEngine {
 
       await _initDatabase();
 
+      _songMap.clear();
+
+      // 1. Add custom saved songs first so they appear at the top
+      for (final s in _customSongs) {
+        _songMap[s.id] = s;
+      }
+
+      // 2. Add defaults
+      for (final s in defaultSongs) {
+        _songMap[s.id] = s;
+      }
+
       if (_db != null) {
         final bundled = _queryInitialBundledSongs();
-        final Map<String, SongItem> merged = {};
-
-        // 1. Add custom saved songs first so they appear at the top
-        for (final s in _customSongs) {
-          merged[s.id] = s;
-        }
-
-        // 2. Add defaults
-        for (final s in defaultSongs) {
-          merged[s.id] = s;
-        }
-
         // 3. Add bundled songs
         for (final s in bundled) {
-          merged[s.id] = s;
+          _songMap[s.id] = s;
         }
-
-        _songs = merged.values.toList();
-      } else {
-        _songs = [..._customSongs, ...defaultSongs];
       }
+
+      _songs = _songMap.values.toList();
       _isLoaded = true;
     } catch (e) {
       Logger.error('Error loading songs SQLite database: $e');
-      _songs = [..._customSongs, ...defaultSongs];
+      _songMap.clear();
+      for (final s in _customSongs) {
+        _songMap[s.id] = s;
+      }
+      for (final s in defaultSongs) {
+        _songMap[s.id] = s;
+      }
+      _songs = _songMap.values.toList();
       _isLoaded = true;
     }
   }
@@ -256,6 +324,7 @@ class SongEngine {
     );
     _customSongs.insert(0, newSong);
     _songs.insert(0, newSong);
+    _songMap[newSong.id] = newSong;
     _saveCustomSongs();
     return newSong;
   }
@@ -263,6 +332,7 @@ class SongEngine {
   void deleteCustomSong(String songId) {
     _customSongs.removeWhere((s) => s.id == songId);
     _songs.removeWhere((s) => s.id == songId);
+    _songMap.remove(songId);
     _saveCustomSongs();
   }
 

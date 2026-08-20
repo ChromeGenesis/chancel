@@ -22,6 +22,7 @@ import 'operator/media_library_view.dart';
 import 'operator/operator_header.dart';
 import 'operator/operator_sidebar.dart';
 import 'operator/operator_window_helper.dart';
+import 'operator/order_of_service_view.dart';
 import 'operator/scriptures_view.dart';
 import 'operator/service_deck_view.dart';
 import 'operator/songs_view.dart';
@@ -39,7 +40,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   final SongEngine _songEngine = SongEngine.instance;
   final FocusNode _keyboardFocusNode = FocusNode();
 
-  String _activeTab = 'scriptures'; // 'scriptures', 'ai', 'songs', 'media'
+  String _activeTab = 'scriptures'; // 'order_of_service', 'scriptures', 'songs', 'service_deck', 'media'
   String _activeTranslation = 'KJV';
 
   // AI Speech State
@@ -521,6 +522,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   Widget _buildCenterWorkspace() {
     switch (_activeTab) {
+      case 'order_of_service':
+        return OrderOfServiceView(onRefresh: () => setState(() {}));
       case 'songs':
         return SongsView(
           selectedSong: _selectedSong,

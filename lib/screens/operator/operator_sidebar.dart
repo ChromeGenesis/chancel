@@ -73,6 +73,13 @@ class OperatorSidebar extends StatelessWidget {
             'Media Library',
             Icons.perm_media_outlined,
           ),
+          const SizedBox(height: 4),
+          _buildNavButton(
+            context,
+            'order_of_service',
+            'Order of Service',
+            Icons.format_list_numbered_rounded,
+          ),
 
           const Spacer(),
 

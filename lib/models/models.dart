@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+export 'service_order_models.dart';
+
 class VerseItem {
   final String reference;
   final String book;

@@ -140,6 +140,44 @@ class BibleEngine {
   static String normalizeSpokenWords(String text) =>
       BibleSpeechParser.normalizeSpokenWords(text);
 
+  /// Resolves a reference string (e.g. "John 3:16" or "Hebrews 11:1-6") to a [VerseItem].
+  ///
+  /// Parses the reference, queries SQLite for the matching chapter/verse,
+  /// and falls back gracefully to a synthetic [VerseItem] if parsing succeeds.
+  static Future<VerseItem?> resolveVerse(
+    String reference, {
+    String translation = 'KJV',
+    String? fallbackText,
+  }) async {
+    final parsed = parseReferenceString(reference);
+    if (parsed == null) return null;
+    try {
+      final verses = await getChapterVerses(
+        parsed.book,
+        parsed.chapter,
+        translation: translation,
+      );
+      if (verses.isNotEmpty) {
+        return verses.firstWhere(
+          (v) => v.verse == parsed.verseStart,
+          orElse: () => verses.first,
+        );
+      }
+    } catch (e) {
+      Logger.error('Error resolving verse reference "$reference": $e');
+    }
+    return VerseItem(
+      reference: reference,
+      book: parsed.book,
+      chapter: parsed.chapter,
+      verse: parsed.verseStart,
+      text: fallbackText != null && fallbackText.isNotEmpty
+          ? fallbackText
+          : 'Scripture reading: $reference',
+      translation: translation,
+    );
+  }
+
   /// Strips editorial annotations (e.g. `{Heb ...}`, `{that is ...}`) and
   /// collapses whitespace in raw verse text.
   static String cleanVerseText(String? raw) {
