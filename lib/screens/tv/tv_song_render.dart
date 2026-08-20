@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../widgets/shared/text_style_cache.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
@@ -102,7 +103,7 @@ class TvSongRender extends StatelessWidget {
         const SizedBox(height: 16),
         Text(
           '${songSlide.songTitle} • ${songSlide.songArtist}',
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: 15,
             letterSpacing: 2,
             color: Colors.white38,

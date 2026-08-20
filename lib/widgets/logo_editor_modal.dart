@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../models/models.dart';
 import '../services/logo_photo_picker.dart';
@@ -169,7 +168,7 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
               children: [
                 TextField(
                   controller: _nameController,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12,
                     color: colors.textPrimary,
                   ),
@@ -187,7 +186,7 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
                 const SizedBox(height: 8),
                 TextField(
                   controller: _taglineController,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12,
                     color: colors.textPrimary,
                   ),
@@ -207,7 +206,7 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
                   controller: _monogramController,
                   maxLength: 1,
                   onChanged: (_) => setState(() {}),
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     color: colors.textPrimary,
@@ -264,7 +263,7 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
                       Expanded(
                         child: Text(
                           '✓ ${_imagePath.split(Platform.pathSeparator).last}',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 10,
                             color: colors.emeraldLive,
                           ),

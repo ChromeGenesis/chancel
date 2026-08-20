@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
@@ -9,7 +8,7 @@ import 'monitor/monitor_active_deck.dart';
 import 'monitor/monitor_screen_preview.dart';
 import 'monitor/monitor_theme_controls.dart';
 
-class LiveMonitorPane extends StatelessWidget {
+class LiveMonitorPane extends StatefulWidget {
   final VoidCallback onPrevVerse;
   final VoidCallback onNextVerse;
 
@@ -18,6 +17,29 @@ class LiveMonitorPane extends StatelessWidget {
     required this.onPrevVerse,
     required this.onNextVerse,
   });
+
+  @override
+  State<LiveMonitorPane> createState() => _LiveMonitorPaneState();
+}
+
+class _LiveMonitorPaneState extends State<LiveMonitorPane> {
+  final DisplaySyncService _displaySync = DisplaySyncService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _displaySync.addListener(_onStateChange);
+  }
+
+  @override
+  void dispose() {
+    _displaySync.removeListener(_onStateChange);
+    super.dispose();
+  }
+
+  void _onStateChange() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,7 +121,7 @@ class LiveMonitorPane extends StatelessWidget {
                           const SizedBox(width: 5),
                           Text(
                             isBroadcasting ? 'ON AIR' : 'STANDBY',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isBroadcasting
@@ -134,7 +156,7 @@ class LiveMonitorPane extends StatelessWidget {
                       Expanded(
                         child: Text(
                           'REHEARSAL — preview only, projector untouched',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 9,
                             fontWeight: FontWeight.bold,
                             color: Colors.amber,
@@ -154,7 +176,7 @@ class LiveMonitorPane extends StatelessWidget {
                           ),
                           child: Text(
                             'GO LIVE',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
                               color: colors.liveBadgeText,
@@ -202,8 +224,8 @@ class LiveMonitorPane extends StatelessWidget {
               MonitorActiveDeck(
                 displaySync: displaySync,
                 state: state,
-                onPrevVerse: onPrevVerse,
-                onNextVerse: onNextVerse,
+                onPrevVerse: widget.onPrevVerse,
+                onNextVerse: widget.onNextVerse,
               ),
 
               // 4. Output Styling & Theme Selectors (100% Static Position)

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 
@@ -107,7 +107,7 @@ class LiveBadge extends StatelessWidget {
           ],
           Text(
             label,
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: fontSize,
               fontWeight: FontWeight.w900,
               color: fg,
@@ -137,7 +137,7 @@ class ArmedBadge extends StatelessWidget {
       ),
       child: Text(
         'ARMED',
-        style: GoogleFonts.outfit(
+        style: OutfitStyle.get(
           fontSize: 7,
           fontWeight: FontWeight.w900,
           color: colors.textGold,

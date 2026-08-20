@@ -16,6 +16,7 @@ export 'shared/hover_builder.dart';
 export 'shared/live_badge.dart';
 export 'shared/media_empty_state.dart';
 export 'shared/section_label.dart';
+export 'shared/text_style_cache.dart';
 export 'shared/glass_modal_shell.dart';
 export 'shared/preset_card_footer.dart';
 export 'shared/scripture_sheet_shell.dart';

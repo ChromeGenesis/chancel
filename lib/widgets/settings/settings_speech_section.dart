@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -27,7 +26,7 @@ class SettingsSpeechSection extends StatelessWidget {
         TextField(
           controller: keyController,
           obscureText: true,
-          style: GoogleFonts.outfit(fontSize: 12, color: colors.textPrimary),
+          style: OutfitStyle.get(fontSize: 12, color: colors.textPrimary),
           decoration: glassInputDecoration(
             context: context,
             hintText: 'Paste Deepgram API Key (nova-3 model)',
@@ -37,7 +36,7 @@ class SettingsSpeechSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: 10.5,
             color: colors.textSecondary,
           ),

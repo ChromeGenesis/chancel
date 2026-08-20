@@ -45,6 +45,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   bool _polling = false;
   bool _sendingVideoProgress = false;
   bool _disposed = false;
+  int _lastKnownGeneration = -1;
 
   @override
   void initState() {
@@ -146,10 +147,16 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (_polling) return;
     _polling = true;
     try {
-      final stateJson = await _sendToMainWindow<String>('get_display_state');
-      if (stateJson != null && stateJson.isNotEmpty) {
-        final parsed = DisplayState.fromJson(json.decode(stateJson));
-        if (json.encode(_displaySync.state.toJson()) != stateJson) {
+      final responseJson = await _sendToMainWindow<String>('get_display_state');
+      if (responseJson != null && responseJson.isNotEmpty) {
+        final response = json.decode(responseJson) as Map<String, dynamic>;
+        final generation = response['generation'] as int? ?? -1;
+        // Skip full state deserialization when nothing has changed.
+        if (generation == _lastKnownGeneration) return;
+        _lastKnownGeneration = generation;
+        final stateJson = response['state'] as Map<String, dynamic>?;
+        if (stateJson != null) {
+          final parsed = DisplayState.fromJson(stateJson);
           _displaySync.updateFromBroadcast(parsed);
           if (mounted) setState(() {});
         }

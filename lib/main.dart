@@ -79,7 +79,12 @@ void main(List<String> args) async {
         switch (call.method) {
           case 'get_display_state':
             // liveState — never the rehearsal preview.
-            return json.encode(DisplaySyncService.instance.liveState.toJson());
+            // Return generation counter alongside state so sub-windows can
+            // skip expensive JSON comparison when nothing changed.
+            return json.encode({
+              'state': DisplaySyncService.instance.liveState.toJson(),
+              'generation': DisplaySyncService.instance.stateGeneration,
+            });
           // The projector window routes its Ctrl+/Ctrl− zoom commands here;
           // the main window owns the state and broadcasts it back, so every
           // window (monitor included) stays in lockstep.

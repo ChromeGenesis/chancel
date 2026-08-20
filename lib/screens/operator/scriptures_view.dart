@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/bible_engine.dart';
@@ -341,7 +340,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                       ? Center(
                           child: Text(
                             'No matching verses found for "${_searchController.text}"',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               color: colors.textMuted,
                               fontSize: 13,
                             ),
@@ -431,7 +430,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                             children: [
                               Text(
                                 displaySync.state.activeScripture!.reference,
-                                style: GoogleFonts.outfit(
+                                style: OutfitStyle.get(
                                   color: colors.primary,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
@@ -498,7 +497,7 @@ class _ScripturesViewState extends State<ScripturesView> {
                                   ),
                                   child: Text(
                                     '${v.verse}',
-                                    style: GoogleFonts.outfit(
+                                    style: OutfitStyle.get(
                                       fontSize: 11,
                                       fontWeight: isLive
                                           ? FontWeight.bold

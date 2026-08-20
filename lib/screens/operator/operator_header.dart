@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
@@ -9,15 +8,13 @@ import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 import '../../widgets/logo_editor_modal.dart';
 
-class OperatorHeader extends StatelessWidget {
+class OperatorHeader extends StatefulWidget {
   final bool isListening;
   final double audioLevel;
   final VoidCallback onToggleListening;
   final VoidCallback onLaunchProjector;
   final bool isProjectorActive;
   final VoidCallback onOpenSettings;
-  final bool isRehearsing;
-  final VoidCallback onToggleRehearsal;
 
   const OperatorHeader({
     super.key,
@@ -27,16 +24,53 @@ class OperatorHeader extends StatelessWidget {
     required this.onLaunchProjector,
     this.isProjectorActive = false,
     required this.onOpenSettings,
-    this.isRehearsing = false,
-    this.onToggleRehearsal = _noop,
   });
 
-  static void _noop() {}
+  @override
+  State<OperatorHeader> createState() => _OperatorHeaderState();
+}
+
+class _OperatorHeaderState extends State<OperatorHeader> {
+  final DisplaySyncService _displaySync = DisplaySyncService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _displaySync.addListener(_onStateChange);
+  }
+
+  @override
+  void dispose() {
+    _displaySync.removeListener(_onStateChange);
+    super.dispose();
+  }
+
+  void _onStateChange() {
+    if (mounted) setState(() {});
+  }
+
+  void _toggleLogo() => _displaySync.toggleLogo();
+
+  void _editLogo(BuildContext context) {
+    final store = LogoTemplateStore.instance;
+    final churchLogo = _displaySync.state.churchLogo;
+    final active =
+        store.byId(churchLogo.id) ??
+        (store.templates.isNotEmpty ? store.templates.first : ChurchLogoInfo());
+    LogoEditorModal.show(
+      context,
+      initialLogo: active,
+      title: 'Edit Church Logo & Branding',
+      onSave: (logo) async {
+        await store.updateTemplate(logo);
+        _displaySync.updateChurchLogo(logo);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final displaySync = DisplaySyncService.instance;
-    final state = displaySync.state;
+    final state = _displaySync.state;
     final colors = context.colors;
     final isLogoActive =
         state.isLive &&
@@ -94,7 +128,7 @@ class OperatorHeader extends StatelessWidget {
                     children: [
                       Text(
                         'Rhema Live',
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
                           color: colors.foreground,
@@ -115,7 +149,7 @@ class OperatorHeader extends StatelessWidget {
                         ),
                         child: Text(
                           'STUDIO',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontWeight: FontWeight.w800,
                             fontSize: 9,
                             color: colors.primary,
@@ -126,7 +160,7 @@ class OperatorHeader extends StatelessWidget {
                   ),
                   Text(
                     'Presentation',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 10,
                       color: colors.textSecondary,
                     ),
@@ -137,9 +171,9 @@ class OperatorHeader extends StatelessWidget {
 
               // AI Speech Mic Button + Live Meter (pulsing pill + equalizer)
               _MicControl(
-                isListening: isListening,
-                audioLevel: audioLevel,
-                onPressed: onToggleListening,
+                isListening: widget.isListening,
+                audioLevel: widget.audioLevel,
+                onPressed: widget.onToggleListening,
               ),
             ],
           ),
@@ -150,37 +184,20 @@ class OperatorHeader extends StatelessWidget {
               // Church Logo Toggle & Quick Editor
               _HeaderLogoControl(
                 isLogoActive: isLogoActive,
-                onToggle: () => displaySync.toggleLogo(),
-                onEdit: () {
-                  final store = LogoTemplateStore.instance;
-                  final churchLogo = displaySync.state.churchLogo;
-                  final active =
-                      store.byId(churchLogo.id) ??
-                      (store.templates.isNotEmpty
-                          ? store.templates.first
-                          : ChurchLogoInfo());
-                  LogoEditorModal.show(
-                    context,
-                    initialLogo: active,
-                    title: 'Edit Church Logo & Branding',
-                    onSave: (logo) async {
-                      await store.updateTemplate(logo);
-                      displaySync.updateChurchLogo(logo);
-                    },
-                  );
-                },
+                onToggle: _toggleLogo,
+                onEdit: () => _editLogo(context),
               ),
               const SizedBox(width: 8),
 
               // Projector Window Launch / Toggle
               GlassIconButton(
                 icon: Icons.connected_tv,
-                tooltip: isProjectorActive
+                tooltip: widget.isProjectorActive
                     ? 'Hide Projector Window (F5)'
                     : 'Project to Screen (F5)',
-                isActive: isProjectorActive,
+                isActive: widget.isProjectorActive,
                 activeColor: colors.primary,
-                onPressed: onLaunchProjector,
+                onPressed: widget.onLaunchProjector,
               ),
               const SizedBox(width: 8),
 
@@ -188,13 +205,13 @@ class OperatorHeader extends StatelessWidget {
               // touching the projector.
               GlassButton(
                 icon: Icon(
-                  isRehearsing ? Icons.preview : Icons.theater_comedy,
+                  _displaySync.rehearsalMode ? Icons.preview : Icons.theater_comedy,
                   size: 14,
                 ),
-                label: isRehearsing ? 'REHEARSING (F6)' : 'REHEARSE (F6)',
-                isDanger: isRehearsing,
-                color: colors.primary.withAlpha(isRehearsing ? 60 : 15),
-                onPressed: onToggleRehearsal,
+                label: _displaySync.rehearsalMode ? 'REHEARSING (F6)' : 'REHEARSE (F6)',
+                isDanger: _displaySync.rehearsalMode,
+                color: colors.primary.withAlpha(_displaySync.rehearsalMode ? 60 : 15),
+                onPressed: _displaySync.toggleRehearsal,
               ),
               const SizedBox(width: 8),
 
@@ -202,7 +219,7 @@ class OperatorHeader extends StatelessWidget {
               GlassIconButton(
                 icon: Icons.settings,
                 tooltip: 'Sanctuary Settings & AI Config',
-                onPressed: onOpenSettings,
+                onPressed: widget.onOpenSettings,
               ),
             ],
           ),
@@ -468,7 +485,7 @@ class _HeaderLogoControl extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           isActive ? 'LOGO ON' : 'LOGO (F4)',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             color: text,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/display_sync.dart';
 import '../../services/logo_photo_picker.dart';
@@ -203,7 +202,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                             const SizedBox(width: 6),
                             Text(
                               headerText,
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 11.5,
                                 color: colors.textSecondary,
                               ),
@@ -296,7 +295,7 @@ class _ServiceDeckFab extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                     color: const Color(0xFF0A0A0A),
@@ -319,7 +318,7 @@ class _ServiceDeckFab extends StatelessWidget {
                   ),
                   child: Text(
                     shortcut,
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       color: const Color(0xFF0A0A0A),

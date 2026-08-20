@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
@@ -70,7 +69,7 @@ class CountdownPresetCard extends StatelessWidget {
                     ),
                     Text(
                       durationStr,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                         color: isCurrent ? colors.primary : colors.textPrimary,
@@ -86,7 +85,7 @@ class CountdownPresetCard extends StatelessWidget {
                       preset.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
@@ -97,7 +96,7 @@ class CountdownPresetCard extends StatelessWidget {
                       preset.subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 10,
                         color: colors.textSecondary,
                       ),

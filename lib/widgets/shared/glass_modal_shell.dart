@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 import '../glass/glass_button.dart';
@@ -77,7 +77,7 @@ class GlassModalShell extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: isDark
@@ -90,7 +90,7 @@ class GlassModalShell extends StatelessWidget {
                         if (subtitle != null && subtitle!.isNotEmpty)
                           Text(
                             subtitle!,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 11,
                               color: isDark
                                   ? Colors.white60

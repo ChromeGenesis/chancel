@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -219,7 +218,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                           ),
                           child: Text(
                             cat.name,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10,
                               fontWeight: isSel
                                   ? FontWeight.bold
@@ -243,7 +242,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                       child: TextField(
                         controller: _quickTextController,
                         onSubmitted: (_) => _fireQuickAlert(),
-                        style: GoogleFonts.outfit(
+                        style: OutfitStyle.get(
                           fontSize: 12.5,
                           color: colors.foreground,
                         ),
@@ -285,7 +284,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                               _quickLoopCount == 0
                                   ? 'Loop ∞'
                                   : '${_quickLoopCount}x',
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: colors.textSecondary,

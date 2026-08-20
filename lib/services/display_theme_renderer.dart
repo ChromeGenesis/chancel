@@ -1,5 +1,5 @@
+import '../widgets/shared/text_style_cache.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../models/models.dart';
 import 'css_gradient_parser.dart';
 
@@ -309,22 +309,20 @@ class DisplayThemeRenderer {
 
     if (fontFamily.toLowerCase() == 'georgia' ||
         fontFamily.toLowerCase() == 'serif') {
-      return GoogleFonts.merriweather(
+      return MerriweatherStyle.get(
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
         height: lineHeight,
-        shadows: shadows,
-      );
+      ).copyWith(shadows: shadows);
     }
 
-    return GoogleFonts.outfit(
+    return OutfitStyle.get(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
       height: lineHeight,
-      shadows: shadows,
-    );
+    ).copyWith(shadows: shadows);
   }
 
   /// Builds the animated transition based on the configured transition type.

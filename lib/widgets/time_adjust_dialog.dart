@@ -157,7 +157,7 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                         const SizedBox(width: 6),
                         Text(
                           'Add Time (+)',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: _isAdd
@@ -203,7 +203,7 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                         const SizedBox(width: 6),
                         Text(
                           'Subtract Time (-)',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: !_isAdd

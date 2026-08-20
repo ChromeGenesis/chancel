@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -74,11 +74,11 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
         backgroundColor: ctx.colors.surface,
         title: Text(
           'Delete "${logo.name}"?',
-          style: GoogleFonts.outfit(fontSize: 15, color: ctx.colors.foreground),
+          style: OutfitStyle.get(fontSize: 15, color: ctx.colors.foreground),
         ),
         content: Text(
           'This saved logo template will be removed. This cannot be undone.',
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: 12,
             color: ctx.colors.textSecondary,
           ),
@@ -86,13 +86,13 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text('Cancel', style: GoogleFonts.outfit(fontSize: 12)),
+            child: Text('Cancel', style: OutfitStyle.get(fontSize: 12)),
           ),
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(
               'Delete',
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 12,
                 color: ctx.colors.roseDanger,
               ),
