@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
+import '../../widgets/glass_widgets.dart';
 
 class TvAlertTicker extends StatefulWidget {
   final AlertItem alert;
@@ -61,7 +61,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     if (!mounted || _lastContainerWidth <= 0) return;
 
     final fontSize = widget.isPreview ? 10.0 : 20.0;
-    final textStyle = GoogleFonts.outfit(
+    final textStyle = OutfitStyle.get(
       fontSize: fontSize,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.4,
@@ -146,7 +146,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                   SizedBox(width: isPreview ? 4 : 8),
                   Text(
                     widget.alert.category.toUpperCase(),
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: badgeFontSize,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.0,
@@ -193,7 +193,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                           widget.alert.text,
                           maxLines: 1,
                           softWrap: false,
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: textFontSize,
                             fontWeight: FontWeight.w600,
                             letterSpacing: 0.4,

@@ -1,7 +1,7 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 
 import '../services/theme_service.dart';
+import 'shared/text_style_cache.dart';
 
 enum SnackType { success, error, warning, info }
 
@@ -236,7 +236,7 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
                         children: [
                           Text(
                             widget.title,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               color: fg,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -247,7 +247,7 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
                           const SizedBox(height: 3),
                           Text(
                             widget.message,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               color: fg,
                               fontSize: 13,
                               fontWeight: FontWeight.w500,

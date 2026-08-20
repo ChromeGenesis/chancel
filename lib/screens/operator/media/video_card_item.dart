@@ -149,7 +149,7 @@ class VideoCardItem extends StatelessWidget {
                           ),
                           child: Text(
                             extension,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 8,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.3,
@@ -161,7 +161,7 @@ class VideoCardItem extends StatelessWidget {
                         Expanded(
                           child: Text(
                             fileName,
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
@@ -297,7 +297,7 @@ class VideoCardItem extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   Text(
                                     'Play on Air',
-                                    style: GoogleFonts.outfit(
+                                    style: OutfitStyle.get(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.white,
@@ -386,7 +386,7 @@ class VideoCardItem extends StatelessWidget {
                                   ),
                                   child: Text(
                                     'READY',
-                                    style: GoogleFonts.outfit(
+                                    style: OutfitStyle.get(
                                       fontSize: 7.5,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white60,

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
+import '../../widgets/glass_widgets.dart';
 
 class TvCountdownRender extends StatefulWidget {
   final DisplayState state;
@@ -103,7 +103,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
         child: Text(
           timeStr,
           textAlign: TextAlign.center,
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: digitsSize,
             fontWeight: FontWeight.w800,
             letterSpacing: isPreview ? 0.5 : 6.0,
@@ -150,7 +150,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
         ),
         child: Text(
           'OVERTIME',
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: (subtitleSize * 0.9).clamp(8.0, 20.0),
             fontWeight: FontWeight.w800,
             letterSpacing: isPreview ? 0.8 : 2.0,
@@ -175,7 +175,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
         ),
         child: Text(
           cd.endMessage.toUpperCase(),
-          style: GoogleFonts.outfit(
+          style: OutfitStyle.get(
             fontSize: (subtitleSize * 0.9).clamp(8.0, 20.0),
             fontWeight: FontWeight.w800,
             letterSpacing: isPreview ? 0.8 : 2.0,
@@ -200,7 +200,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
               overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: titleSize * 0.85,
                 fontWeight: FontWeight.w800,
                 letterSpacing: isPreview ? 1.0 : 4.0,
@@ -220,7 +220,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             Text(
               cd.subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: subtitleSize,
                 fontWeight: FontWeight.w500,
                 letterSpacing: isPreview ? 0.6 : 2.0,
@@ -279,7 +279,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
               overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
-              style: GoogleFonts.merriweather(
+              style: MerriweatherStyle.get(
                 fontSize: titleSize * 0.9,
                 fontWeight: FontWeight.bold,
                 letterSpacing: isPreview ? 1.0 : 4.0,
@@ -315,7 +315,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             Text(
               cd.subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: subtitleSize * 1.1,
                 fontWeight: FontWeight.w600,
                 letterSpacing: isPreview ? 0.8 : 3.0,
@@ -366,7 +366,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
               overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: titleSize * 0.75,
                 fontWeight: FontWeight.w600,
                 letterSpacing: isPreview ? 0.6 : 2.0,
@@ -381,7 +381,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
             Text(
               cd.subtitle,
               textAlign: TextAlign.center,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: subtitleSize,
                 color: Colors.white38,
                 letterSpacing: isPreview ? 0.4 : 1.5,
@@ -417,7 +417,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
               overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: titleSize * 0.8,
                 fontWeight: FontWeight.w800,
                 letterSpacing: isPreview ? 1.0 : 4.0,
@@ -439,7 +439,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
           Text(
             cd.subtitle,
             textAlign: TextAlign.center,
-            style: GoogleFonts.outfit(
+            style: OutfitStyle.get(
               fontSize: subtitleSize * 1.05,
               fontWeight: FontWeight.w600,
               letterSpacing: isPreview ? 0.6 : 2.5,

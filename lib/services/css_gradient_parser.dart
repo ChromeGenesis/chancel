@@ -13,7 +13,9 @@ class _ColorStopsResult {
 
 /// Robust, deterministic CSS Gradient & Color Parser for Flutter Sanctuary displays.
 class CssGradientParser {
-  /// Parses any CSS background, radial-gradient, linear-gradient, or hex/rgb color.
+  static final Map<String, BoxDecoration> _cache = {};
+
+  /// Parses any CSS background, radial-gradient, linear-gradient, or hex/rgb color with result caching.
   static BoxDecoration parse(String css, {BoxDecoration? fallback}) {
     final trimmed = css.trim();
     if (trimmed.isEmpty) {
@@ -23,6 +25,17 @@ class CssGradientParser {
       return const BoxDecoration(color: Colors.transparent);
     }
 
+    final cached = _cache[trimmed];
+    if (cached != null) return cached;
+
+    final parsed = _parseInternal(trimmed, fallback: fallback);
+    if (_cache.length < 500) {
+      _cache[trimmed] = parsed;
+    }
+    return parsed;
+  }
+
+  static BoxDecoration _parseInternal(String trimmed, {BoxDecoration? fallback}) {
     // 1. Direct solid color (hex, rgb, rgba)
     final solidColor = tryParseColor(trimmed);
     if (solidColor != null) {
@@ -44,6 +57,9 @@ class CssGradientParser {
           ),
         );
   }
+
+  /// Clears the parsed gradient cache.
+  static void clearCache() => _cache.clear();
 
   static Gradient? _parseGradient(String css) {
     try {

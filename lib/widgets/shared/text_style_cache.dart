@@ -18,8 +18,6 @@ class OutfitStyle {
   static final Map<String, TextStyle> _cache = {};
 
   /// Returns a cached Outfit TextStyle for the given parameters.
-  /// The cache is unbounded but the parameter space is small (~200 unique
-  /// combinations across the entire UI), so memory is negligible.
   static TextStyle get({
     required double fontSize,
     FontWeight fontWeight = FontWeight.w400,
@@ -27,8 +25,10 @@ class OutfitStyle {
     Color? color,
     double? height,
     double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
   }) {
-    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing);
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
     return _cache.putIfAbsent(key, () => GoogleFonts.outfit(
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -36,6 +36,8 @@ class OutfitStyle {
       color: color,
       height: height,
       letterSpacing: letterSpacing,
+      decoration: decoration,
+      shadows: shadows,
     ));
   }
 
@@ -47,6 +49,8 @@ class OutfitStyle {
     Color? color,
     double? height,
     double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
   ) {
     final buf = StringBuffer(fontSize.toStringAsFixed(1));
     buf.write(':');
@@ -66,6 +70,17 @@ class OutfitStyle {
     if (letterSpacing != null) {
       buf.write(':ls');
       buf.write(letterSpacing.toStringAsFixed(2));
+    }
+    if (decoration != null) {
+      buf.write(':dec');
+      buf.write(decoration.hashCode);
+    }
+    if (shadows != null && shadows.isNotEmpty) {
+      buf.write(':sh');
+      for (final s in shadows) {
+        buf.write(s.color.toARGB32().toRadixString(16));
+        buf.write(s.blurRadius.toStringAsFixed(1));
+      }
     }
     return buf.toString();
   }
@@ -87,8 +102,10 @@ class MerriweatherStyle {
     Color? color,
     double? height,
     double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
   }) {
-    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing);
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
     return _cache.putIfAbsent(key, () => GoogleFonts.merriweather(
       fontSize: fontSize,
       fontWeight: fontWeight,
@@ -96,6 +113,8 @@ class MerriweatherStyle {
       color: color,
       height: height,
       letterSpacing: letterSpacing,
+      decoration: decoration,
+      shadows: shadows,
     ));
   }
 
@@ -106,6 +125,8 @@ class MerriweatherStyle {
     Color? color,
     double? height,
     double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
   ) {
     final buf = StringBuffer(fontSize.toStringAsFixed(1));
     buf.write(':');
@@ -125,6 +146,17 @@ class MerriweatherStyle {
     if (letterSpacing != null) {
       buf.write(':ls');
       buf.write(letterSpacing.toStringAsFixed(2));
+    }
+    if (decoration != null) {
+      buf.write(':dec');
+      buf.write(decoration.hashCode);
+    }
+    if (shadows != null && shadows.isNotEmpty) {
+      buf.write(':sh');
+      for (final s in shadows) {
+        buf.write(s.color.toARGB32().toRadixString(16));
+        buf.write(s.blurRadius.toStringAsFixed(1));
+      }
     }
     return buf.toString();
   }

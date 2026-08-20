@@ -257,7 +257,7 @@ class MonitorActiveDeck extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   'SCRIPTURE CUE',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.6,
