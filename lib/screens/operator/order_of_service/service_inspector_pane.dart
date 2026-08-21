@@ -15,6 +15,7 @@ class ServiceInspectorPane extends StatefulWidget {
   final VoidCallback onPrevCue;
   final VoidCallback onNextCue;
   final ValueChanged<String> onUpdateNotes;
+  final ValueChanged<ServiceCueItem>? onUpdateCue;
 
   const ServiceInspectorPane({
     super.key,
@@ -26,6 +27,7 @@ class ServiceInspectorPane extends StatefulWidget {
     required this.onPrevCue,
     required this.onNextCue,
     required this.onUpdateNotes,
+    this.onUpdateCue,
   });
 
   @override
@@ -34,7 +36,10 @@ class ServiceInspectorPane extends StatefulWidget {
 
 class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
   final TextEditingController _notesController = TextEditingController();
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _subtitleController = TextEditingController();
 
+  bool _isEditingHeader = false;
   String? _loadedScriptureText;
   bool _isLoadingScripture = false;
 
@@ -42,6 +47,8 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
   void initState() {
     super.initState();
     _notesController.text = widget.cue?.notes ?? '';
+    _titleController.text = widget.cue?.title ?? '';
+    _subtitleController.text = widget.cue?.subtitle ?? '';
     _loadScriptureIfNeeded();
   }
 
@@ -50,14 +57,36 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.cue?.id != widget.cue?.id) {
       _notesController.text = widget.cue?.notes ?? '';
+      _titleController.text = widget.cue?.title ?? '';
+      _subtitleController.text = widget.cue?.subtitle ?? '';
+      _isEditingHeader = false;
       _loadScriptureIfNeeded();
+    } else if (!_isEditingHeader && oldWidget.cue != widget.cue) {
+      _titleController.text = widget.cue?.title ?? '';
+      _subtitleController.text = widget.cue?.subtitle ?? '';
     }
   }
 
   @override
   void dispose() {
     _notesController.dispose();
+    _titleController.dispose();
+    _subtitleController.dispose();
     super.dispose();
+  }
+
+  void _saveHeaderEdits() {
+    final cue = widget.cue;
+    if (cue == null || widget.onUpdateCue == null) return;
+    final newTitle = _titleController.text.trim();
+    final newSubtitle = _subtitleController.text.trim();
+    if (newTitle.isNotEmpty && (newTitle != cue.title || newSubtitle != cue.subtitle)) {
+      widget.onUpdateCue!(cue.copyWith(
+        title: newTitle,
+        subtitle: newSubtitle,
+      ));
+    }
+    setState(() => _isEditingHeader = false);
   }
 
   Future<void> _loadScriptureIfNeeded() async {
@@ -121,7 +150,7 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
+          // Header with Inline Edit toggle
           Padding(
             padding: const EdgeInsets.all(14.0),
             child: Column(
@@ -131,13 +160,34 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const SectionLabel('CUE INSPECTOR'),
-                    Text(
-                      'Item ${widget.cueIndex + 1} of ${widget.totalCues}',
-                      style: OutfitStyle.get(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textSecondary,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Item ${widget.cueIndex + 1} of ${widget.totalCues}',
+                          style: OutfitStyle.get(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        if (cue.type != ServiceCueType.song) ...[
+                          const SizedBox(width: 6),
+                          // Quick Edit Header Toggle Button for non-song cues
+                          GlassIconButton(
+                            icon: _isEditingHeader ? Icons.check_rounded : Icons.edit_outlined,
+                            size: 22,
+                            iconSize: 13,
+                            tooltip: _isEditingHeader ? 'Save Changes' : 'Quick Edit Title / Subtitle',
+                            onPressed: () {
+                              if (_isEditingHeader) {
+                                _saveHeaderEdits();
+                              } else {
+                                setState(() => _isEditingHeader = true);
+                              }
+                            },
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
@@ -157,21 +207,86 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  cue.title,
-                  style: OutfitStyle.get(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: colors.foreground,
+                if (_isEditingHeader) ...[
+                  // Inline Title Editor
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface.withAlpha(isDark ? 140 : 180),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: colors.primary.withAlpha(120)),
+                    ),
+                    child: TextField(
+                      controller: _titleController,
+                      autofocus: true,
+                      style: OutfitStyle.get(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: colors.foreground,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Cue Title...',
+                        hintStyle: OutfitStyle.get(fontSize: 13, color: colors.textSecondary),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      ),
+                      onSubmitted: (_) => _saveHeaderEdits(),
+                    ),
                   ),
-                ),
-                if (cue.subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    cue.subtitle,
-                    style: OutfitStyle.get(
-                      fontSize: 12,
-                      color: colors.textSecondary,
+                  const SizedBox(height: 6),
+                  // Inline Subtitle Editor
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface.withAlpha(isDark ? 140 : 180),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: colors.border.withAlpha(isDark ? 50 : 40)),
+                    ),
+                    child: TextField(
+                      controller: _subtitleController,
+                      style: OutfitStyle.get(
+                        fontSize: 12,
+                        color: colors.foreground,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Subtitle / Reference / Topic...',
+                        hintStyle: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      ),
+                      onSubmitted: (_) => _saveHeaderEdits(),
+                    ),
+                  ),
+                ] else ...[
+                  GestureDetector(
+                    onDoubleTap: cue.type == ServiceCueType.song
+                        ? null
+                        : () => setState(() => _isEditingHeader = true),
+                    child: Tooltip(
+                      message: cue.type == ServiceCueType.song ? '' : 'Double click to quick edit',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cue.title,
+                            style: OutfitStyle.get(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: colors.foreground,
+                            ),
+                          ),
+                          if (cue.subtitle.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              cue.subtitle,
+                              style: OutfitStyle.get(
+                                fontSize: 12,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -190,6 +305,7 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                   cue: cue,
                   loadedScriptureText: _loadedScriptureText,
                   isLoadingScripture: _isLoadingScripture,
+                  onUpdateCue: widget.onUpdateCue,
                 ),
                 const SizedBox(height: 16),
 

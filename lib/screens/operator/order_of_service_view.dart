@@ -213,6 +213,16 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): _openAddCueModal,
         const SingleActivator(LogicalKeyboardKey.pageDown): () => _service.advanceCue(),
         const SingleActivator(LogicalKeyboardKey.pageUp): () => _service.previousCue(),
+        const SingleActivator(LogicalKeyboardKey.enter): () {
+          if (selectedCue != null) {
+            _service.fireCue(selectedCue);
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.numpadEnter): () {
+          if (selectedCue != null) {
+            _service.fireCue(selectedCue);
+          }
+        },
         const SingleActivator(LogicalKeyboardKey.space): () {
           if (selectedCue != null) {
             _service.fireCue(selectedCue);
@@ -517,6 +527,9 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                         if (selectedCue != null) {
                           _service.updateCue(selectedCue.copyWith(notes: notes));
                         }
+                      },
+                      onUpdateCue: (updated) {
+                        _service.updateCue(updated);
                       },
                     ),
                   ],
