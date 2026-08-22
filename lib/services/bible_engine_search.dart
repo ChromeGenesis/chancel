@@ -1,12 +1,129 @@
 part of 'bible_engine.dart';
 
+/// Explicit hierarchy of search intent tiers and confidence floors.
+///
+/// Designed so any developer or AI inspecting this codebase can immediately
+/// see how matches are ranked across different retrieval tiers:
+///
+///  * [explicitCitation] (10,000) - Direct book/chapter/verse address (e.g. "John 3:16").
+///  * [verbatimExactPhrase] (8,500 – 9,500) - Contiguous exact phrase match in scripture text.
+///  * [keywordDensity] (7,000 – 8,300) - Multi-token keyword overlap and sequential word order.
+///  * [curatedTopic] (5,500 – 7,500) - Hand-curated life-concept mapping (e.g. "anxiety", "can't sleep").
+///  * [semanticParaphrase] (3,000 – 6,000) - ONNX vector embeddings for natural language questions and story concepts.
+enum SearchIntentTier {
+  explicitCitation(
+    baseScore: 10000.0,
+    description: 'Direct scripture reference AST match (e.g. "John 3:16")',
+  ),
+  verbatimExactPhrase(
+    baseScore: 8500.0,
+    description: 'Contiguous exact phrase match in scripture text',
+  ),
+  keywordDensity(
+    baseScore: 7000.0,
+    description: 'High keyword overlap and sequential word order match',
+  ),
+  curatedTopic(
+    baseScore: 5500.0,
+    description: 'Curated thematic concept match from bible_topics catalog',
+  ),
+  semanticParaphrase(
+    baseScore: 3000.0,
+    description: 'ONNX semantic vector similarity for paraphrases and conceptual questions',
+  );
+
+  const SearchIntentTier({
+    required this.baseScore,
+    required this.description,
+  });
+
+  final double baseScore;
+  final String description;
+}
+
+/// Orchestrates multi-tier scoring, ensuring exact quote supremacy over fuzzy semantic guesses.
+abstract final class SearchConfidenceScorer {
+  /// Scores an exact contiguous phrase match (Tier 2: 8,500 – 9,500).
+  ///
+  /// Verbatim quotes outrank all semantic and topic guesses because exact words
+  /// represent undeniable direct quote intent.
+  static double scoreVerbatimPhrase({
+    required String normalizedQuery,
+    required String verseText,
+    required bool hasExactWordBoundary,
+  }) {
+    double score = SearchIntentTier.verbatimExactPhrase.baseScore;
+
+    // Density bonus: short, exact verse matches score slightly higher (up to +500 pts)
+    final queryLen = normalizedQuery.length;
+    final verseLen = verseText.length;
+    if (verseLen > 0) {
+      final density = (queryLen / verseLen).clamp(0.0, 1.0);
+      score += density * 500.0;
+    }
+
+    // Word boundary bonus: +500 pts
+    if (hasExactWordBoundary) {
+      score += 500.0;
+    }
+
+    return score;
+  }
+
+  /// Scores a multi-keyword token match (Tier 3: 7,000 – 8,300).
+  static double scoreKeywordMatch({
+    required int matchedKeywords,
+    required int totalKeywords,
+    required int inSequenceCount,
+    required double proximityFraction,
+    required double densityFraction,
+  }) {
+    if (totalKeywords == 0) return 0.0;
+    double score = SearchIntentTier.keywordDensity.baseScore;
+
+    // Keyword coverage: up to +600 pts
+    final coverage = (matchedKeywords / totalKeywords).clamp(0.0, 1.0);
+    score += coverage * 600.0;
+
+    // In-sequence word order: up to +400 pts
+    score += (inSequenceCount * 80.0).clamp(0.0, 400.0);
+
+    // Word proximity: up to +200 pts
+    score += proximityFraction.clamp(0.0, 1.0) * 200.0;
+
+    // Verse brevity/density: up to +100 pts
+    score += densityFraction.clamp(0.0, 1.0) * 100.0;
+
+    return score;
+  }
+
+  /// Scores a curated topic match (Tier 4: 5,500 – 7,500).
+  static double scoreTopicMatch({
+    required double matchFraction,
+    required int significantWordCount,
+  }) {
+    double score = SearchIntentTier.curatedTopic.baseScore;
+    score += matchFraction.clamp(0.0, 1.0) * 1500.0;
+    if (significantWordCount >= 2) {
+      score += 500.0;
+    }
+    return score;
+  }
+
+  /// Scores a semantic vector paraphrase match (Tier 5: 3,000 – 6,000).
+  static double scoreSemanticVector({
+    required double cosineSimilarity,
+  }) {
+    final clampedCosine = cosineSimilarity.clamp(0.0, 1.0);
+    return SearchIntentTier.semanticParaphrase.baseScore + (clampedCosine * 3000.0);
+  }
+}
+
 /// Owns verse *content* search: the inverted-index keyword search, the
 /// speech→citation detection pipeline, and the spoken-utterance heuristics.
 class _BibleSearch {
-  /// Searches verse *content* against the spoken [recentSegments].
-  ///
-  /// Uses the inverted index for O(postings) candidate narrowing instead of
-  /// scanning all ~31k verses. Only the small candidate set gets scored.
+  /// Searches verse *content* against spoken transcript segments using
+  /// the intent-ranked confidence tiers.
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
     List<String> recentSegments, {
     String translation = 'KJV',
@@ -22,17 +139,9 @@ class _BibleSearch {
     if (indexedVerses.isEmpty) return [];
 
     // ── Current utterance unit (never the whole rolling window) ──────────
-    // Deepgram splits at silence boundaries, not sentence boundaries, so a
-    // single quote/reference can arrive across 2–3 consecutive lines. We only
-    // pull in the immediately preceding line(s) when the latest line looks
-    // like a continuation; a self-contained line is its own unit and is never
-    // blended with older talk from a different topic/conversation.
     final unit = _buildUtteranceUnit(recentSegments);
 
-    // Candidate phrases, run through the deterministic misrecognition
-    // corrections so every tier — semantic, topic, keyword — searches on the
-    // intended words, not the misheard ones. (Previously these corrections
-    // only reached the keyword tier.)
+    // Candidate phrases with misrecognition corrections applied
     final candidatePhrases = <String>[];
     void addPhrase(String raw) {
       final corrected = BibleSpeechParser.correctMisrecognitions(raw.trim());
@@ -43,7 +152,6 @@ class _BibleSearch {
 
     addPhrase(unit.last); // latest line alone
     if (unit.length >= 2) {
-      // Adjacent pair, then the full merged continuation.
       addPhrase('${unit[unit.length - 2]} ${unit.last}');
       addPhrase(unit.join(' '));
     }
@@ -52,13 +160,11 @@ class _BibleSearch {
     final timeStr = now.toLocal().toString().substring(11, 19);
 
     // Map reference -> best scored citation
-    final Map<String, ({DetectedCitation citation, double score})>
-    candidateMatches = {};
+    final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};
 
     void addMatch(String ref, String phrase, double score) {
       final parsed = BibleEngine.parseReferenceString(ref);
-      if (parsed == null ||
-          !testament.matchesBookIndex(parsed.bookMeta.index)) {
+      if (parsed == null || !testament.matchesBookIndex(parsed.bookMeta.index)) {
         return;
       }
       final existing = candidateMatches[ref];
@@ -76,53 +182,8 @@ class _BibleSearch {
       }
     }
 
-    // ── TIER 1: Semantic ONNX vector search ──────────────────────────────
-    // Consulted first and given highest precedence. Scores are scaled by the
-    // model's own cosine similarity (5000 + 5000·cosine ⇒ always ≥ 5000), so
-    // they outrank every topic/keyword hit. If a merged continuation phrase
-    // is diluted by unrelated context, its cosine drops and the cleaner
-    // latest-line phrase naturally wins — ONNX itself arbitrates whether the
-    // line merge was real.
-    for (final rawPhrase in candidatePhrases) {
-      final phrase = rawPhrase.trim();
-      if (phrase.length < minPhraseLength) continue;
-      final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
-        phrase,
-        topK: 5,
-        minScore: 0.52,
-      );
-      for (final m in vectorMatches) {
-        addMatch(m.reference, phrase, 5000.0 + 5000.0 * m.score);
-      }
-    }
-
-    // ── TIER 2: Topic / life-concept lookup ──────────────────────────────
-    // Curated concept→verse map; fills gaps semantic didn't surface. Strong
-    // multi-word paraphrase matches encode knowledge the embedding model
-    // lacks (spoken "Paul persecuting Christians" must surface Acts 8–9, not
-    // Paul's letter openings), so they outrank even plausible semantic
-    // guesses. Single-word topic hits keep the old flat score.
-    await _BibleTopics._ensureTopicsLoaded();
-    for (final rawPhrase in candidatePhrases) {
-      final phrase = rawPhrase.trim();
-      if (phrase.length < minPhraseLength) continue;
-      final (tRefs, fraction) = _BibleTopics._findTopicVersesWithScore(phrase);
-      if (tRefs.isEmpty) continue;
-      final significantCount = phrase
-          .split(RegExp(r'\s+'))
-          .where((w) => w.length > 2 && !_kStopWords.contains(w))
-          .length;
-      final score = significantCount >= 2 ? 5500.0 + 5000.0 * fraction : 4000.0;
-      for (final tRef in tRefs) {
-        addMatch(tRef, phrase, score);
-      }
-    }
-
-    // ── TIER 3: Keyword full-text search ─────────────────────────────────
-    // Runs only on the current unit (never on older, self-contained lines)
-    // and only adds references semantic/topic did not already surface. Its
-    // score is capped below the topic tier so an exact-phrase keyword hit can
-    // never outrank the current utterance's semantic match.
+    // ── 1. KEYWORD & VERBATIM FULL-TEXT SEARCH (Tier 2 & Tier 3: 7,000 – 9,500) ──
+    // Evaluated first so that verbatim spoken quotes take #1 supremacy over fuzzy guesses.
     for (final rawPhrase in candidatePhrases) {
       final phrase = rawPhrase.trim();
       if (phrase.length < minPhraseLength) continue;
@@ -139,7 +200,7 @@ class _BibleSearch {
 
       if (significantKeywords.length < minKeywords) continue;
 
-      // Use inverted index: intersect posting lists to find candidate verses.
+      // Use inverted index: intersect posting lists to find candidate verses
       final candidateIndices = _intersectPostings(
         code,
         significantKeywords,
@@ -161,7 +222,7 @@ class _BibleSearch {
         final iv = indexedVerses[idx];
         if (!testament.matchesBookIndex(iv.bookIndex)) continue;
 
-        // Count how many significant keywords exist in verse
+        // Count matched significant keywords in verse
         int matchedSigKeywords = 0;
         for (final kw in significantKeywords) {
           if (iv.lowerText.contains(kw)) {
@@ -169,35 +230,22 @@ class _BibleSearch {
           }
         }
 
-        // Must match at least 75% of significant keywords (or all if <= 3 keywords)
         final minRequired = significantKeywords.length <= 3
             ? significantKeywords.length
             : (significantKeywords.length * 0.75).ceil();
 
         if (matchedSigKeywords < minRequired) continue;
 
-        double score = 0.0;
-
-        // 1. Exact Full Spoken Phrase Match
+        // Check if verbatim contiguous phrase match
         if (iv.lowerText.contains(normalizedPhrase)) {
-          score += 1500.0;
-          if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
-            score += 500.0;
-          }
-        }
-
-        // 2. Keyword coverage
-        score += (matchedSigKeywords / significantKeywords.length) * 400.0;
-
-        // 3. Whole-word token matches
-        int wholeWords = 0;
-        for (final kw in significantKeywords) {
-          if (iv.words.contains(kw)) wholeWords++;
-        }
-        score += wholeWords * 80.0;
-
-        // 4. Sequential Word Order & In-Sequence Matches
-        if (words.length > 1) {
+          final score = SearchConfidenceScorer.scoreVerbatimPhrase(
+            normalizedQuery: normalizedPhrase,
+            verseText: iv.lowerText,
+            hasExactWordBoundary: exactPhraseRegex?.hasMatch(iv.text) ?? false,
+          );
+          addMatch(iv.reference, phrase, score);
+        } else {
+          // Calculate in-sequence word order & proximity
           int lastPos = 0;
           int firstPos = -1;
           int inSequenceCount = 0;
@@ -211,37 +259,73 @@ class _BibleSearch {
             }
           }
 
-          score += inSequenceCount * 120.0;
-
+          double proximity = 0.0;
           if (inSequenceCount >= 2 && lastPos > firstPos) {
             final span = lastPos - firstPos;
             if (span > 0) {
-              final proximity = (normalizedPhrase.length / span).clamp(
-                0.0,
-                1.0,
-              );
-              score += 200.0 * proximity;
+              proximity = (normalizedPhrase.length / span).clamp(0.0, 1.0);
             }
           }
-        }
 
-        // 5. Verse brevity / density bonus
-        if (iv.lowerText.isNotEmpty) {
-          final density = (normalizedPhrase.length / iv.lowerText.length).clamp(
-            0.0,
-            1.0,
+          double density = 0.0;
+          if (iv.lowerText.isNotEmpty) {
+            density = (normalizedPhrase.length / iv.lowerText.length).clamp(0.0, 1.0);
+          }
+
+          final score = SearchConfidenceScorer.scoreKeywordMatch(
+            matchedKeywords: matchedSigKeywords,
+            totalKeywords: significantKeywords.length,
+            inSequenceCount: inSequenceCount,
+            proximityFraction: proximity,
+            densityFraction: density,
           );
-          score += density * 100.0;
-        }
 
-        // Keyword tier is capped below topic (4000) and semantic (5000+).
-        if (score > 200.0) {
-          addMatch(iv.reference, phrase, score.clamp(0.0, 3999.0));
+          if (score >= SearchIntentTier.keywordDensity.baseScore) {
+            addMatch(iv.reference, phrase, score);
+          }
         }
       }
     }
 
-    // Sort citations descending by score
+    // ── 2. CURATED TOPIC / LIFE-CONCEPT SEARCH (Tier 4: 5,500 – 7,500) ────
+    await _BibleTopics._ensureTopicsLoaded();
+    for (final rawPhrase in candidatePhrases) {
+      final phrase = rawPhrase.trim();
+      if (phrase.length < minPhraseLength) continue;
+      final (tRefs, fraction) = _BibleTopics._findTopicVersesWithScore(phrase);
+      if (tRefs.isEmpty) continue;
+      final significantCount = phrase
+          .split(RegExp(r'\s+'))
+          .where((w) => w.length > 2 && !_kStopWords.contains(w))
+          .length;
+      final score = SearchConfidenceScorer.scoreTopicMatch(
+        matchFraction: fraction,
+        significantWordCount: significantCount,
+      );
+      for (final tRef in tRefs) {
+        addMatch(tRef, phrase, score);
+      }
+    }
+
+    // ── 3. SEMANTIC ONNX VECTOR SEARCH (Tier 5: 3,000 – 6,000) ───────────
+    // Fills in natural language paraphrases and conceptual stories.
+    for (final rawPhrase in candidatePhrases) {
+      final phrase = rawPhrase.trim();
+      if (phrase.length < minPhraseLength) continue;
+      final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
+        phrase,
+        topK: 5,
+        minScore: 0.52,
+      );
+      for (final m in vectorMatches) {
+        final score = SearchConfidenceScorer.scoreSemanticVector(
+          cosineSimilarity: m.score,
+        );
+        addMatch(m.reference, phrase, score);
+      }
+    }
+
+    // Sort citations descending by confidence score
     final sortedList = candidateMatches.values.toList()
       ..sort((a, b) => b.score.compareTo(a.score));
 
@@ -398,7 +482,7 @@ class _BibleSearch {
     final searchCode = translation.toUpperCase();
     final displayCode = (targetTranslation ?? translation).toUpperCase();
 
-    // 1. Direct reference lookup (instant < 0.1ms)
+    // 1. Direct reference lookup (Instant Tier 1: 10,000)
     final parsed = BibleEngine.parseReferenceString(trimmed);
     if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {
       final text = await _BibleDataset.getVerseText(
@@ -431,7 +515,7 @@ class _BibleSearch {
       }
     }
 
-    // 3. High-Speed Native SQLite FTS5 Search
+    // 3. High-Speed Native SQLite FTS5 Search (Tier 2 & Tier 3: 7,000 – 9,500)
     await _BibleDataset._initDatabase();
     final db = _BibleDataset._db;
 
@@ -499,12 +583,12 @@ class _BibleSearch {
         }
       }
 
-      // If FTS returned solid matches, return immediately with zero lag
+      // Fast-Bail: If FTS returned solid direct matches, return immediately with zero lag
       if (results.isNotEmpty) {
         return results;
       }
 
-      // 4. Topic & Semantic Vector fallback (only when text FTS returns no direct matches)
+      // 4. Topic Fallback (Tier 4: 5,500 – 7,500)
       if (results.isEmpty && trimmed.length >= 3) {
         await _BibleTopics._ensureTopicsLoaded();
         final topicVerses = _BibleTopics._findTopicVerses(trimmed);
@@ -530,8 +614,7 @@ class _BibleSearch {
         }
       }
 
-      // Semantic vector search: only run if the engine is already loaded in memory
-      // and query is a multi-word concept (never block interactive typing to load 50MB model)
+      // 5. Semantic Vector Fallback (Tier 5: 3,000 – 6,000)
       if (results.length < 5 && _BibleVectorSearch.isLoaded && trimmed.length >= 10 && trimmed.contains(' ')) {
         final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
           trimmed,
@@ -565,181 +648,9 @@ class _BibleSearch {
         }
       }
 
-      // SQLite is active: return results directly, never fall through to in-memory indexing
       return results;
     }
 
-    // 5. Fallback in-memory inverted index (only reachable if SQLite db is null)
-    final List<VerseItem> semanticResults = [];
-    final Set<String> seenRefs = {};
-
-    await _BibleDataset.loadBibleDataset(searchCode);
-    final indexedVerses = _BibleDataset._ensureIndexed(searchCode);
-    if (indexedVerses.isEmpty) return semanticResults;
-
-    final normalizedQuery = trimmed.toLowerCase();
-    final allWords = normalizedQuery
-        .split(RegExp(r'[\s\p{P}]+', unicode: true))
-        .where((w) => w.isNotEmpty)
-        .toList();
-
-    if (allWords.isEmpty) return semanticResults;
-
-    // Filter out filler words for searching postings so "walked on water" matches "walked on THE water"
-    final searchKeywords = allWords
-        .where((w) => w.length > 2 && !_kStopWords.contains(w))
-        .toList();
-    final keywords = searchKeywords.isNotEmpty ? searchKeywords : allWords;
-
-    // Use inverted index to narrow candidates.
-    final candidateIndices = _intersectPostings(
-      searchCode,
-      keywords,
-      indexedVerses.length,
-    );
-    if (candidateIndices.isEmpty) return semanticResults;
-
-    final exactPhrase = normalizedQuery.replaceAll(RegExp(r'\s+'), ' ').trim();
-    RegExp? exactPhraseRegex;
-    try {
-      exactPhraseRegex = RegExp(
-        r'\b' + RegExp.escape(exactPhrase) + r'\b',
-        caseSensitive: false,
-      );
-    } catch (_) {
-      exactPhraseRegex = null;
-    }
-
-    final List<({IndexedVerse verse, double score})> scoredList = [];
-
-    for (final idx in candidateIndices) {
-      final iv = indexedVerses[idx];
-      if (!testament.matchesBookIndex(iv.bookIndex)) continue;
-      if (seenRefs.contains(iv.reference)) continue;
-
-      int matchedKeywordCount = 0;
-      for (int i = 0; i < keywords.length; i++) {
-        final kw = keywords[i];
-        if (iv.lowerText.contains(kw)) {
-          matchedKeywordCount++;
-        } else {
-          // Check stem expansions
-          final stems = _BibleDataset._expandBiblicalStems(kw);
-          if (stems.any((st) => iv.lowerText.contains(st))) {
-            matchedKeywordCount++;
-          }
-        }
-      }
-
-      // Filter out non-matching verses
-      if (keywords.length <= 2) {
-        if (matchedKeywordCount < keywords.length) continue;
-      } else {
-        final minRequired = keywords.length == 3
-            ? 2
-            : (keywords.length * 0.65).ceil();
-        if (matchedKeywordCount < minRequired) continue;
-      }
-
-      double score = 0.0;
-
-      // 1. Exact phrase match bonus (Top priority)
-      if (exactPhrase.isNotEmpty) {
-        if (iv.lowerText.contains(exactPhrase)) {
-          score += 1000.0;
-          if (exactPhraseRegex != null && exactPhraseRegex.hasMatch(iv.text)) {
-            score += 500.0;
-          }
-        } else {
-          // Check synonym phrases (e.g., "lord strong and mighty" for "god strong and mighty")
-          final lordPhrase = exactPhrase.replaceAll('god', 'lord');
-          final godPhrase = exactPhrase.replaceAll('lord', 'god');
-          if (iv.lowerText.contains(lordPhrase) ||
-              iv.lowerText.contains(godPhrase)) {
-            score += 900.0;
-          }
-        }
-      }
-
-      // 2. Keyword completeness score
-      if (matchedKeywordCount == keywords.length) {
-        score += 300.0;
-      } else {
-        score += (matchedKeywordCount / keywords.length) * 150.0;
-      }
-
-      // 3. Whole-word token matches
-      int wholeWords = 0;
-      for (final kw in keywords) {
-        if (iv.words.contains(kw)) {
-          wholeWords++;
-        }
-      }
-      score += wholeWords * 60.0;
-
-      // 4. Sequential word order and proximity bonus
-      if (keywords.length > 1) {
-        int lastPos = 0;
-        int firstPos = -1;
-        bool inOrder = true;
-        for (final kw in keywords) {
-          final pos = iv.lowerText.indexOf(kw, lastPos);
-          if (pos == -1) {
-            inOrder = false;
-            break;
-          }
-          if (firstPos == -1) firstPos = pos;
-          lastPos = pos + kw.length;
-        }
-
-        if (inOrder && lastPos > firstPos) {
-          score += 150.0;
-          final span = lastPos - firstPos;
-          if (span > 0) {
-            final proximityRatio = (exactPhrase.length / span).clamp(0.0, 1.0);
-            score += 120.0 * proximityRatio;
-          }
-        }
-      }
-
-      // 5. Verse density bonus (fewer filler characters relative to query)
-      if (iv.lowerText.isNotEmpty) {
-        final density = (exactPhrase.length / iv.lowerText.length).clamp(
-          0.0,
-          1.0,
-        );
-        score += density * 50.0;
-      }
-
-      if (score > 0) {
-        scoredList.add((verse: iv, score: score));
-      }
-    }
-
-    // Sort descending by score, tie-breaking by canonical order
-    scoredList.sort((a, b) {
-      final cmp = b.score.compareTo(a.score);
-      if (cmp != 0) return cmp;
-      if (a.verse.bookIndex != b.verse.bookIndex) {
-        return a.verse.bookIndex.compareTo(b.verse.bookIndex);
-      }
-      if (a.verse.chapter != b.verse.chapter) {
-        return a.verse.chapter.compareTo(b.verse.chapter);
-      }
-      return a.verse.verse.compareTo(b.verse.verse);
-    });
-
-    final keywordItems = scoredList.take(limit).map((s) {
-      return VerseItem(
-        reference: s.verse.reference,
-        book: s.verse.book,
-        chapter: s.verse.chapter,
-        verse: s.verse.verse,
-        text: s.verse.text,
-        translation: displayCode,
-      );
-    }).toList();
-
-    return [...semanticResults, ...keywordItems];
+    return [];
   }
 }
