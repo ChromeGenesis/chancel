@@ -5,7 +5,6 @@ part of 'bible_engine.dart';
 class _BibleDataset {
   static Database? _db;
   static bool _isDbInitializing = false;
-  static final Map<String, List<dynamic>> _cachedDatasets = {};
   static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
   static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
   /// Precomputed root → list-of-word-keys mapping for fast prefix lookups.
@@ -14,9 +13,6 @@ class _BibleDataset {
   static final Map<String, Map<String, List<String>>> _rootPrefixMaps = {};
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
-
-  // Guards against concurrent loads of the same translation.
-  static final Map<String, Future<List<dynamic>?>> _loadingFutures = {};
 
   // Caches stay bounded
   static const int _maxVerseTextCacheEntries = 800;
@@ -31,33 +27,36 @@ class _BibleDataset {
     }
   }
 
-  static const int _kDbVersion = 2;
-  static const String _kDbVersionKey = 'bible_db_version';
-
   static Future<void> _initDatabase() async {
     if (_db != null || _isDbInitializing) return;
     _isDbInitializing = true;
     try {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/bible_translations.db');
-      final prefs = await SharedPreferences.getInstance();
-      final currentVersion = prefs.getInt(_kDbVersionKey) ?? 0;
+      final assetByteData =
+          await rootBundle.load(AppAssets.bibleTranslationsDb);
+      final bytes = assetByteData.buffer.asUint8List(
+        assetByteData.offsetInBytes,
+        assetByteData.lengthInBytes,
+      );
 
-      if (!dbFile.existsSync() || currentVersion < _kDbVersion) {
-        final assetByteData = await rootBundle.load(AppAssets.bibleTranslationsDb);
-        final bytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
+      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.lengthInBytes) {
         await dbFile.writeAsBytes(bytes, flush: true);
-        await prefs.setInt(_kDbVersionKey, _kDbVersion);
       }
 
-      _db = sqlite3.open(dbFile.path);
-      _db!.execute('PRAGMA journal_mode = WAL;');
-      _db!.execute('PRAGMA synchronous = NORMAL;');
-      // Warm up FTS5 root pages into OS cache
-      _db!.select('SELECT rowid FROM verses_fts LIMIT 1;');
+      try {
+        _db = sqlite3.open(dbFile.path);
+        _db!.execute('PRAGMA journal_mode = WAL;');
+        _db!.execute('PRAGMA synchronous = NORMAL;');
+        // Warm up FTS5 root pages into OS cache
+        _db!.select('SELECT rowid FROM verses_fts LIMIT 1;');
+      } catch (openErr) {
+        Logger.error('Corrupted bible database detected, restoring: $openErr');
+        await dbFile.writeAsBytes(bytes, flush: true);
+        _db = sqlite3.open(dbFile.path);
+        _db!.execute('PRAGMA journal_mode = WAL;');
+        _db!.execute('PRAGMA synchronous = NORMAL;');
+      }
     } catch (e) {
       Logger.error('Failed to open bible_translations.db: $e');
     } finally {
@@ -65,37 +64,8 @@ class _BibleDataset {
     }
   }
 
-  static Future<List<dynamic>?> loadBibleDataset([
-    String translation = 'KJV',
-  ]) async {
+  static Future<void> loadBibleDataset([String translation = 'KJV']) async {
     await _initDatabase();
-    final code = translation.toUpperCase();
-    if (_cachedDatasets.containsKey(code)) return _cachedDatasets[code];
-
-    if (_loadingFutures.containsKey(code)) return _loadingFutures[code]!;
-
-    final future = _loadDatasetInternal(code);
-    _loadingFutures[code] = future;
-    final result = await future;
-    _loadingFutures.remove(code);
-    return result;
-  }
-
-  static Future<List<dynamic>?> _loadDatasetInternal(String code) async {
-    // If SQLite is available, we don't need the legacy 4MB JSON in heap RAM
-    if (_db != null) return [];
-
-    final assetPath = AppAssets.bibleTranslationJson(code);
-    try {
-      final jsonStr = await rootBundle.loadString(assetPath);
-      final data = json.decode(jsonStr) as List<dynamic>;
-      _cachedDatasets[code] = data;
-      return data;
-    } catch (e) {
-      if (code != 'KJV') return loadBibleDataset('KJV');
-      Logger.error('Error loading offline bible dataset ($assetPath): $e');
-    }
-    return null;
   }
 
   /// Lazily builds or loads full-text search index for a translation.
@@ -146,49 +116,7 @@ class _BibleDataset {
         Logger.error('Error indexing translation from SQLite ($code): $e');
       }
     }
-
-    final data = _cachedDatasets[code];
-    if (data == null) return [];
-
-    final List<IndexedVerse> list = [];
-    final Map<String, List<int>> inverted = {};
-
-    for (final book in BibleEngine.books) {
-      if (book.index >= data.length) continue;
-      final bookData = data[book.index];
-      final chapters = bookData['chapters'] as List<dynamic>?;
-      if (chapters == null) continue;
-
-      for (int cIdx = 0; cIdx < chapters.length; cIdx++) {
-        final chapterVerses = chapters[cIdx] as List<dynamic>?;
-        if (chapterVerses == null) continue;
-
-        for (int vIdx = 0; vIdx < chapterVerses.length; vIdx++) {
-          final raw = chapterVerses[vIdx].toString();
-          final clean = BibleEngine.cleanVerseText(raw);
-          final idx = list.length;
-          final iv = IndexedVerse(
-            reference: '${book.name} ${cIdx + 1}:${vIdx + 1}',
-            book: book.name,
-            bookIndex: book.index,
-            chapter: cIdx + 1,
-            verse: vIdx + 1,
-            text: clean,
-            lowerText: clean.toLowerCase(),
-          );
-          list.add(iv);
-
-          // Build inverted index: each word → list of verse indices
-          for (final word in iv.words) {
-            (inverted[word] ??= []).add(idx);
-          }
-        }
-      }
-    }
-    _indexedByTranslation[code] = list;
-    _invertedIndexes[code] = inverted;
-    _rootPrefixMaps[code] = _buildRootPrefixMap(inverted);
-    return list;
+    return const [];
   }
 
   /// Returns the set of verse indices containing a given word or its common biblical stems.
@@ -395,37 +323,7 @@ class _BibleDataset {
       }
     }
 
-    // 2. Check offline legacy datasets if DB not ready
-    final bible = await loadBibleDataset(code);
-    if (bible != null && bookMeta.index < bible.length) {
-      final bookData = bible[bookMeta.index];
-      final chapters = bookData['chapters'] as List<dynamic>?;
-      if (chapters != null && parsed.chapter - 1 < chapters.length) {
-        final chapterVerses = chapters[parsed.chapter - 1] as List<dynamic>?;
-        if (chapterVerses != null) {
-          final vStart = parsed.verseStart - 1;
-          final vEnd = parsed.verseEnd != null ? parsed.verseEnd! - 1 : vStart;
-          final List<String> verses = [];
-
-          for (int i = vStart; i <= vEnd && i < chapterVerses.length; i++) {
-            final raw = chapterVerses[i].toString();
-            final clean = BibleEngine.cleanVerseText(raw);
-            verses.add(parsed.verseEnd != null ? '${i + 1}. $clean' : clean);
-          }
-
-          if (verses.isNotEmpty) {
-            final result = verses.join(' ');
-            _verseTextCache[cacheKey] = result;
-            _trimCache(_verseTextCache, _maxVerseTextCacheEntries);
-            return result;
-          }
-        }
-      } else if (chapters != null && parsed.chapter - 1 >= chapters.length) {
-        return reference;
-      }
-    }
-
-    // 3. Fallback network API for other translations
+    // 2. Fallback network API for other translations
     try {
       final encoded = Uri.encodeComponent(reference);
       final trans = code.toLowerCase();
@@ -464,7 +362,7 @@ class _BibleDataset {
     final bookMeta = BibleEngine.findBook(bookName);
     if (bookMeta == null) return [];
 
-    // 1. Direct SQLite Lookup
+    // Direct SQLite Lookup
     await _initDatabase();
     if (_db != null) {
       try {
@@ -496,33 +394,9 @@ class _BibleDataset {
           return res;
         }
       } catch (e) {
-        Logger.error('SQLite getChapterVerses error ($code, $bookName $chapterNum): $e');
-      }
-    }
-
-    // 2. Legacy offline fallback
-    final bible = await loadBibleDataset(code);
-    if (bible != null && bookMeta.index < bible.length) {
-      final bookData = bible[bookMeta.index];
-      final chapters = bookData['chapters'] as List<dynamic>?;
-      if (chapters != null && chapterNum - 1 < chapters.length) {
-        final chapterVerses = chapters[chapterNum - 1] as List<dynamic>?;
-        if (chapterVerses != null) {
-          final res = List.generate(chapterVerses.length, (idx) {
-            final raw = chapterVerses[idx].toString();
-            return VerseItem(
-              reference: '${bookMeta.name} $chapterNum:${idx + 1}',
-              book: bookMeta.name,
-              chapter: chapterNum,
-              verse: idx + 1,
-              text: BibleEngine.cleanVerseText(raw),
-              translation: code,
-            );
-          });
-          _chapterCache[cacheKey] = res;
-          _trimCache(_chapterCache, _maxChapterCacheEntries);
-          return res;
-        }
+        Logger.error(
+          'SQLite getChapterVerses error ($code, $bookName $chapterNum): $e',
+        );
       }
     }
     return [];

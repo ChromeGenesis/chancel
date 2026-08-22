@@ -162,16 +162,26 @@ class SongEngine {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/worship_songs.db');
 
-      if (!dbFile.existsSync()) {
-        final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
-        final bytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
+      final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
+      final bytes = assetByteData.buffer.asUint8List(
+        assetByteData.offsetInBytes,
+        assetByteData.lengthInBytes,
+      );
+
+      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.lengthInBytes) {
         await dbFile.writeAsBytes(bytes, flush: true);
       }
 
-      _db = sqlite3.open(dbFile.path);
+      try {
+        _db = sqlite3.open(dbFile.path);
+        _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
+      } catch (openErr) {
+        Logger.error(
+          'Corrupted songs database detected, restoring from asset: $openErr',
+        );
+        await dbFile.writeAsBytes(bytes, flush: true);
+        _db = sqlite3.open(dbFile.path);
+      }
     } catch (e) {
       Logger.error('Failed to open worship_songs.db: $e');
     }

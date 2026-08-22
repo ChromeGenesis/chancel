@@ -8,14 +8,24 @@ class _BibleTopics {
   static Future<void> _ensureTopicsLoaded() async {
     if (_topicIndex != null) return;
     try {
-      final jsonStr = await rootBundle.loadString(AppAssets.bibleTopicsJson);
-      final Map<String, dynamic> raw = json.decode(jsonStr);
-      _topicIndex = raw.map(
-        (k, v) => MapEntry(k.toLowerCase(), List<String>.from(v as List)),
-      );
+      await _BibleDataset._initDatabase();
+      if (_BibleDataset._db != null) {
+        final ResultSet rows = _BibleDataset._db!.select(
+          'SELECT topic, verses_json FROM bible_topics',
+        );
+        _topicIndex = {};
+        for (final row in rows) {
+          final topic = (row['topic'] as String).toLowerCase();
+          final rawVerses =
+              json.decode(row['verses_json'] as String) as List<dynamic>;
+          _topicIndex![topic] = rawVerses.map((e) => e.toString()).toList();
+        }
+        return;
+      }
     } catch (e) {
-      _topicIndex = {};
+      Logger.error('Error loading bible topics from SQLite: $e');
     }
+    _topicIndex = {};
   }
 
   static List<String> _findTopicVerses(String query) {
