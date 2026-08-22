@@ -31,7 +31,7 @@
 | **`PresetCardFooter`** | `lib/widgets/shared/preset_card_footer.dart` | Bottom action row for preset cards: broadcast status label + compact edit icon button. Use whenever a card needs a "Broadcasting Now / Click to Broadcast" footer with an edit trigger. |
 | **`PresetCategoryTag`** | `lib/widgets/shared/preset_card_footer.dart` | Pill-shaped category/style tag for card headers. Accepts `color`, `label`, and optional `icon`. Used in `AlertPresetCard` and `CountdownPresetCard`. |
 | **`InfoPill`** | `lib/widgets/shared/info_pill.dart` | Standard mini metadata badge for durations, loops, speeds, tags, and stats. Replaces raw `Container(padding, BoxDecoration)` pills. |
-| **`InteractiveCardShell`** | `lib/widgets/shared/interactive_card_shell.dart` | Animated interactive card wrapper with hover background, border highlight, and glowing accent shadow. Used in preset cards and cue items. |
+| **`DeckFab`** | `lib/widgets/shared/deck_fab.dart` | Floating action pill button for operator decks/views with hover glow and keyboard shortcut badge. |
 | **`ScriptureSheetShell`** | `lib/widgets/shared/scripture_sheet_shell.dart` | Frosted-glass 60%-viewport bottom-sheet container with header row (icon + title + optional actions + close button). Use as the root widget inside `showModalBottomSheet` for scripture/transcript overlays. |
 
 ---
@@ -58,16 +58,23 @@
 5. **Always use semantic theme tokens** (`context.colors.textPrimary`, `textSecondary`, `borderSubtle`, `divider`) instead of ad-hoc `isDark ? Colors.white : Colors.black`.
 6. **Do not re-implement the preset card footer** — use `PresetCardFooter` (status label + edit button) and `PresetCategoryTag` (pill tag) for any new broadcast-preset cards.
 7. **Do not create ad-hoc bottom-sheet shells** — use `ScriptureSheetShell` inside `showModalBottomSheet` for any scripture or transcript overlay.
+8. **Do not redeclare floating action pill buttons** — use `DeckFab` for deck-level action buttons with shortcut badges.
 
 ---
 
-## 5. Codebase Analysis with `scc`
-Use `scc` (Sloc, Cloc and Code) to detect high-density files, identify refactoring opportunities, and monitor code complexity:
+## 5. Codebase Analysis Tools
 
+### Complexity with `scc`
 ```bash
 # General LOC and complexity overview
 scc lib/
 
 # Sort files by lines of code to target large modules
 scc --by-file --sort lines lib/
+```
+
+### Duplication Detection with `jscpd`
+```bash
+# Scan codebase for duplicate code blocks
+npx jscpd ./lib --min-lines 15 --min-tokens 50 --ignore "**/*.g.dart,**/*.freezed.dart"
 ```
