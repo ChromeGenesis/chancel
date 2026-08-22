@@ -110,7 +110,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                 ),
                 child: Center(
                   child: Text(
-                    'M',
+                    'R',
                     style: OutfitStyle.get(
                       fontWeight: FontWeight.w900,
                       color: colors.scaffoldBackground,
@@ -205,12 +205,18 @@ class _OperatorHeaderState extends State<OperatorHeader> {
               // touching the projector.
               GlassButton(
                 icon: Icon(
-                  _displaySync.rehearsalMode ? Icons.preview : Icons.theater_comedy,
+                  _displaySync.rehearsalMode
+                      ? Icons.preview
+                      : Icons.theater_comedy,
                   size: 14,
                 ),
-                label: _displaySync.rehearsalMode ? 'REHEARSING (F6)' : 'REHEARSE (F6)',
+                label: _displaySync.rehearsalMode
+                    ? 'REHEARSING (F6)'
+                    : 'REHEARSE (F6)',
                 isDanger: _displaySync.rehearsalMode,
-                color: colors.primary.withAlpha(_displaySync.rehearsalMode ? 60 : 15),
+                color: colors.primary.withAlpha(
+                  _displaySync.rehearsalMode ? 60 : 15,
+                ),
                 onPressed: _displaySync.toggleRehearsal,
               ),
               const SizedBox(width: 8),
@@ -521,7 +527,9 @@ class _HeaderLogoControl extends StatelessWidget {
                               Icons.edit_outlined,
                               size: 13,
                               color: isHoveredEdit
-                                  ? (isActive ? Colors.white : colors.goldPrimary)
+                                  ? (isActive
+                                        ? Colors.white
+                                        : colors.goldPrimary)
                                   : (isActive
                                         ? Colors.white70
                                         : colors.textSecondary),

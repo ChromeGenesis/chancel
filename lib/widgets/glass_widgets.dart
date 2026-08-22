@@ -22,5 +22,6 @@ export 'shared/text_style_cache.dart';
 export 'shared/glass_modal_shell.dart';
 export 'shared/preset_card_footer.dart';
 export 'shared/scripture_sheet_shell.dart';
+export 'shared/glass_context_menu.dart';
 export 'shared/deck_fab.dart';
 export 'shared/song_list_tile.dart';

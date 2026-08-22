@@ -28,6 +28,32 @@ class ServiceCueCard extends StatelessWidget {
     required this.onDelete,
   });
 
+  void _showContextMenu(BuildContext context, Offset globalPos) async {
+    final selected = await showGlassContextMenu<String>(
+      context: context,
+      globalPos: globalPos,
+      items: const [
+        GlassContextMenuItem(
+          value: 'edit',
+          label: 'Edit Cue',
+          icon: Icons.edit_outlined,
+        ),
+        GlassContextMenuItem(
+          value: 'delete',
+          label: 'Remove Cue',
+          icon: Icons.delete_outline,
+          isDanger: true,
+        ),
+      ],
+    );
+
+    if (selected == 'edit') {
+      onEdit();
+    } else if (selected == 'delete') {
+      onDelete();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -38,6 +64,7 @@ class ServiceCueCard extends StatelessWidget {
         return GestureDetector(
           onTap: onSelect,
           onDoubleTap: onDoubleTap,
+          onSecondaryTapDown: (details) => _showContextMenu(context, details.globalPosition),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             margin: const EdgeInsets.only(bottom: 8),
@@ -253,25 +280,6 @@ class ServiceCueCard extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   borderRadius: 6,
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                ),
-                const SizedBox(width: 6),
-
-                // Quick Action Buttons
-                GlassIconButton(
-                  icon: Icons.edit_outlined,
-                  size: 28,
-                  iconSize: 14,
-                  tooltip: 'Edit Cue',
-                  onPressed: onEdit,
-                ),
-                const SizedBox(width: 4),
-                GlassIconButton(
-                  icon: Icons.delete_outline,
-                  size: 28,
-                  iconSize: 14,
-                  tooltip: 'Remove Cue',
-                  iconColor: colors.roseDanger,
-                  onPressed: onDelete,
                 ),
               ],
             ),
