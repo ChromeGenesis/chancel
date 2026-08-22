@@ -312,10 +312,11 @@ class SongEngine {
     try {
       final db = AppDatabase.instance;
       await db.init();
+
       final songs = db.getAllCustomSongs();
       if (songs.isNotEmpty) return songs;
 
-      // First run: seed default custom songs directly into SQLite
+      // Fallback for fresh installs: seed any initial template items
       for (final s in DatabaseSeeder.defaultCustomSongs) {
         db.saveCustomSong(s);
       }
