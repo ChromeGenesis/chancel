@@ -92,30 +92,31 @@ class _OperatorHeaderState extends State<OperatorHeader> {
           // Left: Brand + AI Mic Control
           Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [colors.goldPrimary, colors.textGold],
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: colors.goldPrimary.withAlpha(80),
+                      width: 1.0,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.goldGlow.withAlpha(100),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  borderRadius: BorderRadius.circular(10),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.goldGlow,
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Text(
-                    'M',
-                    style: OutfitStyle.get(
-                      fontWeight: FontWeight.w900,
-                      color: colors.scaffoldBackground,
-                      fontSize: 18,
-                    ),
+                  child: Image.asset(
+                    'assets/app_icon.png',
+                    width: 34,
+                    height: 34,
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
