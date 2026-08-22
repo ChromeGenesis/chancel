@@ -54,6 +54,21 @@ class _SongsViewState extends State<SongsView> {
     });
   }
 
+  void _openEditSongModal(SongItem song) {
+    NewSongModal.show(
+      context,
+      existingSong: song,
+      onSongAdded: () {
+        widget.onSongAdded();
+        _filterSongs();
+        final updated = _songEngine.getSongById(song.id);
+        if (updated != null) {
+          widget.onSelectSong(updated);
+        }
+      },
+    );
+  }
+
   void _confirmDeleteSong(SongItem song) {
     showDialog(
       context: context,
@@ -123,8 +138,11 @@ class _SongsViewState extends State<SongsView> {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
 
-    return Row(
-      children: [
+    return ListenableBuilder(
+      listenable: displaySync,
+      builder: (context, _) {
+        return Row(
+          children: [
         // Song Library
         Expanded(
           flex: 4,
@@ -137,6 +155,27 @@ class _SongsViewState extends State<SongsView> {
                       controller: _searchController,
                       hintText: 'Search songs & hymns...',
                       onDebouncedChanged: (_) => _filterSongs(),
+                      onSubmitted: () {
+                        if (_filteredSongs.isNotEmpty) {
+                          // Always target the top matching song from search
+                          final songToPush = _filteredSongs.first;
+                          widget.onSelectSong(songToPush);
+                          if (songToPush.sections.isNotEmpty) {
+                            final firstSection = songToPush.sections.first;
+                            DisplaySyncService.instance.setLiveSongSlide(
+                              LiveSongSlidePayload(
+                                songId: songToPush.id,
+                                songTitle: songToPush.title,
+                                songArtist: songToPush.artist,
+                                sectionName: firstSection.name,
+                                lines: firstSection.lines,
+                                slideIndex: 0,
+                                totalSlides: songToPush.sections.length,
+                              ),
+                            );
+                          }
+                        }
+                      },
                       debounceMs: 100,
                       fontSize: 12,
                     ),
@@ -205,10 +244,13 @@ class _SongsViewState extends State<SongsView> {
                         itemBuilder: (ctx, idx) {
                           final song = _filteredSongs[idx];
                           final isCustom = _songEngine.isCustomSong(song.id);
-                          return SongListTile(
+                            return SongListTile(
                             song: song,
                             isSelected: widget.selectedSong?.id == song.id,
                             onTap: () => widget.onSelectSong(song),
+                            onEdit: isCustom
+                                ? () => _openEditSongModal(song)
+                                : null,
                             onDelete: isCustom
                                 ? () => _confirmDeleteSong(song)
                                 : null,
@@ -268,6 +310,13 @@ class _SongsViewState extends State<SongsView> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (_songEngine.isCustomSong(widget.selectedSong!.id)) ...[
+                                GlassIconButton(
+                                  icon: Icons.edit_outlined,
+                                  tooltip: 'Edit this song',
+                                  iconColor: colors.goldPrimary,
+                                  onPressed: () => _openEditSongModal(widget.selectedSong!),
+                                ),
+                                const SizedBox(width: 6),
                                 GlassIconButton(
                                   icon: Icons.delete_outline,
                                   tooltip: 'Delete this song',
@@ -363,16 +412,18 @@ class _SongsViewState extends State<SongsView> {
                                     );
                                   }),
                                 ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-        ),
-      ],
-    );
+                               ),
+                             );
+                           },
+                         ),
+                       ),
+                     ],
+                   ),
+                 ),
+         ),
+       ],
+     );
+   },
+ );
   }
 }

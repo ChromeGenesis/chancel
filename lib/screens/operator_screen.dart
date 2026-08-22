@@ -454,7 +454,38 @@ class _OperatorScreenState extends State<OperatorScreen> {
       final isInputFocused =
           FocusManager.instance.primaryFocus?.context?.widget is EditableText;
 
-      if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+      if (event.logicalKey == LogicalKeyboardKey.enter ||
+          event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+        if (!isInputFocused) {
+          if (_activeTab == 'songs' && _selectedSong != null) {
+            final song = _selectedSong!;
+            if (song.sections.isNotEmpty) {
+              final activeSlide = _displaySync.state.activeSongSlide;
+              final isCurrentSongLive =
+                  _displaySync.state.contentType == ContentType.song &&
+                  activeSlide?.songId == song.id;
+              final slideIndex = isCurrentSongLive ? (activeSlide?.slideIndex ?? 0) : 0;
+              final section = song.sections[slideIndex < song.sections.length ? slideIndex : 0];
+              _displaySync.setLiveSongSlide(
+                LiveSongSlidePayload(
+                  songId: song.id,
+                  songTitle: song.title,
+                  songArtist: song.artist,
+                  sectionName: section.name,
+                  lines: section.lines,
+                  slideIndex: slideIndex,
+                  totalSlides: song.sections.length,
+                ),
+              );
+            }
+          } else if (_activeTab == 'scriptures' && _chapterVerses.isNotEmpty) {
+            final live = _displaySync.state.activeScripture;
+            if (live == null) {
+              _selectVerse(_chapterVerses.first);
+            }
+          }
+        }
+      } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
           event.logicalKey == LogicalKeyboardKey.pageDown) {
         if (!isInputFocused ||
             event.logicalKey == LogicalKeyboardKey.pageDown) {

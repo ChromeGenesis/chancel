@@ -7,18 +7,27 @@ import '../services/theme_service.dart';
 import 'glass_widgets.dart';
 
 class NewSongModal extends StatefulWidget {
+  final SongItem? existingSong;
   final VoidCallback onSongAdded;
 
-  const NewSongModal({super.key, required this.onSongAdded});
+  const NewSongModal({
+    super.key,
+    this.existingSong,
+    required this.onSongAdded,
+  });
 
   static Future<void> show(
     BuildContext context, {
+    SongItem? existingSong,
     required VoidCallback onSongAdded,
   }) {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
-      builder: (ctx) => NewSongModal(onSongAdded: onSongAdded),
+      builder: (ctx) => NewSongModal(
+        existingSong: existingSong,
+        onSongAdded: onSongAdded,
+      ),
     );
   }
 
@@ -27,11 +36,11 @@ class NewSongModal extends StatefulWidget {
 }
 
 class _NewSongModalState extends State<NewSongModal> {
-  final TextEditingController _titleController = TextEditingController();
-  final TextEditingController _artistController = TextEditingController();
-  final TextEditingController _lyricsController = TextEditingController();
+  late final TextEditingController _titleController;
+  late final TextEditingController _artistController;
+  late final TextEditingController _lyricsController;
   final FocusNode _lyricsFocusNode = FocusNode();
-  String _selectedKey = 'C';
+  late String _selectedKey;
 
   final List<String> _musicalKeys = [
     'C',
@@ -51,6 +60,28 @@ class _NewSongModalState extends State<NewSongModal> {
   @override
   void initState() {
     super.initState();
+    final song = widget.existingSong;
+    _titleController = TextEditingController(text: song?.title ?? '');
+    _artistController = TextEditingController(text: song?.artist ?? '');
+    _selectedKey = song?.key ?? 'C';
+
+    String initialLyrics = '';
+    if (song != null) {
+      final buffer = StringBuffer();
+      for (int i = 0; i < song.sections.length; i++) {
+        final sec = song.sections[i];
+        buffer.writeln('[${sec.name}]');
+        for (final line in sec.lines) {
+          buffer.writeln(line);
+        }
+        if (i < song.sections.length - 1) {
+          buffer.writeln();
+        }
+      }
+      initialLyrics = buffer.toString();
+    }
+
+    _lyricsController = TextEditingController(text: initialLyrics);
     _lyricsController.addListener(_onLyricsChanged);
   }
 
@@ -163,19 +194,29 @@ class _NewSongModalState extends State<NewSongModal> {
       return;
     }
 
-    SongEngine.instance.addSong(
-      title: title,
-      artist: artist,
-      lyrics: lyrics,
-      key: _selectedKey,
-    );
+    if (widget.existingSong != null) {
+      SongEngine.instance.updateCustomSong(
+        id: widget.existingSong!.id,
+        title: title,
+        artist: artist,
+        lyrics: lyrics,
+        key: _selectedKey,
+      );
+    } else {
+      SongEngine.instance.addSong(
+        title: title,
+        artist: artist,
+        lyrics: lyrics,
+        key: _selectedKey,
+      );
+    }
 
     widget.onSongAdded();
     GlassSnackbar.show(
       context,
       type: SnackType.success,
-      title: 'Song Added',
-      message: '"$title" added with ${_parsedSections.length} slides.',
+      title: widget.existingSong != null ? 'Song Updated' : 'Song Added',
+      message: '"$title" saved with ${_parsedSections.length} slides.',
     );
     Navigator.of(context).pop();
   }
@@ -236,13 +277,20 @@ class _NewSongModalState extends State<NewSongModal> {
     final isDark = context.isDark;
     final sections = _parsedSections;
     final slideCount = sections.where((s) => s.lines.isNotEmpty).length;
+    final isEditing = widget.existingSong != null;
 
     return GlassModalShell(
       width: 980,
       maxHeight: 780,
-      icon: Icon(Icons.music_note, color: colors.goldPrimary, size: 20),
-      title: 'Add New Song / Hymn',
-      subtitle: 'Compose or paste lyrics with real-time multi-slide preview',
+      icon: Icon(
+        isEditing ? Icons.edit_note : Icons.music_note,
+        color: colors.goldPrimary,
+        size: 20,
+      ),
+      title: isEditing ? 'Edit Song / Hymn' : 'Add New Song / Hymn',
+      subtitle: isEditing
+          ? 'Modify song details and lyrics with real-time multi-slide preview'
+          : 'Compose or paste lyrics with real-time multi-slide preview',
       actions: [
         // Slide count pill in footer
         if (slideCount > 0)
@@ -276,7 +324,7 @@ class _NewSongModalState extends State<NewSongModal> {
         ),
         const SizedBox(width: 8),
         GlassButton(
-          label: 'Save & Broadcast',
+          label: isEditing ? 'Save Changes' : 'Save & Broadcast',
           isPrimary: true,
           icon: const Icon(Icons.check, size: 14),
           onPressed: _handleSave,

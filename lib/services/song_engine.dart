@@ -354,6 +354,43 @@ class SongEngine {
     return newSong;
   }
 
+  SongItem updateCustomSong({
+    required String id,
+    required String title,
+    required String artist,
+    required String lyrics,
+    String key = 'C',
+    String category = 'Custom',
+  }) {
+    final sections = _parseLyricsToSections(lyrics);
+    final updated = SongItem(
+      id: id,
+      title: title,
+      artist: artist,
+      key: key,
+      category: category,
+      sections: sections,
+    );
+
+    final customIdx = _customSongs.indexWhere((s) => s.id == id);
+    if (customIdx != -1) {
+      _customSongs[customIdx] = updated;
+    } else {
+      _customSongs.insert(0, updated);
+    }
+
+    final songsIdx = _songs.indexWhere((s) => s.id == id);
+    if (songsIdx != -1) {
+      _songs[songsIdx] = updated;
+    } else {
+      _songs.insert(0, updated);
+    }
+
+    _songMap[id] = updated;
+    AppDatabase.instance.saveCustomSong(updated);
+    return updated;
+  }
+
   void deleteCustomSong(String songId) {
     _customSongs.removeWhere((s) => s.id == songId);
     _songs.removeWhere((s) => s.id == songId);
