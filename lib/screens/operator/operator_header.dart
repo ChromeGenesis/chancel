@@ -92,10 +92,32 @@ class _OperatorHeaderState extends State<OperatorHeader> {
           // Left: Brand + AI Mic Control
           Row(
             children: [
-              Image.asset(
-                'assets/app_glyph.png',
-                height: 30,
-                fit: BoxFit.contain,
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [colors.goldPrimary, colors.textGold],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: colors.goldGlow,
+                      blurRadius: 10,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Center(
+                  child: Text(
+                    'M',
+                    style: OutfitStyle.get(
+                      fontWeight: FontWeight.w900,
+                      color: colors.scaffoldBackground,
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               Column(
