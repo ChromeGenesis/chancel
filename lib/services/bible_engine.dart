@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import '../constants/app_assets.dart';
 import '../models/models.dart';
+import 'aho_corasick_spotter.dart';
 import 'bible_models.dart';
 import 'bible_speech_parser.dart';
 import 'logger.dart';
@@ -212,6 +213,9 @@ class BibleEngine {
       _BibleDataset.loadBibleDataset('KJV');
     }
     unawaited(_BibleTopics._ensureTopicsLoaded());
+    // Build the Aho-Corasick fast-path automaton once. Idempotent — safe to
+    // call repeatedly; subsequent calls are no-ops.
+    AhoCorasickSpotter.build(kBibleBooks, kHighSignalKeyPhrases);
   }
 
   // ── Dataset & retrieval ────────────────────────────────────────────────

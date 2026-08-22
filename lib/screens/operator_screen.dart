@@ -83,6 +83,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       getTranslation: () => _activeTranslation,
       getTestamentFilter: () => _aiTestamentFilter,
       isAutoPushEnabled: () => _settings.autoPush,
+      getHypothesisThreshold: () => _settings.hypothesisThreshold,
       onDetectedVersesChanged: () {
         if (mounted) setState(() {});
       },

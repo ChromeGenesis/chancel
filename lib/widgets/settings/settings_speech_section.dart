@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
 
+import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 
 class SettingsSpeechSection extends StatelessWidget {
   final TextEditingController keyController;
+  final double hypothesisThreshold;
+  final ValueChanged<double> onThresholdChanged;
 
-  const SettingsSpeechSection({super.key, required this.keyController});
+  const SettingsSpeechSection({
+    super.key,
+    required this.keyController,
+    required this.hypothesisThreshold,
+    required this.onThresholdChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isRecommended =
+        (hypothesisThreshold - SettingsService.defaultHypothesisThreshold)
+            .abs() <
+        0.005;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,6 +53,90 @@ class SettingsSpeechSection extends StatelessWidget {
             color: colors.textSecondary,
           ),
         ),
+        const SizedBox(height: 16),
+
+        // ── Hypothesis threshold slider ───────────────────────────────────
+        Row(
+          children: [
+            const SectionLabel(
+              'Auto-Detect Confidence Threshold',
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0,
+              isUppercase: false,
+            ),
+            const Spacer(),
+            if (!isRecommended)
+              GestureDetector(
+                onTap: () => onThresholdChanged(
+                  SettingsService.defaultHypothesisThreshold,
+                ),
+                child: Text(
+                  'Reset',
+                  style: OutfitStyle.get(
+                    fontSize: 10,
+                    color: colors.goldPrimary,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Expanded(
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  activeTrackColor: colors.goldPrimary,
+                  inactiveTrackColor: colors.borderSubtle,
+                  thumbColor: colors.goldPrimary,
+                  overlayColor: colors.goldPrimary.withAlpha(30),
+                  trackHeight: 2.5,
+                  thumbShape:
+                      const RoundSliderThumbShape(enabledThumbRadius: 6),
+                ),
+                child: Slider(
+                  value: hypothesisThreshold,
+                  min: 0.50,
+                  max: 1.00,
+                  divisions: 50,
+                  onChanged: onThresholdChanged,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 38,
+              child: Text(
+                '${(hypothesisThreshold * 100).round()}%',
+                style: OutfitStyle.get(
+                  fontSize: 12,
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+                textAlign: TextAlign.right,
+              ),
+            ),
+          ],
+        ),
+        if (isRecommended)
+          Text(
+            '✦ Recommended (85%) — best balance of sensitivity and accuracy.',
+            style: OutfitStyle.get(
+              fontSize: 10,
+              color: colors.goldPrimary.withAlpha(200),
+            ),
+          )
+        else
+          Text(
+            hypothesisThreshold < SettingsService.defaultHypothesisThreshold
+                ? 'Lower threshold → triggers more easily, higher false-positive risk.'
+                : 'Higher threshold → more conservative, may miss fast-spoken references.',
+            style: OutfitStyle.get(
+              fontSize: 10,
+              color: colors.textSecondary,
+            ),
+          ),
       ],
     );
   }

@@ -34,6 +34,7 @@ class _SettingsModalState extends State<SettingsModal> {
   late final TextEditingController _correctionBaseUrlController;
   late final TextEditingController _correctionModelController;
   late bool _correctionEnabled;
+  late double _hypothesisThreshold;
   late String _defaultTranslation;
   late String _searchTranslation;
   late String _correctionProvider;
@@ -71,6 +72,7 @@ class _SettingsModalState extends State<SettingsModal> {
       text: settings.correctionModel,
     );
     _correctionEnabled = settings.correctionEnabled;
+    _hypothesisThreshold = settings.hypothesisThreshold;
 
     final match = kCorrectionProviderPresets.entries.where(
       (e) =>
@@ -154,6 +156,7 @@ class _SettingsModalState extends State<SettingsModal> {
       correctionBaseUrl: correctionBaseUrl,
       correctionModel: correctionModel,
       correctionEnabled: _correctionEnabled,
+      hypothesisThreshold: _hypothesisThreshold,
     );
 
     await themeService.setThemeMode(_selectedThemeMode);
@@ -213,6 +216,9 @@ class _SettingsModalState extends State<SettingsModal> {
                     const SizedBox(height: 14),
                     SettingsSpeechSection(
                       keyController: _keyController,
+                      hypothesisThreshold: _hypothesisThreshold,
+                      onThresholdChanged: (v) =>
+                          setState(() => _hypothesisThreshold = v),
                     ),
                     const SizedBox(height: 14),
                     SettingsGeneralSection(

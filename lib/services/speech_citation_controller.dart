@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import 'aho_corasick_spotter.dart';
 import 'bible_engine.dart';
 import 'display_sync.dart';
+import 'hypothesis_tracker.dart';
 import 'transcript_corrector.dart';
 
 /// Owns the live-speech → scripture-citation pipeline that used to live in
@@ -25,6 +27,7 @@ class SpeechCitationController {
     required this.isAutoPushEnabled,
     required this.onDetectedVersesChanged,
     required this.onAutoPush,
+    this.getHypothesisThreshold,
   });
 
   /// Current display translation (read live; changes as the user switches).
@@ -35,6 +38,11 @@ class SpeechCitationController {
 
   /// Whether auto-push is enabled (read live from settings).
   final bool Function() isAutoPushEnabled;
+
+  /// Confidence threshold for the AC hypothesis fast-path (read live from
+  /// settings).  Falls back to [SettingsService.defaultHypothesisThreshold]
+  /// when not provided.
+  final double Function()? getHypothesisThreshold;
 
   /// Called whenever the detected-verses list mutates (state wraps in setState).
   final VoidCallback onDetectedVersesChanged;
@@ -84,6 +92,17 @@ class SpeechCitationController {
 
   bool _disposed = false;
 
+  /// Multi-turn evidence accumulator for the AC fast-path.
+  final HypothesisTracker _hypothesisTracker = HypothesisTracker();
+
+  // Whether the last handleTranscript call was handled by the fast path
+  // (exposed for diagnostics / test assertions).
+  bool _lastCallWasFastPath = false;
+  bool get lastCallWasFastPath => _lastCallWasFastPath;
+
+  double get _threshold =>
+      getHypothesisThreshold?.call() ?? 0.85;
+
   /// Feeds one settled transcript line into the pipeline: updates the rolling
   /// window, then either detects citations immediately on the raw text (LLM
   /// correction disabled) or queues the line for the async LLM correction
@@ -103,9 +122,31 @@ class SpeechCitationController {
       _segmentSeqs.removeAt(0);
     }
 
+    // ── Fast path: Aho-Corasick spotter + hypothesis tracker ─────────────
+    // Runs O(L) on the raw utterance before any regex or inverted-index work.
+    // When the tracker clears the threshold with a fully resolved verse ref,
+    // inject it directly and skip the slow tiers entirely (for this utterance).
+    _lastCallWasFastPath = false;
+    final spotterMatches = AhoCorasickSpotter.scan(
+      text,
+      testament: getTestamentFilter(),
+    );
+    _hypothesisTracker.accumulate(spotterMatches);
+
+    final topHyp = _hypothesisTracker.topAboveThreshold(_threshold);
+    if (topHyp != null && isAutoPushEnabled()) {
+      _injectFastPathHypothesis(topHyp);
+      _lastCallWasFastPath = true;
+      // Still queue the LLM correction pass for transcript quality, but do
+      // NOT run the slow detection tiers for this utterance.
+      queueCorrection(text);
+      return;
+    }
+
+    // ── Slow path: existing regex + inverted-index + ONNX detection ───────
     // When the LLM correction pass is active, defer citation detection until
     // the corrected transcript lands in [flushCorrection] so scripture
-    // results never surface before the correction runs. When it's off, detect
+    // results never surface before the correction runs. When it’s off, detect
     // immediately on the raw window (the dictionary still fixes known
     // mishearings at detection time).
     if (!TranscriptCorrector.isActive) {
@@ -113,6 +154,58 @@ class SpeechCitationController {
     }
     queueCorrection(text);
   }
+
+  /// Injects a fast-path hypothesis directly as a [DetectedCitation], bypassing
+  /// the regex and embedding tiers. The cooldown guard in [shouldAutoPush]
+  /// still applies — the fast path is an accelerator, not a safety bypass.
+  Future<void> _injectFastPathHypothesis(VerseHypothesis hyp) async {
+    if (_disposed) return;
+
+    final ref = hyp.reference;
+    if (_detectedVerses.any((v) => v.reference == ref)) return;
+
+    final verseText = await BibleEngine.getVerseText(
+      ref,
+      translation: getTranslation(),
+    );
+    if (_disposed) return;
+
+    final now = DateTime.now();
+    final timeStr = now.toLocal().toString().substring(11, 19);
+    final citation = DetectedCitation(
+      id: '${ref}_${now.millisecondsSinceEpoch}',
+      reference: ref,
+      text: verseText,
+      time: timeStr,
+      matchedText: hyp.reference,
+      translation: getTranslation(),
+    );
+
+    _detectedVerses.insert(0, citation);
+    if (_detectedVerses.length > 30) {
+      _detectedVerses.removeRange(30, _detectedVerses.length);
+    }
+    onDetectedVersesChanged();
+
+    if (isAutoPushEnabled() && shouldAutoPush(citation)) {
+      _lastAutoPushTime = now;
+      _lastAutoPushReference = ref;
+      final parsed = BibleEngine.parseReferenceString(ref);
+      final item = VerseItem(
+        reference: ref,
+        book: parsed?.book ?? ref.split(' ').first,
+        chapter: parsed?.chapter ?? 1,
+        verse: parsed?.verseStart ?? 1,
+        text: verseText,
+        translation: getTranslation(),
+      );
+      onAutoPush(item);
+    }
+  }
+
+  /// Clears the hypothesis tracker. Call when the operator manually overrides
+  /// the live verse so stale candidates don’t resurface immediately.
+  void clearHypotheses() => _hypothesisTracker.clear();
 
   /// Runs reference + content detection over [window] (raw or corrected) and
   /// merges the results into the detected-verses queue, deduped by reference.
@@ -281,5 +374,6 @@ class SpeechCitationController {
   void dispose() {
     _disposed = true;
     _correctionFlushTimer?.cancel();
+    _hypothesisTracker.clear();
   }
 }

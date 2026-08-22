@@ -20,6 +20,10 @@ class SettingsService extends ChangeNotifier {
   static const String _keyCorrectionBaseUrl = 'rhema_correction_base_url';
   static const String _keyCorrectionModel = 'rhema_correction_model';
   static const String _keyCorrectionEnabled = 'rhema_correction_enabled';
+  static const String _keyHypothesisThreshold = 'rhema_hypothesis_threshold';
+
+  /// Recommended default — balances sensitivity vs. false-positive rate.
+  static const double defaultHypothesisThreshold = 0.85;
 
   bool _isLoaded = false;
   bool get isLoaded => _isLoaded;
@@ -33,6 +37,7 @@ class SettingsService extends ChangeNotifier {
   String _correctionBaseUrl = TranscriptCorrector.defaultBaseUrl;
   String _correctionModel = TranscriptCorrector.defaultModel;
   bool _correctionEnabled = false;
+  double _hypothesisThreshold = defaultHypothesisThreshold;
 
   SettingsService._();
 
@@ -45,6 +50,10 @@ class SettingsService extends ChangeNotifier {
   String get correctionBaseUrl => _correctionBaseUrl;
   String get correctionModel => _correctionModel;
   bool get correctionEnabled => _correctionEnabled;
+
+  /// Confidence threshold (0.0–1.0) above which HypothesisTracker auto-pushes
+  /// a verse. Recommended value: [defaultHypothesisThreshold] (0.85).
+  double get hypothesisThreshold => _hypothesisThreshold;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -65,6 +74,9 @@ class SettingsService extends ChangeNotifier {
           prefs.getString(_keyCorrectionModel) ??
           TranscriptCorrector.defaultModel;
       _correctionEnabled = prefs.getBool(_keyCorrectionEnabled) ?? false;
+      _hypothesisThreshold =
+          prefs.getDouble(_keyHypothesisThreshold) ??
+          defaultHypothesisThreshold;
 
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
@@ -92,6 +104,15 @@ class SettingsService extends ChangeNotifier {
     _autoPush = value;
     notifyListeners();
     unawaited(_saveBool(_keyAutoPush, value));
+  }
+
+  /// Updates the hypothesis confidence threshold and persists immediately.
+  set hypothesisThreshold(double value) {
+    final clamped = value.clamp(0.0, 1.0);
+    if (_hypothesisThreshold == clamped) return;
+    _hypothesisThreshold = clamped;
+    notifyListeners();
+    unawaited(_saveDouble(_keyHypothesisThreshold, clamped));
   }
 
   /// Updates Transcript Correction enabled status and persists immediately.
@@ -129,6 +150,7 @@ class SettingsService extends ChangeNotifier {
     required String correctionBaseUrl,
     required String correctionModel,
     required bool correctionEnabled,
+    double? hypothesisThreshold,
   }) async {
     _deepgramApiKey = deepgramKey;
     _correctionApiKey = correctionKey;
@@ -144,6 +166,9 @@ class SettingsService extends ChangeNotifier {
         ? correctionModel
         : TranscriptCorrector.defaultModel;
     _correctionEnabled = correctionEnabled;
+    if (hypothesisThreshold != null) {
+      _hypothesisThreshold = hypothesisThreshold.clamp(0.0, 1.0);
+    }
 
     _syncTranscriptCorrector();
     notifyListeners();
@@ -161,6 +186,7 @@ class SettingsService extends ChangeNotifier {
       prefs.setString(_keyCorrectionBaseUrl, _correctionBaseUrl),
       prefs.setString(_keyCorrectionModel, _correctionModel),
       prefs.setBool(_keyCorrectionEnabled, _correctionEnabled),
+      prefs.setDouble(_keyHypothesisThreshold, _hypothesisThreshold),
     ]);
   }
 
@@ -177,6 +203,15 @@ class SettingsService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(key, value);
+    } catch (e) {
+      Logger.error('SettingsService save error ($key): $e');
+    }
+  }
+
+  Future<void> _saveDouble(String key, double value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setDouble(key, value);
     } catch (e) {
       Logger.error('SettingsService save error ($key): $e');
     }
