@@ -111,7 +111,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                 child: Center(
                   child: Text(
                     'M',
-                    style: TextStyle(
+                    style: OutfitStyle.get(
                       fontWeight: FontWeight.w900,
                       color: colors.scaffoldBackground,
                       fontSize: 18,

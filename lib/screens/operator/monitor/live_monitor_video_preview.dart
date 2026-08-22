@@ -242,26 +242,13 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
                     margin: EdgeInsets.zero,
                   ),
                   if (widget.state.isVideoLooping)
-                    Container(
+                    InfoPill(
+                      label: 'LOOP',
+                      fontSize: 7.5,
+                      color: colors.primary,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 5,
                         vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withAlpha(150),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: colors.primary.withAlpha(80),
-                          width: 0.5,
-                        ),
-                      ),
-                      child: Text(
-                        'LOOP',
-                        style: GoogleFonts.outfit(
-                          fontSize: 7.5,
-                          fontWeight: FontWeight.bold,
-                          color: colors.primary,
-                        ),
                       ),
                     ),
                 ],

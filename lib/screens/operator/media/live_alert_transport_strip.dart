@@ -101,7 +101,8 @@ class LiveAlertTransportStrip extends StatelessWidget {
                 ),
                 label: Text(
                   'Dismiss Alert',
-                  style: TextStyle(
+                  style: OutfitStyle.get(
+                    fontSize: 13.0,
                     color: colors.roseDanger,
                     fontWeight: FontWeight.bold,
                   ),

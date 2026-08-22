@@ -22,98 +22,68 @@ class CountdownPresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
     final durationStr = formatDurationMs(preset.totalSeconds * 1000);
 
-    return HoverBuilder(
-      builder: (context, isHovered) {
-        return GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isCurrent
-                  ? colors.primary.withAlpha(isDark ? 40 : 50)
-                  : colors.surface.withAlpha(isDark ? 120 : 160),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isCurrent
-                    ? colors.primary
-                    : isHovered
-                    ? colors.border.withAlpha(isDark ? 55 : 40)
-                    : colors.border.withAlpha(isDark ? 30 : 20),
-                width: isCurrent ? 1.5 : 1.0,
+    return InteractiveCardShell(
+      isSelected: isCurrent,
+      onTap: onTap,
+      accentColor: colors.primary,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // ── Header Row ──────────────────────────────────────────
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              PresetCategoryTag(
+                color: colors.primary,
+                label: preset.style,
               ),
-              boxShadow: isCurrent
-                  ? [
-                      BoxShadow(
-                        color: colors.goldGlow,
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // ── Header Row ──────────────────────────────────────────
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    PresetCategoryTag(
-                      color: colors.primary,
-                      label: preset.style,
-                    ),
-                    Text(
-                      durationStr,
-                      style: OutfitStyle.get(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: isCurrent ? colors.primary : colors.textPrimary,
-                      ),
-                    ),
-                  ],
+              Text(
+                durationStr,
+                style: OutfitStyle.get(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  color: isCurrent ? colors.primary : colors.textPrimary,
                 ),
-                // ── Title & Subtitle ────────────────────────────────────
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      preset.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OutfitStyle.get(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.bold,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      preset.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OutfitStyle.get(
-                        fontSize: 10,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                // ── Bottom Action Row ───────────────────────────────────
-                PresetCardFooter(
-                  isCurrent: isCurrent,
-                  accentColor: colors.primary,
-                  onEdit: onEdit,
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-        );
-      },
+          // ── Title & Subtitle ────────────────────────────────────
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                preset.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: OutfitStyle.get(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                preset.subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: OutfitStyle.get(
+                  fontSize: 10,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+          // ── Bottom Action Row ───────────────────────────────────
+          PresetCardFooter(
+            isCurrent: isCurrent,
+            accentColor: colors.primary,
+            onEdit: onEdit,
+          ),
+        ],
+      ),
     );
   }
 }

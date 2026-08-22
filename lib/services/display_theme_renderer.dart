@@ -307,9 +307,37 @@ class DisplayThemeRenderer {
             ),
           ];
 
-    if (fontFamily.toLowerCase() == 'georgia' ||
-        fontFamily.toLowerCase() == 'serif') {
+    final normalizedFamily = fontFamily.toLowerCase();
+
+    if (normalizedFamily == 'georgia' || normalizedFamily == 'serif') {
       return MerriweatherStyle.get(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: lineHeight,
+      ).copyWith(shadows: shadows);
+    }
+
+    if (normalizedFamily == 'inter') {
+      return InterStyle.get(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: lineHeight,
+      ).copyWith(shadows: shadows);
+    }
+
+    if (normalizedFamily == 'roboto') {
+      return RobotoStyle.get(
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        color: color,
+        height: lineHeight,
+      ).copyWith(shadows: shadows);
+    }
+
+    if (normalizedFamily == 'montserrat') {
+      return MontserratStyle.get(
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,

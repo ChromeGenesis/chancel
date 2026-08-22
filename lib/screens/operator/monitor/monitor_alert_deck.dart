@@ -20,7 +20,6 @@ class MonitorAlertDeck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -54,47 +53,21 @@ class MonitorAlertDeck extends StatelessWidget {
             ),
             Row(
               children: [
-                Container(
+                InfoPill(
+                  label: alert.speed.toUpperCase(),
+                  fontSize: 8,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,
                     vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withAlpha(isDark ? 100 : 150),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: colors.border.withAlpha(isDark ? 40 : 25),
-                    ),
-                  ),
-                  child: Text(
-                    alert.speed.toUpperCase(),
-                    style: OutfitStyle.get(
-                      fontSize: 8,
-                      fontWeight: FontWeight.bold,
-                      color: colors.textSecondary,
-                    ),
                   ),
                 ),
                 const SizedBox(width: 4),
-                Container(
+                InfoPill(
+                  label: alert.loopCount == 0 ? '∞ LOOP' : '${alert.loopCount}X',
+                  fontSize: 8,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,
                     vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withAlpha(isDark ? 100 : 150),
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: colors.border.withAlpha(isDark ? 40 : 25),
-                    ),
-                  ),
-                  child: Text(
-                    alert.loopCount == 0 ? '∞ LOOP' : '${alert.loopCount}X',
-                    style: OutfitStyle.get(
-                      fontSize: 8,
-                      fontWeight: FontWeight.bold,
-                      color: colors.textSecondary,
-                    ),
                   ),
                 ),
               ],

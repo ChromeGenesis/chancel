@@ -204,6 +204,205 @@ class FiraCodeStyle {
   static void clear() => _cache.clear();
 }
 
+/// Centralized cache for frequently-used Inter TextStyle objects (Ultra-clean, high-legibility sans).
+class InterStyle {
+  InterStyle._();
+
+  static final Map<FontWeight, TextStyle> _baseStyles = {
+    FontWeight.w300: GoogleFonts.inter(fontWeight: FontWeight.w300),
+    FontWeight.w400: GoogleFonts.inter(fontWeight: FontWeight.w400),
+    FontWeight.w500: GoogleFonts.inter(fontWeight: FontWeight.w500),
+    FontWeight.w600: GoogleFonts.inter(fontWeight: FontWeight.w600),
+    FontWeight.w700: GoogleFonts.inter(fontWeight: FontWeight.w700),
+    FontWeight.w800: GoogleFonts.inter(fontWeight: FontWeight.w800),
+    FontWeight.w900: GoogleFonts.inter(fontWeight: FontWeight.w900),
+  };
+
+  static final Map<String, TextStyle> _cache = {};
+
+  static TextStyle get({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  }) {
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final base = _baseStyles[fontWeight] ?? GoogleFonts.inter(fontWeight: fontWeight);
+    final style = base.copyWith(
+      fontSize: fontSize,
+      fontStyle: fontStyle,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+      decoration: decoration,
+      shadows: shadows,
+    );
+    _cache[key] = style;
+    return style;
+  }
+
+  static String _key(
+    double fontSize,
+    FontWeight fontWeight,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  ) => _buildCacheKey(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontStyle: fontStyle,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+    decoration: decoration,
+    shadows: shadows,
+  );
+
+  static void clear() => _cache.clear();
+}
+
+/// Centralized cache for frequently-used Roboto TextStyle objects (Industry benchmark high-readability sans).
+class RobotoStyle {
+  RobotoStyle._();
+
+  static final Map<FontWeight, TextStyle> _baseStyles = {
+    FontWeight.w300: GoogleFonts.roboto(fontWeight: FontWeight.w300),
+    FontWeight.w400: GoogleFonts.roboto(fontWeight: FontWeight.w400),
+    FontWeight.w500: GoogleFonts.roboto(fontWeight: FontWeight.w500),
+    FontWeight.w700: GoogleFonts.roboto(fontWeight: FontWeight.w700),
+    FontWeight.w900: GoogleFonts.roboto(fontWeight: FontWeight.w900),
+  };
+
+  static final Map<String, TextStyle> _cache = {};
+
+  static TextStyle get({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  }) {
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final base = _baseStyles[fontWeight] ?? GoogleFonts.roboto(fontWeight: fontWeight);
+    final style = base.copyWith(
+      fontSize: fontSize,
+      fontStyle: fontStyle,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+      decoration: decoration,
+      shadows: shadows,
+    );
+    _cache[key] = style;
+    return style;
+  }
+
+  static String _key(
+    double fontSize,
+    FontWeight fontWeight,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  ) => _buildCacheKey(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontStyle: fontStyle,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+    decoration: decoration,
+    shadows: shadows,
+  );
+
+  static void clear() => _cache.clear();
+}
+
+/// Centralized cache for frequently-used Montserrat TextStyle objects (Wide, open letterforms ideal for distance projection).
+class MontserratStyle {
+  MontserratStyle._();
+
+  static final Map<FontWeight, TextStyle> _baseStyles = {
+    FontWeight.w300: GoogleFonts.montserrat(fontWeight: FontWeight.w300),
+    FontWeight.w400: GoogleFonts.montserrat(fontWeight: FontWeight.w400),
+    FontWeight.w500: GoogleFonts.montserrat(fontWeight: FontWeight.w500),
+    FontWeight.w600: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
+    FontWeight.w700: GoogleFonts.montserrat(fontWeight: FontWeight.w700),
+    FontWeight.w800: GoogleFonts.montserrat(fontWeight: FontWeight.w800),
+    FontWeight.w900: GoogleFonts.montserrat(fontWeight: FontWeight.w900),
+  };
+
+  static final Map<String, TextStyle> _cache = {};
+
+  static TextStyle get({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  }) {
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final base = _baseStyles[fontWeight] ?? GoogleFonts.montserrat(fontWeight: fontWeight);
+    final style = base.copyWith(
+      fontSize: fontSize,
+      fontStyle: fontStyle,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+      decoration: decoration,
+      shadows: shadows,
+    );
+    _cache[key] = style;
+    return style;
+  }
+
+  static String _key(
+    double fontSize,
+    FontWeight fontWeight,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  ) => _buildCacheKey(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontStyle: fontStyle,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+    decoration: decoration,
+    shadows: shadows,
+  );
+
+  static void clear() => _cache.clear();
+}
+
 /// Unified cache key generator for font style caches.
 String _buildCacheKey({
   required double fontSize,

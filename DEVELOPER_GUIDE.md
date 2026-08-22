@@ -30,6 +30,8 @@
 | **`SongListTile`** | `lib/widgets/shared/song_list_tile.dart` | Song library item tile with active selection border, artist subtitle, and slide count pill. |
 | **`PresetCardFooter`** | `lib/widgets/shared/preset_card_footer.dart` | Bottom action row for preset cards: broadcast status label + compact edit icon button. Use whenever a card needs a "Broadcasting Now / Click to Broadcast" footer with an edit trigger. |
 | **`PresetCategoryTag`** | `lib/widgets/shared/preset_card_footer.dart` | Pill-shaped category/style tag for card headers. Accepts `color`, `label`, and optional `icon`. Used in `AlertPresetCard` and `CountdownPresetCard`. |
+| **`InfoPill`** | `lib/widgets/shared/info_pill.dart` | Standard mini metadata badge for durations, loops, speeds, tags, and stats. Replaces raw `Container(padding, BoxDecoration)` pills. |
+| **`InteractiveCardShell`** | `lib/widgets/shared/interactive_card_shell.dart` | Animated interactive card wrapper with hover background, border highlight, and glowing accent shadow. Used in preset cards and cue items. |
 | **`ScriptureSheetShell`** | `lib/widgets/shared/scripture_sheet_shell.dart` | Frosted-glass 60%-viewport bottom-sheet container with header row (icon + title + optional actions + close button). Use as the root widget inside `showModalBottomSheet` for scripture/transcript overlays. |
 
 ---

@@ -447,7 +447,7 @@ class _LiveCountdownTransportStripState
                 ),
                 label: Text(
                   'End Countdown',
-                  style: TextStyle(color: colors.roseDanger, fontSize: 12),
+                  style: OutfitStyle.get(color: colors.roseDanger, fontSize: 12),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors.roseDanger.withAlpha(120)),

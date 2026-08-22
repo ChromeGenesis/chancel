@@ -357,17 +357,17 @@ class VideoCardItem extends StatelessWidget {
                         : Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Row(
+                              Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.ondemand_video,
                                     size: 10,
                                     color: Colors.white54,
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
                                     'Video Deck',
-                                    style: TextStyle(
+                                    style: OutfitStyle.get(
                                       fontSize: 8.5,
                                       color: Colors.white54,
                                     ),

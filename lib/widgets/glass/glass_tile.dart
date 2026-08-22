@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/theme_service.dart';
 import '../shared/hover_builder.dart';
+import '../shared/text_style_cache.dart';
 
 /// Individual glass tile for menus, settings, and list views.
 class GlassTile extends StatelessWidget {
@@ -25,33 +26,35 @@ class GlassTile extends StatelessWidget {
       color: Colors.white70,
     ),
     this.onTap,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    this.padding = const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = context.isDark;
 
     return HoverBuilder(
-      cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
       builder: (context, isHovered) {
-        final bgAlpha = isHovered ? 25 : 0;
+        final bgAlpha = isHovered ? (isDark ? 55 : 45) : (isDark ? 25 : 20);
+        final bgColor = colors.surface.withAlpha(bgAlpha);
 
         return GestureDetector(
           onTap: onTap,
+          behavior: HitTestBehavior.opaque,
           child: Container(
-            color: Colors.white.withAlpha(bgAlpha),
             padding: padding,
+            decoration: BoxDecoration(color: bgColor),
             child: Row(
               children: [
                 if (prefix != null) ...[
-                  SizedBox(
-                    width: 24,
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: IconTheme(
-                        data: IconThemeData(color: colors.goldPrimary, size: 18),
-                        child: prefix!,
+                  IconTheme(
+                    data: IconThemeData(color: colors.primary, size: 20),
+                    child: Center(
+                      child: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Center(child: prefix),
                       ),
                     ),
                   ),
@@ -63,7 +66,7 @@ class GlassTile extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       DefaultTextStyle(
-                        style: TextStyle(
+                        style: OutfitStyle.get(
                           color: colors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -73,7 +76,7 @@ class GlassTile extends StatelessWidget {
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
                         DefaultTextStyle(
-                          style: TextStyle(
+                          style: OutfitStyle.get(
                             color: colors.textMuted,
                             fontSize: 12,
                             fontWeight: FontWeight.w300,
@@ -87,7 +90,7 @@ class GlassTile extends StatelessWidget {
                 if (details != null) ...[
                   const SizedBox(width: 8),
                   DefaultTextStyle(
-                    style: TextStyle(
+                    style: OutfitStyle.get(
                       color: colors.goldPrimary,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -135,7 +138,7 @@ class GlassTileGroup extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: DefaultTextStyle(
-              style: TextStyle(
+              style: OutfitStyle.get(
                 color: colors.textSecondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,

@@ -114,6 +114,9 @@ class MonitorThemeControls extends StatelessWidget {
           value: state.theme.fontFamily,
           items: const [
             GlassSelectItem(value: 'segoe', label: 'Modern Sans (Outfit)'),
+            GlassSelectItem(value: 'inter', label: 'Clean High-Legibility (Inter)'),
+            GlassSelectItem(value: 'roboto', label: 'Standard Readable (Roboto)'),
+            GlassSelectItem(value: 'montserrat', label: 'Wide Screen Bold (Montserrat)'),
             GlassSelectItem(
               value: 'georgia',
               label: 'Classic Serif (Merriweather)',

@@ -204,7 +204,7 @@ class ServiceCueCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(horizontal: 5),
                                 child: Text(
                                   '•',
-                                  style: TextStyle(
+                                  style: OutfitStyle.get(
                                     color: colors.textSecondary.withAlpha(120),
                                     fontSize: 10,
                                   ),
@@ -246,34 +246,13 @@ class ServiceCueCard extends StatelessWidget {
                 const SizedBox(width: 8),
 
                 // Duration Pill
-                Container(
+                InfoPill(
+                  label: '${item.durationMinutes}m',
+                  icon: Icons.access_time_rounded,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  borderRadius: 6,
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withAlpha(isDark ? 90 : 130),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(
-                      color: colors.border.withAlpha(isDark ? 40 : 25),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.access_time_rounded,
-                        size: 11.5,
-                        color: colors.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${item.durationMinutes}m',
-                        style: OutfitStyle.get(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
                 const SizedBox(width: 6),
 

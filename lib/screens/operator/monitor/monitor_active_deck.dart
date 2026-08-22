@@ -11,6 +11,8 @@ import 'monitor_song_deck.dart';
 import 'monitor_standby_deck.dart';
 import 'monitor_video_deck.dart';
 
+import '../../../widgets/glass_widgets.dart';
+
 /// Active presentation monitor transport deck displaying controls and cues
 /// based on the current broadcasting / armed content type.
 class MonitorActiveDeck extends StatelessWidget {
@@ -31,19 +33,17 @@ class MonitorActiveDeck extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Container(
+    return SizedBox(
       width: double.infinity,
       height: 116,
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: colors.surface.withAlpha(context.isDark ? 90 : 130),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colors.primary.withAlpha(context.isDark ? 50 : 35),
-        ),
+      child: GlassMorphicCard(
+        margin: const EdgeInsets.only(top: 8),
+        padding: const EdgeInsets.all(10),
+        borderRadius: 12,
+        backgroundColor: colors.surface.withAlpha(context.isDark ? 90 : 130),
+        borderColor: colors.primary.withAlpha(context.isDark ? 50 : 35),
+        child: _buildContent(context),
       ),
-      child: _buildContent(context),
     );
   }
 

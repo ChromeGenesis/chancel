@@ -510,22 +510,12 @@ class CuePreviewPane extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
+                  InfoPill(
+                    label: section.name,
+                    color: isSectionLive ? colors.goldPrimary : colors.primary,
+                    fontSize: 10.5,
+                    borderRadius: 4,
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isSectionLive
-                          ? colors.goldPrimary.withAlpha(isDark ? 50 : 35)
-                          : colors.primary.withAlpha(isDark ? 40 : 30),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      section.name,
-                      style: OutfitStyle.get(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: isSectionLive ? colors.goldPrimary : colors.primary,
-                      ),
-                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

@@ -26,90 +26,60 @@ class AlertPresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
     final accentColor = AlertItem.colorForStyle(preset.style);
 
-    return HoverBuilder(
-      builder: (context, isHovered) {
-        return GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isCurrent
-                  ? accentColor.withAlpha(isDark ? 40 : 50)
-                  : colors.surface.withAlpha(isDark ? 120 : 160),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isCurrent
-                    ? accentColor
-                    : isHovered
-                    ? colors.border.withAlpha(isDark ? 55 : 40)
-                    : colors.border.withAlpha(isDark ? 30 : 20),
-                width: isCurrent ? 1.5 : 1.0,
+    return InteractiveCardShell(
+      isSelected: isCurrent,
+      onTap: onTap,
+      accentColor: accentColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // ── Header Tag ──────────────────────────────────────────
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              PresetCategoryTag(
+                color: accentColor,
+                label: preset.category,
+                icon: AlertItem.iconForName(preset.iconName),
               ),
-              boxShadow: isCurrent
-                  ? [
-                      BoxShadow(
-                        color: accentColor.withAlpha(100),
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // ── Header Tag ──────────────────────────────────────────
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    PresetCategoryTag(
-                      color: accentColor,
-                      label: preset.category,
-                      icon: AlertItem.iconForName(preset.iconName),
-                    ),
-                    Text(
-                      preset.loopCount == 0 ? '∞' : '${preset.loopCount}x',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: isCurrent ? accentColor : colors.textMuted,
-                      ),
-                    ),
-                  ],
+              Text(
+                preset.loopCount == 0 ? '∞' : '${preset.loopCount}x',
+                style: OutfitStyle.get(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: isCurrent ? accentColor : colors.textMuted,
                 ),
+              ),
+            ],
+          ),
 
-                // ── Alert Message Snippet ───────────────────────────────
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    preset.text,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: OutfitStyle.get(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-
-                // ── Bottom Action Row ───────────────────────────────────
-                PresetCardFooter(
-                  isCurrent: isCurrent,
-                  accentColor: accentColor,
-                  onEdit: onEdit,
-                ),
-              ],
+          // ── Alert Message Snippet ───────────────────────────────
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              preset.text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: OutfitStyle.get(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+                color: colors.textPrimary,
+              ),
             ),
           ),
-        );
-      },
+
+          // ── Bottom Action Row ───────────────────────────────────
+          PresetCardFooter(
+            isCurrent: isCurrent,
+            accentColor: accentColor,
+            onEdit: onEdit,
+          ),
+        ],
+      ),
     );
   }
 }
