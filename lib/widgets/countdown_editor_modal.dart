@@ -134,7 +134,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                   size: 15,
                   color: isSelected
                       ? colors.primary
-                      : (isDark ? Colors.white70 : Colors.black87),
+                      : colors.textSecondary,
                 ),
               ),
               const SizedBox(width: 8),

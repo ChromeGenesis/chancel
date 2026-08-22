@@ -74,7 +74,6 @@ class _SongCuePickerState extends State<SongCuePicker> {
                     return SongListTile(
                       song: song,
                       isSelected: isChosen,
-                      isCustom: _songEngine.isCustomSong(song.id),
                       onTap: () => widget.onSongSelected(song),
                     );
                   },

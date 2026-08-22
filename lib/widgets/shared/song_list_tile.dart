@@ -8,7 +8,6 @@ import '../../services/theme_service.dart';
 class SongListTile extends StatelessWidget {
   final SongItem song;
   final bool isSelected;
-  final bool isCustom;
   final VoidCallback onTap;
   final VoidCallback? onDelete;
 
@@ -16,7 +15,6 @@ class SongListTile extends StatelessWidget {
     super.key,
     required this.song,
     required this.isSelected,
-    this.isCustom = false,
     required this.onTap,
     this.onDelete,
   });
@@ -88,32 +86,6 @@ class SongListTile extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (isCustom) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        margin: const EdgeInsets.only(right: 5),
-                        decoration: BoxDecoration(
-                          color: colors.goldPrimary.withAlpha(35),
-                          borderRadius: BorderRadius.circular(5),
-                          border: Border.all(
-                            color: colors.goldPrimary.withAlpha(90),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Text(
-                          'CUSTOM',
-                          style: OutfitStyle.get(
-                            color: colors.goldPrimary,
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                      ),
-                    ],
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,

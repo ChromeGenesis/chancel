@@ -140,6 +140,70 @@ class MerriweatherStyle {
   static void clear() => _cache.clear();
 }
 
+/// Centralized cache for frequently-used Fira Code (monospaced) TextStyle objects.
+class FiraCodeStyle {
+  FiraCodeStyle._();
+
+  static final Map<FontWeight, TextStyle> _baseStyles = {
+    FontWeight.w400: GoogleFonts.firaCode(fontWeight: FontWeight.w400),
+    FontWeight.w500: GoogleFonts.firaCode(fontWeight: FontWeight.w500),
+    FontWeight.w600: GoogleFonts.firaCode(fontWeight: FontWeight.w600),
+    FontWeight.w700: GoogleFonts.firaCode(fontWeight: FontWeight.w700),
+  };
+
+  static final Map<String, TextStyle> _cache = {};
+
+  static TextStyle get({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  }) {
+    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final base = _baseStyles[fontWeight] ?? GoogleFonts.firaCode(fontWeight: fontWeight);
+    final style = base.copyWith(
+      fontSize: fontSize,
+      fontStyle: fontStyle,
+      color: color,
+      height: height,
+      letterSpacing: letterSpacing,
+      decoration: decoration,
+      shadows: shadows,
+    );
+    _cache[key] = style;
+    return style;
+  }
+
+  static String _key(
+    double fontSize,
+    FontWeight fontWeight,
+    FontStyle? fontStyle,
+    Color? color,
+    double? height,
+    double? letterSpacing,
+    TextDecoration? decoration,
+    List<Shadow>? shadows,
+  ) => _buildCacheKey(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontStyle: fontStyle,
+    color: color,
+    height: height,
+    letterSpacing: letterSpacing,
+    decoration: decoration,
+    shadows: shadows,
+  );
+
+  static void clear() => _cache.clear();
+}
+
 /// Unified cache key generator for font style caches.
 String _buildCacheKey({
   required double fontSize,

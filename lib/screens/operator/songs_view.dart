@@ -208,7 +208,6 @@ class _SongsViewState extends State<SongsView> {
                           return SongListTile(
                             song: song,
                             isSelected: widget.selectedSong?.id == song.id,
-                            isCustom: isCustom,
                             onTap: () => widget.onSelectSong(song),
                             onDelete: isCustom
                                 ? () => _confirmDeleteSong(song)
