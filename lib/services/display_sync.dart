@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'logger.dart';
+import 'logo_templates.dart';
 import 'media_engine.dart';
 import 'song_engine.dart';
 
@@ -419,6 +420,40 @@ class DisplaySyncService extends ChangeNotifier {
   /// Replaces the church logo config (name, tagline, template, photo).
   void updateChurchLogo(ChurchLogoInfo logo) {
     _commit(_target.copyWith(churchLogo: logo));
+  }
+
+  /// Cycles to the next available logo template in LogoTemplateStore.
+  void nextLogoTemplate() {
+    final store = LogoTemplateStore.instance;
+    final templates = store.templates;
+    if (templates.isEmpty) return;
+    final currentId = _target.churchLogo.id;
+    int idx = templates.indexWhere((t) => t.id == currentId);
+    if (idx == -1) {
+      idx = templates.indexWhere((t) => t.template == _target.churchLogo.template);
+    }
+    final nextIdx = idx == -1 ? 0 : (idx + 1) % templates.length;
+    updateChurchLogo(templates[nextIdx]);
+    if (_target.contentType == ContentType.logo) {
+      showLogo();
+    }
+  }
+
+  /// Cycles to the previous available logo template in LogoTemplateStore.
+  void prevLogoTemplate() {
+    final store = LogoTemplateStore.instance;
+    final templates = store.templates;
+    if (templates.isEmpty) return;
+    final currentId = _target.churchLogo.id;
+    int idx = templates.indexWhere((t) => t.id == currentId);
+    if (idx == -1) {
+      idx = templates.indexWhere((t) => t.template == _target.churchLogo.template);
+    }
+    final prevIdx = idx <= 0 ? templates.length - 1 : idx - 1;
+    updateChurchLogo(templates[prevIdx]);
+    if (_target.contentType == ContentType.logo) {
+      showLogo();
+    }
   }
 
   void updateTheme(DisplayThemeConfig newTheme) {

@@ -3,9 +3,11 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/logo_templates.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/alert_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/logo_editor_modal.dart';
 
 
 class MonitorActiveDeck extends StatelessWidget {
@@ -73,7 +75,12 @@ class MonitorActiveDeck extends StatelessWidget {
       return _buildCountdownDeck(context);
     }
 
-    // 6. Standby / Photo / Logo / Idle
+    // 6. Logo Active
+    if (state.contentType == ContentType.logo) {
+      return _buildLogoDeck(context);
+    }
+
+    // 7. Standby / Photo / Idle
     return _buildStandbyDeck(context);
   }
 
@@ -628,12 +635,162 @@ class MonitorActiveDeck extends StatelessWidget {
     );
   }
 
-  // ── 5. Standby / Ready Status ────────────────────────────────────────────
+  // ── 5. Church Logo Transport ─────────────────────────────────────────────
+  Widget _buildLogoDeck(BuildContext context) {
+    final colors = context.colors;
+    final store = LogoTemplateStore.instance;
+    final currentLogo = state.churchLogo;
+    final templates = store.templates;
+    final activeTemplate = logoTemplateById(currentLogo.template);
+
+    // Current index in template store
+    int currentIndex = templates.indexWhere((t) => t.id == currentLogo.id);
+    if (currentIndex == -1) {
+      currentIndex = templates.indexWhere((t) => t.template == currentLogo.template);
+    }
+    final int displayIdx = currentIndex != -1 ? currentIndex + 1 : 1;
+    final int totalCount = templates.isNotEmpty ? templates.length : 1;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Header Row: Badge / Title + Edit button + Index
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _DeckSectionHeader(
+                  icon: Icons.church,
+                  label: 'CHURCH LOGO',
+                  color: colors.goldPrimary,
+                ),
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                  decoration: BoxDecoration(
+                    color: colors.goldPrimary.withAlpha(25),
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: colors.goldPrimary.withAlpha(80)),
+                  ),
+                  child: Text(
+                    activeTemplate.label.toUpperCase(),
+                    style: GoogleFonts.outfit(
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.bold,
+                      color: colors.goldPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Edit Logo Button
+                Tooltip(
+                  message: 'Edit Logo & Branding',
+                  child: InkWell(
+                    onTap: () {
+                      final active = store.byId(currentLogo.id) ??
+                          (store.templates.isNotEmpty ? store.templates.first : currentLogo);
+                      LogoEditorModal.show(
+                        context,
+                        initialLogo: active,
+                        title: 'Edit ${activeTemplate.label}',
+                        onSave: (edited) async {
+                          await store.updateTemplate(edited);
+                          displaySync.updateChurchLogo(edited);
+                        },
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(4),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: colors.surface.withAlpha(context.isDark ? 100 : 150),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: colors.border.withAlpha(context.isDark ? 40 : 25)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.edit_outlined, size: 10, color: colors.textSecondary),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Edit',
+                            style: GoogleFonts.outfit(
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  '$displayIdx/$totalCount',
+                  style: GoogleFonts.firaCode(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.bold,
+                    color: colors.goldPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+
+        // Subtitle snippet (Church name or tagline)
+        Text(
+          currentLogo.name.isNotEmpty ? currentLogo.name : 'Sanctuary Church',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoogleFonts.outfit(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            color: colors.textPrimary,
+          ),
+        ),
+
+        // Stepper Navigation Buttons (Prev Logo / Next Logo)
+        Row(
+          children: [
+            Expanded(
+              child: GlassButton(
+                icon: const Icon(Icons.arrow_back, size: 13),
+                label: 'Prev Logo',
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                fontSize: 11,
+                onPressed: displaySync.prevLogoTemplate,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GlassButton(
+                icon: const Icon(Icons.arrow_forward, size: 13),
+                label: 'Next Logo',
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                fontSize: 11,
+                isPrimary: true,
+                onPressed: displaySync.nextLogoTemplate,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ── 6. Standby / Ready Status ────────────────────────────────────────────
   Widget _buildStandbyDeck(BuildContext context) {
     final colors = context.colors;
 
     // Data-driven: each state maps title + subtitle + icon + iconColor.
-    final isLogo = state.contentType == ContentType.logo;
     final isPhoto = state.contentType == ContentType.photo;
 
     final String title;
@@ -641,12 +798,7 @@ class MonitorActiveDeck extends StatelessWidget {
     final IconData icon;
     final Color iconColor;
 
-    if (isLogo) {
-      title = 'CHURCH LOGO LIVE';
-      subtitle = 'Branding overlay broadcasting';
-      icon = Icons.church;
-      iconColor = colors.goldPrimary;
-    } else if (isPhoto) {
+    if (isPhoto) {
       title = 'PHOTO DISPLAY LIVE';
       subtitle = state.activePhotoPath.split(r'[\/]').last;
       icon = Icons.image;
