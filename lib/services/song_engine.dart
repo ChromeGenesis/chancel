@@ -1172,5 +1172,106 @@ class SongEngine {
         ),
       ],
     ),
+    SongItem(
+      id: 'osuba-re-olorun-to-lagbara',
+      title: 'Ọlọ́run Tó Lágbára (Ọ̀ṣùbà Rẹ̀ Mà Ré)',
+      artist: 'Yoruba Worship / Praise Chorus',
+      key: 'F',
+      ccli: '',
+      category: 'Worship',
+      sections: [
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'Ọlọ́run tó lágbára o (The God that is all-powerful)',
+            'Ọ̀ṣùbà rẹ̀ mà ré o e (Your worship and homage is fitting)',
+            'Eh eh eh, ọ̀ṣùbà rẹ̀ mà ré o e (Your worship is fitting)',
+            'Ọ̀ṣùbà rẹ̀ mà ré o e (We bow in reverence to You)',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Ọba adakẹ́dájọ́ (The King who judges with silent wisdom)',
+            'Ọba olùdáàbòbò mi (The King, my protector and shield)',
+            'Mo gbé ìbà fún Ọ o (I bring my deepest reverence to You)',
+            'Ọ̀ṣùbà rẹ̀ mà ré o e (Your praise is well deserved)',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'Mo forí balẹ̀ fún Ọba ayérayé (I bow before the Eternal King)',
+            'Kábíyèsí, Olódùmarè (Unquestionable Majesty, Almighty God)',
+            'Mo gbé ìbà fún Ọ o (I bring my reverence to You)',
+            'Ọ̀ṣùbà rẹ̀ mà ré o e (We bow in adoration)',
+          ],
+        ),
+        SongSection(
+          name: 'Refrain',
+          lines: [
+            'Ọ̀ṣùbà rẹ̀ mà ré o e (Your worship is fitting)',
+            'Ọ̀ṣùbà rẹ̀ mà ré o e (Your worship is fitting)',
+            'Eh eh eh, ọ̀ṣùbà rẹ̀ mà ré o e',
+            'Ọ̀ṣùbà rẹ̀ mà ré o e',
+          ],
+        ),
+      ],
+    ),
+    SongItem(
+      id: 'na-you-be-god-tim-godfrey',
+      title: 'Na You Be God',
+      artist: 'Tim Godfrey & Xtreme feat. Eben, Ccioma',
+      key: 'Ab',
+      ccli: '',
+      category: 'Praise',
+      sections: [
+        SongSection(
+          name: 'Intro',
+          lines: [
+            'Ị bụ Chukwu, Ị bụghị mmadụ (You are God, You are not a man)',
+            'Ị bụ Chukwu, Ị bụghị mmadụ (You are God, You are not a man)',
+            'Ị bụ Chukwu, Ị bụghị mmadụ (You are God, You are not a man)',
+            'Ị bụ Chukwu, Ị bụghị mmadụ (You are God, You are not a man)',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'Na You be God, Almighty God',
+            'You no be man oh, You no be man oh',
+            'Nara ekele (Receive praise), nara otuto (Receive glory)',
+            'Ome mma (The Doer of good)',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus 2',
+          lines: [
+            'Nanị Gị ka m ga-efe (You alone will I serve)',
+            'A ga m aja Gị mma (I will praise Your name)',
+            'Site na ebighebi (From everlasting)',
+            'Ebighebi ruo na ebighebi (Everlasting to everlasting)',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Ancient of days, You never ever change oh',
+            'Ị dịghị agbanwe agbanwe (You never change)',
+            'Ị dịghị agbanwe agbanwe (You never change)',
+            'You are the same yesterday, today and forever',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'From age to age Lord, You remain the same',
+            'Ị dịghị agbanwe agbanwe (You never change)',
+            'Ị dịghị agbanwe agbanwe (You never change)',
+            'Na You be God, Almighty God',
+          ],
+        ),
+      ],
+    ),
   ];
 }
