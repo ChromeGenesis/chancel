@@ -153,13 +153,14 @@ void main(List<String> args) async {
     );
 
     windowManager.waitUntilReadyToShow(windowOptions, () async {
+      try {
+        await windowManager.setBrightness(AppThemeService.instance.resolvedBrightness);
+      } catch (_) {}
       await windowManager.show();
       // Intercept the close event so onWindowClose() runs DisplayService teardown before exit
       await windowManager.setPreventClose(true);
-      // Fill the screen on startup instead of floating at 1380x860 centered
-      // (which on smaller monitors looks almost-fullscreen but keeps the
-      // title bar). Maximize keeps the title bar + taskbar visible — the
-      // operator console shares the monitor with the TV window.
+      // Fill the screen on startup instead of floating centered.
+      // In release builds, invoke maximize and ensure it is executed once frame stabilizes.
       await windowManager.maximize();
       await windowManager.focus();
     });

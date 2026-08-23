@@ -351,26 +351,33 @@ class _SongsViewState extends State<SongsView> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.selectedSong!.title,
-                                style: OutfitStyle.get(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                  color: colors.foreground,
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  widget.selectedSong!.title,
+                                  style: OutfitStyle.get(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                    color: colors.foreground,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              Text(
-                                '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
-                                style: OutfitStyle.get(
-                                  fontSize: 11,
-                                  color: colors.primary,
+                                Text(
+                                  '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
+                                  style: OutfitStyle.get(
+                                    fontSize: 11,
+                                    color: colors.primary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:window_manager/window_manager.dart';
 
 import 'logger.dart';
 
@@ -234,10 +235,15 @@ class AppThemeService extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
   AccentPreset get accent => _accent;
-  bool get isDark => _themeMode == ThemeMode.dark;
 
   AppThemeService._() {
     _loadTheme();
+    WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged = () {
+      if (_themeMode == ThemeMode.system) {
+        _syncWindowTheme();
+        notifyListeners();
+      }
+    };
   }
 
   /// Explicitly initialize and load saved theme before first frame render
@@ -255,6 +261,7 @@ class AppThemeService extends ChangeNotifier {
         } else {
           _themeMode = ThemeMode.dark;
         }
+        _syncWindowTheme();
         notifyListeners();
       }
       final savedAccent = prefs.getString(_accentKey);
@@ -265,6 +272,20 @@ class AppThemeService extends ChangeNotifier {
     } catch (e) {
       Logger.error('Error loading theme mode: $e');
     }
+  }
+
+  Brightness get resolvedBrightness {
+    if (_themeMode == ThemeMode.light) return Brightness.light;
+    if (_themeMode == ThemeMode.dark) return Brightness.dark;
+    return WidgetsBinding.instance.platformDispatcher.platformBrightness;
+  }
+
+  bool get isDark => resolvedBrightness == Brightness.dark;
+
+  void _syncWindowTheme() {
+    try {
+      windowManager.setBrightness(resolvedBrightness);
+    } catch (_) {}
   }
 
   Future<void> setAccent(AccentPreset preset) async {
@@ -280,6 +301,7 @@ class AppThemeService extends ChangeNotifier {
 
   Future<void> setThemeMode(ThemeMode mode) async {
     _themeMode = mode;
+    _syncWindowTheme();
     notifyListeners();
     try {
       final prefs = await SharedPreferences.getInstance();

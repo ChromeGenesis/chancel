@@ -4,9 +4,7 @@ import 'package:screen_retriever/screen_retriever.dart';
 
 import '../../services/display_service.dart';
 import '../../services/theme_service.dart';
-import '../../widgets/glass/glass_button.dart';
-import '../../widgets/shared/glass_modal_shell.dart';
-import '../../widgets/shared/text_style_cache.dart';
+import '../../widgets/glass_widgets.dart';
 
 /// Modal dialog for choosing output projection screen, matching FreeShow UX.
 class ChooseScreenDialog extends StatefulWidget {
@@ -83,126 +81,133 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
     final selectedDisplay = _displayService.selectedDisplay;
     final primary = _displayService.primaryDisplay;
     final isMulti = _displayService.isMultiScreen;
-    final isSelectedPrimary = selectedDisplay != null &&
-        primary != null &&
-        selectedDisplay.id == primary.id;
-    final showWarning = !isMulti || (isSelectedPrimary && !_displayService.hasCustomCoordinates);
-    const amberColor = Color(0xFFF59E0B);
     const pinkAccent = Color(0xFFEC4899);
 
     return GlassModalShell(
       title: 'Choose screen',
-      subtitle: 'Select output display for projector, TV, or live stream',
+      subtitle: isMulti
+          ? 'Select the target display for projector output'
+          : 'Single monitor detected. Select screen or set custom coordinates',
       icon: Icon(
         Icons.desktop_windows_rounded,
         size: 20,
         color: colors.goldPrimary,
       ),
-      width: 620,
-      maxHeight: 680,
+      width: 580,
+      maxHeight: 520,
       scrollable: true,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Warning Notice (if only 1 screen detected or primary is selected)
-          if (showWarning)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: amberColor.withAlpha(25),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: amberColor.withAlpha(70)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.warning_amber_rounded, size: 16, color: amberColor),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Could not show output window on current display',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: amberColor,
+          // Visual Monitor Layout Canvas
+          Container(
+            height: 230,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F0F16) : const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.borderSubtle),
+            ),
+            child: Stack(
+              children: [
+                // Layout of displays
+                Positioned.fill(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: _buildMonitorLayout(context, displays, selectedDisplay, primary),
+                  ),
+                ),
+
+                // Bottom Left Rescan Button
+                Positioned(
+                  left: 12,
+                  bottom: 12,
+                  child: Tooltip(
+                    message: 'Rescan Displays',
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () => _displayService.refreshDisplays(),
+                        child: Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: colors.borderSubtle),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(20),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.refresh_rounded,
+                            size: 15,
+                            color: colors.textSecondary,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-            ),
+                ),
 
-          // 2. Hint Notice
-          Container(
-            margin: const EdgeInsets.only(bottom: 14),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: colors.scaffoldBackground.withAlpha(isDark ? 100 : 40),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: colors.borderSubtle),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.lightbulb_outline_rounded, size: 15, color: pinkAccent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Click on the screen where you want to display the output window.',
-                    style: OutfitStyle.get(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: colors.textSecondary,
+                // Bottom Right Custom Coordinates Toggle
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      onTap: () => setState(() => _isManualOpen = !_isManualOpen),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _isManualOpen ? pinkAccent : colors.borderSubtle,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(20),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _isManualOpen ? Icons.tune : Icons.edit_outlined,
+                              size: 13,
+                              color: _isManualOpen ? pinkAccent : colors.textSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Custom Position',
+                              style: OutfitStyle.get(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: _isManualOpen ? pinkAccent : colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 10),
 
-          // 3. Manual Position Toggle Button (Matching FreeShow's pencil bar)
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: () => setState(() => _isManualOpen = !_isManualOpen),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF181824) : colors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: _isManualOpen
-                        ? pinkAccent.withAlpha(150)
-                        : colors.borderSubtle,
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.edit_outlined,
-                      size: 14,
-                      color: pinkAccent,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      "Can't find the display? Click here to manually change the position.",
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : const Color(0xFF0F172A),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // 4. Expandable Manual Coordinates Configuration
-          if (_isManualOpen)
+          // Expandable Manual Coordinates Configuration
+          if (_isManualOpen) ...[
             Container(
-              margin: const EdgeInsets.only(bottom: 14),
+              margin: const EdgeInsets.only(top: 4, bottom: 4),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: colors.scaffoldBackground.withAlpha(isDark ? 160 : 60),
@@ -256,7 +261,7 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                         const SizedBox(width: 8),
                       ],
                       GlassButton(
-                        label: 'Apply Custom Position',
+                        label: 'Apply Position',
                         isPrimary: true,
                         fontSize: 11,
                         onPressed: _applyManualCoordinates,
@@ -266,63 +271,8 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                 ],
               ),
             ),
-
-          // 5. Visual Monitor Layout Canvas
-          Container(
-            height: 240,
-            decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F0F16) : const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: colors.borderSubtle),
-            ),
-            child: Stack(
-              children: [
-                // Layout of displays
-                Positioned.fill(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: _buildMonitorLayout(context, displays, selectedDisplay, primary),
-                  ),
-                ),
-
-                // Bottom Left Rescan Button
-                Positioned(
-                  left: 12,
-                  bottom: 12,
-                  child: Tooltip(
-                    message: 'Rescan Connected Displays',
-                    child: MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        onTap: () => _displayService.refreshDisplays(),
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: colors.borderSubtle),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withAlpha(20),
-                                blurRadius: 4,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.search_rounded,
-                            size: 16,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 8),
+          ],
         ],
       ),
       actions: [
@@ -331,13 +281,31 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         const SizedBox(width: 10),
-        GlassButton(
-          label: _displayService.isProjectorActive ? 'Update Projection' : 'Project to Screen (F5)',
-          isSuccess: true,
-          icon: const Icon(Icons.present_to_all_rounded, size: 14, color: Colors.white),
-          onPressed: () async {
-            Navigator.of(context).pop();
-            await _displayService.toggleProjector(context: context);
+        Builder(
+          builder: (ctx) {
+            final isExternal = selectedDisplay != null &&
+                primary != null &&
+                selectedDisplay.id != primary.id;
+            final canProject = isExternal ||
+                _displayService.hasCustomCoordinates ||
+                _displayService.isProjectorActive;
+
+            return GlassButton(
+              label: _displayService.isProjectorActive
+                  ? 'Update Projection'
+                  : 'Project to Screen (F5)',
+              isSuccess: canProject,
+              tooltip: canProject
+                  ? null
+                  : 'Connect a second display or set custom coordinates to project',
+              icon: const Icon(Icons.present_to_all_rounded, size: 14, color: Colors.white),
+              onPressed: canProject
+                  ? () async {
+                      Navigator.of(context).pop();
+                      await _displayService.toggleProjector(context: context);
+                    }
+                  : null,
+            );
           },
         ),
       ],

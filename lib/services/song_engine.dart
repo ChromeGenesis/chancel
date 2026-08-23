@@ -352,22 +352,44 @@ class SongEngine {
   }
 
   Future<List<SongItem>> _loadCustomSongs() async {
-    try {
-      final db = AppDatabase.instance;
-      await db.init();
-
-      final songs = db.getAllCustomSongs();
-      if (songs.isNotEmpty) return songs;
-
-      // Fallback for fresh installs: seed any initial template items
-      for (final s in DatabaseSeeder.defaultCustomSongs) {
-        db.saveCustomSong(s);
+    final List<SongItem> songs = [];
+    if (_db != null) {
+      try {
+        final result = _db!.select('''
+          SELECT id, title, artist, musical_key, ccli, category, sections_json
+          FROM custom_songs
+          ORDER BY created_at DESC;
+        ''');
+        for (final row in result) {
+          final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
+          final sections = sectionsRaw
+              .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+              .toList();
+          songs.add(SongItem(
+            id: row['id'] as String,
+            title: row['title'] as String,
+            artist: row['artist'] as String? ?? 'Custom Artist',
+            key: row['musical_key'] as String? ?? 'C',
+            ccli: row['ccli'] as String? ?? '',
+            category: row['category'] as String? ?? 'Custom',
+            sections: sections,
+          ));
+        }
+      } catch (e) {
+        Logger.error('Error querying custom_songs from worship_songs.db: $e');
       }
-      return db.getAllCustomSongs();
-    } catch (e) {
-      Logger.error('Error loading custom songs from SQLite: $e');
-      return DatabaseSeeder.defaultCustomSongs;
     }
+
+    if (songs.isNotEmpty) return songs;
+
+    try {
+      final appDb = AppDatabase.instance;
+      await appDb.init();
+      final fromAppDb = appDb.getAllCustomSongs();
+      if (fromAppDb.isNotEmpty) return fromAppDb;
+    } catch (_) {}
+
+    return DatabaseSeeder.defaultCustomSongs;
   }
 
   bool isCustomSong(String songId) {
@@ -382,8 +404,9 @@ class SongEngine {
     String category = 'Custom',
   }) {
     final sections = _parseLyricsToSections(lyrics);
+    final now = DateTime.now().millisecondsSinceEpoch;
     final newSong = SongItem(
-      id: 'song-custom-${DateTime.now().millisecondsSinceEpoch}',
+      id: 'song-custom-$now',
       title: title,
       artist: artist,
       key: key,
@@ -393,7 +416,32 @@ class SongEngine {
     _customSongs.insert(0, newSong);
     _songs.insert(0, newSong);
     _songMap[newSong.id] = newSong;
+
+    if (_db != null) {
+      try {
+        final stmt = _db!.prepare('''
+          INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+        ''');
+        stmt.execute([
+          newSong.id,
+          newSong.title,
+          newSong.artist,
+          newSong.key,
+          newSong.ccli,
+          newSong.category,
+          json.encode(newSong.sections.map((s) => s.toJson()).toList()),
+          now,
+          now,
+        ]);
+        stmt.close();
+      } catch (e) {
+        Logger.error('Error saving custom song to worship_songs.db: $e');
+      }
+    }
+
     AppDatabase.instance.saveCustomSong(newSong);
+    SongSearchWorker.syncCustomSongs(_customSongs);
     return newSong;
   }
 
@@ -406,6 +454,7 @@ class SongEngine {
     String category = 'Custom',
   }) {
     final sections = _parseLyricsToSections(lyrics);
+    final now = DateTime.now().millisecondsSinceEpoch;
     final updated = SongItem(
       id: id,
       title: title,
@@ -430,6 +479,30 @@ class SongEngine {
     }
 
     _songMap[id] = updated;
+
+    if (_db != null) {
+      try {
+        final stmt = _db!.prepare('''
+          INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+        ''');
+        stmt.execute([
+          updated.id,
+          updated.title,
+          updated.artist,
+          updated.key,
+          updated.ccli,
+          updated.category,
+          json.encode(updated.sections.map((s) => s.toJson()).toList()),
+          now,
+          now,
+        ]);
+        stmt.close();
+      } catch (e) {
+        Logger.error('Error updating custom song in worship_songs.db: $e');
+      }
+    }
+
     AppDatabase.instance.saveCustomSong(updated);
     SongSearchWorker.syncCustomSongs(_customSongs);
     return updated;
@@ -439,6 +512,17 @@ class SongEngine {
     _customSongs.removeWhere((s) => s.id == songId);
     _songs.removeWhere((s) => s.id == songId);
     _songMap.remove(songId);
+
+    if (_db != null) {
+      try {
+        final stmt = _db!.prepare('DELETE FROM custom_songs WHERE id = ?;');
+        stmt.execute([songId]);
+        stmt.close();
+      } catch (e) {
+        Logger.error('Error deleting custom song from worship_songs.db: $e');
+      }
+    }
+
     AppDatabase.instance.deleteCustomSong(songId);
     SongSearchWorker.syncCustomSongs(_customSongs);
   }

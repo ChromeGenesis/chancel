@@ -267,6 +267,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   }
 
   Future<void> closeProjector() async {
+    if (!_isProjectorOpen) return;
     try {
       final current = await WindowController.fromCurrentEngine();
       final windows = await WindowController.getAll();

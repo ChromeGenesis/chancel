@@ -41,10 +41,48 @@ class GlassButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
+    if (onPressed == null && onSecondaryTap == null) {
+      final disabledBtn = Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: colors.surfaceGlass.withAlpha(20),
+          borderRadius: BorderRadius.circular(borderRadius),
+          border: Border.all(color: colors.borderSubtle, width: 1.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              IconTheme(
+                data: IconThemeData(
+                  color: colors.textMuted.withAlpha(140),
+                  size: fontSize + 2,
+                ),
+                child: icon!,
+              ),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: OutfitStyle.get(
+                color: colors.textMuted.withAlpha(140),
+                fontSize: fontSize,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (tooltip != null) {
+        return Tooltip(message: tooltip!, child: disabledBtn);
+      }
+      return disabledBtn;
+    }
+
     Widget btn = HoverBuilder(
-      cursor: (onPressed != null || onSecondaryTap != null)
-          ? SystemMouseCursors.click
-          : MouseCursor.defer,
+      cursor: SystemMouseCursors.click,
       builder: (context, isHovered) {
         Color bg;
         Color border;

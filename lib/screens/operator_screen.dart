@@ -90,6 +90,14 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       onAutoPush: _selectVerse,
     );
     _loadInitialScriptures();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final isMaximized = await windowManager.isMaximized();
+        if (!isMaximized) {
+          await windowManager.maximize();
+        }
+      } catch (_) {}
+    });
   }
 
   void _onDisplayUpdate() {
@@ -134,12 +142,27 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   @override
   void onWindowClose() async {
+    // Hide immediately so UI feels instantaneous to user
     try {
-      await _displayService.closeProjector();
+      await windowManager.hide();
     } catch (_) {}
+
     try {
-      await _liveService?.stop();
+      if (_displayService.isProjectorActive) {
+        await _displayService.closeProjector().timeout(
+          const Duration(milliseconds: 300),
+          onTimeout: () {},
+        );
+      }
     } catch (_) {}
+
+    try {
+      await _liveService?.stop().timeout(
+        const Duration(milliseconds: 200),
+        onTimeout: () {},
+      );
+    } catch (_) {}
+
     await windowManager.destroy();
   }
 
