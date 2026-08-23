@@ -212,7 +212,7 @@ class SongSearchWorker {
                 .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
                 .split(RegExp(r'\s+'))
                 .where((w) => w.isNotEmpty)
-                .map((w) => '$w*')
+                .map((w) => '"$w"*')
                 .join(' ');
 
             if (ftsTokens.isNotEmpty) {

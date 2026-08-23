@@ -38,8 +38,15 @@ class _SongCuePickerState extends State<SongCuePicker> {
   }
 
   void _onSearchDebounced(String query) {
+    final trimmed = query.trim();
     final seq = ++_searchSeq;
-    _songEngine.searchSongsAsync(query.trim()).then((results) {
+    if (trimmed.isEmpty) {
+      setState(() {
+        _searchedSongs = _songEngine.songs;
+      });
+      return;
+    }
+    _songEngine.searchSongsAsync(trimmed).then((results) {
       if (mounted && seq == _searchSeq) {
         setState(() {
           _searchedSongs = results;

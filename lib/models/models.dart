@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_enums.dart';
+export 'app_enums.dart';
 export 'service_order_models.dart';
 
 class VerseItem {
@@ -219,7 +221,7 @@ class MediaItem {
   final String id;
   final String title;
   final String category;
-  final String type; // 'gradient-art', 'slide', 'image'
+  final String type;
   final String? titleText;
   final String? subtitleText;
   final String? cssBackground;
@@ -237,6 +239,8 @@ class MediaItem {
     this.imagePath,
     this.thumb = 'amber',
   });
+
+  MediaType get typeEnum => MediaType.fromString(type);
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -348,7 +352,7 @@ class CountdownItem {
   final int totalSeconds;
   final int remainingSeconds;
   final bool isRunning;
-  final String style; // 'glow', 'minimal', 'ring', 'sanctuary'
+  final String style;
   final String endMessage;
   final bool countUpWhenFinished;
   final int targetEpochMs;
@@ -368,6 +372,8 @@ class CountdownItem {
     this.targetEpochMs = 0,
     this.targetTime,
   }) : remainingSeconds = remainingSeconds ?? totalSeconds;
+
+  CountdownStyle get styleEnum => CountdownStyle.fromString(style);
 
   /// Calculate seconds remaining from [now] until the next occurrence of [hour]:[minute].
   static int secondsUntilTime(int hour, int minute, {DateTime? from}) {
@@ -399,6 +405,7 @@ class CountdownItem {
     int? targetEpochMs,
     String? targetTime,
     bool clearTargetTime = false,
+    CountdownStyle? styleEnum,
   }) {
     return CountdownItem(
       id: id ?? this.id,
@@ -407,7 +414,7 @@ class CountdownItem {
       totalSeconds: totalSeconds ?? this.totalSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       isRunning: isRunning ?? this.isRunning,
-      style: style ?? this.style,
+      style: styleEnum?.id ?? style ?? this.style,
       endMessage: endMessage ?? this.endMessage,
       countUpWhenFinished: countUpWhenFinished ?? this.countUpWhenFinished,
       targetEpochMs: targetEpochMs ?? this.targetEpochMs,
@@ -487,21 +494,19 @@ class CountdownStyleOption {
 
 class DisplayThemeConfig {
   final String layout; // 'fullscreen'
-  final String
-  preset; // 'midnight', 'navy', 'emerald', 'crimson', 'transparent', 'vantablack'
-  final String fontSize; // 'large', 'xlarge', 'huge', 'massive'
-  final String headerSize; // 'auto', 'small', 'medium', 'large', 'xlarge'
-  final String fontFamily; // 'segoe', 'georgia'
+  final String preset;
+  final String fontSize;
+  final String headerSize;
+  final String fontFamily;
   final String customBg;
   final bool showTranslation;
-  final String
-  transitionType; // 'fade', 'slide', 'rise', 'zoom', 'zoom_out', 'cut'
+  final String transitionType;
   final int transitionDurationMs; // 0 to 1000 ms
 
   DisplayThemeConfig({
     this.layout = 'fullscreen',
     this.preset = 'midnight',
-    this.fontSize = 'huge',
+    this.fontSize = 'max',
     this.headerSize = 'auto',
     this.fontFamily = 'segoe',
     this.customBg = '',
@@ -509,6 +514,12 @@ class DisplayThemeConfig {
     this.transitionType = 'fade',
     this.transitionDurationMs = 400,
   });
+
+  DisplayPresetType get presetEnum => DisplayPresetType.fromString(preset);
+  DisplayFontScale get fontScaleEnum => DisplayFontScale.fromString(fontSize);
+  DisplayHeaderSize get headerSizeEnum => DisplayHeaderSize.fromString(headerSize);
+  DisplayFontFamily get fontFamilyEnum => DisplayFontFamily.fromString(fontFamily);
+  DisplayTransitionType get transitionTypeEnum => DisplayTransitionType.fromString(transitionType);
 
   DisplayThemeConfig copyWith({
     String? layout,
@@ -520,16 +531,21 @@ class DisplayThemeConfig {
     bool? showTranslation,
     String? transitionType,
     int? transitionDurationMs,
+    DisplayPresetType? presetEnum,
+    DisplayFontScale? fontScaleEnum,
+    DisplayHeaderSize? headerSizeEnum,
+    DisplayFontFamily? fontFamilyEnum,
+    DisplayTransitionType? transitionTypeEnum,
   }) {
     return DisplayThemeConfig(
       layout: layout ?? this.layout,
-      preset: preset ?? this.preset,
-      fontSize: fontSize ?? this.fontSize,
-      headerSize: headerSize ?? this.headerSize,
-      fontFamily: fontFamily ?? this.fontFamily,
+      preset: presetEnum?.id ?? preset ?? this.preset,
+      fontSize: fontScaleEnum?.id ?? fontSize ?? this.fontSize,
+      headerSize: headerSizeEnum?.id ?? headerSize ?? this.headerSize,
+      fontFamily: fontFamilyEnum?.id ?? fontFamily ?? this.fontFamily,
       customBg: customBg ?? this.customBg,
       showTranslation: showTranslation ?? this.showTranslation,
-      transitionType: transitionType ?? this.transitionType,
+      transitionType: transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
       transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
     );
   }
@@ -550,7 +566,7 @@ class DisplayThemeConfig {
       DisplayThemeConfig(
         layout: json['layout'] ?? 'fullscreen',
         preset: json['preset'] ?? 'midnight',
-        fontSize: json['fontSize'] ?? 'huge',
+        fontSize: json['fontSize'] ?? 'max',
         headerSize: json['headerSize'] ?? 'auto',
         fontFamily: json['fontFamily'] ?? 'segoe',
         customBg: json['customBg'] ?? '',
@@ -560,19 +576,14 @@ class DisplayThemeConfig {
       );
 }
 
-enum ContentType { scripture, song, media, logo, photo, video, countdown }
-
 class AlertItem {
   final String id;
   final String text;
-  final String
-  category; // 'Nursery', 'Vehicle', 'Notice', 'Urgent', 'Giving', 'Welcome', 'General'
-  final String
-  iconName; // 'child_care', 'directions_car', 'campaign', 'notifications_active', 'volunteer_activism', 'favorite', 'info'
-  final String style; // 'amber', 'crimson', 'emerald', 'midnight', 'purple'
-  final String speed; // 'slow', 'normal', 'fast'
-  final int
-  loopCount; // 0 = continuous / infinite, 1 = 1x, 2 = 2x, 3 = 3x, 5 = 5x
+  final String category;
+  final String iconName;
+  final String style;
+  final String speed;
+  final int loopCount; // 0 = continuous / infinite, 1 = 1x, 2 = 2x, 3 = 3x, 5 = 5x
   final bool isLive;
   final int createdAtEpochMs;
 
@@ -589,6 +600,10 @@ class AlertItem {
   }) : createdAtEpochMs =
            createdAtEpochMs ?? DateTime.now().millisecondsSinceEpoch;
 
+  AlertCategory get categoryEnum => AlertCategory.fromString(category);
+  AlertStyle get styleEnum => AlertStyle.fromString(style);
+  AlertSpeed get speedEnum => AlertSpeed.fromString(speed);
+
   AlertItem copyWith({
     String? id,
     String? text,
@@ -599,14 +614,17 @@ class AlertItem {
     int? loopCount,
     bool? isLive,
     int? createdAtEpochMs,
+    AlertCategory? categoryEnum,
+    AlertStyle? styleEnum,
+    AlertSpeed? speedEnum,
   }) {
     return AlertItem(
       id: id ?? this.id,
       text: text ?? this.text,
-      category: category ?? this.category,
+      category: categoryEnum?.label ?? category ?? this.category,
       iconName: iconName ?? this.iconName,
-      style: style ?? this.style,
-      speed: speed ?? this.speed,
+      style: styleEnum?.id ?? style ?? this.style,
+      speed: speedEnum?.id ?? speed ?? this.speed,
       loopCount: loopCount ?? this.loopCount,
       isLive: isLive ?? this.isLive,
       createdAtEpochMs: createdAtEpochMs ?? this.createdAtEpochMs,

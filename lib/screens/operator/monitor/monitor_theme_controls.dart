@@ -65,19 +65,16 @@ class MonitorThemeControls extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: GlassSelect<String>(
+              child: GlassSelect<DisplayFontScale>(
                 label: 'Screen Font Scale',
-                value: state.theme.fontSize,
-                items: const [
-                  GlassSelectItem(value: 'large', label: 'Large (42px)'),
-                  GlassSelectItem(value: 'xlarge', label: 'Very Large (54px)'),
-                  GlassSelectItem(value: 'huge', label: 'Huge (68px)'),
-                  GlassSelectItem(value: 'massive', label: 'Massive (88px)'),
-                ],
+                value: state.theme.fontScaleEnum,
+                items: DisplayFontScale.values
+                    .map((e) => GlassSelectItem(value: e, label: e.label))
+                    .toList(),
                 onChanged: (val) {
                   if (val != null) {
                     displaySync.updateTheme(
-                      state.theme.copyWith(fontSize: val),
+                      state.theme.copyWith(fontScaleEnum: val),
                     );
                   }
                 },
@@ -85,20 +82,16 @@ class MonitorThemeControls extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: GlassSelect<String>(
+              child: GlassSelect<DisplayHeaderSize>(
                 label: 'Reference Header Size',
-                value: state.theme.headerSize,
-                items: const [
-                  GlassSelectItem(value: 'auto', label: 'Auto (0.75x)'),
-                  GlassSelectItem(value: 'small', label: 'Small'),
-                  GlassSelectItem(value: 'medium', label: 'Medium'),
-                  GlassSelectItem(value: 'large', label: 'Large'),
-                  GlassSelectItem(value: 'xlarge', label: 'Extra Large'),
-                ],
+                value: state.theme.headerSizeEnum,
+                items: DisplayHeaderSize.values
+                    .map((e) => GlassSelectItem(value: e, label: e.label))
+                    .toList(),
                 onChanged: (val) {
                   if (val != null) {
                     displaySync.updateTheme(
-                      state.theme.copyWith(headerSize: val),
+                      state.theme.copyWith(headerSizeEnum: val),
                     );
                   }
                 },
@@ -109,22 +102,15 @@ class MonitorThemeControls extends StatelessWidget {
         const SizedBox(height: 10),
 
         // Typography Style
-        GlassSelect<String>(
+        GlassSelect<DisplayFontFamily>(
           label: 'Typography Style',
-          value: state.theme.fontFamily,
-          items: const [
-            GlassSelectItem(value: 'segoe', label: 'Modern Sans (Outfit)'),
-            GlassSelectItem(value: 'inter', label: 'Clean High-Legibility (Inter)'),
-            GlassSelectItem(value: 'roboto', label: 'Standard Readable (Roboto)'),
-            GlassSelectItem(value: 'montserrat', label: 'Wide Screen Bold (Montserrat)'),
-            GlassSelectItem(
-              value: 'georgia',
-              label: 'Classic Serif (Merriweather)',
-            ),
-          ],
+          value: state.theme.fontFamilyEnum,
+          items: DisplayFontFamily.values
+              .map((e) => GlassSelectItem(value: e, label: e.label))
+              .toList(),
           onChanged: (val) {
             if (val != null) {
-              displaySync.updateTheme(state.theme.copyWith(fontFamily: val));
+              displaySync.updateTheme(state.theme.copyWith(fontFamilyEnum: val));
             }
           },
         ),
@@ -134,21 +120,16 @@ class MonitorThemeControls extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: GlassSelect<String>(
+              child: GlassSelect<DisplayTransitionType>(
                 label: 'Slide Transition',
-                value: state.theme.transitionType,
-                items: const [
-                  GlassSelectItem(value: 'fade', label: 'Fade (Crossfade)'),
-                  GlassSelectItem(value: 'slide', label: 'Slide (Push)'),
-                  GlassSelectItem(value: 'rise', label: 'Rise (Slide Up)'),
-                  GlassSelectItem(value: 'zoom', label: 'Zoom In (Scale Up)'),
-                  GlassSelectItem(value: 'zoom_out', label: 'Settle (Scale Down)'),
-                  GlassSelectItem(value: 'cut', label: 'Cut (Instant)'),
-                ],
+                value: state.theme.transitionTypeEnum,
+                items: DisplayTransitionType.values
+                    .map((e) => GlassSelectItem(value: e, label: e.label))
+                    .toList(),
                 onChanged: (val) {
                   if (val != null) {
                     displaySync.updateTheme(
-                      state.theme.copyWith(transitionType: val),
+                      state.theme.copyWith(transitionTypeEnum: val),
                     );
                   }
                 },

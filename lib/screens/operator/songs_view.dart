@@ -55,7 +55,7 @@ class _SongsViewState extends State<SongsView> {
     final seq = ++_filterSeq;
     _songEngine.searchSongsAsync(
       query,
-      filter: query.isNotEmpty ? 'all' : _selectedFilter,
+      filter: _selectedFilter,
     ).then((results) {
       if (mounted && seq == _filterSeq) {
         setState(() {
@@ -63,6 +63,53 @@ class _SongsViewState extends State<SongsView> {
         });
       }
     });
+  }
+
+  Widget _buildSongListEmptyState(RhemaColors colors) {
+    final query = _searchController.text.trim();
+    final isCustomTab = _selectedFilter == 'custom';
+
+    if (query.isNotEmpty) {
+      return MediaEmptyState(
+        icon: Icons.search_off_rounded,
+        title: isCustomTab ? 'No Custom Songs Found' : 'No Songs Found',
+        subtitle: 'No matches for "$query"',
+      );
+    }
+
+    if (isCustomTab) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MediaEmptyState(
+            icon: Icons.star_border_rounded,
+            title: 'No Custom Songs',
+            subtitle: 'Add your own hymns, lyrics, and choruses',
+          ),
+          const SizedBox(height: 12),
+          GlassButton(
+            label: 'Add First Song',
+            icon: const Icon(Icons.add, size: 14),
+            fontSize: 11.5,
+            onPressed: () {
+              NewSongModal.show(
+                context,
+                onSongAdded: () {
+                  widget.onSongAdded();
+                  _filterSongs();
+                },
+              );
+            },
+          ),
+        ],
+      );
+    }
+
+    return const MediaEmptyState(
+      icon: Icons.music_off_outlined,
+      title: 'No Songs in Library',
+      subtitle: 'The hymn database is currently empty',
+    );
   }
 
   void _openEditSongModal(SongItem song) {
@@ -238,19 +285,7 @@ class _SongsViewState extends State<SongsView> {
               // Optimized Smooth Scrolling Song List
               Expanded(
                 child: _filteredSongs.isEmpty
-                    ? Center(
-                        child: Text(
-                          _searchController.text.trim().isNotEmpty
-                              ? 'No songs found for "${_searchController.text.trim()}"'
-                              : (_selectedFilter == 'custom'
-                                  ? 'No custom songs added yet'
-                                  : 'No songs found'),
-                          style: OutfitStyle.get(
-                            color: colors.textMuted,
-                            fontSize: 12,
-                          ),
-                        ),
-                      )
+                    ? _buildSongListEmptyState(colors)
                     : ListView.builder(
                         itemCount: _filteredSongs.length,
                         itemExtent: 54.0,
@@ -281,10 +316,11 @@ class _SongsViewState extends State<SongsView> {
         Expanded(
           flex: 6,
           child: widget.selectedSong == null
-              ? Center(
-                  child: Text(
-                    'Select a song from library',
-                    style: OutfitStyle.get(fontSize: 12, color: colors.textMuted),
+              ? const Center(
+                  child: MediaEmptyState(
+                    icon: Icons.library_music_outlined,
+                    title: 'No Song Selected',
+                    subtitle: 'Select a song from library to view and project slides',
                   ),
                 )
               : GlassMorphicCard(

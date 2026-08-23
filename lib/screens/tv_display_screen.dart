@@ -532,38 +532,40 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                         !state.isClear &&
                         state.contentType != ContentType.photo &&
                         state.contentType != ContentType.video)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 64,
-                          vertical: 48,
-                        ),
-                        child: Center(
-                          // FittedBox(scaleDown) shrinks the content as a unit
-                          // when the window is too small for it (e.g. a
-                          // windowed debug run), instead of overflowing. It
-                          // never upscales, so the designed sizing on a real
-                          // 1080p display is untouched.
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1400),
-                              child: AnimatedSwitcher(
-                                duration:
-                                    DisplayThemeRenderer.getTransitionDuration(
-                                      theme,
-                                    ),
-                                transitionBuilder: (child, animation) =>
-                                    DisplayThemeRenderer.buildTransition(
-                                      child: child,
-                                      animation: animation,
-                                      transitionType: theme.transitionType,
-                                    ),
-                                child: _buildActiveContent(
-                                  state: state,
-                                  theme: theme,
-                                  calculatedHeaderSize: calculatedHeaderSize,
-                                  calculatedSubSize: calculatedSubSize,
-                                  calculatedBodySize: calculatedBodySize,
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 56,
+                            vertical: 40,
+                          ),
+                          child: Center(
+                            child: FittedBox(
+                              fit: DisplayThemeRenderer.normalizeFontSize(theme.fontSize) == 'max'
+                                  ? BoxFit.contain
+                                  : BoxFit.scaleDown,
+                              alignment: Alignment.center,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: DisplayThemeRenderer.normalizeFontSize(theme.fontSize) == 'max' ? 1680 : 1480,
+                                ),
+                                child: AnimatedSwitcher(
+                                  duration:
+                                      DisplayThemeRenderer.getTransitionDuration(
+                                        theme,
+                                      ),
+                                  transitionBuilder: (child, animation) =>
+                                      DisplayThemeRenderer.buildTransition(
+                                        child: child,
+                                        animation: animation,
+                                        transitionType: theme.transitionType,
+                                      ),
+                                  child: _buildActiveContent(
+                                    state: state,
+                                    theme: theme,
+                                    calculatedHeaderSize: calculatedHeaderSize,
+                                    calculatedSubSize: calculatedSubSize,
+                                    calculatedBodySize: calculatedBodySize,
+                                  ),
                                 ),
                               ),
                             ),

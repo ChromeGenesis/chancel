@@ -174,18 +174,44 @@ class DisplayThemeRenderer {
     return preset.decoration;
   }
 
+  static const List<String> supportedFontScales = ['standard', 'large', 'max'];
+
+  /// Normalizes any legacy or arbitrary font size key into one of the 3 supported tiers:
+  /// - 'standard': Balanced reading size for smaller displays
+  /// - 'large': High-presence text for medium/large auditoriums
+  /// - 'max': Screen-fill scale that dynamically bounds to the projection limits
+  static String normalizeFontSize(String? sizeKey) {
+    if (sizeKey == null || sizeKey.isEmpty) return 'max';
+    switch (sizeKey.toLowerCase().trim()) {
+      case 'standard':
+      case 'small':
+      case 'medium':
+      case 'compact':
+        return 'standard';
+      case 'large':
+      case 'xlarge':
+      case 'huge':
+        return 'large';
+      case 'max':
+      case 'massive':
+      case 'screen_fit':
+      case 'fill':
+      default:
+        return 'max';
+    }
+  }
+
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
     final scale = isPreview ? 0.38 : 1.0;
-    switch (sizeKey.toLowerCase()) {
+    final normalized = normalizeFontSize(sizeKey);
+    switch (normalized) {
+      case 'standard':
+        return 56.0 * scale;
       case 'large':
-        return 42.0 * scale;
-      case 'xlarge':
-        return 54.0 * scale;
-      case 'massive':
-        return 88.0 * scale;
-      case 'huge':
+        return 82.0 * scale;
+      case 'max':
       default:
-        return 68.0 * scale;
+        return 118.0 * scale;
     }
   }
 
@@ -199,36 +225,34 @@ class DisplayThemeRenderer {
       case 'small':
         return 28.0 * scale;
       case 'medium':
-        return 38.0 * scale;
+        return 40.0 * scale;
       case 'large':
-        return 52.0 * scale;
+        return 56.0 * scale;
       case 'xlarge':
-        return 66.0 * scale;
+        return 72.0 * scale;
       case 'auto':
       default:
-        return baseSize * 0.75;
+        return (baseSize * 0.72).clamp(24.0 * scale, 90.0 * scale);
     }
   }
 
-  /// Auto-shrink multiplier for long scripture text. The preview table is
-  /// tuned for the small live-monitor box; the projector table for a
-  /// full-size display. Kept in one place so both views can never drift.
+  /// Auto-shrink multiplier for long scripture text.
+  /// Generously preserves large typography while preventing overflow.
   static double getScriptureScale(String text, {bool isPreview = false}) {
     final len = text.length;
     if (isPreview) {
       if (len <= 80) return 1.0;
-      if (len <= 140) return 0.88;
-      if (len <= 220) return 0.76;
-      if (len <= 320) return 0.64;
-      if (len <= 450) return 0.54;
-      return 0.46;
+      if (len <= 140) return 0.90;
+      if (len <= 220) return 0.80;
+      if (len <= 320) return 0.70;
+      if (len <= 450) return 0.60;
+      return 0.52;
     }
-    if (len <= 110) return 1.0;
-    if (len <= 190) return 0.88;
-    if (len <= 290) return 0.76;
-    if (len <= 410) return 0.65;
-    if (len <= 540) return 0.54;
-    return 0.44;
+    if (len <= 140) return 1.0;
+    if (len <= 240) return 0.95;
+    if (len <= 360) return 0.88;
+    if (len <= 500) return 0.80;
+    return 0.72;
   }
 
   /// Auto-shrink multiplier for song slides, based on line count and the
@@ -258,14 +282,14 @@ class DisplayThemeRenderer {
 
     if (isPreview) {
       if (effectiveCount <= 3 && maxLen <= 40) return 1.0;
-      if (effectiveCount <= 5 && maxLen <= 50) return 0.88;
-      if (effectiveCount <= 7) return 0.76;
-      return 0.65;
+      if (effectiveCount <= 5 && maxLen <= 50) return 0.90;
+      if (effectiveCount <= 7) return 0.80;
+      return 0.70;
     }
     if (effectiveCount <= 4 && maxLen <= 45) return 1.0;
-    if (effectiveCount <= 6 && maxLen <= 55) return 0.84;
-    if (effectiveCount <= 8) return 0.70;
-    return 0.58;
+    if (effectiveCount <= 6 && maxLen <= 55) return 0.92;
+    if (effectiveCount <= 8) return 0.82;
+    return 0.72;
   }
 
   static Color getHeaderColor(DisplayState state) {

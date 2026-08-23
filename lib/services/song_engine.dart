@@ -275,7 +275,7 @@ class SongEngine {
             .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
             .split(RegExp(r'\s+'))
             .where((w) => w.isNotEmpty)
-            .map((w) => '$w*')
+            .map((w) => '"$w"*')
             .join(' ');
 
         if (ftsTokens.isNotEmpty) {
@@ -956,6 +956,69 @@ class SongEngine {
             'I worship You',
             'I worship You',
             'I worship You, Great I Am',
+          ],
+        ),
+      ],
+    ),
+    SongItem(
+      id: 'zoe-the-life-of-christ-odunayo-adebayo',
+      title: 'Zoe (The Life of Christ)',
+      artist: 'Odunayo Adebayo ft. Pastor Emmanuel Iren',
+      key: 'G',
+      ccli: '',
+      category: 'Worship',
+      sections: [
+        SongSection(
+          name: 'Intro',
+          lines: [
+            'This life that I have is the life of God in me',
+            'This life that I have is the life of Christ',
+            'This joy that I have is the joy of the Holy Ghost',
+          ],
+        ),
+        SongSection(
+          name: 'Verse',
+          lines: [
+            'I’m the image of the loving God',
+            'He gave me a priceless gift, the Holy Ghost',
+            'Through me, God is revealed',
+            'I am saved eternally in Christ',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'I have Zoe, I have Zoe',
+            'The Spirit of God lives inside of me',
+            'I have Zoe, I have Zoe',
+            'The life of Christ is what I have',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus 2',
+          lines: [
+            'I have Zoe (It’s the God kind of life)',
+            'I have Zoe (It’s the God kind of life)',
+            'The Spirit of God lives inside of me',
+            'Zoe, Zoe, Zoe, Zoe',
+          ],
+        ),
+        SongSection(
+          name: 'Bridge',
+          lines: [
+            'This life that I have is the life of Christ in me',
+            'This life that I have is the life of God',
+            'This life that I have is the life of Christ in me',
+            'This life that I have is the life of God',
+          ],
+        ),
+        SongSection(
+          name: 'Vamp',
+          lines: [
+            'Power of the Holy Ghost is living in me',
+            'Power in Zoe, Healing in Zoe',
+            'Favour in Zoe, Direction in Zoe',
+            'Zoe, Zoe, Zoe, Zoe',
           ],
         ),
       ],

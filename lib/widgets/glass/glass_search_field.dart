@@ -124,9 +124,13 @@ class _DebouncedSearchFieldState extends State<DebouncedSearchField> {
 
   void _onChanged(String value) {
     _timer?.cancel();
-    _timer = Timer(Duration(milliseconds: widget.debounceMs), () {
+    if (value.trim().isEmpty) {
       if (mounted) widget.onDebouncedChanged(value);
-    });
+    } else {
+      _timer = Timer(Duration(milliseconds: widget.debounceMs), () {
+        if (mounted) widget.onDebouncedChanged(value);
+      });
+    }
     // Trigger rebuild so the clear button shows/hides immediately.
     setState(() {});
   }
