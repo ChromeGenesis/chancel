@@ -361,16 +361,16 @@ class _NewSongModalState extends State<NewSongModal> {
                             TextField(
                               controller: _titleController,
                               autofocus: true,
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: colors.textPrimary,
                               ),
                               decoration: glassInputDecoration(
                                 context: context,
                                 hintText: 'e.g. Eze Abata, Way Maker',
-                                hintStyle: GoogleFonts.outfit(
-                                  color: Colors.white.withAlpha(140),
+                                hintStyle: OutfitStyle.get(
+                                  color: colors.textSecondary.withAlpha(140),
                                   fontSize: 12,
                                 ),
                                 prefixIcon: Icon(
@@ -430,16 +430,16 @@ class _NewSongModalState extends State<NewSongModal> {
                             const SizedBox(height: 4),
                             TextField(
                               controller: _artistController,
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: colors.textPrimary,
                               ),
                               decoration: glassInputDecoration(
                                 context: context,
                                 hintText: 'e.g. Chinyere Udoma',
-                                hintStyle: GoogleFonts.outfit(
-                                  color: Colors.white.withAlpha(140),
+                                hintStyle: OutfitStyle.get(
+                                  color: colors.textSecondary.withAlpha(140),
                                   fontSize: 12,
                                 ),
                                 prefixIcon: Icon(
@@ -609,12 +609,12 @@ class _NewSongModalState extends State<NewSongModal> {
                             _bilingualLineCount > 0
                                 ? '$_bilingualLineCount bilingual subtext line${_bilingualLineCount == 1 ? '' : 's'} detected • interlinear preview active'
                                 : 'Add English translations in (brackets) or click "+ Translation" to show subtext.',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: _bilingualLineCount > 0
                                   ? colors.goldPrimary
-                                  : Colors.white.withAlpha(220),
+                                  : colors.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -633,10 +633,10 @@ class _NewSongModalState extends State<NewSongModal> {
                       maxLines: null,
                       expands: true,
                       textAlignVertical: TextAlignVertical.top,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                        color: colors.textPrimary,
                         height: 1.45,
                       ),
                       decoration: glassInputDecoration(
@@ -644,8 +644,8 @@ class _NewSongModalState extends State<NewSongModal> {
                         contentPadding: const EdgeInsets.all(14),
                         hintText:
                             'Paste or type lyrics here...\n\n• Blank lines will automatically split stanzas into separate slides.\n• Add translations in brackets like "Obata obie okwu m (When God arrives...)" or with slashes "// ..."\n\nExample:\n[Chorus]\nObata obie okwu m (When God arrives, prayers are answered)\nObata obu wa agha (When God arrives, He fights my battles)\n\n[Verse 1]\nWay Maker, Miracle Worker\nPromise Keeper, Light in the darkness\nMy God, that is who You are',
-                        hintStyle: GoogleFonts.outfit(
-                          color: Colors.white.withAlpha(160),
+                        hintStyle: OutfitStyle.get(
+                          color: colors.textSecondary.withAlpha(160),
                           fontSize: 12.5,
                           height: 1.45,
                         ),
@@ -736,7 +736,7 @@ class _NewSongModalState extends State<NewSongModal> {
                               _titleController.text.trim().isEmpty
                                   ? 'Key of $_selectedKey'
                                   : '${_titleController.text.trim()} • Key of $_selectedKey',
-                              style: GoogleFonts.outfit(
+                              style: OutfitStyle.get(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                                 color: colors.primary,
@@ -779,7 +779,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                 const SizedBox(height: 8),
                                 Text(
                                   'Real-Time Slide Breakdown',
-                                  style: GoogleFonts.outfit(
+                                  style: OutfitStyle.get(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     color: colors.textPrimary,
@@ -789,9 +789,9 @@ class _NewSongModalState extends State<NewSongModal> {
                                 Text(
                                   'As you type or paste lyrics on the left, presentation slides will automatically chunk and render here.',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.outfit(
+                                  style: OutfitStyle.get(
                                     fontSize: 11.5,
-                                    color: Colors.white70,
+                                    color: colors.textSecondary,
                                     height: 1.4,
                                   ),
                                 ),
@@ -855,7 +855,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                           ),
                                           child: Text(
                                             section.name.toUpperCase(),
-                                            style: GoogleFonts.outfit(
+                                            style: OutfitStyle.get(
                                               fontSize: 9.5,
                                               fontWeight: FontWeight.w800,
                                               color: accent,
@@ -868,7 +868,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                           style: GoogleFonts.firaCode(
                                             fontSize: 9.5,
                                             fontWeight: FontWeight.w700,
-                                            color: Colors.white70,
+                                            color: colors.textSecondary,
                                           ),
                                         ),
                                       ],
@@ -883,10 +883,10 @@ class _NewSongModalState extends State<NewSongModal> {
                                            children: [
                                              Text(
                                                parsed.hasTranslation ? parsed.primary : line,
-                                               style: GoogleFonts.outfit(
+                                               style: OutfitStyle.get(
                                                  fontSize: 12,
                                                  fontWeight: FontWeight.w700,
-                                                 color: Colors.white,
+                                                 color: colors.textPrimary,
                                                  height: 1.3,
                                                ),
                                              ),
@@ -895,7 +895,7 @@ class _NewSongModalState extends State<NewSongModal> {
                                                  padding: const EdgeInsets.only(top: 1.5),
                                                  child: Text(
                                                    parsed.translation!,
-                                                   style: GoogleFonts.outfit(
+                                                   style: OutfitStyle.get(
                                                      fontSize: 10.5,
                                                      fontWeight: FontWeight.w600,
                                                      color: colors.goldPrimary,

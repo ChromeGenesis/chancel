@@ -840,5 +840,105 @@ class SongEngine {
         ),
       ],
     ),
+    SongItem(
+      id: 'jesus-we-are-here-patrick-matsikenyiri',
+      title: 'Jesus, We Are Here',
+      artist: 'Patrick Matsikenyiri',
+      key: 'F',
+      ccli: '',
+      category: 'Hymn',
+      sections: [
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Jesus, we are here',
+            'Jesus, we are here',
+            'Jesus, we are here',
+            'We are here for You',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'Saviour, we are here',
+            'Saviour, we are here',
+            'Saviour, we are here',
+            'We are here for You',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'Master, we are here',
+            'Master, we are here',
+            'Master, we are here',
+            'We are here for You',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 4',
+          lines: [
+            'Spirit, we are here',
+            'Spirit, we are here',
+            'Spirit, we are here',
+            'We are here for You',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 5',
+          lines: [
+            'Healer, we are here',
+            'Healer, we are here',
+            'Healer, we are here',
+            'We are here for You',
+          ],
+        ),
+      ],
+    ),
+    SongItem(
+      id: 'i-worship-you-great-i-am-sinach',
+      title: 'I Worship You Great I Am',
+      artist: 'Sinach',
+      key: 'Eb',
+      ccli: '7115745',
+      category: 'Worship',
+      sections: [
+        SongSection(
+          name: 'Verse',
+          lines: [
+            'I worship You, Great I Am',
+            'You are mighty in this place',
+            'I worship You, Prince of Peace',
+            'You are the strong and breasted One',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'I lift my hands in worship',
+            'As I sing praises to Your name',
+            'I lift my hands in worship',
+            'As I sing praises to Your name',
+          ],
+        ),
+        SongSection(
+          name: 'Bridge',
+          lines: [
+            'I love You, Lord',
+            'I love You, Lord',
+            'I give You praise',
+            'I give You praise',
+          ],
+        ),
+        SongSection(
+          name: 'Outro',
+          lines: [
+            'I worship You',
+            'I worship You',
+            'I worship You, Great I Am',
+          ],
+        ),
+      ],
+    ),
   ];
 }

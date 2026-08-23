@@ -52,7 +52,10 @@ class _SongsViewState extends State<SongsView> {
   void _filterSongs() {
     final query = _searchController.text.trim();
     setState(() {
-      _filteredSongs = _songEngine.searchSongs(query, filter: _selectedFilter);
+      _filteredSongs = _songEngine.searchSongs(
+        query,
+        filter: query.isNotEmpty ? 'all' : _selectedFilter,
+      );
     });
   }
 
@@ -231,9 +234,11 @@ class _SongsViewState extends State<SongsView> {
                 child: _filteredSongs.isEmpty
                     ? Center(
                         child: Text(
-                          _selectedFilter == 'custom'
-                              ? 'No custom songs added yet'
-                              : 'No songs found',
+                          _searchController.text.trim().isNotEmpty
+                              ? 'No songs found for "${_searchController.text.trim()}"'
+                              : (_selectedFilter == 'custom'
+                                  ? 'No custom songs added yet'
+                                  : 'No songs found'),
                           style: OutfitStyle.get(
                             color: colors.textMuted,
                             fontSize: 12,
