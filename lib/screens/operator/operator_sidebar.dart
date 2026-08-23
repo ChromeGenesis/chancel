@@ -6,9 +6,17 @@ import '../../widgets/glass_widgets.dart';
 import 'sidebar_display_selector.dart';
 import 'sidebar_translation_selector.dart';
 
+enum OperatorWorkspace {
+  scriptures,
+  songs,
+  serviceDeck,
+  media,
+  orderOfService,
+}
+
 class OperatorSidebar extends StatelessWidget {
-  final String activeTab;
-  final ValueChanged<String> onSelectTab;
+  final OperatorWorkspace activeTab;
+  final ValueChanged<OperatorWorkspace> onSelectTab;
   final bool isMultiScreen;
   final String activeTranslation;
   final ValueChanged<String>? onSelectTranslation;
@@ -56,27 +64,37 @@ class OperatorSidebar extends StatelessWidget {
           const SizedBox(height: 6),
 
           // Nav Buttons
-          _buildNavButton(context, 'scriptures', 'Scriptures', Icons.menu_book),
-          const SizedBox(height: 4),
-          _buildNavButton(context, 'songs', 'Song Lyrics', Icons.library_music),
+          _buildNavButton(
+            context,
+            OperatorWorkspace.scriptures,
+            'Scriptures',
+            Icons.menu_book,
+          ),
           const SizedBox(height: 4),
           _buildNavButton(
             context,
-            'service_deck',
+            OperatorWorkspace.songs,
+            'Song Lyrics',
+            Icons.library_music,
+          ),
+          const SizedBox(height: 4),
+          _buildNavButton(
+            context,
+            OperatorWorkspace.serviceDeck,
             'Service Deck',
             Icons.dashboard_customize_outlined,
           ),
           const SizedBox(height: 4),
           _buildNavButton(
             context,
-            'media',
+            OperatorWorkspace.media,
             'Media Library',
             Icons.perm_media_outlined,
           ),
           const SizedBox(height: 4),
           _buildNavButton(
             context,
-            'order_of_service',
+            OperatorWorkspace.orderOfService,
             'Order of Service',
             Icons.format_list_numbered_rounded,
           ),
@@ -105,17 +123,17 @@ class OperatorSidebar extends StatelessWidget {
 
   Widget _buildNavButton(
     BuildContext context,
-    String id,
+    OperatorWorkspace workspace,
     String label,
     IconData icon,
   ) {
-    final isActive = activeTab == id;
+    final isActive = activeTab == workspace;
     final colors = context.colors;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () => onSelectTab(id),
+        onTap: () => onSelectTab(workspace),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 140),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),

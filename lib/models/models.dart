@@ -353,6 +353,8 @@ class CountdownItem {
   final bool countUpWhenFinished;
   final int targetEpochMs;
 
+  final String? targetTime; // e.g. "08:00 AM" or "20:00"
+
   CountdownItem({
     required this.id,
     required this.title,
@@ -364,7 +366,18 @@ class CountdownItem {
     this.endMessage = 'Welcome to Sanctuary',
     this.countUpWhenFinished = true,
     this.targetEpochMs = 0,
+    this.targetTime,
   }) : remainingSeconds = remainingSeconds ?? totalSeconds;
+
+  /// Calculate seconds remaining from [now] until the next occurrence of [hour]:[minute].
+  static int secondsUntilTime(int hour, int minute, {DateTime? from}) {
+    final now = from ?? DateTime.now();
+    var target = DateTime(now.year, now.month, now.day, hour, minute);
+    if (target.isBefore(now)) {
+      target = target.add(const Duration(days: 1));
+    }
+    return target.difference(now).inSeconds;
+  }
 
   int calculateRemainingSeconds() {
     if (!isRunning || targetEpochMs <= 0) return remainingSeconds;
@@ -384,6 +397,8 @@ class CountdownItem {
     String? endMessage,
     bool? countUpWhenFinished,
     int? targetEpochMs,
+    String? targetTime,
+    bool clearTargetTime = false,
   }) {
     return CountdownItem(
       id: id ?? this.id,
@@ -396,6 +411,7 @@ class CountdownItem {
       endMessage: endMessage ?? this.endMessage,
       countUpWhenFinished: countUpWhenFinished ?? this.countUpWhenFinished,
       targetEpochMs: targetEpochMs ?? this.targetEpochMs,
+      targetTime: clearTargetTime ? null : (targetTime ?? this.targetTime),
     );
   }
 
@@ -410,6 +426,7 @@ class CountdownItem {
     'endMessage': endMessage,
     'countUpWhenFinished': countUpWhenFinished,
     'targetEpochMs': targetEpochMs,
+    if (targetTime != null) 'targetTime': targetTime,
   };
 
   factory CountdownItem.fromJson(Map<String, dynamic> json) => CountdownItem(
@@ -423,6 +440,7 @@ class CountdownItem {
     endMessage: json['endMessage'] ?? 'Welcome to Sanctuary',
     countUpWhenFinished: json['countUpWhenFinished'] ?? true,
     targetEpochMs: json['targetEpochMs'] ?? 0,
+    targetTime: json['targetTime'] as String?,
   );
 
   static const List<CountdownStyleOption> defaultStyles = [

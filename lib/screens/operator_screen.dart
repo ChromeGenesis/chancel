@@ -42,7 +42,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   final FocusNode _keyboardFocusNode = FocusNode();
   final FocusNode _searchFocusNode = FocusNode();
 
-  String _activeTab = 'scriptures'; // 'order_of_service', 'scriptures', 'songs', 'service_deck', 'media'
+  OperatorWorkspace _activeTab = OperatorWorkspace.scriptures;
   String _activeTranslation = 'KJV';
 
   // AI Speech State
@@ -499,7 +499,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
     if (event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.numpadEnter) {
       if (!isInputFocused) {
-        if (_activeTab == 'songs' && _selectedSong != null) {
+        if (_activeTab == OperatorWorkspace.songs && _selectedSong != null) {
           final song = _selectedSong!;
           if (song.sections.isNotEmpty) {
             final activeSlide = _displaySync.state.activeSongSlide;
@@ -523,7 +523,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
             );
             return true;
           }
-        } else if (_activeTab == 'scriptures' && _chapterVerses.isNotEmpty) {
+        } else if (_activeTab == OperatorWorkspace.scriptures && _chapterVerses.isNotEmpty) {
           final live = _displaySync.state.activeScripture;
           if (live == null) {
             _selectVerse(_chapterVerses.first);
@@ -534,22 +534,24 @@ class _OperatorScreenState extends State<OperatorScreen> {
     } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
         event.logicalKey == LogicalKeyboardKey.pageDown) {
       if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageDown) {
-        if (_displaySync.state.contentType == ContentType.song) {
+        if (_activeTab == OperatorWorkspace.songs) {
           _displaySync.nextSongSlide();
-        } else {
+          return true;
+        } else if (_activeTab == OperatorWorkspace.scriptures) {
           _nextVerse();
+          return true;
         }
-        return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
         event.logicalKey == LogicalKeyboardKey.pageUp) {
       if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
-        if (_displaySync.state.contentType == ContentType.song) {
+        if (_activeTab == OperatorWorkspace.songs) {
           _displaySync.prevSongSlide();
-        } else {
+          return true;
+        } else if (_activeTab == OperatorWorkspace.scriptures) {
           _prevVerse();
+          return true;
         }
-        return true;
       }
     }
 
@@ -558,9 +560,9 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   Widget _buildCenterWorkspace() {
     switch (_activeTab) {
-      case 'order_of_service':
+      case OperatorWorkspace.orderOfService:
         return OrderOfServiceView(onRefresh: () => setState(() {}));
-      case 'songs':
+      case OperatorWorkspace.songs:
         return SongsView(
           selectedSong: _selectedSong,
           searchFocusNode: _searchFocusNode,
@@ -573,18 +575,17 @@ class _OperatorScreenState extends State<OperatorScreen> {
             });
           },
         );
-      case 'service_deck':
+      case OperatorWorkspace.serviceDeck:
         return ServiceDeckView(
           onRefresh: () => setState(() {}),
           searchFocusNode: _searchFocusNode,
         );
-      case 'media':
+      case OperatorWorkspace.media:
         return MediaLibraryView(
           onRefresh: () => setState(() {}),
           searchFocusNode: _searchFocusNode,
         );
-      case 'scriptures':
-      default:
+      case OperatorWorkspace.scriptures:
         return ScripturesView(
           activeTranslation: _activeTranslation,
           searchFocusNode: _searchFocusNode,

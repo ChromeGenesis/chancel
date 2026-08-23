@@ -22,10 +22,11 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
 
   final List<CountdownItem> _presets = [
     CountdownItem(
-      id: 'pre_service_5m',
-      title: 'Mcfan Outreach Sunday Worship',
+      id: 'pre_service_8am',
+      title: 'Sunday Morning Service',
       subtitle: 'Service Begins In',
       totalSeconds: 300,
+      targetTime: '08:00 AM',
       style: 'glow',
       endMessage: 'Welcome to Mcfan Outreach!',
     ),
@@ -106,12 +107,31 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
   }
 
   void _broadcastCountdown(CountdownItem item, {bool autoStart = true}) {
-    final remaining = item.totalSeconds;
+    int totalSec = item.totalSeconds;
+    if (item.targetTime != null) {
+      try {
+        final parts = item.targetTime!.split(':');
+        if (parts.length >= 2) {
+          final hour = int.parse(parts[0].trim());
+          final minPart = parts[1].trim().split(' ')[0];
+          final minute = int.parse(minPart);
+          final isPm = item.targetTime!.toUpperCase().contains('PM');
+          final isAm = item.targetTime!.toUpperCase().contains('AM');
+          int actualHour = hour;
+          if (isPm && actualHour < 12) actualHour += 12;
+          if (isAm && actualHour == 12) actualHour = 0;
+          totalSec = CountdownItem.secondsUntilTime(actualHour, minute);
+        }
+      } catch (_) {}
+    }
+
+    final remaining = totalSec;
     final targetEpoch = autoStart
         ? DateTime.now().millisecondsSinceEpoch + (remaining * 1000)
         : 0;
 
     final readyItem = item.copyWith(
+      totalSeconds: totalSec,
       remainingSeconds: remaining,
       isRunning: autoStart,
       targetEpochMs: targetEpoch,
@@ -123,7 +143,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
       type: SnackType.success,
       title: 'Countdown Broadcast',
       message:
-          'Broadcasting "${item.title}" live (${item.totalSeconds ~/ 60}m).',
+          'Broadcasting "${item.title}" live (${totalSec ~/ 60}m ${totalSec % 60}s).',
     );
   }
 

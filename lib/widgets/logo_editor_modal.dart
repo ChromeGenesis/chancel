@@ -260,9 +260,11 @@ class _LogoEditorModalState extends State<LogoEditorModal> {
                     ),
                     if (_imagePath.isNotEmpty) ...[
                       const SizedBox(width: 8),
+                      Icon(Icons.check_circle, size: 13, color: colors.emeraldLive),
+                      const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          '✓ ${_imagePath.split(Platform.pathSeparator).last}',
+                          _imagePath.split(Platform.pathSeparator).last,
                           style: OutfitStyle.get(
                             fontSize: 10,
                             color: colors.emeraldLive,

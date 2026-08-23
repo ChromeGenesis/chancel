@@ -22,7 +22,10 @@ class CountdownPresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final durationStr = formatDurationMs(preset.totalSeconds * 1000);
+    final isTargetTime = preset.targetTime != null;
+    final durationStr = isTargetTime
+        ? preset.targetTime!
+        : formatDurationMs(preset.totalSeconds * 1000);
 
     return InteractiveCardShell(
       isSelected: isCurrent,
@@ -38,15 +41,28 @@ class CountdownPresetCard extends StatelessWidget {
             children: [
               PresetCategoryTag(
                 color: colors.primary,
-                label: preset.style,
+                label: isTargetTime ? 'Target: ${preset.targetTime}' : preset.style,
               ),
-              Text(
-                durationStr,
-                style: OutfitStyle.get(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w900,
-                  color: isCurrent ? colors.primary : colors.textPrimary,
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isTargetTime) ...[
+                    Icon(
+                      Icons.schedule_rounded,
+                      size: 14,
+                      color: isCurrent ? colors.primary : colors.textSecondary,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    durationStr,
+                    style: OutfitStyle.get(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      color: isCurrent ? colors.primary : colors.textPrimary,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

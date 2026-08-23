@@ -389,7 +389,7 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                 SizedBox(
                   width: double.infinity,
                   child: GlassButton(
-                    label: widget.isLive ? 'Broadcasting Live' : '⚡ Broadcast Live',
+                    label: widget.isLive ? 'Broadcasting Live' : 'Broadcast Live',
                     isPrimary: true,
                     icon: Icon(
                       widget.isLive ? Icons.check_circle_rounded : Icons.bolt_rounded,
