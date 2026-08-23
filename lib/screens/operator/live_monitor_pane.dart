@@ -136,61 +136,9 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                 ],
               ),
 
-              // Rehearsal Mode Banner (preview only, projector untouched)
-              if (displaySync.rehearsalMode) ...[
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withAlpha(28),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: colors.primary.withAlpha(90)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.preview, size: 14, color: Colors.amber),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'REHEARSAL — preview only, projector untouched',
-                          style: OutfitStyle.get(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.amber,
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () => displaySync.applyRehearsal(),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.emeraldLive,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            'GO LIVE',
-                            style: OutfitStyle.get(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: colors.liveBadgeText,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
               const SizedBox(height: 10),
 
-              // 2. Live Confidence Box
+              // 2. Live Confidence Box / TV Monitor Preview
               Container(
                 height: 189,
                 width: double.infinity,
@@ -202,22 +150,63 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                     ).copyWith(
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: colors.border.withAlpha(
-                          context.isDark ? 35 : 25,
-                        ),
-                        width: 1.0,
+                        color: displaySync.previewMode
+                            ? colors.roseDanger.withAlpha(context.isDark ? 160 : 190)
+                            : colors.border.withAlpha(
+                                context.isDark ? 35 : 25,
+                              ),
+                        width: displaySync.previewMode ? 1.5 : 1.0,
                       ),
                     ),
-                padding:
-                    (state.contentType == ContentType.photo ||
-                        (state.contentType == ContentType.logo &&
-                            (state.churchLogo.template == 'photo' ||
-                                state.churchLogo.template == 'blank') &&
-                            state.churchLogo.hasPhoto) ||
-                        state.contentType == ContentType.video)
-                    ? EdgeInsets.zero
-                    : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Center(child: MonitorScreenPreview(state: state)),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Padding(
+                        padding:
+                            (state.contentType == ContentType.photo ||
+                                (state.contentType == ContentType.logo &&
+                                    (state.churchLogo.template == 'photo' ||
+                                        state.churchLogo.template == 'blank') &&
+                                    state.churchLogo.hasPhoto) ||
+                                state.contentType == ContentType.video)
+                            ? EdgeInsets.zero
+                            : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Center(child: MonitorScreenPreview(state: state)),
+                      ),
+                    ),
+                    // Top-right Preview Active Indicator (tap to exit preview / go live)
+                    if (displaySync.previewMode)
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Tooltip(
+                          message: 'Preview Mode Active (Projector untouched)\nClick to exit preview',
+                          child: GestureDetector(
+                            onTap: () => displaySync.setPreviewMode(false),
+                            child: Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: colors.roseDanger.withAlpha(210),
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: colors.roseDanger.withAlpha(120),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.visibility_off_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
 
               // 3. Fixed-Height Active Cue & Transport Deck (Zero Layout Shifts)

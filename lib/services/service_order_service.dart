@@ -326,7 +326,7 @@ class ServiceOrderService extends ChangeNotifier {
   }
 
   /// Broadcasts or previews the given cue item to the projector display.
-  Future<void> fireCue(ServiceCueItem cue, {bool rehearsal = false}) async {
+  Future<void> fireCue(ServiceCueItem cue, {bool preview = false, bool rehearsal = false}) async {
     final displaySync = DisplaySyncService.instance;
     final songEngine = SongEngine.instance;
     final mediaEngine = MediaEngine.instance;
@@ -443,7 +443,7 @@ class ServiceOrderService extends ChangeNotifier {
           fallbackSubtitle: cue.subtitle,
         );
         displaySync.updateChurchLogo(logoInfo);
-        displaySync.showLogo();
+        displaySync.showSplash();
         break;
 
       case ServiceCueType.header:

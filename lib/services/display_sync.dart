@@ -14,12 +14,12 @@ class DisplaySyncService extends ChangeNotifier {
   static const String _storageKey = 'rhema_display_state';
   DisplayState _state = DisplayState();
 
-  // ── Rehearsal (preview-only) mode ───────────────────────────────────────
-  // When active, every display action writes to [_rehearsalState] instead of
+  // ── Preview-only mode ──────────────────────────────────────────────────
+  // When active, every display action writes to [_previewState] instead of
   // [_state], and nothing persists or broadcasts — the projector is untouched
-  // while the operator rehearses slides in the Live Monitor pane.
-  bool _rehearsalMode = false;
-  DisplayState _rehearsalState = DisplayState();
+  // while the operator previews slides in the Live Monitor pane.
+  bool _previewMode = false;
+  DisplayState _previewState = DisplayState();
 
   /// Monotonically increasing counter that bumps on every live-state mutation.
   /// Sub-windows compare this cheap integer instead of full JSON serialization
@@ -27,23 +27,24 @@ class DisplaySyncService extends ChangeNotifier {
   int _stateGeneration = 0;
   int get stateGeneration => _stateGeneration;
 
-  bool get rehearsalMode => _rehearsalMode;
+  bool get previewMode => _previewMode;
+  bool get rehearsalMode => _previewMode;
 
-  /// The real, projector-facing state — unaffected by rehearsal mode. Used by
-  /// the main window's IPC state handler so a rehearsing operator never leaks
+  /// The real, projector-facing state — unaffected by preview mode. Used by
+  /// the main window's IPC state handler so a previewing operator never leaks
   /// the preview to the TV window.
   DisplayState get liveState => _state;
 
-  /// The state the UI should render: the rehearsal preview when active, else
+  /// The state the UI should render: the local preview when active, else
   /// the live state.
-  DisplayState get state => _rehearsalMode ? _rehearsalState : _state;
+  DisplayState get state => _previewMode ? _previewState : _state;
 
   /// The state the next mutation should write to.
-  DisplayState get _target => _rehearsalMode ? _rehearsalState : _state;
+  DisplayState get _target => _previewMode ? _previewState : _state;
 
   void _commit(DisplayState next) {
-    if (_rehearsalMode) {
-      _rehearsalState = next;
+    if (_previewMode) {
+      _previewState = next;
       notifyListeners();
     } else {
       _state = next;
@@ -52,24 +53,29 @@ class DisplaySyncService extends ChangeNotifier {
     }
   }
 
-  /// Enters/exits rehearsal. Entering starts from a copy of the current live
+  /// Enters/exits preview mode. Entering starts from a copy of the current live
   /// state so the operator sees where the projector is before previewing.
-  void setRehearsalMode(bool value) {
-    if (_rehearsalMode == value) return;
-    if (value) _rehearsalState = _state;
-    _rehearsalMode = value;
+  void setPreviewMode(bool value) {
+    if (_previewMode == value) return;
+    if (value) _previewState = _state;
+    _previewMode = value;
     notifyListeners();
   }
 
-  void toggleRehearsal() => setRehearsalMode(!_rehearsalMode);
+  void setRehearsalMode(bool value) => setPreviewMode(value);
 
-  /// Exits rehearsal and pushes the rehearsed state to the live display.
-  void applyRehearsal() {
-    if (!_rehearsalMode) return;
-    _rehearsalMode = false;
-    _state = _rehearsalState;
+  void togglePreview() => setPreviewMode(!_previewMode);
+  void toggleRehearsal() => togglePreview();
+
+  /// Exits preview mode and pushes the previewed state to the live display.
+  void applyPreview() {
+    if (!_previewMode) return;
+    _previewMode = false;
+    _state = _previewState;
     _saveState();
   }
+
+  void applyRehearsal() => applyPreview();
 
   DisplaySyncService._() {
     _loadState();
@@ -366,7 +372,7 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
-  DisplayState? _preLogoState;
+  DisplayState? _preSplashState;
 
   void toggleClear() {
     _commit(_target.copyWith(isClear: !_target.isClear, isBlack: false));
@@ -376,34 +382,35 @@ class DisplaySyncService extends ChangeNotifier {
     _commit(_target.copyWith(isBlack: !_target.isBlack, isClear: false));
   }
 
-  void toggleLogo() {
+  void toggleSplash() {
     if (_target.contentType == ContentType.logo &&
         _target.isLive &&
         !_target.isBlack &&
         !_target.isClear) {
-      if (_preLogoState != null) {
+      if (_preSplashState != null) {
         _commit(
-          _preLogoState!.copyWith(isLive: true, isBlack: false, isClear: false),
+          _preSplashState!.copyWith(isLive: true, isBlack: false, isClear: false),
         );
-        if (_preLogoState!.contentType == ContentType.video) {
+        if (_preSplashState!.contentType == ContentType.video) {
           sendVideoCommand('video_play');
         }
-        _preLogoState = null;
+        _preSplashState = null;
       } else {
         _commit(
           _target.copyWith(contentType: ContentType.scripture, isLive: true),
         );
       }
     } else {
-      showLogo();
+      showSplash();
     }
   }
 
-  /// Puts the logo screen on the projector regardless of the current content
-  /// — used by the header LOGO button, the media template cards, etc.
-  void showLogo() {
+  void toggleLogo() => toggleSplash();
+
+  /// Puts the splash / branding screen on the projector regardless of the current content.
+  void showSplash() {
     if (_target.contentType != ContentType.logo) {
-      _preLogoState = _target;
+      _preSplashState = _target;
     }
     _commit(
       _target.copyWith(
@@ -415,12 +422,17 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
-  void setLogo() => toggleLogo();
+  void showLogo() => showSplash();
 
-  /// Replaces the church logo config (name, tagline, template, photo).
+  void setSplash() => toggleSplash();
+  void setLogo() => toggleSplash();
+
+  /// Replaces the church branding / splash logo config (name, tagline, template, photo).
   void updateChurchLogo(ChurchLogoInfo logo) {
     _commit(_target.copyWith(churchLogo: logo));
   }
+
+  void updateSplash(ChurchLogoInfo splash) => updateChurchLogo(splash);
 
   /// Cycles to the next available logo template in LogoTemplateStore.
   void nextLogoTemplate() {
@@ -559,8 +571,8 @@ class DisplaySyncService extends ChangeNotifier {
       videoDurationMs: durationMs,
       isVideoPlaying: isPlaying ?? cur.isVideoPlaying,
     );
-    if (_rehearsalMode) {
-      _rehearsalState = updated;
+    if (_previewMode) {
+      _previewState = updated;
       notifyListeners();
     } else {
       _state = updated;

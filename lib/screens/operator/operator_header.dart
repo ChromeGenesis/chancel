@@ -49,9 +49,9 @@ class _OperatorHeaderState extends State<OperatorHeader> {
     if (mounted) setState(() {});
   }
 
-  void _toggleLogo() => _displaySync.toggleLogo();
+  void _toggleSplash() => _displaySync.toggleSplash();
 
-  void _editLogo(BuildContext context) {
+  void _editSplash(BuildContext context) {
     final store = LogoTemplateStore.instance;
     final churchLogo = _displaySync.state.churchLogo;
     final active =
@@ -60,7 +60,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
     LogoEditorModal.show(
       context,
       initialLogo: active,
-      title: 'Edit Church Logo & Branding',
+      title: 'Edit Church Splash & Branding',
       onSave: (logo) async {
         await store.updateTemplate(logo);
         _displaySync.updateChurchLogo(logo);
@@ -72,7 +72,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
   Widget build(BuildContext context) {
     final state = _displaySync.state;
     final colors = context.colors;
-    final isLogoActive =
+    final isSplashActive =
         state.isLive &&
         state.contentType == ContentType.logo &&
         !state.isBlack &&
@@ -178,18 +178,27 @@ class _OperatorHeaderState extends State<OperatorHeader> {
             ],
           ),
 
-          // Right: Logo / Projector / Settings
+          // Right: Splash / Projector / Preview / Settings
           Row(
             children: [
-              // Church Logo Toggle & Quick Editor
-              _HeaderLogoControl(
-                isLogoActive: isLogoActive,
-                onToggle: _toggleLogo,
-                onEdit: () => _editLogo(context),
+              // Splash Screen Toggle (F4) & Secondary Tap to Configure
+              GlassButton(
+                icon: const Icon(
+                  Icons.water_drop,
+                  size: 14,
+                ),
+                label: isSplashActive ? 'SPLASH ON' : 'SPLASH (F4)',
+                isPrimary: isSplashActive,
+                tooltip: isSplashActive
+                    ? 'Hide Splash (F4) • Right-click to configure'
+                    : 'Splash (F4) • Right-click to configure',
+                color: colors.primary.withAlpha(isSplashActive ? 60 : 15),
+                onPressed: _toggleSplash,
+                onSecondaryTap: () => _editSplash(context),
               ),
               const SizedBox(width: 8),
 
-              // Projector Window Launch / Toggle
+              // Projector Window Launch / Toggle (F5)
               GlassIconButton(
                 icon: Icons.connected_tv,
                 tooltip: widget.isProjectorActive
@@ -201,23 +210,20 @@ class _OperatorHeaderState extends State<OperatorHeader> {
               ),
               const SizedBox(width: 8),
 
-              // Rehearsal Mode Toggle — preview everything locally, never
-              // touching the projector.
+              // Preview Mode Toggle (F6) — preview locally without broadcasting to projector
               GlassButton(
-                icon: Icon(
-                  _displaySync.rehearsalMode
-                      ? Icons.preview
-                      : Icons.theater_comedy,
+                icon: const Icon(
+                  Icons.tv_off_rounded,
                   size: 14,
                 ),
-                label: _displaySync.rehearsalMode
-                    ? 'REHEARSING (F6)'
-                    : 'REHEARSE (F6)',
-                isDanger: _displaySync.rehearsalMode,
+                label: _displaySync.previewMode
+                    ? 'PREVIEWING (F6)'
+                    : 'PREVIEW (F6)',
+                isDanger: _displaySync.previewMode,
                 color: colors.primary.withAlpha(
-                  _displaySync.rehearsalMode ? 60 : 15,
+                  _displaySync.previewMode ? 60 : 15,
                 ),
-                onPressed: _displaySync.toggleRehearsal,
+                onPressed: _displaySync.togglePreview,
               ),
               const SizedBox(width: 8),
 
@@ -422,129 +428,6 @@ class _MicControlState extends State<_MicControl>
           ),
         ],
       ],
-    );
-  }
-}
-
-/// A split-style button for LOGO:
-/// - Left side: toggles the logo on/off (F4)
-/// - Right side: pencil icon button to edit logo & branding
-class _HeaderLogoControl extends StatelessWidget {
-  final bool isLogoActive;
-  final VoidCallback onToggle;
-  final VoidCallback onEdit;
-
-  const _HeaderLogoControl({
-    required this.isLogoActive,
-    required this.onToggle,
-    required this.onEdit,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final isActive = isLogoActive;
-
-    return HoverBuilder(
-      builder: (context, isHoveredMain) {
-        final baseBg = isActive
-            ? (isHoveredMain
-                  ? colors.roseDanger.withAlpha(180)
-                  : colors.roseDanger.withAlpha(120))
-            : colors.border.withAlpha(isHoveredMain ? 35 : 18);
-
-        final baseBorder = isActive
-            ? colors.roseDanger
-            : colors.border.withAlpha(isHoveredMain ? 50 : 25);
-
-        final text = isActive ? Colors.white : colors.textPrimary;
-
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            height: 34,
-            decoration: BoxDecoration(
-              color: baseBg,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: baseBorder, width: 1.0),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Main button: toggle logo
-                GestureDetector(
-                  onTap: onToggle,
-                  child: Container(
-                    color: Colors.transparent,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 7,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconTheme(
-                          data: IconThemeData(color: text, size: 14),
-                          child: const Icon(Icons.church, size: 14),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          isActive ? 'LOGO ON' : 'LOGO (F4)',
-                          style: OutfitStyle.get(
-                            color: text,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                // Divider
-                Container(
-                  width: 1,
-                  height: 18,
-                  color: isActive
-                      ? Colors.white.withAlpha(60)
-                      : colors.border.withAlpha(30),
-                ),
-                // Edit button: opens logo modal
-                HoverBuilder(
-                  builder: (context, isHoveredEdit) {
-                    return Tooltip(
-                      message: 'Edit Logo & Branding',
-                      child: GestureDetector(
-                        onTap: onEdit,
-                        child: Container(
-                          height: 34,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          color: isHoveredEdit
-                              ? colors.border.withAlpha(35)
-                              : Colors.transparent,
-                          child: Center(
-                            child: Icon(
-                              Icons.edit_outlined,
-                              size: 13,
-                              color: isHoveredEdit
-                                  ? (isActive
-                                        ? Colors.white
-                                        : colors.goldPrimary)
-                                  : (isActive
-                                        ? Colors.white70
-                                        : colors.textSecondary),
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

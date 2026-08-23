@@ -394,15 +394,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
     _settings.correctionEnabled = enabled;
   }
 
-  void _toggleRehearsal() {
-    _displaySync.toggleRehearsal();
-    final isRehearsing = _displaySync.rehearsalMode;
+  void _togglePreview() {
+    _displaySync.togglePreview();
+    final isPreviewing = _displaySync.previewMode;
     if (mounted) {
       GlassSnackbar.show(
         context,
-        type: isRehearsing ? SnackType.info : SnackType.success,
-        title: isRehearsing ? 'Rehearsal Mode (F6)' : 'Live Mode Active',
-        message: isRehearsing
+        type: isPreviewing ? SnackType.info : SnackType.success,
+        title: isPreviewing ? 'Preview Mode (F6)' : 'Live Mode Active',
+        message: isPreviewing
             ? 'Live monitor previews slides without broadcasting to projector.'
             : 'Display changes are now broadcasting live.',
         duration: const Duration(seconds: 2),
@@ -469,13 +469,13 @@ class _OperatorScreenState extends State<OperatorScreen> {
     }
 
     if (event.logicalKey == LogicalKeyboardKey.f4) {
-      _displaySync.toggleLogo();
+      _displaySync.toggleSplash();
       return true;
     } else if (event.logicalKey == LogicalKeyboardKey.f5) {
       _launchProjectorWindow();
       return true;
     } else if (event.logicalKey == LogicalKeyboardKey.f6) {
-      _toggleRehearsal();
+      _togglePreview();
       return true;
     } else if (event.logicalKey == LogicalKeyboardKey.f12) {
       const types = [

@@ -9,6 +9,8 @@ class GlassButton extends StatelessWidget {
   final Widget? icon;
   final String label;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
+  final String? tooltip;
   final Color? color;
   final Color? textColor;
   final bool isPrimary;
@@ -23,6 +25,8 @@ class GlassButton extends StatelessWidget {
     this.icon,
     required this.label,
     this.onPressed,
+    this.onSecondaryTap,
+    this.tooltip,
     this.color,
     this.textColor,
     this.isPrimary = false,
@@ -36,10 +40,11 @@ class GlassButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
-    return HoverBuilder(
-      cursor: onPressed != null ? SystemMouseCursors.click : MouseCursor.defer,
+    Widget btn = HoverBuilder(
+      cursor: (onPressed != null || onSecondaryTap != null)
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       builder: (context, isHovered) {
         Color bg;
         Color border;
@@ -62,17 +67,16 @@ class GlassButton extends StatelessWidget {
         } else {
           bg =
               color ??
-              (isDark
-                  ? Colors.white.withAlpha(isHovered ? 40 : 20)
-                  : Colors.black.withAlpha(isHovered ? 25 : 12));
-          border = isDark
-              ? Colors.white.withAlpha(isHovered ? 50 : 25)
-              : Colors.black.withAlpha(isHovered ? 35 : 18);
+              colors.surfaceGlass.withAlpha(isHovered ? 50 : 20);
+          border = isHovered
+              ? colors.borderGlass
+              : colors.borderSubtle;
           text = textColor ?? colors.textPrimary;
         }
 
         return GestureDetector(
           onTap: onPressed,
+          onSecondaryTap: onSecondaryTap,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(borderRadius),
             clipBehavior: Clip.antiAlias,
@@ -118,13 +122,20 @@ class GlassButton extends StatelessWidget {
         );
       },
     );
+
+    if (tooltip != null) {
+      return Tooltip(message: tooltip!, child: btn);
+    }
+    return btn;
   }
 }
 
 /// Glass icon button with hover animations.
 class GlassIconButton extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final VoidCallback? onPressed;
+  final VoidCallback? onSecondaryTap;
   final String? tooltip;
   final Color? color;
   final Color? iconColor;
@@ -135,8 +146,10 @@ class GlassIconButton extends StatelessWidget {
 
   const GlassIconButton({
     super.key,
-    required this.icon,
+    this.icon,
+    this.iconWidget,
     this.onPressed,
+    this.onSecondaryTap,
     this.tooltip,
     this.color,
     this.iconColor,
@@ -144,38 +157,36 @@ class GlassIconButton extends StatelessWidget {
     this.iconSize = 16.0,
     this.isActive = false,
     this.activeColor,
-  });
+  }) : assert(icon != null || iconWidget != null, 'Either icon or iconWidget must be provided');
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
     Widget btn = HoverBuilder(
-      cursor: onPressed != null ? SystemMouseCursors.click : MouseCursor.defer,
+      cursor: (onPressed != null || onSecondaryTap != null)
+          ? SystemMouseCursors.click
+          : MouseCursor.defer,
       builder: (context, isHovered) {
         final bg = isActive
             ? (activeColor ?? colors.goldPrimary)
             : (color ??
-                  (isDark
-                      ? Colors.white.withAlpha(isHovered ? 40 : 18)
-                      : Colors.black.withAlpha(isHovered ? 25 : 10)));
+                  colors.surfaceGlass.withAlpha(isHovered ? 50 : 20));
 
         final border = isActive
             ? (activeColor ?? colors.goldPrimary)
-            : (isDark
-                  ? Colors.white.withAlpha(isHovered ? 60 : 30)
-                  : Colors.black.withAlpha(isHovered ? 40 : 18));
+            : (isHovered
+                  ? colors.borderGlass
+                  : colors.borderSubtle);
 
         final iconCol = isActive
-            ? Colors.black
+            ? const Color(0xFF0A0A0A)
             : (iconColor ??
-                  (isDark
-                      ? (isHovered ? Colors.white : Colors.white70)
-                      : (isHovered ? Colors.black : Colors.black87)));
+                  (isHovered ? colors.textPrimary : colors.textSecondary));
 
         return GestureDetector(
           onTap: onPressed,
+          onSecondaryTap: onSecondaryTap,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(9.0),
             clipBehavior: Clip.antiAlias,
@@ -188,7 +199,8 @@ class GlassIconButton extends StatelessWidget {
                 border: Border.all(color: border, width: 1.0),
               ),
               child: Center(
-                child: Icon(icon, size: iconSize, color: iconCol),
+                child: iconWidget ??
+                    Icon(icon, size: iconSize, color: iconCol),
               ),
             ),
           ),
