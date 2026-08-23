@@ -1078,5 +1078,60 @@ class SongEngine {
         ),
       ],
     ),
+    SongItem(
+      id: 'you-are-yahweh-steve-crown',
+      title: 'You Are Yahweh',
+      artist: 'Steve Crown',
+      key: 'G',
+      ccli: '7132962',
+      category: 'Worship',
+      sections: [
+        SongSection(
+          name: 'Verse',
+          lines: [
+            'You are the God who was, who is and is to come',
+            'Jesus, Jesus',
+            'And in You I trust, my life is in Your hands',
+            'Jesus, Jesus, You are the miracle-working God',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'You are Yahweh, eh-eh-eh',
+            'You are Yahweh',
+            'You are Yahweh, eh-eh-eh',
+            'You are Yahweh',
+          ],
+        ),
+        SongSection(
+          name: 'Chorus 2',
+          lines: [
+            'You are Yahweh, Alpha and Omega',
+            'You are Yahweh, Alpha and Omega',
+            'You are Yahweh, Alpha and Omega',
+            'You are Yahweh, Alpha and Omega',
+          ],
+        ),
+        SongSection(
+          name: 'Bridge',
+          lines: [
+            'We reverence You, Lord',
+            'You are Yahweh, Alpha and Omega',
+            'You are Yahweh, Alpha and Omega',
+            'Alpha, Alpha, Alpha and Omega',
+          ],
+        ),
+        SongSection(
+          name: 'Outro',
+          lines: [
+            'You are Yahweh, eh-eh-eh',
+            'You are Yahweh',
+            'You are Yahweh, Alpha and Omega',
+            'You are Yahweh, Alpha and Omega',
+          ],
+        ),
+      ],
+    ),
   ];
 }
