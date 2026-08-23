@@ -51,46 +51,10 @@ const List<SplashTemplate> kSplashTemplates = [
     icon: Icons.diamond_outlined,
   ),
   SplashTemplate(
-    id: 'frame_box',
-    label: 'Modern Frame',
-    description: 'Sleek frosted glass frame with gold underline',
-    icon: Icons.check_box_outline_blank_rounded,
-  ),
-  SplashTemplate(
-    id: 'radiant',
-    label: 'Radiant Aura',
-    description: 'Subtle ambient gold glow with dual accent rules',
-    icon: Icons.wb_sunny_outlined,
-  ),
-  SplashTemplate(
     id: 'bold',
     label: 'Bold Gold',
     description: 'Grand golden headline with crown star ornament',
     icon: Icons.workspace_premium_outlined,
-  ),
-  SplashTemplate(
-    id: 'modern_split',
-    label: 'Editorial Pillar',
-    description: 'Modern architectural vertical accent bar with clean typography',
-    icon: Icons.view_headline_rounded,
-  ),
-  SplashTemplate(
-    id: 'emblem',
-    label: 'Emblem',
-    description: 'Gold squircle monogram with typography and tagline',
-    icon: Icons.shield_outlined,
-  ),
-  SplashTemplate(
-    id: 'badge',
-    label: 'Badge',
-    description: 'Circular gold badge monogram with double ring',
-    icon: Icons.circle_outlined,
-  ),
-  SplashTemplate(
-    id: 'welcome',
-    label: 'Welcome',
-    description: 'Warm greeting layout for guests and pre-service',
-    icon: Icons.celebration_outlined,
   ),
 ];
 
@@ -192,8 +156,24 @@ class SplashTemplateStore extends ChangeNotifier {
       await db.init();
 
       final dbTemplates = db.getAllSplashTemplates();
+      final validPresetIds = kSplashTemplates.map((t) => t.id).toSet();
+
       if (dbTemplates.isNotEmpty) {
-        _templates = List.from(dbTemplates);
+        // Keep valid built-ins (tpl-*) and user custom templates (custom-*)
+        _templates = dbTemplates.where((t) {
+          if (t.id.startsWith('tpl-')) {
+            return validPresetIds.contains(t.template);
+          }
+          return true; // Keep user-created custom templates
+        }).toList();
+
+        // Delete obsolete built-ins from SQLite
+        for (final t in dbTemplates) {
+          if (t.id.startsWith('tpl-') && !validPresetIds.contains(t.template)) {
+            db.deleteSplashTemplate(t.id);
+          }
+        }
+
         // Ensure any newly added built-ins in kSplashTemplates exist in the database
         final existingTemplateKeys = _templates.map((t) => t.template).toSet();
         final current = DisplaySyncService.instance.state.churchSplash;

@@ -11,6 +11,7 @@ class SplashTemplateCard extends StatelessWidget {
   final bool noPhoto;
   final bool isSelected;
   final bool isLive;
+  final bool isFocused;
   final Widget preview;
   final VoidCallback onTap;
   final VoidCallback onEdit;
@@ -30,6 +31,7 @@ class SplashTemplateCard extends StatelessWidget {
     this.onDelete,
     this.noPhoto = false,
     this.badge,
+    this.isFocused = false,
   });
 
   @override
@@ -42,9 +44,11 @@ class SplashTemplateCard extends StatelessWidget {
             ? colors.live
             : isSelected
                 ? colors.goldPrimary
-                : isHovered
-                    ? colors.border.withAlpha(context.isDark ? 90 : 60)
-                    : colors.border.withAlpha(context.isDark ? 35 : 20);
+                : isFocused
+                    ? colors.primary.withAlpha(180)
+                    : isHovered
+                        ? colors.border.withAlpha(context.isDark ? 90 : 60)
+                        : colors.border.withAlpha(context.isDark ? 35 : 20);
 
         return GestureDetector(
           onTap: onTap,
@@ -182,72 +186,4 @@ class SplashTemplateCard extends StatelessWidget {
   }
 }
 
-/// "New Template" action tile in the splash grid.
-class NewSplashTemplateCard extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const NewSplashTemplateCard({super.key, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return HoverBuilder(
-      builder: (context, isHovered) {
-        return GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: colors.surface.withAlpha(context.isDark ? 120 : 180),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isHovered
-                    ? colors.border.withAlpha(context.isDark ? 90 : 60)
-                    : colors.border.withAlpha(context.isDark ? 35 : 20),
-                width: 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(isHovered ? 110 : 70),
-                  blurRadius: isHovered ? 8 : 5,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.primary.withAlpha(isHovered ? 50 : 30),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: colors.primary.withAlpha(isHovered ? 140 : 90),
-                    ),
-                  ),
-                  child: Icon(Icons.add, color: colors.primary, size: 20),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'NEW TEMPLATE',
-                  style: OutfitStyle.get(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 9.5,
-                    letterSpacing: 0.5,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 typedef LogoTemplateCard = SplashTemplateCard;
-typedef NewLogoTemplateCard = NewSplashTemplateCard;

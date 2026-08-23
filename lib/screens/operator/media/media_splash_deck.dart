@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import '../../../widgets/shared/text_style_cache.dart';
+import 'package:flutter/services.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/church_splash_view.dart';
+import '../../../widgets/shared/text_style_cache.dart';
 import '../../../widgets/splash_editor_modal.dart';
 import 'splash_template_card.dart';
 
@@ -20,6 +21,10 @@ class MediaSplashDeck extends StatefulWidget {
 class _MediaSplashDeckState extends State<MediaSplashDeck> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   final SplashTemplateStore _store = SplashTemplateStore.instance;
+  final FocusNode _focusNode = FocusNode();
+
+  static const int _columns = 4;
+  int _focusedIndex = 0;
 
   @override
   void initState() {
@@ -32,6 +37,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
   void dispose() {
     _displaySync.removeListener(_onSyncChanged);
     _store.removeListener(_onSyncChanged);
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -78,10 +84,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
         ),
         content: Text(
           'This saved splash template will be removed. This cannot be undone.',
-          style: OutfitStyle.get(
-            fontSize: 12,
-            color: ctx.colors.textSecondary,
-          ),
+          style: OutfitStyle.get(fontSize: 12, color: ctx.colors.textSecondary),
         ),
         actions: [
           TextButton(
@@ -124,6 +127,45 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
     );
   }
 
+  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final templates = _store.templates;
+    if (templates.isEmpty) return KeyEventResult.ignored;
+
+    // Ctrl+N → new template
+    if (event.logicalKey == LogicalKeyboardKey.keyN &&
+        HardwareKeyboard.instance.isControlPressed) {
+      _createNewTemplate();
+      return KeyEventResult.handled;
+    }
+
+    int next = _focusedIndex;
+    final key = event.logicalKey;
+
+    if (key == LogicalKeyboardKey.arrowRight) {
+      next = (_focusedIndex + 1).clamp(0, templates.length - 1);
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      next = (_focusedIndex - 1).clamp(0, templates.length - 1);
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      next = (_focusedIndex + _columns).clamp(0, templates.length - 1);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      next = (_focusedIndex - _columns).clamp(0, templates.length - 1);
+    } else if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.space) {
+      _apply(templates[_focusedIndex]);
+      return KeyEventResult.handled;
+    } else {
+      return KeyEventResult.ignored;
+    }
+
+    if (next != _focusedIndex) {
+      setState(() => _focusedIndex = next);
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_store.isLoaded) {
@@ -140,37 +182,54 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
     final templates = _store.templates;
     final isSplashLive = _isSplashLive;
 
-    return GridView.builder(
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 1.38,
-      ),
-      itemCount: templates.length + 1,
-      itemBuilder: (ctx, idx) {
-        if (idx < templates.length) {
-          final tpl = templates[idx];
-          final isSelected = state.churchSplash.id == tpl.id;
-          final isBuiltIn = tpl.id.startsWith('tpl-');
-          return SplashTemplateCard(
-            isSelected: isSelected,
-            isLive: isSelected && isSplashLive,
-            preview: ChurchSplashView(
-              logo: tpl,
-              fontFamily: state.theme.fontFamily,
-              nameFontSize: 14.5,
-              taglineFontSize: 6.0,
-              emblemSize: 30,
-            ),
-            onTap: () => _apply(tpl),
-            onEdit: () => _edit(tpl),
-            onDelete: isBuiltIn ? null : () => _delete(tpl),
-          );
-        }
+    // Keep focused index in bounds after deletions
+    final clampedFocus = _focusedIndex.clamp(
+      0,
+      (templates.length - 1).clamp(0, templates.length),
+    );
 
-        return NewSplashTemplateCard(onTap: _createNewTemplate);
-      },
+    return GestureDetector(
+      onTap: _focusNode.requestFocus,
+      child: Focus(
+        focusNode: _focusNode,
+        onKeyEvent: _handleKey,
+        child: GridView.builder(
+          padding: const EdgeInsets.only(bottom: 72),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: _columns,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 1.38,
+          ),
+          itemCount: templates.length,
+          itemBuilder: (ctx, idx) {
+            final tpl = templates[idx];
+            final isSelected = state.churchSplash.id == tpl.id;
+            final isBuiltIn = tpl.id.startsWith('tpl-');
+            final isFocused =
+                _focusNode.hasFocus && idx == clampedFocus;
+            return SplashTemplateCard(
+              isSelected: isSelected,
+              isLive: isSelected && isSplashLive,
+              isFocused: isFocused,
+              preview: ChurchSplashView(
+                logo: tpl,
+                fontFamily: state.theme.fontFamily,
+                nameFontSize: 14.5,
+                taglineFontSize: 6.0,
+                emblemSize: 30,
+              ),
+              onTap: () {
+                _focusNode.requestFocus();
+                setState(() => _focusedIndex = idx);
+                _apply(tpl);
+              },
+              onEdit: () => _edit(tpl),
+              onDelete: isBuiltIn ? null : () => _delete(tpl),
+            );
+          },
+        ),
+      ),
     );
   }
 }
