@@ -1023,5 +1023,60 @@ class SongEngine {
         ),
       ],
     ),
+    SongItem(
+      id: 'alleluia-benny-hinn',
+      title: 'Alleluia',
+      artist: 'Benny Hinn',
+      key: 'Eb',
+      ccli: '16811',
+      category: 'Worship',
+      sections: [
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Alleluia',
+            'Alleluia',
+            'Alleluia',
+            'Alleluia',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'You are Holy',
+            'You are Holy',
+            'You are Holy',
+            'You are Holy',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 3',
+          lines: [
+            'He is Lord',
+            'He is Lord',
+            'He is Lord',
+            'He is Lord',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 4',
+          lines: [
+            'He is risen',
+            'He is risen',
+            'He is risen',
+            'He is risen',
+          ],
+        ),
+        SongSection(
+          name: 'Outro',
+          lines: [
+            'Alleluia',
+            'Alleluia',
+            'Alleluia',
+            'Alleluia',
+          ],
+        ),
+      ],
+    ),
   ];
 }

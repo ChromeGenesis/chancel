@@ -540,13 +540,13 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           ),
                           child: Center(
                             child: FittedBox(
-                              fit: DisplayThemeRenderer.normalizeFontSize(theme.fontSize) == 'max'
+                              fit: theme.fontScaleEnum == DisplayFontScale.max
                                   ? BoxFit.contain
                                   : BoxFit.scaleDown,
                               alignment: Alignment.center,
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(
-                                  maxWidth: DisplayThemeRenderer.normalizeFontSize(theme.fontSize) == 'max' ? 1680 : 1480,
+                                  maxWidth: theme.fontScaleEnum == DisplayFontScale.max ? 1680 : 1480,
                                 ),
                                 child: AnimatedSwitcher(
                                   duration:

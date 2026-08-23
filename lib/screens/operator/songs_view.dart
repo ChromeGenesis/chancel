@@ -36,6 +36,10 @@ class _SongsViewState extends State<SongsView> {
   @override
   void initState() {
     super.initState();
+    _filteredSongs = _selectedFilter == 'custom'
+        ? List.from(_songEngine.customSongs)
+        : List.from(_songEngine.songs);
+
     if (!_songEngine.isLoaded) {
       _songEngine.loadSongsAsync().then((_) {
         if (mounted) {
@@ -46,12 +50,23 @@ class _SongsViewState extends State<SongsView> {
         }
       });
     } else {
-      _filterSongs();
+      if (widget.selectedSong == null && _filteredSongs.isNotEmpty) {
+        widget.onSelectSong(_filteredSongs.first);
+      }
     }
   }
 
   void _filterSongs() {
     final query = _searchController.text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _filteredSongs = _selectedFilter == 'custom'
+            ? List.from(_songEngine.customSongs)
+            : List.from(_songEngine.songs);
+      });
+      return;
+    }
+
     final seq = ++_filterSeq;
     _songEngine.searchSongsAsync(
       query,

@@ -294,6 +294,8 @@ class ChurchLogoInfo {
     this.id = '',
   });
 
+  ChurchLogoTemplate get templateEnum => ChurchLogoTemplate.fromString(template);
+
   bool get hasPhoto => imagePath.isNotEmpty;
 
   ChurchLogoInfo copyWith({
@@ -303,11 +305,12 @@ class ChurchLogoInfo {
     String? monogram,
     String? imagePath,
     String? id,
+    ChurchLogoTemplate? templateEnum,
   }) {
     return ChurchLogoInfo(
       name: name ?? this.name,
       tagline: tagline ?? this.tagline,
-      template: template ?? this.template,
+      template: templateEnum?.id ?? template ?? this.template,
       monogram: monogram ?? this.monogram,
       imagePath: imagePath ?? this.imagePath,
       id: id ?? this.id,

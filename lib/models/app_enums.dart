@@ -13,13 +13,24 @@ enum DisplayPresetType {
   final String label;
   const DisplayPresetType(this.id, this.label);
 
-  static final Map<String, DisplayPresetType> _map = {
-    for (final v in DisplayPresetType.values) v.id: v,
-  };
-
   static DisplayPresetType fromString(String? val) {
     if (val == null) return DisplayPresetType.midnight;
-    return _map[val.toLowerCase().trim()] ?? DisplayPresetType.midnight;
+    switch (val.toLowerCase().trim()) {
+      case 'vantablack':
+        return DisplayPresetType.vantablack;
+      case 'midnight':
+        return DisplayPresetType.midnight;
+      case 'navy':
+        return DisplayPresetType.navy;
+      case 'emerald':
+        return DisplayPresetType.emerald;
+      case 'crimson':
+        return DisplayPresetType.crimson;
+      case 'transparent':
+        return DisplayPresetType.transparent;
+      default:
+        return DisplayPresetType.midnight;
+    }
   }
 }
 
@@ -68,13 +79,21 @@ enum DisplayHeaderSize {
   final String label;
   const DisplayHeaderSize(this.id, this.label);
 
-  static final Map<String, DisplayHeaderSize> _map = {
-    for (final v in DisplayHeaderSize.values) v.id: v,
-  };
-
   static DisplayHeaderSize fromString(String? val) {
     if (val == null) return DisplayHeaderSize.auto;
-    return _map[val.toLowerCase().trim()] ?? DisplayHeaderSize.auto;
+    switch (val.toLowerCase().trim()) {
+      case 'small':
+        return DisplayHeaderSize.small;
+      case 'medium':
+        return DisplayHeaderSize.medium;
+      case 'large':
+        return DisplayHeaderSize.large;
+      case 'xlarge':
+        return DisplayHeaderSize.xlarge;
+      case 'auto':
+      default:
+        return DisplayHeaderSize.auto;
+    }
   }
 }
 
@@ -159,10 +178,24 @@ enum ContentType {
 
   static ContentType fromString(String? val) {
     if (val == null) return ContentType.logo;
-    return ContentType.values.firstWhere(
-      (e) => e.name == val,
-      orElse: () => ContentType.logo,
-    );
+    switch (val) {
+      case 'scripture':
+        return ContentType.scripture;
+      case 'song':
+        return ContentType.song;
+      case 'media':
+        return ContentType.media;
+      case 'logo':
+        return ContentType.logo;
+      case 'photo':
+        return ContentType.photo;
+      case 'video':
+        return ContentType.video;
+      case 'countdown':
+        return ContentType.countdown;
+      default:
+        return ContentType.logo;
+    }
   }
 }
 
@@ -183,13 +216,24 @@ enum AlertCategory {
 
   static AlertCategory fromString(String? val) {
     if (val == null) return AlertCategory.notice;
-    for (final c in AlertCategory.values) {
-      if (c.label.toLowerCase() == val.toLowerCase().trim() ||
-          c.name.toLowerCase() == val.toLowerCase().trim()) {
-        return c;
-      }
+    switch (val.toLowerCase().trim()) {
+      case 'notice':
+        return AlertCategory.notice;
+      case 'nursery':
+        return AlertCategory.nursery;
+      case 'vehicle':
+        return AlertCategory.vehicle;
+      case 'urgent':
+        return AlertCategory.urgent;
+      case 'giving':
+        return AlertCategory.giving;
+      case 'welcome':
+        return AlertCategory.welcome;
+      case 'general':
+        return AlertCategory.general;
+      default:
+        return AlertCategory.notice;
     }
-    return AlertCategory.notice;
   }
 }
 
@@ -268,10 +312,17 @@ enum CountdownStyle {
 
   static CountdownStyle fromString(String? val) {
     if (val == null) return CountdownStyle.glow;
-    for (final s in CountdownStyle.values) {
-      if (s.id == val.toLowerCase().trim()) return s;
+    switch (val.toLowerCase().trim()) {
+      case 'ring':
+        return CountdownStyle.ring;
+      case 'sanctuary':
+        return CountdownStyle.sanctuary;
+      case 'minimal':
+        return CountdownStyle.minimal;
+      case 'glow':
+      default:
+        return CountdownStyle.glow;
     }
-    return CountdownStyle.glow;
   }
 }
 
@@ -295,6 +346,40 @@ enum MediaType {
       case 'slide':
       default:
         return MediaType.slide;
+    }
+  }
+}
+
+/// Church logo layout templates.
+enum ChurchLogoTemplate {
+  emblem('emblem', 'Emblem', Icons.shield_outlined),
+  giving('giving', 'First Bank Giving', Icons.account_balance_outlined),
+  welcome('welcome', 'Welcome', Icons.celebration_outlined),
+  photo('photo', 'Photo', Icons.photo_outlined),
+  clean('clean', 'Clean', Icons.crop_square_outlined),
+  blank('blank', 'Blank / Picture Only', Icons.crop_portrait_outlined);
+
+  final String id;
+  final String label;
+  final IconData icon;
+  const ChurchLogoTemplate(this.id, this.label, this.icon);
+
+  static ChurchLogoTemplate fromString(String? val) {
+    if (val == null) return ChurchLogoTemplate.emblem;
+    switch (val.toLowerCase().trim()) {
+      case 'giving':
+        return ChurchLogoTemplate.giving;
+      case 'welcome':
+        return ChurchLogoTemplate.welcome;
+      case 'photo':
+        return ChurchLogoTemplate.photo;
+      case 'clean':
+        return ChurchLogoTemplate.clean;
+      case 'blank':
+        return ChurchLogoTemplate.blank;
+      case 'emblem':
+      default:
+        return ChurchLogoTemplate.emblem;
     }
   }
 }

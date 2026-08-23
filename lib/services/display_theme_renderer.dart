@@ -203,14 +203,13 @@ class DisplayThemeRenderer {
 
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
     final scale = isPreview ? 0.38 : 1.0;
-    final normalized = normalizeFontSize(sizeKey);
-    switch (normalized) {
-      case 'standard':
+    final fontScale = DisplayFontScale.fromString(sizeKey);
+    switch (fontScale) {
+      case DisplayFontScale.standard:
         return 56.0 * scale;
-      case 'large':
+      case DisplayFontScale.large:
         return 82.0 * scale;
-      case 'max':
-      default:
+      case DisplayFontScale.max:
         return 118.0 * scale;
     }
   }
