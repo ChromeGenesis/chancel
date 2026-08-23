@@ -1,11 +1,11 @@
 import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:screen_retriever/screen_retriever.dart';
 
 import '../models/models.dart';
 import '../services/bible_engine.dart';
 import '../services/deepgram_live_service.dart';
+import '../services/display_service.dart';
 import '../services/display_sync.dart';
 import '../services/logger.dart';
 import '../services/settings_service.dart';
@@ -36,9 +36,11 @@ class OperatorScreen extends StatefulWidget {
 
 class _OperatorScreenState extends State<OperatorScreen> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
+  final DisplayService _displayService = DisplayService.instance;
   final SettingsService _settings = SettingsService.instance;
   final SongEngine _songEngine = SongEngine.instance;
   final FocusNode _keyboardFocusNode = FocusNode();
+  final FocusNode _searchFocusNode = FocusNode();
 
   String _activeTab = 'scriptures'; // 'order_of_service', 'scriptures', 'songs', 'service_deck', 'media'
   String _activeTranslation = 'KJV';
@@ -55,12 +57,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
   // batching, auto-push guards) — see SpeechCitationController.
   late final SpeechCitationController _speechController;
 
-  // Multi-Screen State
-  bool _isMultiScreen = false;
-  bool _isProjectorActive = false;
-  List<Display> _availableDisplays = [];
-  Display? _selectedDisplay;
-
   // Scripture State
   String _browseBook = 'Genesis';
   int _browseChapter = 1;
@@ -74,11 +70,13 @@ class _OperatorScreenState extends State<OperatorScreen> {
   void initState() {
     super.initState();
     _activeTranslation = _settings.defaultTranslation;
-    _initScreens();
     _selectedSong = _songEngine.songs.isNotEmpty
         ? _songEngine.songs.first
         : null;
     _settings.addListener(_onSettingsUpdate);
+    _displayService.addListener(_onDisplayUpdate);
+    _displaySync.addListener(_onDisplayUpdate);
+    HardwareKeyboard.instance.addHandler(_handleGlobalKeyEvent);
     _speechController = SpeechCitationController(
       getTranslation: () => _activeTranslation,
       getTestamentFilter: () => _aiTestamentFilter,
@@ -90,6 +88,10 @@ class _OperatorScreenState extends State<OperatorScreen> {
       onAutoPush: _selectVerse,
     );
     _loadInitialScriptures();
+  }
+
+  void _onDisplayUpdate() {
+    if (mounted) setState(() {});
   }
 
   void _onSettingsUpdate() {
@@ -130,33 +132,15 @@ class _OperatorScreenState extends State<OperatorScreen> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
     _settings.removeListener(_onSettingsUpdate);
+    _displayService.removeListener(_onDisplayUpdate);
+    _displaySync.removeListener(_onDisplayUpdate);
     _liveService?.stop();
     _speechController.dispose();
     _keyboardFocusNode.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
-  }
-
-
-
-  Future<void> _initScreens() async {
-    try {
-      final displays = await screenRetriever.getAllDisplays();
-      if (mounted) {
-        setState(() {
-          _availableDisplays = displays;
-          _isMultiScreen = displays.length > 1;
-          if (_selectedDisplay == null ||
-              !displays.any((d) => d.id == _selectedDisplay!.id)) {
-            _selectedDisplay = displays.length > 1
-                ? displays[1]
-                : (displays.isNotEmpty ? displays.first : null);
-          }
-        });
-      }
-    } catch (e) {
-      Logger.error('Screen detection error: $e');
-    }
   }
 
   Future<void> _loadBrowseChapter() async {
@@ -362,16 +346,8 @@ class _OperatorScreenState extends State<OperatorScreen> {
   }
 
   Future<void> _launchProjectorWindow() async {
-    await _initScreens();
     if (!mounted) return;
-    final newState = await OperatorWindowHelper.launchProjectorWindow(
-      context: context,
-      selectedDisplay: _selectedDisplay,
-      availableDisplays: _availableDisplays,
-    );
-    if (mounted) {
-      setState(() => _isProjectorActive = newState);
-    }
+    await OperatorWindowHelper.launchProjectorWindow(context: context);
   }
 
   void _openSettingsDialog() {
@@ -449,107 +425,135 @@ class _OperatorScreenState extends State<OperatorScreen> {
     );
   }
 
-  void _handleKeyEvent(KeyEvent event) {
-    if (event is KeyDownEvent) {
-      // If the user is currently typing in an input/search field, let Left/Right arrows move the text cursor
-      final isInputFocused =
-          FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+  bool _handleGlobalKeyEvent(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
 
-      if (event.logicalKey == LogicalKeyboardKey.enter ||
-          event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-        if (!isInputFocused) {
-          if (_activeTab == 'songs' && _selectedSong != null) {
-            final song = _selectedSong!;
-            if (song.sections.isNotEmpty) {
-              final activeSlide = _displaySync.state.activeSongSlide;
-              final isCurrentSongLive =
-                  _displaySync.state.contentType == ContentType.song &&
-                  activeSlide?.songId == song.id;
-              final slideIndex = isCurrentSongLive ? (activeSlide?.slideIndex ?? 0) : 0;
-              final section = song.sections[slideIndex < song.sections.length ? slideIndex : 0];
-              _displaySync.setLiveSongSlide(
-                LiveSongSlidePayload(
-                  songId: song.id,
-                  songTitle: song.title,
-                  songArtist: song.artist,
-                  sectionName: section.name,
-                  lines: section.lines,
-                  slideIndex: slideIndex,
-                  totalSlides: song.sections.length,
-                ),
-              );
-            }
-          } else if (_activeTab == 'scriptures' && _chapterVerses.isNotEmpty) {
-            final live = _displaySync.state.activeScripture;
-            if (live == null) {
-              _selectVerse(_chapterVerses.first);
-            }
-          }
-        }
-      } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
-          event.logicalKey == LogicalKeyboardKey.pageDown) {
-        if (!isInputFocused ||
-            event.logicalKey == LogicalKeyboardKey.pageDown) {
-          if (_displaySync.state.contentType == ContentType.song) {
-            _displaySync.nextSongSlide();
-          } else {
-            _nextVerse();
-          }
-        }
-      } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
-          event.logicalKey == LogicalKeyboardKey.pageUp) {
-        if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
-          if (_displaySync.state.contentType == ContentType.song) {
-            _displaySync.prevSongSlide();
-          } else {
-            _prevVerse();
-          }
-        }
-      } else if (event.logicalKey == LogicalKeyboardKey.keyS &&
-          HardwareKeyboard.instance.isControlPressed) {
-        _openSettingsDialog();
-      } else if (event.logicalKey == LogicalKeyboardKey.keyM &&
-          HardwareKeyboard.instance.isControlPressed) {
-        _toggleListening();
-      } else if (HardwareKeyboard.instance.isControlPressed) {
-        // Ctrl+/Ctrl− zoom the projected image; Ctrl+0 resets.
-        final key = event.logicalKey;
-        if (key == LogicalKeyboardKey.equal ||
-            key == LogicalKeyboardKey.numpadAdd) {
-          _displaySync.zoomImage(0.1);
-        } else if (key == LogicalKeyboardKey.minus ||
-            key == LogicalKeyboardKey.numpadSubtract) {
-          _displaySync.zoomImage(-0.1);
-        } else if (key == LogicalKeyboardKey.digit0 ||
-            key == LogicalKeyboardKey.numpad0) {
-          _displaySync.resetImageZoom();
-        }
-      } else if (event.logicalKey == LogicalKeyboardKey.f4) {
-        _displaySync.toggleLogo();
-      } else if (event.logicalKey == LogicalKeyboardKey.f5) {
-        _launchProjectorWindow();
-      } else if (event.logicalKey == LogicalKeyboardKey.f6) {
-        _toggleRehearsal();
-      } else if (event.logicalKey == LogicalKeyboardKey.f12) {
-        // Dev trigger: cycles snackbar variants so the styling (width,
-        // corners, progress-bar alignment) can be eyeballed on demand.
-        const types = [
-          SnackType.info,
-          SnackType.success,
-          SnackType.warning,
-          SnackType.error,
-        ];
-        final type = types[_snackTestIndex % types.length];
-        _snackTestIndex++;
-        GlassSnackbar.show(
-          context,
-          type: type,
-          title: 'Test snackbar (F12)',
-          message:
-              '$type variant — check width, corners and progress bar alignment.',
-        );
+    // Check if input/editable field is currently focused
+    final isInputFocused =
+        FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+
+    if (event.logicalKey == LogicalKeyboardKey.keyF &&
+        HardwareKeyboard.instance.isControlPressed) {
+      // If in Service Deck and on non-alerts tab, switch to alerts first or focus search
+      _searchFocusNode.requestFocus();
+      return true;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.keyS &&
+        HardwareKeyboard.instance.isControlPressed) {
+      _openSettingsDialog();
+      return true;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.keyM &&
+        HardwareKeyboard.instance.isControlPressed) {
+      _toggleListening();
+      return true;
+    }
+
+    if (HardwareKeyboard.instance.isControlPressed) {
+      final key = event.logicalKey;
+      if (key == LogicalKeyboardKey.equal ||
+          key == LogicalKeyboardKey.numpadAdd) {
+        _displaySync.zoomImage(0.1);
+        return true;
+      } else if (key == LogicalKeyboardKey.minus ||
+          key == LogicalKeyboardKey.numpadSubtract) {
+        _displaySync.zoomImage(-0.1);
+        return true;
+      } else if (key == LogicalKeyboardKey.digit0 ||
+          key == LogicalKeyboardKey.numpad0) {
+        _displaySync.resetImageZoom();
+        return true;
       }
     }
+
+    if (event.logicalKey == LogicalKeyboardKey.f4) {
+      _displaySync.toggleLogo();
+      return true;
+    } else if (event.logicalKey == LogicalKeyboardKey.f5) {
+      _launchProjectorWindow();
+      return true;
+    } else if (event.logicalKey == LogicalKeyboardKey.f6) {
+      _toggleRehearsal();
+      return true;
+    } else if (event.logicalKey == LogicalKeyboardKey.f12) {
+      const types = [
+        SnackType.info,
+        SnackType.success,
+        SnackType.warning,
+        SnackType.error,
+      ];
+      final type = types[_snackTestIndex % types.length];
+      _snackTestIndex++;
+      GlassSnackbar.show(
+        context,
+        type: type,
+        title: 'Test snackbar (F12)',
+        message:
+            '$type variant — check width, corners and progress bar alignment.',
+      );
+      return true;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+      if (!isInputFocused) {
+        if (_activeTab == 'songs' && _selectedSong != null) {
+          final song = _selectedSong!;
+          if (song.sections.isNotEmpty) {
+            final activeSlide = _displaySync.state.activeSongSlide;
+            final isCurrentSongLive =
+                _displaySync.state.contentType == ContentType.song &&
+                activeSlide?.songId == song.id;
+            final slideIndex =
+                isCurrentSongLive ? (activeSlide?.slideIndex ?? 0) : 0;
+            final section = song.sections[
+                slideIndex < song.sections.length ? slideIndex : 0];
+            _displaySync.setLiveSongSlide(
+              LiveSongSlidePayload(
+                songId: song.id,
+                songTitle: song.title,
+                songArtist: song.artist,
+                sectionName: section.name,
+                lines: section.lines,
+                slideIndex: slideIndex,
+                totalSlides: song.sections.length,
+              ),
+            );
+            return true;
+          }
+        } else if (_activeTab == 'scriptures' && _chapterVerses.isNotEmpty) {
+          final live = _displaySync.state.activeScripture;
+          if (live == null) {
+            _selectVerse(_chapterVerses.first);
+            return true;
+          }
+        }
+      }
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
+        event.logicalKey == LogicalKeyboardKey.pageDown) {
+      if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageDown) {
+        if (_displaySync.state.contentType == ContentType.song) {
+          _displaySync.nextSongSlide();
+        } else {
+          _nextVerse();
+        }
+        return true;
+      }
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+        event.logicalKey == LogicalKeyboardKey.pageUp) {
+      if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
+        if (_displaySync.state.contentType == ContentType.song) {
+          _displaySync.prevSongSlide();
+        } else {
+          _prevVerse();
+        }
+        return true;
+      }
+    }
+
+    return false;
   }
 
   Widget _buildCenterWorkspace() {
@@ -559,6 +563,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
       case 'songs':
         return SongsView(
           selectedSong: _selectedSong,
+          searchFocusNode: _searchFocusNode,
           onSelectSong: (song) => setState(() => _selectedSong = song),
           onSongAdded: () {
             setState(() {
@@ -569,13 +574,20 @@ class _OperatorScreenState extends State<OperatorScreen> {
           },
         );
       case 'service_deck':
-        return ServiceDeckView(onRefresh: () => setState(() {}));
+        return ServiceDeckView(
+          onRefresh: () => setState(() {}),
+          searchFocusNode: _searchFocusNode,
+        );
       case 'media':
-        return MediaLibraryView(onRefresh: () => setState(() {}));
+        return MediaLibraryView(
+          onRefresh: () => setState(() {}),
+          searchFocusNode: _searchFocusNode,
+        );
       case 'scriptures':
       default:
         return ScripturesView(
           activeTranslation: _activeTranslation,
+          searchFocusNode: _searchFocusNode,
           onSelectVerse: _selectVerse,
           onPrevVerse: _prevVerse,
           onNextVerse: _nextVerse,
@@ -615,24 +627,20 @@ class _OperatorScreenState extends State<OperatorScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return KeyboardListener(
-      focusNode: _keyboardFocusNode,
-      autofocus: true,
-      onKeyEvent: _handleKeyEvent,
-      child: Scaffold(
-        backgroundColor: colors.scaffoldBackground,
-        body: SanctuaryBackground(
-          child: Stack(
-            children: [
-              Column(
-                children: [
-                  // 1. Top Master Broadcast Bar (Glassmorphic Header)
-                  OperatorHeader(
+    return Scaffold(
+      backgroundColor: colors.scaffoldBackground,
+      body: SanctuaryBackground(
+        child: Stack(
+          children: [
+            Column(
+              children: [
+                // 1. Top Master Broadcast Bar (Glassmorphic Header)
+                OperatorHeader(
                     isListening: _isListening,
                     audioLevel: _audioLevel,
                     onToggleListening: _toggleListening,
                     onLaunchProjector: _launchProjectorWindow,
-                    isProjectorActive: _isProjectorActive,
+                    isProjectorActive: _displayService.isProjectorActive,
                     onOpenSettings: _openSettingsDialog,
                   ),
 
@@ -643,17 +651,16 @@ class _OperatorScreenState extends State<OperatorScreen> {
                       children: [
                         // Left Navigation Sidebar
                         OperatorSidebar(
-                          activeTab: _activeTab,
+                           activeTab: _activeTab,
                           onSelectTab: (tab) =>
                               setState(() => _activeTab = tab),
-                          isMultiScreen: _isMultiScreen,
+                          isMultiScreen: _displayService.isMultiScreen,
                           activeTranslation: _activeTranslation,
                           onSelectTranslation: _changeTranslation,
-                          availableDisplays: _availableDisplays,
-                          selectedDisplay: _selectedDisplay,
-                          onSelectDisplay: (d) =>
-                              setState(() => _selectedDisplay = d),
-                          onRescanDisplays: _initScreens,
+                          availableDisplays: _displayService.displays,
+                          selectedDisplay: _displayService.selectedDisplay,
+                          onSelectDisplay: (d) => _displayService.selectDisplay(d),
+                          onRescanDisplays: () => _displayService.refreshDisplays(),
                         ),
 
                         // Center Active Workspace Tab
@@ -682,7 +689,6 @@ class _OperatorScreenState extends State<OperatorScreen> {
             ],
           ),
         ),
-      ),
-    );
+      );
   }
 }

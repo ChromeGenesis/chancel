@@ -11,12 +11,14 @@ class SongsView extends StatefulWidget {
   final SongItem? selectedSong;
   final ValueChanged<SongItem> onSelectSong;
   final VoidCallback onSongAdded;
+  final FocusNode? searchFocusNode;
 
   const SongsView({
     super.key,
     required this.selectedSong,
     required this.onSelectSong,
     required this.onSongAdded,
+    this.searchFocusNode,
   });
 
   @override
@@ -153,6 +155,7 @@ class _SongsViewState extends State<SongsView> {
                   Expanded(
                     child: DebouncedSearchField(
                       controller: _searchController,
+                      focusNode: widget.searchFocusNode,
                       hintText: 'Search songs & hymns...',
                       onDebouncedChanged: (_) => _filterSongs(),
                       onSubmitted: () {

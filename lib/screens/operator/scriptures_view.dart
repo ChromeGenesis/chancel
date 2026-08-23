@@ -47,6 +47,7 @@ class ScripturesView extends StatefulWidget {
   // configured so the pill can warn when it's on but can't actually run.
   final ValueChanged<bool> onCorrectionChanged;
   final bool correctionKeyConfigured;
+  final FocusNode? searchFocusNode;
 
   const ScripturesView({
     super.key,
@@ -74,6 +75,7 @@ class ScripturesView extends StatefulWidget {
     this.correctionText,
     this.onCorrectionChanged = _noop,
     this.correctionKeyConfigured = false,
+    this.searchFocusNode,
   });
 
   static void _noop(bool value) {}
@@ -249,17 +251,21 @@ class _ScripturesViewState extends State<ScripturesView> {
     final isSearchMode = _searchController.text.trim().isNotEmpty;
     final booksList = _filteredBooks;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Top Search Bar + Testament Filter + Book/Chapter Selectors
-        Row(
+    return ListenableBuilder(
+      listenable: displaySync,
+      builder: (context, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Top Search Bar + Testament Filter + Book/Chapter Selectors
+            Row(
           children: [
             // Search Input with Debounce & Instant In-Memory Indexing
             Expanded(
               flex: 5,
               child: GlassSearchField(
                 controller: _searchController,
+                focusNode: widget.searchFocusNode,
                 hintText: "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
                 onChanged: _onSearchChanged,
                 onSubmitted: _onSearchSubmitted,
@@ -520,6 +526,8 @@ class _ScripturesViewState extends State<ScripturesView> {
           ),
         ],
       ],
+    );
+      },
     );
   }
 }

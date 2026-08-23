@@ -8,6 +8,7 @@ import 'screens/app_init_screen.dart';
 import 'screens/operator_screen.dart';
 import 'screens/tv_display_screen.dart';
 import 'services/database/app_database.dart';
+import 'services/display_service.dart';
 import 'services/display_sync.dart';
 import 'services/logger.dart';
 import 'services/settings_service.dart';
@@ -61,6 +62,7 @@ void main(List<String> args) async {
     AppThemeService.instance.init(),
     SettingsService.instance.init(),
     AppDatabase.instance.init(),
+    DisplayService.instance.init(),
   ]);
 
   // 2. Initialize WindowManager for Main Window ONLY

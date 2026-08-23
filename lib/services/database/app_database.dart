@@ -12,7 +12,7 @@ import 'database_seeder.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
-  static const int _currentSchemaVersion = 2;
+  static const int _currentSchemaVersion = 3;
   Database? _db;
   bool _isInitialized = false;
 
@@ -56,10 +56,8 @@ class AppDatabase {
       _createTables();
       DatabaseSeeder.seedAll(_db!);
       _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
-    } else if (currentVersion < _currentSchemaVersion) {
-      Logger.info('AppDatabase: Migrating database from version $currentVersion to $_currentSchemaVersion');
-      _migrate(currentVersion, _currentSchemaVersion);
-      _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
+    } else {
+      _createTables();
     }
   }
 
@@ -129,9 +127,10 @@ class AppDatabase {
         category TEXT NOT NULL DEFAULT 'Presentation',
         type TEXT NOT NULL DEFAULT 'slide',
         image_path TEXT,
-        video_path TEXT,
         title_text TEXT,
         subtitle_text TEXT,
+        css_background TEXT,
+        thumb TEXT NOT NULL DEFAULT 'amber',
         created_at INTEGER NOT NULL
       );
     ''');
@@ -162,12 +161,6 @@ class AppDatabase {
     _db!.execute('CREATE INDEX IF NOT EXISTS idx_cue_presets_type ON cue_presets(type);');
     _db!.execute('CREATE INDEX IF NOT EXISTS idx_custom_songs_title ON custom_songs(title);');
     _db!.execute('CREATE INDEX IF NOT EXISTS idx_media_file_paths_type ON media_file_paths(media_type);');
-  }
-
-  void _migrate(int fromVersion, int toVersion) {
-    if (fromVersion < 2) {
-      _createTables();
-    }
   }
 
   // ── Service Plans & Cues CRUD Operations ──────────────────────────────────

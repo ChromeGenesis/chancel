@@ -10,7 +10,9 @@ import 'live_alert_transport_strip.dart';
 
 /// Studio alerts deck: Quick-fire alert bar, preset library & live ticker transport controls.
 class MediaAlertsDeck extends StatefulWidget {
-  const MediaAlertsDeck({super.key});
+  final FocusNode? searchFocusNode;
+
+  const MediaAlertsDeck({super.key, this.searchFocusNode});
 
   @override
   State<MediaAlertsDeck> createState() => _MediaAlertsDeckState();
@@ -241,6 +243,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                     Expanded(
                       child: TextField(
                         controller: _quickTextController,
+                        focusNode: widget.searchFocusNode,
                         onSubmitted: (_) => _fireQuickAlert(),
                         style: OutfitStyle.get(
                           fontSize: 12.5,

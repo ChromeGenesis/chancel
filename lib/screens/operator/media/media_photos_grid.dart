@@ -11,7 +11,9 @@ import '../../../widgets/glass_widgets.dart';
 
 /// Grid of saved photos with persistent library support. Tap to project full-screen.
 class MediaPhotosGrid extends StatefulWidget {
-  const MediaPhotosGrid({super.key});
+  final FocusNode? searchFocusNode;
+
+  const MediaPhotosGrid({super.key, this.searchFocusNode});
 
   @override
   State<MediaPhotosGrid> createState() => _MediaPhotosGridState();
@@ -88,6 +90,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
             Expanded(
               child: GlassSearchField(
                 controller: _searchController,
+                focusNode: widget.searchFocusNode,
                 hintText: 'Filter photos by name...',
                 fontSize: 11,
                 onChanged: (v) => setState(() => _searchQuery = v.trim()),

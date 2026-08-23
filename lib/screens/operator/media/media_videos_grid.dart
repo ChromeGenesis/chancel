@@ -11,7 +11,9 @@ import 'video_card_item.dart';
 
 /// Studio-grade grid of saved videos with clean thumbnail rendering and transport controls.
 class MediaVideosGrid extends StatefulWidget {
-  const MediaVideosGrid({super.key});
+  final FocusNode? searchFocusNode;
+
+  const MediaVideosGrid({super.key, this.searchFocusNode});
 
   @override
   State<MediaVideosGrid> createState() => _MediaVideosGridState();
@@ -91,6 +93,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
             Expanded(
               child: GlassSearchField(
                 controller: _searchController,
+                focusNode: widget.searchFocusNode,
                 hintText: 'Filter videos by title...',
                 fontSize: 11,
                 onChanged: (v) => setState(() => _searchQuery = v.trim()),

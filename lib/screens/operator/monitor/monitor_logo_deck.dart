@@ -43,24 +43,29 @@ class MonitorLogoDeck extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.church, size: 13, color: colors.goldPrimary),
-                const SizedBox(width: 5),
-                const SectionLabel(
-                  'CHURCH LOGO',
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                ),
-                const SizedBox(width: 6),
-                PresetCategoryTag(
-                  color: colors.goldPrimary,
-                  label: activeTemplate.label,
-                ),
-              ],
+            Expanded(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.church, size: 13, color: colors.goldPrimary),
+                  const SizedBox(width: 5),
+                  const SectionLabel(
+                    'CHURCH LOGO',
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: PresetCategoryTag(
+                      color: colors.goldPrimary,
+                      label: activeTemplate.label,
+                    ),
+                  ),
+                ],
+              ),
             ),
+            const SizedBox(width: 6),
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [

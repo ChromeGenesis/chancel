@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../widgets/shared/text_style_cache.dart';
 import 'package:screen_retriever/screen_retriever.dart';
+import '../../services/display_service.dart';
 import '../../services/theme_service.dart';
+import '../../widgets/shared/text_style_cache.dart';
+import 'choose_screen_dialog.dart';
 
 class SidebarDisplaySelector extends StatelessWidget {
   final bool isMultiScreen;
@@ -22,6 +24,7 @@ class SidebarDisplaySelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final displayService = DisplayService.instance;
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -30,7 +33,7 @@ class SidebarDisplaySelector extends StatelessWidget {
       ),
       child: PopupMenuButton<dynamic>(
         tooltip: '',
-        offset: const Offset(0, -180),
+        offset: const Offset(0, -220),
         color: colors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
@@ -39,7 +42,9 @@ class SidebarDisplaySelector extends StatelessWidget {
           ),
         ),
         onSelected: (val) {
-          if (val == '__rescan__') {
+          if (val == '__choose_screen__') {
+            ChooseScreenDialog.show(context);
+          } else if (val == '__rescan__') {
             onRescanDisplays?.call();
           } else if (val is Display) {
             onSelectDisplay?.call(val);
@@ -56,9 +61,11 @@ class SidebarDisplaySelector extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: isMultiScreen
-                    ? colors.emeraldLive.withAlpha(80)
-                    : colors.border.withAlpha(context.isDark ? 20 : 15),
+                color: displayService.isProjectorActive
+                    ? colors.emeraldLive.withAlpha(120)
+                    : (isMultiScreen
+                        ? colors.primary.withAlpha(80)
+                        : colors.border.withAlpha(context.isDark ? 20 : 15)),
               ),
             ),
             child: Column(
@@ -69,20 +76,24 @@ class SidebarDisplaySelector extends StatelessWidget {
                     Icon(
                       Icons.desktop_windows,
                       size: 13,
-                      color: isMultiScreen
+                      color: displayService.isProjectorActive
                           ? colors.emeraldLive
-                          : colors.primary,
+                          : (isMultiScreen ? colors.primary : colors.textMuted),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        isMultiScreen
-                            ? '${availableDisplays.length} Screens Active'
-                            : 'Single Monitor',
+                        displayService.isProjectorActive
+                            ? 'Projector On-Air'
+                            : (isMultiScreen
+                                ? '${availableDisplays.length} Screens Active'
+                                : 'Single Monitor'),
                         style: OutfitStyle.get(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
-                          color: colors.textSecondary,
+                          color: displayService.isProjectorActive
+                              ? colors.emeraldLive
+                              : colors.textSecondary,
                         ),
                       ),
                     ),
@@ -95,13 +106,15 @@ class SidebarDisplaySelector extends StatelessWidget {
                       ? 'Target: ${selectedDisplay!.size.width.toInt()}x${selectedDisplay!.size.height.toInt()}'
                       : (isMultiScreen
                             ? 'Projector connected'
-                            : 'TV sub-window ready'),
+                            : 'Choose output screen...'),
                   style: OutfitStyle.get(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: isMultiScreen
+                    color: displayService.isProjectorActive
                         ? colors.emeraldLive
-                        : colors.textSecondary,
+                        : (isMultiScreen
+                            ? colors.primary
+                            : colors.textSecondary),
                   ),
                 ),
               ],
@@ -115,6 +128,29 @@ class SidebarDisplaySelector extends StatelessWidget {
   List<PopupMenuEntry<dynamic>> _buildMenuItems(BuildContext context) {
     final colors = context.colors;
     final items = <PopupMenuEntry<dynamic>>[];
+
+    items.add(
+      PopupMenuItem<dynamic>(
+        value: '__choose_screen__',
+        height: 34,
+        child: Row(
+          children: [
+            Icon(Icons.display_settings_rounded, size: 14, color: colors.goldPrimary),
+            const SizedBox(width: 8),
+            Text(
+              'Choose Screen (Layout)...',
+              style: OutfitStyle.get(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: colors.foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    items.add(const PopupMenuDivider());
+
     if (availableDisplays.isEmpty) {
       items.add(
         PopupMenuItem<dynamic>(
@@ -134,8 +170,8 @@ class SidebarDisplaySelector extends StatelessWidget {
         final isSelected = selectedDisplay?.id == d.id;
         final isSecondary = i > 0;
         final label = i == 0
-            ? 'Display 1 (Primary)'
-            : 'Display ${i + 1} (Projector/TV)';
+            ? 'Display 1 (Primary Console)'
+            : 'Display ${i + 1} (External Output)';
         final res = '${d.size.width.toInt()}x${d.size.height.toInt()}';
 
         items.add(

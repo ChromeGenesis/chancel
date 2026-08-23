@@ -25,6 +25,7 @@ class GlassSearchField extends StatelessWidget {
   final String hintText;
   final ValueChanged<String>? onChanged;
   final VoidCallback? onSubmitted;
+  final FocusNode? focusNode;
 
   /// When true, shows a `CircularProgressIndicator` in the suffix slot instead
   /// of the clear button. Useful for async search (e.g. scriptures view).
@@ -39,6 +40,7 @@ class GlassSearchField extends StatelessWidget {
     required this.hintText,
     this.onChanged,
     this.onSubmitted,
+    this.focusNode,
     this.isLoading = false,
     this.fontSize = 13.0,
   });
@@ -71,6 +73,7 @@ class GlassSearchField extends StatelessWidget {
 
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       onChanged: onChanged,
       onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
       style: OutfitStyle.get(fontSize: fontSize, color: colors.foreground),
@@ -95,6 +98,7 @@ class DebouncedSearchField extends StatefulWidget {
   final String hintText;
   final ValueChanged<String> onDebouncedChanged;
   final VoidCallback? onSubmitted;
+  final FocusNode? focusNode;
   final bool isLoading;
   final int debounceMs;
   final double fontSize;
@@ -105,6 +109,7 @@ class DebouncedSearchField extends StatefulWidget {
     required this.hintText,
     required this.onDebouncedChanged,
     this.onSubmitted,
+    this.focusNode,
     this.isLoading = false,
     this.debounceMs = 200,
     this.fontSize = 13.0,
@@ -136,6 +141,7 @@ class _DebouncedSearchFieldState extends State<DebouncedSearchField> {
   Widget build(BuildContext context) {
     return GlassSearchField(
       controller: widget.controller,
+      focusNode: widget.focusNode,
       hintText: widget.hintText,
       onChanged: _onChanged,
       onSubmitted: widget.onSubmitted,

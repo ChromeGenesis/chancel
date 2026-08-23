@@ -15,8 +15,13 @@ enum _MediaLibraryTab { photos, videos }
 
 class MediaLibraryView extends StatefulWidget {
   final VoidCallback onRefresh;
+  final FocusNode? searchFocusNode;
 
-  const MediaLibraryView({super.key, required this.onRefresh});
+  const MediaLibraryView({
+    super.key,
+    required this.onRefresh,
+    this.searchFocusNode,
+  });
 
   @override
   State<MediaLibraryView> createState() => _MediaLibraryViewState();
@@ -133,19 +138,19 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
                   ),
                 ),
 
-                // ── Context Header ───────────────────────────────────────────
+                // ── Context Header / Sub-toggles ──────────────────────────────
                 if (_activeTab == _MediaLibraryTab.photos) ...[
                   const SizedBox(height: 10),
                   Row(
                     children: [
                       Icon(
-                        Icons.photo_library_outlined,
+                        Icons.photo_outlined,
                         size: 15,
                         color: colors.primary,
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Tap a photo to project it full-screen immediately',
+                        'Saved photos & imported slides library. Tap to display live.',
                         style: OutfitStyle.get(
                           fontSize: 11.5,
                           color: colors.textSecondary,
@@ -179,8 +184,12 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
                 // ── Content area ──────────────────────────────────────────────
                 Expanded(
                   child: switch (_activeTab) {
-                    _MediaLibraryTab.photos => const MediaPhotosGrid(),
-                    _MediaLibraryTab.videos => const MediaVideosGrid(),
+                    _MediaLibraryTab.photos => MediaPhotosGrid(
+                      searchFocusNode: widget.searchFocusNode,
+                    ),
+                    _MediaLibraryTab.videos => MediaVideosGrid(
+                      searchFocusNode: widget.searchFocusNode,
+                    ),
                   },
                 ),
               ],

@@ -18,8 +18,13 @@ enum _ServiceDeckTab { templates, countdowns, alerts }
 
 class ServiceDeckView extends StatefulWidget {
   final VoidCallback onRefresh;
+  final FocusNode? searchFocusNode;
 
-  const ServiceDeckView({super.key, required this.onRefresh});
+  const ServiceDeckView({
+    super.key,
+    required this.onRefresh,
+    this.searchFocusNode,
+  });
 
   @override
   State<ServiceDeckView> createState() => _ServiceDeckViewState();
@@ -221,7 +226,9 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                   child: switch (_activeTab) {
                     _ServiceDeckTab.templates => const MediaLogoDeck(),
                     _ServiceDeckTab.countdowns => const MediaCountdownsDeck(),
-                    _ServiceDeckTab.alerts => const MediaAlertsDeck(),
+                    _ServiceDeckTab.alerts => MediaAlertsDeck(
+                      searchFocusNode: widget.searchFocusNode,
+                    ),
                   },
                 ),
               ],
