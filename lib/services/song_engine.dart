@@ -1133,5 +1133,44 @@ class SongEngine {
         ),
       ],
     ),
+    SongItem(
+      id: 'you-are-the-mighty-god-the-great-i-am',
+      title: 'You Are the Mighty God (The Great I Am)',
+      artist: 'Nigerian Praise / Worship Chorus',
+      key: 'F',
+      ccli: '',
+      category: 'Praise',
+      sections: [
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'You are the Mighty God',
+            'The Great I Am',
+            'Hallelujah, Hallelujah',
+            'You are the Mighty God',
+            'The Great I Am',
+            'Hallelujah, Hallelujah',
+          ],
+        ),
+        SongSection(
+          name: 'Refrain',
+          lines: [
+            'Hallelujah, Hallelujah',
+            'Hallelujah, Hallelujah',
+            'Hallelujah, Hallelujah',
+            'Hallelujah, Hallelujah',
+          ],
+        ),
+        SongSection(
+          name: 'Choruses',
+          lines: [
+            'You are the Mighty God',
+            'The Great I Am',
+            'Hallelujah, Hallelujah',
+            'Hallelujah, Hallelujah',
+          ],
+        ),
+      ],
+    ),
   ];
 }
