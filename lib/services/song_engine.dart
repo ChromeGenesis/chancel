@@ -10,6 +10,7 @@ import 'database/app_database.dart';
 import 'database/database_seeder.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
+import 'song_search_ranker.dart';
 
 class SongEngine {
   static final SongEngine instance = SongEngine._();
@@ -256,72 +257,64 @@ class SongEngine {
 
     if (filter == 'custom') {
       if (clean.isEmpty) return List.from(_customSongs);
-      final qLower = clean.toLowerCase();
-      return _customSongs.where((s) =>
-        s.title.toLowerCase().contains(qLower) ||
-        s.artist.toLowerCase().contains(qLower) ||
-        s.sections.any((sec) => sec.lines.any((l) => l.toLowerCase().contains(qLower)))
-      ).toList();
+      return SongSearchRanker.rankSongs(_customSongs, clean);
     }
 
     if (clean.isEmpty) {
       return List.from(_songs);
     }
 
-    final List<SongItem> results = [];
+    final qPrep = SongSearchRanker.prepareQuery(clean);
+    final List<SongItem> candidates = [];
     final Set<String> matchedIds = {};
 
-    // 1. Search in custom songs first
-    final qLower = clean.toLowerCase();
+    // 1. Check custom songs
     for (final s in _customSongs) {
-      if (s.title.toLowerCase().contains(qLower) ||
-          s.artist.toLowerCase().contains(qLower) ||
-          s.sections.any((sec) => sec.lines.any((l) => l.toLowerCase().contains(qLower)))) {
-        results.add(s);
+      final score = SongSearchRanker.scoreSong(
+        title: s.title,
+        artist: s.artist,
+        sections: s.sections,
+        queryLower: qPrep.queryLower,
+        evalTokens: qPrep.evalTokens,
+      );
+      if (score > 0) {
+        candidates.add(s);
         matchedIds.add(s.id);
       }
     }
 
-    // 2. Query SQLite FTS5 for bundled library
-    if (_db != null) {
+    // 2. Query SQLite FTS5 for bundled library with BM25 ranking
+    if (_db != null && qPrep.ftsTokens.isNotEmpty) {
       try {
-        // Prepare FTS5 query tokenized with wildcard
-        final ftsTokens = clean
-            .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-            .split(RegExp(r'\s+'))
-            .where((w) => w.isNotEmpty)
-            .map((w) => '"$w"*')
-            .join(' ');
+        final ResultSet ftsRows = _db!.select('''
+          SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
+                 bm25(songs_fts, 20.0, 10.0, 1.0) as bm25_rank
+          FROM songs_fts f
+          JOIN songs s ON f.id = s.id
+          WHERE songs_fts MATCH ?
+          ORDER BY bm25_rank ASC
+          LIMIT 100
+        ''', [qPrep.ftsTokens]);
 
-        if (ftsTokens.isNotEmpty) {
-          final ResultSet ftsRows = _db!.select('''
-            SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json
-            FROM songs_fts f
-            JOIN songs s ON f.id = s.id
-            WHERE songs_fts MATCH ?
-            LIMIT 100
-          ''', [ftsTokens]);
+        for (final row in ftsRows) {
+          final id = row['id'] as String;
+          if (matchedIds.contains(id)) continue;
+          matchedIds.add(id);
 
-          for (final row in ftsRows) {
-            final id = row['id'] as String;
-            if (matchedIds.contains(id)) continue;
-            matchedIds.add(id);
+          final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
+          final sections = sectionsRaw
+              .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+              .toList();
 
-            final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-            final sections = sectionsRaw
-                .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-                .toList();
-
-            results.add(SongItem(
-              id: id,
-              title: row['title'] as String,
-              artist: row['artist'] as String,
-              key: (row['key'] as String?) ?? 'C',
-              ccli: (row['ccli'] as String?) ?? '',
-              category: (row['category'] as String?) ?? 'Worship',
-              sections: sections,
-            ));
-          }
+          candidates.add(SongItem(
+            id: id,
+            title: row['title'] as String,
+            artist: row['artist'] as String,
+            key: (row['key'] as String?) ?? 'C',
+            ccli: (row['ccli'] as String?) ?? '',
+            category: (row['category'] as String?) ?? 'Worship',
+            sections: sections,
+          ));
         }
       } catch (e) {
         Logger.error('FTS search error: $e');
@@ -330,15 +323,23 @@ class SongEngine {
 
     // 3. Fallback check on in-memory default songs if needed
     for (final s in defaultSongs) {
-      if (!matchedIds.contains(s.id) &&
-          (s.title.toLowerCase().contains(qLower) ||
-           s.artist.toLowerCase().contains(qLower))) {
-        results.add(s);
-        matchedIds.add(s.id);
+      if (!matchedIds.contains(s.id)) {
+        final score = SongSearchRanker.scoreSong(
+          title: s.title,
+          artist: s.artist,
+          sections: s.sections,
+          queryLower: qPrep.queryLower,
+          evalTokens: qPrep.evalTokens,
+        );
+        if (score > 0) {
+          candidates.add(s);
+          matchedIds.add(s.id);
+        }
       }
     }
 
-    return results;
+    // 4. Rank all candidate matches with Title > Artist > Lyrics precedence
+    return SongSearchRanker.rankSongs(candidates, clean);
   }
 
   Future<List<SongItem>> _loadCustomSongs() async {

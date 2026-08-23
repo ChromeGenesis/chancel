@@ -1,0 +1,205 @@
+import '../models/models.dart';
+
+/// Single Source of Truth (SSOT) for song relevance ranking across Rhema.
+///
+/// Ensures Title and Artist/Writer matches take strict priority over verse/chorus lyrics,
+/// while still allowing full-phrase lyric searches to surface relevant songs.
+abstract final class SongSearchRanker {
+  static const Set<String> _stopWords = {
+    'a', 'an', 'and', 'the', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
+    'by', 'from', 'is', 'it', 'i', 'my', 'me', 'you', 'your', 'we', 'our',
+    'he', 'his', 'she', 'her', 'they', 'their', 'when', 'so', 'that',
+  };
+
+  /// Tokenizes and prepares a query for ranking and SQLite FTS5 searches.
+  static ({
+    String queryLower,
+    List<String> rawTokens,
+    List<String> evalTokens,
+    String ftsTokens,
+  }) prepareQuery(String query) {
+    final clean = query.trim();
+    final queryLower = clean.toLowerCase();
+    final rawTokens = clean
+        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .map((w) => w.toLowerCase())
+        .toList();
+
+    final meaningfulTokens = rawTokens.where((t) => !_stopWords.contains(t)).toList();
+    final evalTokens = meaningfulTokens.isNotEmpty ? meaningfulTokens : rawTokens;
+
+    final ftsTokens = evalTokens
+        .map((w) => '"$w"*')
+        .join(' ');
+
+    return (
+      queryLower: queryLower,
+      rawTokens: rawTokens,
+      evalTokens: evalTokens,
+      ftsTokens: ftsTokens,
+    );
+  }
+
+  /// Calculates relevance score for a [SongItem].
+  ///
+  /// Score hierarchy:
+  /// 1. Exact / Prefix Title matches: 50,000 - 100,000+ pts
+  /// 2. Word-level Title matches: 25,000 - 45,000 pts
+  /// 3. Exact / Prefix Artist matches: 35,000 - 60,000 pts
+  /// 4. Word-level Artist matches: 15,000 - 30,000 pts
+  /// 5. Full phrase lyrics matches: 10,000 - 15,000 pts
+  /// 6. Individual verse/chorus lyrics matches: 300 - 3,000 pts
+  static double scoreSong({
+    required String title,
+    required String artist,
+    required List<SongSection> sections,
+    required String queryLower,
+    required List<String> evalTokens,
+  }) {
+    if (queryLower.isEmpty || evalTokens.isEmpty) return 0.0;
+
+    final tLower = title.toLowerCase().trim();
+    final aLower = artist.toLowerCase().trim();
+    double score = 0.0;
+
+    final tWords = tLower
+        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final aWords = aLower
+        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+
+    final totalTokens = evalTokens.length;
+
+    // 1. TITLE MATCHING (Highest priority)
+    if (tLower == queryLower) {
+      score += 100000.0;
+    } else if (tLower.startsWith(queryLower)) {
+      score += 60000.0;
+    } else if (tLower.contains(queryLower)) {
+      score += 25000.0;
+    }
+
+    int titleMatchedTokens = 0;
+    for (final tok in evalTokens) {
+      for (final tw in tWords) {
+        if (tw == tok) {
+          titleMatchedTokens++;
+          score += 3000.0;
+          break;
+        } else if (tok.length >= 2 && tw.startsWith(tok)) {
+          titleMatchedTokens++;
+          score += 2000.0;
+          break;
+        }
+      }
+    }
+
+    if (titleMatchedTokens == totalTokens && totalTokens > 0) {
+      score += 30000.0;
+      final minLen = queryLower.length < tLower.length ? queryLower.length : tLower.length;
+      final maxLen = queryLower.length > tLower.length ? queryLower.length : tLower.length;
+      if (maxLen > 0) {
+        score += (minLen / maxLen) * 3000.0;
+      }
+    } else if (titleMatchedTokens > 0) {
+      final ratio = titleMatchedTokens / totalTokens;
+      score += ratio * 5000.0;
+    }
+
+    // 2. ARTIST / WRITER MATCHING (Second priority)
+    if (aLower == queryLower) {
+      score += 60000.0;
+    } else if (aLower.startsWith(queryLower)) {
+      score += 35000.0;
+    } else if (aLower.contains(queryLower)) {
+      score += 20000.0;
+    }
+
+    int artistMatchedTokens = 0;
+    for (final tok in evalTokens) {
+      for (final aw in aWords) {
+        if (aw == tok) {
+          artistMatchedTokens++;
+          score += 2000.0;
+          break;
+        } else if (tok.length >= 2 && aw.startsWith(tok)) {
+          artistMatchedTokens++;
+          score += 1200.0;
+          break;
+        }
+      }
+    }
+
+    if (artistMatchedTokens == totalTokens && totalTokens > 0) {
+      score += 20000.0;
+    } else if (artistMatchedTokens > 0) {
+      final ratio = artistMatchedTokens / totalTokens;
+      score += ratio * 4000.0;
+    }
+
+    // 3. LYRICS MATCHING (Verses, Choruses, Bridges)
+    bool matchedLyricsFullPhrase = false;
+    final Set<String> lyricsMatchedTokens = {};
+    bool chorusHit = false;
+
+    for (final sec in sections) {
+      final isChorus = sec.name.toLowerCase().contains('chorus');
+      for (final line in sec.lines) {
+        final lLower = line.toLowerCase();
+        if (totalTokens >= 2 && lLower.contains(queryLower)) {
+          matchedLyricsFullPhrase = true;
+          if (isChorus) chorusHit = true;
+        }
+
+        for (final tok in evalTokens) {
+          if (tok.length >= 3 && lLower.contains(tok)) {
+            lyricsMatchedTokens.add(tok);
+          }
+        }
+      }
+    }
+
+    if (matchedLyricsFullPhrase) {
+      score += chorusHit ? 15000.0 : 10000.0;
+    }
+
+    if (lyricsMatchedTokens.length == totalTokens && totalTokens > 0) {
+      score += chorusHit ? 3000.0 : 1500.0;
+    } else if (lyricsMatchedTokens.isNotEmpty) {
+      final lyricRatio = lyricsMatchedTokens.length / totalTokens;
+      score += lyricRatio * (chorusHit ? 600.0 : 300.0);
+    }
+
+    return score;
+  }
+
+  /// Ranks an iterable of [SongItem]s according to relevance to [query].
+  static List<SongItem> rankSongs(Iterable<SongItem> songs, String query) {
+    final qPrep = prepareQuery(query);
+    if (qPrep.queryLower.isEmpty) return songs.toList();
+
+    final scored = <({SongItem song, double score})>[];
+    for (final song in songs) {
+      final score = scoreSong(
+        title: song.title,
+        artist: song.artist,
+        sections: song.sections,
+        queryLower: qPrep.queryLower,
+        evalTokens: qPrep.evalTokens,
+      );
+      if (score > 0) {
+        scored.add((song: song, score: score));
+      }
+    }
+
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    return scored.map((item) => item.song).toList();
+  }
+}

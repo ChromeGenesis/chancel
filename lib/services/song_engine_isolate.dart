@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
 import 'logger.dart';
+import 'song_search_ranker.dart';
 
 /// Persistent background worker isolate for SQLite FTS5 and custom song searches.
 ///
@@ -171,79 +172,85 @@ class SongSearchWorker {
         final filter = message['filter'] as String? ?? 'all';
 
         try {
-          final results = <Map<String, dynamic>>[];
-          final matchedIds = <String>{};
-
           if (filter == 'custom') {
             if (query.isEmpty) {
-              results.addAll(customSongs.map((s) => s.toJson()));
+              replyPort?.send({
+                'id': id,
+                'results': customSongs.map((s) => s.toJson()).toList(),
+              });
             } else {
-              final qLower = query.toLowerCase();
-              for (final s in customSongs) {
-                if (s.title.toLowerCase().contains(qLower) ||
-                    s.artist.toLowerCase().contains(qLower) ||
-                    s.sections.any((sec) =>
-                        sec.lines.any((l) => l.toLowerCase().contains(qLower)))) {
-                  results.add(s.toJson());
-                }
-              }
+              final ranked = SongSearchRanker.rankSongs(customSongs, query);
+              replyPort?.send({
+                'id': id,
+                'results': ranked.map((s) => s.toJson()).toList(),
+              });
             }
-            replyPort?.send({'id': id, 'results': results});
             return;
           }
 
-          // 1. Search custom songs first
-          if (query.isNotEmpty) {
-            final qLower = query.toLowerCase();
-            for (final s in customSongs) {
-              if (s.title.toLowerCase().contains(qLower) ||
-                  s.artist.toLowerCase().contains(qLower) ||
-                  s.sections.any((sec) =>
-                      sec.lines.any((l) => l.toLowerCase().contains(qLower)))) {
-                results.add(s.toJson());
-                matchedIds.add(s.id);
-              }
+          if (query.isEmpty) {
+            replyPort?.send({'id': id, 'results': <Map<String, dynamic>>[]});
+            return;
+          }
+
+          final qPrep = SongSearchRanker.prepareQuery(query);
+          final candidates = <SongItem>[];
+          final matchedIds = <String>{};
+
+          // 1. Gather custom songs matching query
+          for (final s in customSongs) {
+            final score = SongSearchRanker.scoreSong(
+              title: s.title,
+              artist: s.artist,
+              sections: s.sections,
+              queryLower: qPrep.queryLower,
+              evalTokens: qPrep.evalTokens,
+            );
+            if (score > 0) {
+              candidates.add(s);
+              matchedIds.add(s.id);
             }
           }
 
-          // 2. Query SQLite FTS5
-          if (db != null && query.isNotEmpty) {
-            final ftsTokens = query
-                .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-                .split(RegExp(r'\s+'))
-                .where((w) => w.isNotEmpty)
-                .map((w) => '"$w"*')
-                .join(' ');
+          // 2. Query SQLite FTS5 with BM25 ranking
+          if (db != null && qPrep.ftsTokens.isNotEmpty) {
+            final ResultSet ftsRows = db!.select('''
+              SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
+                     bm25(songs_fts, 20.0, 10.0, 1.0) as bm25_rank
+              FROM songs_fts f
+              JOIN songs s ON f.id = s.id
+              WHERE songs_fts MATCH ?
+              ORDER BY bm25_rank ASC
+              LIMIT 100
+            ''', [qPrep.ftsTokens]);
 
-            if (ftsTokens.isNotEmpty) {
-              final ResultSet ftsRows = db!.select('''
-                SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json
-                FROM songs_fts f
-                JOIN songs s ON f.id = s.id
-                WHERE songs_fts MATCH ?
-                LIMIT 100
-              ''', [ftsTokens]);
+            for (final row in ftsRows) {
+              final songId = row['id'] as String;
+              if (matchedIds.contains(songId)) continue;
+              matchedIds.add(songId);
 
-              for (final row in ftsRows) {
-                final songId = row['id'] as String;
-                if (matchedIds.contains(songId)) continue;
-                matchedIds.add(songId);
+              final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
+              final sections = sectionsRaw
+                  .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+                  .toList();
 
-                final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-                results.add({
-                  'id': songId,
-                  'title': row['title'] as String,
-                  'artist': row['artist'] as String,
-                  'key': (row['key'] as String?) ?? 'C',
-                  'ccli': (row['ccli'] as String?) ?? '',
-                  'category': (row['category'] as String?) ?? 'Worship',
-                  'sections': sectionsRaw,
-                });
-              }
+              candidates.add(SongItem(
+                id: songId,
+                title: row['title'] as String,
+                artist: row['artist'] as String,
+                key: (row['key'] as String?) ?? 'C',
+                ccli: (row['ccli'] as String?) ?? '',
+                category: (row['category'] as String?) ?? 'Worship',
+                sections: sections,
+              ));
             }
           }
 
-          replyPort?.send({'id': id, 'results': results});
+          final ranked = SongSearchRanker.rankSongs(candidates, query);
+          replyPort?.send({
+            'id': id,
+            'results': ranked.map((s) => s.toJson()).toList(),
+          });
         } catch (e) {
           replyPort?.send({'id': id, 'error': '$e'});
         }
