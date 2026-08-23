@@ -145,7 +145,31 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     await AlertEditorModal.show(
       context,
       initial: initial,
-      onSaveAndBroadcast: (item) => _broadcastAlert(item),
+      onSave: (savedItem) {
+        setState(() {
+          final idx = _presets.indexWhere((p) => p.id == savedItem.id);
+          if (idx >= 0) {
+            _presets[idx] = savedItem;
+          } else {
+            _presets.insert(0, savedItem);
+          }
+        });
+        GlassSnackbar.show(
+          context,
+          type: SnackType.success,
+          title: 'Template Saved',
+          message: 'Alert template "${savedItem.category}" updated successfully.',
+        );
+      },
+      onSaveAndBroadcast: (item) {
+        setState(() {
+          final idx = _presets.indexWhere((p) => p.id == item.id);
+          if (idx >= 0) {
+            _presets[idx] = item;
+          }
+        });
+        _broadcastAlert(item);
+      },
     );
   }
 

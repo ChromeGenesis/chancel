@@ -147,7 +147,7 @@ void main(List<String> args) async {
       size: Size(1380, 860),
       minimumSize: Size(1040, 680),
       center: true,
-      backgroundColor: Colors.black,
+      backgroundColor: Colors.transparent,
       skipTaskbar: false,
       title: 'Rhema Live',
     );

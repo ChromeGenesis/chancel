@@ -8,19 +8,22 @@ import 'glass_widgets.dart';
 class AlertEditorModal extends StatefulWidget {
   final AlertItem initialItem;
   final bool isNew;
-  final ValueChanged<AlertItem> onSaveAndBroadcast;
+  final ValueChanged<AlertItem>? onSave;
+  final ValueChanged<AlertItem>? onSaveAndBroadcast;
 
   const AlertEditorModal({
     super.key,
     required this.initialItem,
     required this.isNew,
-    required this.onSaveAndBroadcast,
+    this.onSave,
+    this.onSaveAndBroadcast,
   });
 
   static Future<void> show(
     BuildContext context, {
     AlertItem? initial,
-    required ValueChanged<AlertItem> onSaveAndBroadcast,
+    ValueChanged<AlertItem>? onSave,
+    ValueChanged<AlertItem>? onSaveAndBroadcast,
   }) {
     final isNew = initial == null;
     final item =
@@ -42,6 +45,7 @@ class AlertEditorModal extends StatefulWidget {
       builder: (ctx) => AlertEditorModal(
         initialItem: item,
         isNew: isNew,
+        onSave: onSave,
         onSaveAndBroadcast: onSaveAndBroadcast,
       ),
     );
@@ -58,8 +62,6 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
   late String _selectedStyle;
   late String _selectedSpeed;
   late int _selectedLoopCount;
-
-
 
   @override
   void initState() {
@@ -78,7 +80,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
     super.dispose();
   }
 
-  AlertItem _buildCurrentItem() {
+  AlertItem _buildCurrentItem({bool isLive = true}) {
     return widget.initialItem.copyWith(
       text: _textController.text.trim().isEmpty
           ? 'Alert notice text preview...'
@@ -88,14 +90,24 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
       style: _selectedStyle,
       speed: _selectedSpeed,
       loopCount: _selectedLoopCount,
-      isLive: true,
+      isLive: isLive,
     );
   }
 
-  void _save() {
-    final item = _buildCurrentItem();
-    widget.onSaveAndBroadcast(item);
+  void _savePresetOnly() {
+    final item = _buildCurrentItem(isLive: false);
     Navigator.of(context).pop();
+    if (widget.onSave != null) {
+      widget.onSave!(item);
+    } else if (widget.onSaveAndBroadcast != null) {
+      widget.onSaveAndBroadcast!(item);
+    }
+  }
+
+  void _saveAndBroadcast() {
+    final item = _buildCurrentItem(isLive: true);
+    Navigator.of(context).pop();
+    widget.onSaveAndBroadcast?.call(item);
   }
 
   @override
@@ -107,22 +119,31 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
       width: 620,
       maxHeight: 700,
       icon: Icon(Icons.campaign_outlined, color: colors.primary, size: 20),
-      title: widget.isNew ? 'New Live Alert' : 'Edit Alert Preset',
+      title: widget.isNew ? 'New Alert Preset' : 'Edit Alert Preset',
       subtitle: 'Configure scrolling lower-third marquee banner for projection',
       actions: [
         GlassButton(
           label: 'Cancel',
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         GlassButton(
-          icon: const Icon(Icons.bolt, size: 14),
-          label: 'Broadcast Alert Live',
-          isPrimary: true,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
-          onPressed: _save,
+          icon: const Icon(Icons.bookmark_outline, size: 14),
+          label: 'Save Template',
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          onPressed: _savePresetOnly,
         ),
+        if (widget.onSaveAndBroadcast != null) ...[
+          const SizedBox(width: 8),
+          GlassButton(
+            icon: const Icon(Icons.bolt, size: 14),
+            label: 'Broadcast Live',
+            isPrimary: true,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+            onPressed: _saveAndBroadcast,
+          ),
+        ],
       ],
       body: SingleChildScrollView(
         child: Column(

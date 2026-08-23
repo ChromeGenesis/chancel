@@ -27,21 +27,12 @@ class LiveAlertTransportStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            colors.primary.withAlpha(isDark ? 35 : 45),
-            colors.surface.withAlpha(isDark ? 160 : 200),
-          ],
-        ),
+        color: colors.surface.withAlpha(isDark ? 140 : 180),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.primary.withAlpha(120), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: colors.goldGlow,
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(
+          color: colors.border.withAlpha(isDark ? 50 : 35),
+          width: 1.0,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -128,7 +119,7 @@ class LiveAlertTransportStrip extends StatelessWidget {
           Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: Colors.black,
+              color: isDark ? Colors.black : const Color(0xFF1E293B),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: colors.border.withAlpha(isDark ? 45 : 30),

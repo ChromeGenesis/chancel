@@ -192,11 +192,20 @@ class SongEngine {
 
       try {
         _db = sqlite3.open(dbFile.path);
-        _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
+        _db!.execute("INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');");
       } catch (openErr) {
         Logger.error(
           'Corrupted songs database detected, restoring from asset: $openErr',
         );
+        try {
+          _db?.close();
+        } catch (_) {}
+        _db = null;
+        try {
+          if (dbFile.existsSync()) {
+            dbFile.deleteSync();
+          }
+        } catch (_) {}
         await dbFile.writeAsBytes(bytes, flush: true);
         _db = sqlite3.open(dbFile.path);
       }

@@ -60,11 +60,11 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   void _setupMarquee() {
     if (!mounted || _lastContainerWidth <= 0) return;
 
-    final fontSize = widget.isPreview ? 10.0 : 20.0;
+    final fontSize = widget.isPreview ? 13.0 : 26.0;
     final textStyle = OutfitStyle.get(
       fontSize: fontSize,
-      fontWeight: FontWeight.w600,
-      letterSpacing: 0.4,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 0.5,
     );
 
     final textPainter = TextPainter(
@@ -101,10 +101,10 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   Widget build(BuildContext context) {
     final colors = AlertThemeColors.forStyle(widget.alert.style);
     final isPreview = widget.isPreview;
-    final height = isPreview ? 27.0 : 54.0;
-    final iconSize = isPreview ? 11.0 : 20.0;
-    final badgeFontSize = isPreview ? 8.5 : 13.0;
-    final textFontSize = isPreview ? 10.0 : 20.0;
+    final height = isPreview ? 34.0 : 64.0;
+    final iconSize = isPreview ? 14.0 : 26.0;
+    final badgeFontSize = isPreview ? 10.5 : 16.0;
+    final textFontSize = isPreview ? 13.0 : 26.0;
 
     return AnimatedSlide(
       offset: Offset.zero,
@@ -120,7 +120,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
             colors: [colors.bgStart, colors.bgEnd],
           ),
           border: Border(
-            top: BorderSide(color: colors.border, width: isPreview ? 1.0 : 1.5),
+            top: BorderSide(color: colors.border, width: isPreview ? 1.2 : 2.0),
           ),
         ),
         child: Row(
@@ -129,8 +129,8 @@ class _TvAlertTickerState extends State<TvAlertTicker>
             Container(
               height: double.infinity,
               padding: EdgeInsets.symmetric(
-                horizontal: isPreview ? 8 : 16,
-                vertical: isPreview ? 2 : 6,
+                horizontal: isPreview ? 10 : 22,
+                vertical: isPreview ? 4 : 8,
               ),
               decoration: BoxDecoration(
                 color: colors.badgeBg,
@@ -143,13 +143,13 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                     size: iconSize,
                     color: colors.badgeText,
                   ),
-                  SizedBox(width: isPreview ? 4 : 8),
+                  SizedBox(width: isPreview ? 6 : 10),
                   Text(
                     widget.alert.category.toUpperCase(),
                     style: OutfitStyle.get(
                       fontSize: badgeFontSize,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: 1.0,
+                      letterSpacing: 1.2,
                       color: colors.badgeText,
                     ),
                   ),
@@ -195,14 +195,14 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                           softWrap: false,
                           style: OutfitStyle.get(
                             fontSize: textFontSize,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.4,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
                             color: colors.textColor,
                             shadows: [
                               Shadow(
-                                color: Colors.black.withAlpha(200),
-                                blurRadius: isPreview ? 2 : 4,
-                                offset: const Offset(0, 1),
+                                color: Colors.black.withAlpha(220),
+                                blurRadius: isPreview ? 3 : 6,
+                                offset: const Offset(0, 1.5),
                               ),
                             ],
                           ),
