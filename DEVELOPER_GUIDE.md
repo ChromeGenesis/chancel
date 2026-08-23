@@ -33,6 +33,7 @@
 | **`InfoPill`** | `lib/widgets/shared/info_pill.dart` | Standard mini metadata badge for durations, loops, speeds, tags, and stats. Replaces raw `Container(padding, BoxDecoration)` pills. |
 | **`DeckFab`** | `lib/widgets/shared/deck_fab.dart` | Floating action pill button for operator decks/views with hover glow and keyboard shortcut badge. |
 | **`ScriptureSheetShell`** | `lib/widgets/shared/scripture_sheet_shell.dart` | Frosted-glass 60%-viewport bottom-sheet container with header row (icon + title + optional actions + close button). Use as the root widget inside `showModalBottomSheet` for scripture/transcript overlays. |
+| **`HighlightedText`** | `lib/widgets/shared/highlighted_text.dart` | Renders text with query term matches highlighted via customizable `highlightStyle`. Used in search results across titles, artists, and lyrics. |
 
 ---
 

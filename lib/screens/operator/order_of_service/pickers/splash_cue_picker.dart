@@ -7,13 +7,13 @@ import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
 import '../../../../widgets/shared/app_icon_registry.dart';
 
-class LogoPresetItem {
+class SplashPresetItem {
   final String id;
   final String title;
   final String subtitle;
   final IconData icon;
 
-  const LogoPresetItem({
+  const SplashPresetItem({
     required this.id,
     required this.title,
     required this.subtitle,
@@ -21,24 +21,26 @@ class LogoPresetItem {
   });
 }
 
-class LogoCuePicker extends StatelessWidget {
-  final String selectedLogoPreset;
-  final ValueChanged<LogoPresetItem> onPresetSelected;
+typedef LogoPresetItem = SplashPresetItem;
 
-  const LogoCuePicker({
+class SplashCuePicker extends StatelessWidget {
+  final String selectedSplashPreset;
+  final ValueChanged<SplashPresetItem> onPresetSelected;
+
+  const SplashCuePicker({
     super.key,
-    required this.selectedLogoPreset,
+    required this.selectedSplashPreset,
     required this.onPresetSelected,
   });
 
-  List<LogoPresetItem> _getPresets() {
-    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.logo);
-    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultLogoPresets;
-    return items.map((p) => LogoPresetItem(
+  List<SplashPresetItem> _getPresets() {
+    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.splash);
+    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultSplashPresets;
+    return items.map((p) => SplashPresetItem(
       id: p.id,
       title: p.title,
       subtitle: p.subtitle,
-      icon: AppIconRegistry.resolve(p.iconName, fallback: Icons.church_outlined),
+      icon: AppIconRegistry.resolve(p.iconName, fallback: Icons.flare_outlined),
     )).toList();
   }
 
@@ -52,7 +54,7 @@ class LogoCuePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Select Church Identity / Screen Preset',
+          'Select Church Splash / Screen Preset',
           style: OutfitStyle.get(
             fontSize: 12,
             fontWeight: FontWeight.bold,
@@ -71,7 +73,7 @@ class LogoCuePicker extends StatelessWidget {
             itemCount: presets.length,
             itemBuilder: (ctx, idx) {
               final preset = presets[idx];
-              final isChosen = selectedLogoPreset == preset.id;
+              final isChosen = selectedSplashPreset == preset.id;
               return HoverBuilder(
                 builder: (context, isHovered) {
                   return GestureDetector(
@@ -119,26 +121,33 @@ class LogoCuePicker extends StatelessWidget {
                               children: [
                                 Text(
                                   preset.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: OutfitStyle.get(
-                                    fontSize: 11.5,
-                                    fontWeight: isChosen ? FontWeight.bold : FontWeight.w600,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
                                     color: isChosen ? colors.emeraldLive : colors.foreground,
                                   ),
-                                ),
-                                Text(
-                                  preset.subtitle,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: OutfitStyle.get(
-                                    fontSize: 10,
-                                    color: colors.textSecondary,
-                                  ),
                                 ),
+                                if (preset.subtitle.isNotEmpty)
+                                  Text(
+                                    preset.subtitle,
+                                    style: OutfitStyle.get(
+                                      fontSize: 10,
+                                      color: colors.textSecondary,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                               ],
                             ),
                           ),
+                          if (isChosen)
+                            Icon(
+                              Icons.check_circle,
+                              size: 16,
+                              color: colors.emeraldLive,
+                            ),
                         ],
                       ),
                     ),
@@ -152,3 +161,5 @@ class LogoCuePicker extends StatelessWidget {
     );
   }
 }
+
+typedef LogoCuePicker = SplashCuePicker;

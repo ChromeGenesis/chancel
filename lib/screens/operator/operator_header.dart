@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
-import '../../services/logo_templates.dart';
+import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
-import '../../widgets/logo_editor_modal.dart';
+import '../../widgets/splash_editor_modal.dart';
 
 class OperatorHeader extends StatefulWidget {
   final bool isListening;
@@ -52,18 +52,18 @@ class _OperatorHeaderState extends State<OperatorHeader> {
   void _toggleSplash() => _displaySync.toggleSplash();
 
   void _editSplash(BuildContext context) {
-    final store = LogoTemplateStore.instance;
-    final churchLogo = _displaySync.state.churchLogo;
+    final store = SplashTemplateStore.instance;
+    final churchSplash = _displaySync.state.churchSplash;
     final active =
-        store.byId(churchLogo.id) ??
-        (store.templates.isNotEmpty ? store.templates.first : ChurchLogoInfo());
-    LogoEditorModal.show(
+        store.byId(churchSplash.id) ??
+        (store.templates.isNotEmpty ? store.templates.first : ChurchSplashInfo());
+    SplashEditorModal.show(
       context,
-      initialLogo: active,
-      title: 'Edit Church Splash & Branding',
-      onSave: (logo) async {
-        await store.updateTemplate(logo);
-        _displaySync.updateChurchLogo(logo);
+      initialSplash: active,
+      title: 'Edit Church Splash Screen',
+      onSave: (splash) async {
+        await store.updateTemplate(splash);
+        _displaySync.updateChurchSplash(splash);
       },
     );
   }
@@ -74,7 +74,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
     final colors = context.colors;
     final isSplashActive =
         state.isLive &&
-        state.contentType == ContentType.logo &&
+        state.contentType == ContentType.splash &&
         !state.isBlack &&
         !state.isClear;
 

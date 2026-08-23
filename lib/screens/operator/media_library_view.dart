@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/display_sync.dart';
-import '../../services/logo_photo_picker.dart';
 import '../../services/media_engine.dart';
+import '../../services/splash_photo_picker.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 import 'media/media_photos_grid.dart';

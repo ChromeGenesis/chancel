@@ -3,23 +3,23 @@ import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
-import '../../../services/logo_templates.dart';
+import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
-import '../../../widgets/church_logo_view.dart';
-import '../../../widgets/logo_editor_modal.dart';
-import 'logo_template_card.dart';
+import '../../../widgets/church_splash_view.dart';
+import '../../../widgets/splash_editor_modal.dart';
+import 'splash_template_card.dart';
 
-/// Presentation deck for browsing, applying, editing and creating church logo templates.
-class MediaLogoDeck extends StatefulWidget {
-  const MediaLogoDeck({super.key});
+/// Presentation deck for browsing, applying, editing and creating church splash templates.
+class MediaSplashDeck extends StatefulWidget {
+  const MediaSplashDeck({super.key});
 
   @override
-  State<MediaLogoDeck> createState() => _MediaLogoDeckState();
+  State<MediaSplashDeck> createState() => _MediaSplashDeckState();
 }
 
-class _MediaLogoDeckState extends State<MediaLogoDeck> {
+class _MediaSplashDeckState extends State<MediaSplashDeck> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
-  final LogoTemplateStore _store = LogoTemplateStore.instance;
+  final SplashTemplateStore _store = SplashTemplateStore.instance;
 
   @override
   void initState() {
@@ -39,26 +39,26 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
     if (mounted) setState(() {});
   }
 
-  bool get _isLogoLive {
+  bool get _isSplashLive {
     final state = _displaySync.state;
     return state.isLive &&
-        state.contentType == ContentType.logo &&
+        state.contentType == ContentType.splash &&
         !state.isBlack &&
         !state.isClear;
   }
 
-  void _apply(ChurchLogoInfo logo) {
-    _displaySync.updateChurchLogo(logo);
-    _displaySync.showLogo();
+  void _apply(ChurchSplashInfo splash) {
+    _displaySync.updateChurchSplash(splash);
+    _displaySync.showSplash();
   }
 
-  Future<void> _edit(ChurchLogoInfo logo) async {
-    final isBuiltIn = logo.id.startsWith('tpl-');
-    final style = logoTemplateById(logo.template);
-    await LogoEditorModal.show(
+  Future<void> _edit(ChurchSplashInfo splash) async {
+    final isBuiltIn = splash.id.startsWith('tpl-');
+    final style = splashTemplateById(splash.template);
+    await SplashEditorModal.show(
       context,
-      initialLogo: logo,
-      title: isBuiltIn ? 'Edit ${style.label}' : 'Edit ${logo.name}',
+      initialSplash: splash,
+      title: isBuiltIn ? 'Edit ${style.label}' : 'Edit ${splash.name}',
       onSave: (edited) async {
         await _store.updateTemplate(edited);
         _apply(edited);
@@ -66,18 +66,18 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
     );
   }
 
-  Future<void> _delete(ChurchLogoInfo logo) async {
+  Future<void> _delete(ChurchSplashInfo splash) async {
     final confirmed = await showDialog<bool>(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.colors.surface,
         title: Text(
-          'Delete "${logo.name}"?',
+          'Delete "${splash.name}"?',
           style: OutfitStyle.get(fontSize: 15, color: ctx.colors.foreground),
         ),
         content: Text(
-          'This saved logo template will be removed. This cannot be undone.',
+          'This saved splash template will be removed. This cannot be undone.',
           style: OutfitStyle.get(
             fontSize: 12,
             color: ctx.colors.textSecondary,
@@ -102,8 +102,8 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
       ),
     );
     if (confirmed != true) return;
-    await _store.deleteTemplate(logo.id);
-    if (_displaySync.state.churchLogo.id == logo.id) {
+    await _store.deleteTemplate(splash.id);
+    if (_displaySync.state.churchSplash.id == splash.id) {
       final next = _store.templates.isNotEmpty ? _store.templates.first : null;
       if (next != null) _apply(next);
     }
@@ -111,14 +111,14 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
 
   Future<void> _createNewTemplate() async {
     final active =
-        _store.byId(_displaySync.state.churchLogo.id) ??
+        _store.byId(_displaySync.state.churchSplash.id) ??
         (_store.templates.isNotEmpty ? _store.templates.first : null);
-    await LogoEditorModal.show(
+    await SplashEditorModal.show(
       context,
-      initialLogo: active ?? ChurchLogoInfo(),
-      title: 'New Logo Template',
-      onSave: (logo) async {
-        final saved = await _store.addTemplate(logo);
+      initialSplash: active ?? ChurchSplashInfo(),
+      title: 'New Splash Template',
+      onSave: (splash) async {
+        final saved = await _store.addTemplate(splash);
         _apply(saved);
       },
     );
@@ -138,42 +138,30 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
 
     final state = _displaySync.state;
     final templates = _store.templates;
-    final isLogoLive = _isLogoLive;
+    final isSplashLive = _isSplashLive;
 
     return GridView.builder(
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 4,
         crossAxisSpacing: 10,
         mainAxisSpacing: 10,
-        childAspectRatio: 1.0,
+        childAspectRatio: 1.38,
       ),
       itemCount: templates.length + 1,
       itemBuilder: (ctx, idx) {
         if (idx < templates.length) {
           final tpl = templates[idx];
-          final style = logoTemplateById(tpl.template);
-          final isSelected = state.churchLogo.id == tpl.id;
+          final isSelected = state.churchSplash.id == tpl.id;
           final isBuiltIn = tpl.id.startsWith('tpl-');
-          final noPhoto = tpl.template == 'photo' && !tpl.hasPhoto;
-          final blankWithPhoto = tpl.template == 'blank' && tpl.hasPhoto;
-          return LogoTemplateCard(
-            label: isBuiltIn ? style.label : tpl.name,
-            icon: style.icon,
-            description: noPhoto
-                ? 'No photo'
-                : blankWithPhoto
-                ? 'Photo, no text'
-                : style.description,
-            noPhoto: noPhoto,
+          return SplashTemplateCard(
             isSelected: isSelected,
-            isLive: isSelected && isLogoLive,
-            badge: isBuiltIn ? null : 'CUSTOM',
-            preview: ChurchLogoView(
+            isLive: isSelected && isSplashLive,
+            preview: ChurchSplashView(
               logo: tpl,
               fontFamily: state.theme.fontFamily,
-              nameFontSize: 14,
-              taglineFontSize: 5.5,
-              emblemSize: 26,
+              nameFontSize: 14.5,
+              taglineFontSize: 6.0,
+              emblemSize: 30,
             ),
             onTap: () => _apply(tpl),
             onEdit: () => _edit(tpl),
@@ -181,8 +169,10 @@ class _MediaLogoDeckState extends State<MediaLogoDeck> {
           );
         }
 
-        return NewLogoTemplateCard(onTap: _createNewTemplate);
+        return NewSplashTemplateCard(onTap: _createNewTemplate);
       },
     );
   }
 }
+
+typedef MediaLogoDeck = MediaSplashDeck;

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/song_engine.dart';
+import '../../services/song_search_ranker.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 import '../../widgets/new_song_modal.dart';
@@ -76,6 +77,11 @@ class _SongsViewState extends State<SongsView> {
         setState(() {
           _filteredSongs = results;
         });
+        if (results.isNotEmpty &&
+            (widget.selectedSong == null ||
+                !results.any((s) => s.id == widget.selectedSong?.id))) {
+          widget.onSelectSong(results.first);
+        }
       }
     });
   }
@@ -210,292 +216,322 @@ class _SongsViewState extends State<SongsView> {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
+    final searchQuery = _searchController.text.trim();
 
     return ListenableBuilder(
       listenable: displaySync,
       builder: (context, _) {
         return Row(
           children: [
-        // Song Library
-        Expanded(
-          flex: 4,
-          child: Column(
-            children: [
-              Row(
+            // Song Library
+            Expanded(
+              flex: 4,
+              child: Column(
                 children: [
-                  Expanded(
-                    child: DebouncedSearchField(
-                      controller: _searchController,
-                      focusNode: widget.searchFocusNode,
-                      hintText: 'Search songs & hymns...',
-                      onDebouncedChanged: (_) => _filterSongs(),
-                      onSubmitted: () {
-                        if (_filteredSongs.isNotEmpty) {
-                          // Always target the top matching song from search
-                          final songToPush = _filteredSongs.first;
-                          widget.onSelectSong(songToPush);
-                          if (songToPush.sections.isNotEmpty) {
-                            final firstSection = songToPush.sections.first;
-                            DisplaySyncService.instance.setLiveSongSlide(
-                              LiveSongSlidePayload(
-                                songId: songToPush.id,
-                                songTitle: songToPush.title,
-                                songArtist: songToPush.artist,
-                                sectionName: firstSection.name,
-                                lines: firstSection.lines,
-                                slideIndex: 0,
-                                totalSlides: songToPush.sections.length,
-                              ),
-                            );
-                          }
-                        }
-                      },
-                      debounceMs: 100,
-                      fontSize: 12,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GlassIconButton(
-                    icon: Icons.add,
-                    tooltip: 'Add Custom Song',
-                    onPressed: () {
-                      NewSongModal.show(
-                        context,
-                        onSongAdded: () {
-                          widget.onSongAdded();
-                          _filterSongs();
-                        },
-                      );
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: DebouncedSearchField(
+                          controller: _searchController,
+                          focusNode: widget.searchFocusNode,
+                          hintText: 'Search songs & hymns...',
+                          onDebouncedChanged: (_) => _filterSongs(),
+                          onSubmitted: () {
+                            if (_filteredSongs.isNotEmpty) {
+                              // Always target the top matching song from search
+                              final songToPush = _filteredSongs.first;
+                              widget.onSelectSong(songToPush);
+                              if (songToPush.sections.isNotEmpty) {
+                                final lyricMatch = searchQuery.isNotEmpty
+                                    ? SongSearchRanker.findBestLyricMatch(
+                                        songToPush,
+                                        searchQuery,
+                                      )
+                                    : null;
+                                final targetIndex = (lyricMatch != null &&
+                                        lyricMatch.sectionIndex <
+                                            songToPush.sections.length)
+                                    ? lyricMatch.sectionIndex
+                                    : 0;
+                                final targetSection =
+                                    songToPush.sections[targetIndex];
 
-              // Filter Tabs (All vs Custom)
-              Row(
-                children: [
-                  GlassChip(
-                    label: 'All Songs (${_songEngine.songs.length})',
-                    isSelected: _selectedFilter == 'all',
-                    onTap: () {
-                      setState(() => _selectedFilter = 'all');
-                      _filterSongs();
-                    },
-                  ),
-                  const SizedBox(width: 6),
-                  GlassChip(
-                    label: 'Custom (${_songEngine.customSongs.length})',
-                    icon: const Icon(Icons.star, size: 12),
-                    isSelected: _selectedFilter == 'custom',
-                    onTap: () {
-                      setState(() => _selectedFilter = 'custom');
-                      _filterSongs();
-                    },
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Optimized Smooth Scrolling Song List
-              Expanded(
-                child: _filteredSongs.isEmpty
-                    ? _buildSongListEmptyState(colors)
-                    : ListView.builder(
-                        itemCount: _filteredSongs.length,
-                        itemExtent: 54.0,
-                        physics: const BouncingScrollPhysics(),
-                        itemBuilder: (ctx, idx) {
-                          final song = _filteredSongs[idx];
-                          final isCustom = _songEngine.isCustomSong(song.id);
-                            return SongListTile(
-                            song: song,
-                            isSelected: widget.selectedSong?.id == song.id,
-                            onTap: () => widget.onSelectSong(song),
-                            onEdit: isCustom
-                                ? () => _openEditSongModal(song)
-                                : null,
-                            onDelete: isCustom
-                                ? () => _confirmDeleteSong(song)
-                                : null,
+                                DisplaySyncService.instance.setLiveSongSlide(
+                                  LiveSongSlidePayload(
+                                    songId: songToPush.id,
+                                    songTitle: songToPush.title,
+                                    songArtist: songToPush.artist,
+                                    sectionName: targetSection.name,
+                                    lines: targetSection.lines,
+                                    slideIndex: targetIndex,
+                                    totalSlides: songToPush.sections.length,
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                          debounceMs: 100,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      GlassIconButton(
+                        icon: Icons.add,
+                        tooltip: 'Add Custom Song',
+                        onPressed: () {
+                          NewSongModal.show(
+                            context,
+                            onSongAdded: () {
+                              widget.onSongAdded();
+                              _filterSongs();
+                            },
                           );
                         },
                       ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
 
-        // Song Sections Clicker
-        Expanded(
-          flex: 6,
-          child: widget.selectedSong == null
-              ? const Center(
-                  child: MediaEmptyState(
-                    icon: Icons.library_music_outlined,
-                    title: 'No Song Selected',
-                    subtitle: 'Select a song from library to view and project slides',
-                  ),
-                )
-              : GlassMorphicCard(
-                  padding: const EdgeInsets.all(14),
-                  style: const GlassCardStyle(
-                    backgroundAlpha: 45,
-                    borderAlpha: 40,
-                    blurSigma: 0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // Filter Tabs (All vs Custom)
+                  Row(
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.selectedSong!.title,
-                                  style: OutfitStyle.get(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color: colors.foreground,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                Text(
-                                  '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
-                                  style: OutfitStyle.get(
-                                    fontSize: 11,
-                                    color: colors.primary,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ],
-                            ),
+                      GlassChip(
+                        label: 'All Songs (${_songEngine.songs.length})',
+                        isSelected: _selectedFilter == 'all',
+                        onTap: () {
+                          setState(() => _selectedFilter = 'all');
+                          _filterSongs();
+                        },
+                      ),
+                      const SizedBox(width: 6),
+                      GlassChip(
+                        label: 'Custom (${_songEngine.customSongs.length})',
+                        icon: const Icon(Icons.star, size: 12),
+                        isSelected: _selectedFilter == 'custom',
+                        onTap: () {
+                          setState(() => _selectedFilter = 'custom');
+                          _filterSongs();
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Optimized Smooth Scrolling Song List
+                  Expanded(
+                    child: _filteredSongs.isEmpty
+                        ? _buildSongListEmptyState(colors)
+                        : ListView.builder(
+                            itemCount: _filteredSongs.length,
+                            physics: const BouncingScrollPhysics(),
+                            itemBuilder: (ctx, idx) {
+                              final song = _filteredSongs[idx];
+                              final isCustom = _songEngine.isCustomSong(song.id);
+                              return SongListTile(
+                                song: song,
+                                isSelected: widget.selectedSong?.id == song.id,
+                                searchQuery: _searchController.text,
+                                onTap: () => widget.onSelectSong(song),
+                                onEdit: isCustom
+                                    ? () => _openEditSongModal(song)
+                                    : null,
+                                onDelete: isCustom
+                                    ? () => _confirmDeleteSong(song)
+                                    : null,
+                              );
+                            },
                           ),
-                          const SizedBox(width: 8),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Song Sections Clicker
+            Expanded(
+              flex: 6,
+              child: widget.selectedSong == null
+                  ? const Center(
+                      child: MediaEmptyState(
+                        icon: Icons.library_music_outlined,
+                        title: 'No Song Selected',
+                        subtitle:
+                            'Select a song from library to view and project slides',
+                      ),
+                    )
+                  : GlassMorphicCard(
+                      padding: const EdgeInsets.all(14),
+                      style: const GlassCardStyle(
+                        backgroundAlpha: 45,
+                        borderAlpha: 40,
+                        blurSigma: 0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Row(
-                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              if (_songEngine.isCustomSong(widget.selectedSong!.id)) ...[
-                                GlassIconButton(
-                                  icon: Icons.edit_outlined,
-                                  tooltip: 'Edit this song',
-                                  iconColor: colors.goldPrimary,
-                                  onPressed: () => _openEditSongModal(widget.selectedSong!),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      widget.selectedSong!.title,
+                                      style: OutfitStyle.get(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        color: colors.foreground,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    Text(
+                                      '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
+                                      style: OutfitStyle.get(
+                                        fontSize: 11,
+                                        color: colors.primary,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(width: 6),
-                                GlassIconButton(
-                                  icon: Icons.delete_outline,
-                                  tooltip: 'Delete this song',
-                                  iconColor: colors.roseDanger,
-                                  onPressed: () => _confirmDeleteSong(widget.selectedSong!),
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                              Text(
-                                'Click any slide to project live',
-                                style: OutfitStyle.get(
-                                  fontSize: 10,
-                                  color: colors.textMuted,
-                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (_songEngine.isCustomSong(
+                                      widget.selectedSong!.id)) ...[
+                                    GlassIconButton(
+                                      icon: Icons.edit_outlined,
+                                      tooltip: 'Edit this song',
+                                      iconColor: colors.goldPrimary,
+                                      onPressed: () => _openEditSongModal(
+                                          widget.selectedSong!),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    GlassIconButton(
+                                      icon: Icons.delete_outline,
+                                      tooltip: 'Delete this song',
+                                      iconColor: colors.roseDanger,
+                                      onPressed: () => _confirmDeleteSong(
+                                          widget.selectedSong!),
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                  Text(
+                                    'Click any slide to project live',
+                                    style: OutfitStyle.get(
+                                      fontSize: 10,
+                                      color: colors.textMuted,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: ListView.separated(
-                          itemCount: widget.selectedSong!.sections.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (ctx, idx) {
-                            final section = widget.selectedSong!.sections[idx];
-                            final isLive =
-                                displaySync.state.contentType ==
-                                    ContentType.song &&
-                                displaySync.state.activeSongSlide?.songId ==
-                                    widget.selectedSong!.id &&
-                                displaySync.state.activeSongSlide?.slideIndex ==
-                                    idx;
+                          const SizedBox(height: 10),
+                          Expanded(
+                            child: ListView.separated(
+                              itemCount: widget.selectedSong!.sections.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (ctx, idx) {
+                                final section =
+                                    widget.selectedSong!.sections[idx];
+                                final isLive = displaySync.state.contentType ==
+                                        ContentType.song &&
+                                    displaySync.state.activeSongSlide?.songId ==
+                                        widget.selectedSong!.id &&
+                                    displaySync.state.activeSongSlide
+                                            ?.slideIndex ==
+                                        idx;
 
-                            return GlassMorphicCard(
-                              isSelected: isLive,
-                              padding: const EdgeInsets.all(12),
-                              onTap: () {
-                                displaySync.setLiveSongSlide(
-                                  LiveSongSlidePayload(
-                                    songId: widget.selectedSong!.id,
-                                    songTitle: widget.selectedSong!.title,
-                                    songArtist: widget.selectedSong!.artist,
-                                    sectionName: section.name,
-                                    lines: section.lines,
-                                    slideIndex: idx,
-                                    totalSlides:
-                                        widget.selectedSong!.sections.length,
+                                return GlassMorphicCard(
+                                  isSelected: isLive,
+                                  padding: const EdgeInsets.all(12),
+                                  onTap: () {
+                                    displaySync.setLiveSongSlide(
+                                      LiveSongSlidePayload(
+                                        songId: widget.selectedSong!.id,
+                                        songTitle: widget.selectedSong!.title,
+                                        songArtist: widget.selectedSong!.artist,
+                                        sectionName: section.name,
+                                        lines: section.lines,
+                                        slideIndex: idx,
+                                        totalSlides: widget
+                                            .selectedSong!.sections.length,
+                                      ),
+                                    );
+                                  },
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        section.name.toUpperCase(),
+                                        style: OutfitStyle.get(
+                                          color: colors.primary,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      ...section.lines.map((l) {
+                                        final parsed =
+                                            ParsedLyricLine.parse(l);
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 2.0),
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                parsed.hasTranslation
+                                                    ? parsed.primary
+                                                    : l,
+                                                style: OutfitStyle.get(
+                                                  color: colors.foreground,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              if (parsed.hasTranslation)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                          top: 1.5),
+                                                  child: Text(
+                                                    parsed.translation!,
+                                                    style: OutfitStyle.get(
+                                                      color: colors.primary
+                                                          .withAlpha(220),
+                                                      fontSize: 10.5,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        );
+                                      }),
+                                    ],
                                   ),
                                 );
                               },
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    section.name.toUpperCase(),
-                                    style: OutfitStyle.get(
-                                      color: colors.primary,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  ...section.lines.map((l) {
-                                    final parsed = ParsedLyricLine.parse(l);
-                                    return Padding(
-                                      padding: const EdgeInsets.symmetric(vertical: 2.0),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            parsed.hasTranslation ? parsed.primary : l,
-                                            style: OutfitStyle.get(
-                                              color: colors.foreground,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          if (parsed.hasTranslation)
-                                            Padding(
-                                              padding: const EdgeInsets.only(top: 1.5),
-                                              child: Text(
-                                                parsed.translation!,
-                                                style: OutfitStyle.get(
-                                                  color: colors.primary.withAlpha(220),
-                                                  fontSize: 10.5,
-                                                  fontStyle: FontStyle.italic,
-                                                ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    );
-                                  }),
-                                ],
-                               ),
-                             );
-                           },
-                         ),
-                       ),
-                     ],
-                   ),
-                 ),
-         ),
-       ],
-     );
-   },
- );
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

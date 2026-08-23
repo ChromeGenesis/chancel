@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'logger.dart';
-import 'logo_templates.dart';
 import 'media_engine.dart';
 import 'song_engine.dart';
+import 'splash_templates.dart';
 
 class DisplaySyncService extends ChangeNotifier {
   static final DisplaySyncService instance = DisplaySyncService._();
@@ -383,7 +383,7 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void toggleSplash() {
-    if (_target.contentType == ContentType.logo &&
+    if (_target.contentType == ContentType.splash &&
         _target.isLive &&
         !_target.isBlack &&
         !_target.isClear) {
@@ -409,12 +409,12 @@ class DisplaySyncService extends ChangeNotifier {
 
   /// Puts the splash / branding screen on the projector regardless of the current content.
   void showSplash() {
-    if (_target.contentType != ContentType.logo) {
+    if (_target.contentType != ContentType.splash) {
       _preSplashState = _target;
     }
     _commit(
       _target.copyWith(
-        contentType: ContentType.logo,
+        contentType: ContentType.splash,
         isLive: true,
         isBlack: false,
         isClear: false,
@@ -427,46 +427,51 @@ class DisplaySyncService extends ChangeNotifier {
   void setSplash() => toggleSplash();
   void setLogo() => toggleSplash();
 
-  /// Replaces the church branding / splash logo config (name, tagline, template, photo).
-  void updateChurchLogo(ChurchLogoInfo logo) {
-    _commit(_target.copyWith(churchLogo: logo));
+  /// Replaces the church branding / splash config (name, tagline, template, photo).
+  void updateChurchSplash(ChurchSplashInfo splash) {
+    _commit(_target.copyWith(churchSplash: splash));
   }
 
-  void updateSplash(ChurchLogoInfo splash) => updateChurchLogo(splash);
+  void updateChurchLogo(ChurchSplashInfo logo) => updateChurchSplash(logo);
+  void updateSplash(ChurchSplashInfo splash) => updateChurchSplash(splash);
 
-  /// Cycles to the next available logo template in LogoTemplateStore.
-  void nextLogoTemplate() {
-    final store = LogoTemplateStore.instance;
+  /// Cycles to the next available splash template in SplashTemplateStore.
+  void nextSplashTemplate() {
+    final store = SplashTemplateStore.instance;
     final templates = store.templates;
     if (templates.isEmpty) return;
-    final currentId = _target.churchLogo.id;
+    final currentId = _target.churchSplash.id;
     int idx = templates.indexWhere((t) => t.id == currentId);
     if (idx == -1) {
-      idx = templates.indexWhere((t) => t.template == _target.churchLogo.template);
+      idx = templates.indexWhere((t) => t.template == _target.churchSplash.template);
     }
     final nextIdx = idx == -1 ? 0 : (idx + 1) % templates.length;
-    updateChurchLogo(templates[nextIdx]);
-    if (_target.contentType == ContentType.logo) {
-      showLogo();
+    updateChurchSplash(templates[nextIdx]);
+    if (_target.contentType == ContentType.splash) {
+      showSplash();
     }
   }
 
-  /// Cycles to the previous available logo template in LogoTemplateStore.
-  void prevLogoTemplate() {
-    final store = LogoTemplateStore.instance;
+  void nextLogoTemplate() => nextSplashTemplate();
+
+  /// Cycles to the previous available splash template in SplashTemplateStore.
+  void prevSplashTemplate() {
+    final store = SplashTemplateStore.instance;
     final templates = store.templates;
     if (templates.isEmpty) return;
-    final currentId = _target.churchLogo.id;
+    final currentId = _target.churchSplash.id;
     int idx = templates.indexWhere((t) => t.id == currentId);
     if (idx == -1) {
-      idx = templates.indexWhere((t) => t.template == _target.churchLogo.template);
+      idx = templates.indexWhere((t) => t.template == _target.churchSplash.template);
     }
     final prevIdx = idx <= 0 ? templates.length - 1 : idx - 1;
-    updateChurchLogo(templates[prevIdx]);
-    if (_target.contentType == ContentType.logo) {
-      showLogo();
+    updateChurchSplash(templates[prevIdx]);
+    if (_target.contentType == ContentType.splash) {
+      showSplash();
     }
   }
+
+  void prevLogoTemplate() => prevSplashTemplate();
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _commit(_target.copyWith(theme: newTheme));
@@ -556,7 +561,7 @@ class DisplaySyncService extends ChangeNotifier {
         isVideoPlaying: false,
         videoPositionMs: 0,
         activeVideoPath: '',
-        contentType: ContentType.logo,
+        contentType: ContentType.splash,
       ),
     );
   }

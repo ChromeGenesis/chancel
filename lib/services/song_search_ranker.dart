@@ -202,4 +202,108 @@ abstract final class SongSearchRanker {
     scored.sort((a, b) => b.score.compareTo(a.score));
     return scored.map((item) => item.song).toList();
   }
+
+  /// Finds the single best matching lyric line across all sections of a [song] for a given [query].
+  static LyricMatchResult? findBestLyricMatch(SongItem song, String query) {
+    final clean = query.trim();
+    if (clean.length < 2) return null;
+
+    final qPrep = prepareQuery(clean);
+    if (qPrep.queryLower.isEmpty) return null;
+
+    LyricMatchResult? bestResult;
+    double bestScore = 0.0;
+
+    final totalTokens = qPrep.evalTokens.isNotEmpty ? qPrep.evalTokens.length : qPrep.rawTokens.length;
+    final tokensToMatch = qPrep.evalTokens.isNotEmpty ? qPrep.evalTokens : qPrep.rawTokens;
+
+    for (int secIdx = 0; secIdx < song.sections.length; secIdx++) {
+      final sec = song.sections[secIdx];
+      final isChorus = sec.name.toLowerCase().contains('chorus');
+
+      for (int lineIdx = 0; lineIdx < sec.lines.length; lineIdx++) {
+        final rawLine = sec.lines[lineIdx];
+        final parsed = ParsedLyricLine.parse(rawLine);
+
+        // Evaluate primary line
+        final pLower = parsed.primary.toLowerCase();
+        double lineScore = 0.0;
+        bool isFull = false;
+
+        if (pLower.contains(qPrep.queryLower)) {
+          lineScore += 1000.0;
+          isFull = true;
+        }
+
+        int matchedCount = 0;
+        for (final tok in tokensToMatch) {
+          if (tok.length >= 2 && pLower.contains(tok)) {
+            matchedCount++;
+          }
+        }
+
+        if (totalTokens > 0 && matchedCount > 0) {
+          lineScore += (matchedCount / totalTokens) * 500.0;
+        }
+
+        if (isChorus && lineScore > 0) {
+          lineScore += 50.0;
+        }
+
+        // Evaluate translation if present
+        if (parsed.hasTranslation) {
+          final tLower = parsed.translation!.toLowerCase();
+          if (tLower.contains(qPrep.queryLower)) {
+            lineScore += 800.0;
+            isFull = true;
+          }
+          int tMatched = 0;
+          for (final tok in tokensToMatch) {
+            if (tok.length >= 2 && tLower.contains(tok)) {
+              tMatched++;
+            }
+          }
+          if (totalTokens > 0 && tMatched > 0) {
+            lineScore += (tMatched / totalTokens) * 400.0;
+          }
+        }
+
+        if (lineScore > bestScore && (isFull || matchedCount >= 1 || (totalTokens <= 1 && matchedCount == totalTokens))) {
+          bestScore = lineScore;
+          bestResult = LyricMatchResult(
+            sectionIndex: secIdx,
+            sectionName: sec.name,
+            lineIndex: lineIdx,
+            lineText: parsed.primary,
+            translation: parsed.translation,
+            isFullPhraseMatch: isFull,
+            score: lineScore,
+          );
+        }
+      }
+    }
+
+    return bestResult;
+  }
+}
+
+/// Metadata about a matched lyric line in a song search result.
+class LyricMatchResult {
+  final int sectionIndex;
+  final String sectionName;
+  final int lineIndex;
+  final String lineText;
+  final String? translation;
+  final bool isFullPhraseMatch;
+  final double score;
+
+  const LyricMatchResult({
+    required this.sectionIndex,
+    required this.sectionName,
+    required this.lineIndex,
+    required this.lineText,
+    this.translation,
+    this.isFullPhraseMatch = false,
+    required this.score,
+  });
 }

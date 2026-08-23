@@ -164,10 +164,10 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                       child: Padding(
                         padding:
                             (state.contentType == ContentType.photo ||
-                                (state.contentType == ContentType.logo &&
-                                    (state.churchLogo.template == 'photo' ||
-                                        state.churchLogo.template == 'blank') &&
-                                    state.churchLogo.hasPhoto) ||
+                                (state.contentType == ContentType.splash &&
+                                    (state.churchSplash.template == 'photo' ||
+                                        state.churchSplash.template == 'blank') &&
+                                    state.churchSplash.hasPhoto) ||
                                 state.contentType == ContentType.video)
                             ? EdgeInsets.zero
                             : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

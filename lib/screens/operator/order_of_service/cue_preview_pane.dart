@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
-import '../../../services/logo_templates.dart';
 import '../../../services/song_engine.dart';
+import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
@@ -268,9 +268,9 @@ class CuePreviewPane extends StatelessWidget {
           ),
         );
 
-      case ServiceCueType.logo:
-        final currentTplId = cue.logoTemplateId ?? 'emblem';
-        final tpl = logoTemplateById(currentTplId);
+      case ServiceCueType.splash:
+        final currentTplId = cue.splashTemplateId ?? 'clean';
+        final tpl = splashTemplateById(currentTplId);
         final tplName = tpl.label;
 
         return Container(
@@ -312,13 +312,13 @@ class CuePreviewPane extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 6,
                 alignment: WrapAlignment.center,
-                children: kLogoTemplates.take(4).map((lt) {
+                children: kSplashTemplates.take(4).map((lt) {
                   final isChosen = currentTplId == lt.id;
                   return InkWell(
                     borderRadius: BorderRadius.circular(6),
                     onTap: onUpdateCue == null ? null : () {
                       final payload = Map<String, dynamic>.from(cue.payload);
-                      payload['logoTemplateId'] = lt.id;
+                      payload['splashTemplateId'] = lt.id;
                       onUpdateCue!(cue.copyWith(
                         title: 'Sanctuary Church ${lt.label}',
                         payload: payload,

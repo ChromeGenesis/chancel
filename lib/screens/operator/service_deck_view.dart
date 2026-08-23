@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/display_sync.dart';
-import '../../services/logo_photo_picker.dart';
-import '../../services/logo_templates.dart';
 import '../../services/media_engine.dart';
+import '../../services/splash_photo_picker.dart';
+import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/alert_editor_modal.dart';
 import '../../widgets/countdown_editor_modal.dart';
 import '../../widgets/glass_widgets.dart';
 import 'media/media_alerts_deck.dart';
 import 'media/media_countdowns_deck.dart';
-import 'media/media_logo_deck.dart';
+import 'media/media_splash_deck.dart';
 import 'media/media_tab_bar.dart';
 
 enum _ServiceDeckTab { templates, countdowns, alerts }
@@ -33,29 +33,29 @@ class ServiceDeckView extends StatefulWidget {
 class _ServiceDeckViewState extends State<ServiceDeckView> {
   _ServiceDeckTab _activeTab = _ServiceDeckTab.templates;
 
-  /// Attaches a picked photo to the currently-applied logo template card.
-  Future<void> _pickLogoPhoto() async {
-    final path = await pickAndStoreLogoPhoto();
+  /// Attaches a picked photo to the currently-applied splash template card.
+  Future<void> _pickSplashPhoto() async {
+    final path = await pickAndStoreSplashPhoto();
     if (path == null || !mounted) return;
 
-    final store = LogoTemplateStore.instance;
+    final store = SplashTemplateStore.instance;
     final displaySync = DisplaySyncService.instance;
     final active =
-        store.byId(displaySync.state.churchLogo.id) ??
+        store.byId(displaySync.state.churchSplash.id) ??
         (store.templates.isNotEmpty ? store.templates.first : null);
     if (active != null) {
       final updated = active.copyWith(imagePath: path);
       await store.updateTemplate(updated);
-      displaySync.updateChurchLogo(updated);
-      displaySync.showLogo();
+      displaySync.updateChurchSplash(updated);
+      displaySync.showSplash();
     }
     MediaEngine.instance.addPhoto(path);
     if (mounted) {
       GlassSnackbar.show(
         context,
         type: SnackType.success,
-        title: 'Emblem Photo Attached',
-        message: 'Attached photo to active logo template.',
+        title: 'Splash Photo Attached',
+        message: 'Attached photo to active splash template.',
       );
     }
   }
@@ -63,7 +63,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
   void _triggerPrimaryAction() {
     switch (_activeTab) {
       case _ServiceDeckTab.templates:
-        _pickLogoPhoto();
+        _pickSplashPhoto();
         break;
       case _ServiceDeckTab.countdowns:
         CountdownEditorModal.show(
@@ -152,13 +152,14 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                   child: Row(
                     children: [
                       MediaTabButton(
-                        icon: Icons.dashboard_customize_outlined,
-                        label: 'Templates',
+                        icon: Icons.flare_rounded,
+                        label: 'Splash',
                         isActive: _activeTab == _ServiceDeckTab.templates,
                         onTap: () => setState(
                           () => _activeTab = _ServiceDeckTab.templates,
                         ),
                       ),
+                      const SizedBox(width: 4),
                       MediaTabButton(
                         icon: Icons.timer_outlined,
                         label: 'Countdowns',
@@ -167,6 +168,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                           () => _activeTab = _ServiceDeckTab.countdowns,
                         ),
                       ),
+                      const SizedBox(width: 4),
                       MediaTabButton(
                         icon: Icons.campaign_outlined,
                         label: 'Alerts',
@@ -184,8 +186,8 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                   builder: (context) {
                     final (headerIcon, headerText) = switch (_activeTab) {
                       _ServiceDeckTab.templates => (
-                        Icons.dashboard_customize_outlined,
-                        'Branded church identity & logo templates',
+                        Icons.flare_rounded,
+                        'Church splash screen & broadcast identity presets',
                       ),
                       _ServiceDeckTab.countdowns => (
                         Icons.timer_outlined,
@@ -224,7 +226,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                 // ── Content area ──────────────────────────────────────────────
                 Expanded(
                   child: switch (_activeTab) {
-                    _ServiceDeckTab.templates => const MediaLogoDeck(),
+                    _ServiceDeckTab.templates => const MediaSplashDeck(),
                     _ServiceDeckTab.countdowns => const MediaCountdownsDeck(),
                     _ServiceDeckTab.alerts => MediaAlertsDeck(
                       searchFocusNode: widget.searchFocusNode,

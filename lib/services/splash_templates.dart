@@ -1,0 +1,256 @@
+import 'package:flutter/material.dart';
+
+import '../models/models.dart';
+import 'database/app_database.dart';
+import 'display_sync.dart';
+import 'logger.dart';
+
+/// Splash template catalog — the visual styles available for the church splash
+/// screen, mirroring the "templates" concept of EasyWorship / ProPresenter:
+/// a set of branded layouts the operator picks once in Settings and can also
+/// launch straight from the Media deck mid-service.
+class SplashTemplate {
+  final String id;
+  final String label;
+  final String description;
+  final IconData icon;
+
+  const SplashTemplate({
+    required this.id,
+    required this.label,
+    required this.description,
+    required this.icon,
+  });
+}
+
+typedef LogoTemplate = SplashTemplate;
+
+const List<SplashTemplate> kSplashTemplates = [
+  SplashTemplate(
+    id: 'clean',
+    label: 'Clean',
+    description: 'Minimalist title with glowing gold accent line',
+    icon: Icons.crop_square_outlined,
+  ),
+  SplashTemplate(
+    id: 'horizon',
+    label: 'Horizon Beam',
+    description: 'Dual-wing gradient accent rules framing a central diamond pip',
+    icon: Icons.horizontal_rule_rounded,
+  ),
+  SplashTemplate(
+    id: 'cross_clean',
+    label: 'Clean Cross',
+    description: 'Modern geometric line-art gold cross',
+    icon: Icons.add_rounded,
+  ),
+  SplashTemplate(
+    id: 'crest_diamond',
+    label: 'Diamond Crest',
+    description: 'Refined geometric diamond monogram frame',
+    icon: Icons.diamond_outlined,
+  ),
+  SplashTemplate(
+    id: 'frame_box',
+    label: 'Modern Frame',
+    description: 'Sleek frosted glass frame with gold underline',
+    icon: Icons.check_box_outline_blank_rounded,
+  ),
+  SplashTemplate(
+    id: 'radiant',
+    label: 'Radiant Aura',
+    description: 'Subtle ambient gold glow with dual accent rules',
+    icon: Icons.wb_sunny_outlined,
+  ),
+  SplashTemplate(
+    id: 'bold',
+    label: 'Bold Gold',
+    description: 'Grand golden headline with crown star ornament',
+    icon: Icons.workspace_premium_outlined,
+  ),
+  SplashTemplate(
+    id: 'modern_split',
+    label: 'Editorial Pillar',
+    description: 'Modern architectural vertical accent bar with clean typography',
+    icon: Icons.view_headline_rounded,
+  ),
+  SplashTemplate(
+    id: 'emblem',
+    label: 'Emblem',
+    description: 'Gold squircle monogram with typography and tagline',
+    icon: Icons.shield_outlined,
+  ),
+  SplashTemplate(
+    id: 'badge',
+    label: 'Badge',
+    description: 'Circular gold badge monogram with double ring',
+    icon: Icons.circle_outlined,
+  ),
+  SplashTemplate(
+    id: 'welcome',
+    label: 'Welcome',
+    description: 'Warm greeting layout for guests and pre-service',
+    icon: Icons.celebration_outlined,
+  ),
+];
+
+const List<SplashTemplate> kLogoTemplates = kSplashTemplates;
+
+SplashTemplate splashTemplateById(String id) {
+  for (final t in kSplashTemplates) {
+    if (t.id == id) return t;
+  }
+  // Legacy aliases
+  if (id == 'cross' || id == 'dove') {
+    return kSplashTemplates.firstWhere((t) => t.id == 'cross_clean');
+  }
+  return kSplashTemplates.firstWhere((t) => t.id == 'clean');
+}
+
+SplashTemplate logoTemplateById(String id) => splashTemplateById(id);
+
+/// Owns every splash template shown in the Templates deck — the built-in
+/// styles plus the operator's saved custom templates.
+class SplashTemplateStore extends ChangeNotifier {
+  static final SplashTemplateStore instance = SplashTemplateStore._();
+
+  List<ChurchSplashInfo> _templates = [];
+  bool _loaded = false;
+
+  /// All templates (built-ins first, then user-created), in deck order.
+  List<ChurchSplashInfo> get templates => List.unmodifiable(_templates);
+
+  /// True once SQLite has been consulted (deck can render then).
+  bool get isLoaded => _loaded;
+
+  ChurchSplashInfo? byId(String id) {
+    for (final t in _templates) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Single Source of Truth: resolves a ChurchSplashInfo from a template ID or alias.
+  ChurchSplashInfo resolveTemplate(
+    String? id, {
+    String fallbackTitle = '',
+    String fallbackSubtitle = '',
+  }) {
+    if (id != null && id.isNotEmpty) {
+      final exact = byId(id) ?? byId('tpl-$id');
+      if (exact != null) return exact;
+
+      // Find by template style name
+      for (final t in _templates) {
+        if (t.template == id) return t;
+      }
+    }
+
+    final current = DisplaySyncService.instance.state.churchSplash;
+    final style = id != null && id.isNotEmpty
+        ? splashTemplateById(id).id
+        : current.template;
+    return byId('tpl-$style') ??
+        ChurchSplashInfo(
+          id: id != null && id.isNotEmpty ? 'tpl-$id' : current.id,
+          name: fallbackTitle.isNotEmpty ? fallbackTitle : current.name,
+          tagline:
+              fallbackSubtitle.isNotEmpty ? fallbackSubtitle : current.tagline,
+          template: style,
+        );
+  }
+
+  SplashTemplateStore._() {
+    _load();
+  }
+
+  void _seedFromCurrentConfig() {
+    final current = DisplaySyncService.instance.state.churchSplash;
+    _templates = kSplashTemplates
+        .map(
+          (t) => ChurchSplashInfo(
+            name: current.name,
+            tagline: current.tagline,
+            monogram: current.monogram,
+            template: t.id,
+            imagePath: current.imagePath,
+            id: 'tpl-${t.id}',
+          ),
+        )
+        .toList();
+    if (current.id.isEmpty) {
+      final applied = byId('tpl-${current.template}');
+      if (applied != null) {
+        DisplaySyncService.instance.updateChurchSplash(applied);
+      }
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final db = AppDatabase.instance;
+      await db.init();
+
+      final dbTemplates = db.getAllSplashTemplates();
+      if (dbTemplates.isNotEmpty) {
+        _templates = List.from(dbTemplates);
+        // Ensure any newly added built-ins in kSplashTemplates exist in the database
+        final existingTemplateKeys = _templates.map((t) => t.template).toSet();
+        final current = DisplaySyncService.instance.state.churchSplash;
+        for (final t in kSplashTemplates) {
+          if (!existingTemplateKeys.contains(t.id)) {
+            final newInfo = ChurchSplashInfo(
+              name: current.name,
+              tagline: current.tagline,
+              monogram: current.monogram,
+              template: t.id,
+              imagePath: current.imagePath,
+              id: 'tpl-${t.id}',
+            );
+            _templates.add(newInfo);
+            db.saveSplashTemplate(newInfo, sortOrder: _templates.length - 1);
+          }
+        }
+      } else {
+        _seedFromCurrentConfig();
+        db.saveAllSplashTemplates(_templates);
+      }
+    } catch (e) {
+      Logger.error('Error loading splash templates from SQLite: $e');
+      _seedFromCurrentConfig();
+    } finally {
+      _loaded = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateTemplate(ChurchSplashInfo logo) async {
+    final idx = _templates.indexWhere((l) => l.id == logo.id);
+    if (idx == -1) return;
+    _templates[idx] = logo;
+    AppDatabase.instance.saveSplashTemplate(logo, sortOrder: idx);
+    notifyListeners();
+  }
+
+  /// Creates a new saved template from [splash] (assigning a stable id) and returns it.
+  Future<ChurchSplashInfo> addTemplate(ChurchSplashInfo splash) async {
+    final saved = splash.copyWith(
+      id: 'custom-${DateTime.now().millisecondsSinceEpoch}',
+    );
+    _templates.add(saved);
+    AppDatabase.instance.saveSplashTemplate(
+      saved,
+      sortOrder: _templates.length - 1,
+    );
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> deleteTemplate(String id) async {
+    _templates.removeWhere((l) => l.id == id);
+    AppDatabase.instance.deleteSplashTemplate(id);
+    notifyListeners();
+  }
+}
+
+typedef LogoTemplateStore = SplashTemplateStore;

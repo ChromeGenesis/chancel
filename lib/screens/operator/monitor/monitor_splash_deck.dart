@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/models.dart';
 import '../../../../services/display_sync.dart';
-import '../../../../services/logo_templates.dart';
+import '../../../../services/splash_templates.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
-import '../../../../widgets/logo_editor_modal.dart';
+import '../../../../widgets/splash_editor_modal.dart';
 
-/// Church logo transport deck with template navigation and editing for the operator monitor.
-class MonitorLogoDeck extends StatelessWidget {
+/// Church splash transport deck with template navigation and editing for the operator monitor.
+class MonitorSplashDeck extends StatelessWidget {
   final DisplaySyncService displaySync;
   final DisplayState state;
 
-  const MonitorLogoDeck({
+  const MonitorSplashDeck({
     super.key,
     required this.displaySync,
     required this.state,
@@ -21,16 +21,16 @@ class MonitorLogoDeck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final store = LogoTemplateStore.instance;
-    final currentLogo = state.churchLogo;
+    final store = SplashTemplateStore.instance;
+    final currentSplash = state.churchSplash;
     final templates = store.templates;
-    final activeTemplate = logoTemplateById(currentLogo.template);
+    final activeTemplate = splashTemplateById(currentSplash.template);
 
     // Current index in template store
-    int currentIndex = templates.indexWhere((t) => t.id == currentLogo.id);
+    int currentIndex = templates.indexWhere((t) => t.id == currentSplash.id);
     if (currentIndex == -1) {
       currentIndex =
-          templates.indexWhere((t) => t.template == currentLogo.template);
+          templates.indexWhere((t) => t.template == currentSplash.template);
     }
     final int displayIdx = currentIndex != -1 ? currentIndex + 1 : 1;
     final int totalCount = templates.isNotEmpty ? templates.length : 1;
@@ -47,10 +47,10 @@ class MonitorLogoDeck extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.church, size: 13, color: colors.goldPrimary),
+                  Icon(Icons.flare_rounded, size: 13, color: colors.goldPrimary),
                   const SizedBox(width: 5),
                   const SectionLabel(
-                    'CHURCH LOGO',
+                    'CHURCH SPLASH',
                     fontSize: 9,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
@@ -69,22 +69,22 @@ class MonitorLogoDeck extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Edit Logo Button
+                // Edit Splash Button
                 Tooltip(
-                  message: 'Edit Logo & Branding',
+                  message: 'Edit Splash Screen',
                   child: InkWell(
                     onTap: () {
-                      final active = store.byId(currentLogo.id) ??
+                      final active = store.byId(currentSplash.id) ??
                           (store.templates.isNotEmpty
                               ? store.templates.first
-                              : currentLogo);
-                      LogoEditorModal.show(
+                              : currentSplash);
+                      SplashEditorModal.show(
                         context,
-                        initialLogo: active,
+                        initialSplash: active,
                         title: 'Edit ${activeTemplate.label}',
                         onSave: (edited) async {
                           await store.updateTemplate(edited);
-                          displaySync.updateChurchLogo(edited);
+                          displaySync.updateChurchSplash(edited);
                         },
                       );
                     },
@@ -142,37 +142,52 @@ class MonitorLogoDeck extends StatelessWidget {
 
         // Subtitle snippet (Church name or tagline)
         Text(
-          currentLogo.name.isNotEmpty ? currentLogo.name : 'Sanctuary Church',
+          currentSplash.name.isNotEmpty ? currentSplash.name : 'Mcfan Sanctuary',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: OutfitStyle.get(
             fontSize: 10.5,
             fontWeight: FontWeight.w600,
-            color: colors.textPrimary,
+            color: colors.foreground,
           ),
         ),
 
-        // Stepper Navigation Buttons (Prev Logo / Next Logo)
+        // Stepper Navigation Row
         Row(
           children: [
+            // Previous Template Button
             Expanded(
               child: GlassButton(
-                icon: const Icon(Icons.arrow_back, size: 13),
-                label: 'Prev Logo',
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                fontSize: 11,
-                onPressed: displaySync.prevLogoTemplate,
+                label: 'PREV',
+                icon: const Icon(Icons.chevron_left, size: 14),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                fontSize: 10,
+                onPressed: () {
+                  if (templates.isEmpty) return;
+                  final prevIdx =
+                      (currentIndex - 1 + templates.length) % templates.length;
+                  final target = templates[prevIdx];
+                  displaySync.updateChurchSplash(target);
+                  displaySync.showSplash();
+                },
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
+            // Next Template Button
             Expanded(
               child: GlassButton(
-                icon: const Icon(Icons.arrow_forward, size: 13),
-                label: 'Next Logo',
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                fontSize: 11,
+                label: 'NEXT',
+                icon: const Icon(Icons.chevron_right, size: 14),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                fontSize: 10,
                 isPrimary: true,
-                onPressed: displaySync.nextLogoTemplate,
+                onPressed: () {
+                  if (templates.isEmpty) return;
+                  final nextIdx = (currentIndex + 1) % templates.length;
+                  final target = templates[nextIdx];
+                  displaySync.updateChurchSplash(target);
+                  displaySync.showSplash();
+                },
               ),
             ),
           ],
@@ -181,3 +196,5 @@ class MonitorLogoDeck extends StatelessWidget {
     );
   }
 }
+
+typedef MonitorLogoDeck = MonitorSplashDeck;

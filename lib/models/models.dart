@@ -267,7 +267,7 @@ class MediaItem {
   );
 }
 
-class ChurchLogoInfo {
+class ChurchSplashInfo {
   final String name;
   final String tagline;
 
@@ -285,32 +285,29 @@ class ChurchLogoInfo {
   /// Stable identifier for saved custom templates ('' for the shared config).
   final String id;
 
-  ChurchLogoInfo({
+  ChurchSplashInfo({
     this.name = 'Mcfan Sanctuary',
     this.tagline = 'Magnitude of Christ For All Nations Outreach',
-    this.template = 'emblem',
+    this.template = 'clean',
     this.monogram = 'M',
     this.imagePath = '',
     this.id = '',
   });
 
-  ChurchLogoTemplate get templateEnum => ChurchLogoTemplate.fromString(template);
-
   bool get hasPhoto => imagePath.isNotEmpty;
 
-  ChurchLogoInfo copyWith({
+  ChurchSplashInfo copyWith({
     String? name,
     String? tagline,
     String? template,
     String? monogram,
     String? imagePath,
     String? id,
-    ChurchLogoTemplate? templateEnum,
   }) {
-    return ChurchLogoInfo(
+    return ChurchSplashInfo(
       name: name ?? this.name,
       tagline: tagline ?? this.tagline,
-      template: templateEnum?.id ?? template ?? this.template,
+      template: template ?? this.template,
       monogram: monogram ?? this.monogram,
       imagePath: imagePath ?? this.imagePath,
       id: id ?? this.id,
@@ -326,7 +323,7 @@ class ChurchLogoInfo {
     'id': id,
   };
 
-  factory ChurchLogoInfo.fromJson(Map<String, dynamic> json) {
+  factory ChurchSplashInfo.fromJson(Map<String, dynamic> json) {
     var monogram = json['monogram'] as String? ?? 'M';
     if (monogram == 'Ρ' || monogram == 'R') monogram = 'M';
     var name = json['name'] as String? ?? 'Mcfan Sanctuary';
@@ -337,16 +334,18 @@ class ChurchLogoInfo {
     if (tagline == 'Living Word of God') {
       tagline = 'Magnitude of Christ For All Nations Outreach';
     }
-    return ChurchLogoInfo(
+    return ChurchSplashInfo(
       name: name,
       tagline: tagline,
-      template: json['template'] ?? 'emblem',
+      template: json['template'] ?? 'clean',
       monogram: monogram,
       imagePath: json['imagePath'] ?? '',
       id: json['id'] ?? '',
     );
   }
 }
+
+typedef ChurchLogoInfo = ChurchSplashInfo;
 
 class CountdownItem {
   final String id;
@@ -839,8 +838,6 @@ class AlertThemeColors {
   }
 }
 
-
-
 class DisplayState {
   final bool isLive;
   final bool isBlack;
@@ -851,8 +848,10 @@ class DisplayState {
   final MediaItem? activeMedia;
   final CountdownItem? activeCountdown;
   final AlertItem? activeAlert;
-  final ChurchLogoInfo churchLogo;
+  final ChurchSplashInfo churchSplash;
   final DisplayThemeConfig theme;
+
+  ChurchSplashInfo get churchLogo => churchSplash;
 
   /// Scale factor applied to the projected full-bleed image (Ctrl+/Ctrl− on
   /// the operator console). Only affects photo rendering.
@@ -886,7 +885,7 @@ class DisplayState {
     this.isLive = false,
     this.isBlack = false,
     this.isClear = false,
-    this.contentType = ContentType.logo,
+    this.contentType = ContentType.splash,
     this.activeScripture,
     this.activeSongSlide,
     this.activeMedia,
@@ -901,9 +900,10 @@ class DisplayState {
     this.isVideoMuted = false,
     this.videoPositionMs = 0,
     this.videoDurationMs = 0,
-    ChurchLogoInfo? churchLogo,
+    ChurchSplashInfo? churchSplash,
+    ChurchSplashInfo? churchLogo,
     DisplayThemeConfig? theme,
-  }) : churchLogo = churchLogo ?? ChurchLogoInfo(),
+  }) : churchSplash = churchSplash ?? churchLogo ?? ChurchSplashInfo(),
        theme = theme ?? DisplayThemeConfig();
 
   DisplayState copyWith({
@@ -926,7 +926,8 @@ class DisplayState {
     bool? isVideoMuted,
     int? videoPositionMs,
     int? videoDurationMs,
-    ChurchLogoInfo? churchLogo,
+    ChurchSplashInfo? churchSplash,
+    ChurchSplashInfo? churchLogo,
     DisplayThemeConfig? theme,
   }) {
     return DisplayState(
@@ -948,7 +949,7 @@ class DisplayState {
       isVideoMuted: isVideoMuted ?? this.isVideoMuted,
       videoPositionMs: videoPositionMs ?? this.videoPositionMs,
       videoDurationMs: videoDurationMs ?? this.videoDurationMs,
-      churchLogo: churchLogo ?? this.churchLogo,
+      churchSplash: churchSplash ?? churchLogo ?? this.churchSplash,
       theme: theme ?? this.theme,
     );
   }
@@ -980,7 +981,8 @@ class DisplayState {
     'isVideoMuted': isVideoMuted,
     'videoPositionMs': videoPositionMs,
     'videoDurationMs': videoDurationMs,
-    'churchLogo': churchLogo.toJson(),
+    'churchSplash': churchSplash.toJson(),
+    'churchLogo': churchSplash.toJson(),
     'theme': theme.toJson(),
   };
 
@@ -988,10 +990,7 @@ class DisplayState {
     isLive: json['isLive'] ?? false,
     isBlack: json['isBlack'] ?? false,
     isClear: json['isClear'] ?? false,
-    contentType: ContentType.values.firstWhere(
-      (e) => e.name == json['contentType'],
-      orElse: () => ContentType.logo,
-    ),
+    contentType: ContentType.fromString(json['contentType']),
     activeScripture: json['activeScripture'] != null
         ? VerseItem.fromJson(json['activeScripture'])
         : null,
@@ -1016,9 +1015,9 @@ class DisplayState {
     isVideoMuted: json['isVideoMuted'] ?? false,
     videoPositionMs: json['videoPositionMs'] ?? 0,
     videoDurationMs: json['videoDurationMs'] ?? 0,
-    churchLogo: json['churchLogo'] != null
-        ? ChurchLogoInfo.fromJson(json['churchLogo'])
-        : ChurchLogoInfo(),
+    churchSplash: (json['churchSplash'] ?? json['churchLogo']) != null
+        ? ChurchSplashInfo.fromJson(json['churchSplash'] ?? json['churchLogo'])
+        : ChurchSplashInfo(),
     theme: json['theme'] != null
         ? DisplayThemeConfig.fromJson(json['theme'])
         : DisplayThemeConfig(),

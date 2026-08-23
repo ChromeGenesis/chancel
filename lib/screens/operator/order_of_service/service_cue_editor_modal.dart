@@ -7,10 +7,10 @@ import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 import 'pickers/alert_cue_picker.dart';
 import 'pickers/countdown_cue_picker.dart';
-import 'pickers/logo_cue_picker.dart';
 import 'pickers/media_cue_picker.dart';
 import 'pickers/scripture_cue_picker.dart';
 import 'pickers/song_cue_picker.dart';
+import 'pickers/splash_cue_picker.dart';
 import 'pickers/stage_cue_picker.dart';
 
 class ServiceCueEditorModal extends StatefulWidget {
@@ -443,9 +443,9 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
           },
         );
 
-      case ServiceCueType.logo:
-        return LogoCuePicker(
-          selectedLogoPreset: _selectedLogoPreset,
+      case ServiceCueType.splash:
+        return SplashCuePicker(
+          selectedSplashPreset: _selectedLogoPreset,
           onPresetSelected: (preset) {
             setState(() {
               _selectedLogoPreset = preset.id;

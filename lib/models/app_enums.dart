@@ -171,13 +171,15 @@ enum ContentType {
   scripture,
   song,
   media,
-  logo,
+  splash,
   photo,
   video,
   countdown;
 
+  static const ContentType logo = ContentType.splash;
+
   static ContentType fromString(String? val) {
-    if (val == null) return ContentType.logo;
+    if (val == null) return ContentType.splash;
     switch (val) {
       case 'scripture':
         return ContentType.scripture;
@@ -185,8 +187,9 @@ enum ContentType {
         return ContentType.song;
       case 'media':
         return ContentType.media;
+      case 'splash':
       case 'logo':
-        return ContentType.logo;
+        return ContentType.splash;
       case 'photo':
         return ContentType.photo;
       case 'video':
@@ -194,7 +197,7 @@ enum ContentType {
       case 'countdown':
         return ContentType.countdown;
       default:
-        return ContentType.logo;
+        return ContentType.splash;
     }
   }
 }

@@ -5,7 +5,7 @@ import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
-import '../../../widgets/church_logo_view.dart';
+import '../../../widgets/church_splash_view.dart';
 import '../../tv/tv_alert_ticker.dart';
 import '../../tv/tv_countdown_render.dart';
 import 'live_monitor_video_preview.dart';
@@ -417,12 +417,12 @@ class MonitorScreenPreview extends StatelessWidget {
 
     return Center(
       key: ValueKey(
-        'prev_logo_${state.churchLogo.id}_${state.churchLogo.template}',
+        'prev_splash_${state.churchSplash.id}_${state.churchSplash.template}',
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(13),
-        child: ChurchLogoView(
-          logo: state.churchLogo,
+        child: ChurchSplashView(
+          logo: state.churchSplash,
           fontFamily: theme.fontFamily,
           nameFontSize: headerFont,
           taglineFontSize: headerFont * 0.5,

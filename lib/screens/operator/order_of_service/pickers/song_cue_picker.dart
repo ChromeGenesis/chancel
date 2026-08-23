@@ -87,6 +87,7 @@ class _SongCuePickerState extends State<SongCuePicker> {
                     return SongListTile(
                       song: song,
                       isSelected: isChosen,
+                      searchQuery: _searchController.text,
                       onTap: () => widget.onSongSelected(song),
                     );
                   },

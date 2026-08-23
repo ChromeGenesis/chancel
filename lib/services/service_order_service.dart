@@ -7,9 +7,9 @@ import 'database/app_database.dart';
 import 'database/database_seeder.dart';
 import 'display_sync.dart';
 import 'logger.dart';
-import 'logo_templates.dart';
 import 'media_engine.dart';
 import 'song_engine.dart';
+import 'splash_templates.dart';
 
 /// Single source of truth for managing and broadcasting Order of Service plans.
 class ServiceOrderService extends ChangeNotifier {
@@ -436,13 +436,13 @@ class ServiceOrderService extends ChangeNotifier {
         displaySync.setLiveAlert(alert);
         break;
 
-      case ServiceCueType.logo:
-        final logoInfo = LogoTemplateStore.instance.resolveTemplate(
-          cue.logoTemplateId,
+      case ServiceCueType.splash:
+        final splashInfo = SplashTemplateStore.instance.resolveTemplate(
+          cue.splashTemplateId,
           fallbackTitle: cue.title,
           fallbackSubtitle: cue.subtitle,
         );
-        displaySync.updateChurchLogo(logoInfo);
+        displaySync.updateChurchSplash(splashInfo);
         displaySync.showSplash();
         break;
 

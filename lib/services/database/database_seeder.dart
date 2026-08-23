@@ -83,8 +83,8 @@ class DatabaseSeeder {
       ]);
     }
 
-    for (int i = 0; i < defaultLogoPresets.length; i++) {
-      final p = defaultLogoPresets[i];
+    for (int i = 0; i < defaultSplashPresets.length; i++) {
+      final p = defaultSplashPresets[i];
       stmt.execute([
         p.id,
         p.type.name,
@@ -211,18 +211,20 @@ class DatabaseSeeder {
     ),
   ];
 
-  /// Template example for adding church branding/logo cards
-  static const List<PresetTemplateItem> defaultLogoPresets = [
+  /// Template example for adding church branding/splash cards
+  static const List<PresetTemplateItem> defaultSplashPresets = [
     PresetTemplateItem(
-      id: 'logo_sample_card',
-      type: ServiceCueType.logo,
-      title: 'Sample Church Emblem',
+      id: 'splash_sample_card',
+      type: ServiceCueType.splash,
+      title: 'Sample Church Splash',
       subtitle: 'Main sanctuary display card',
       durationMinutes: 5,
-      iconName: 'church_outlined',
-      payload: {'logoTemplateId': 'emblem'},
+      iconName: 'flare_outlined',
+      payload: {'splashTemplateId': 'clean'},
     ),
   ];
+
+  static const List<PresetTemplateItem> defaultLogoPresets = defaultSplashPresets;
 
   /// Template example for adding lower-third alert presets
   static const List<PresetTemplateItem> defaultAlertPresets = [

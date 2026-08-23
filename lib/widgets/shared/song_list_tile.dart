@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'glass_context_menu.dart';
+import 'highlighted_text.dart';
 import 'text_style_cache.dart';
 
 import '../../models/models.dart';
+import '../../services/song_search_ranker.dart';
 import '../../services/theme_service.dart';
 
 /// Reusable list tile for Song library items with selection state & slide count pill.
 class SongListTile extends StatelessWidget {
   final SongItem song;
   final bool isSelected;
+  final String? searchQuery;
   final VoidCallback onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -17,6 +20,7 @@ class SongListTile extends StatelessWidget {
     super.key,
     required this.song,
     required this.isSelected,
+    this.searchQuery,
     required this.onTap,
     this.onEdit,
     this.onDelete,
@@ -65,6 +69,10 @@ class SongListTile extends StatelessWidget {
 
     final border = isSelected ? colors.goldPrimary : colors.borderSubtle;
 
+    final lyricMatch = (searchQuery != null && searchQuery!.trim().isNotEmpty)
+        ? SongSearchRanker.findBestLyricMatch(song, searchQuery!)
+        : null;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Material(
@@ -95,8 +103,9 @@ class SongListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        song.title,
+                      HighlightedText(
+                        text: song.title,
+                        query: searchQuery,
                         style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
                           fontSize: 12,
@@ -104,18 +113,98 @@ class SongListTile extends StatelessWidget {
                               ? colors.goldPrimary
                               : colors.foreground,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        song.artist,
-                        style: OutfitStyle.get(
-                          fontSize: 10,
-                          color: colors.textMuted,
+                        highlightStyle: OutfitStyle.get(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: isSelected
+                              ? colors.goldPrimary
+                              : colors.goldPrimary,
+                          backgroundColor: colors.goldPrimary.withAlpha(35),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+                      HighlightedText(
+                        text: song.artist,
+                        query: searchQuery,
+                        style: OutfitStyle.get(
+                          fontSize: 10,
+                          color: colors.textMuted,
+                        ),
+                        highlightStyle: OutfitStyle.get(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: colors.goldPrimary,
+                          backgroundColor: colors.goldPrimary.withAlpha(30),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (lyricMatch != null) ...[
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.format_quote_rounded,
+                              size: 11,
+                              color: isSelected
+                                  ? colors.goldPrimary
+                                  : colors.primary.withAlpha(200),
+                            ),
+                            const SizedBox(width: 3),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 0.5,
+                              ),
+                              margin: const EdgeInsets.only(right: 5),
+                              decoration: BoxDecoration(
+                                color: (isSelected
+                                        ? colors.goldPrimary
+                                        : colors.primary)
+                                    .withAlpha(24),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                lyricMatch.sectionName.toUpperCase(),
+                                style: OutfitStyle.get(
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSelected
+                                      ? colors.goldPrimary
+                                      : colors.primary,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: HighlightedText(
+                                text: lyricMatch.lineText,
+                                query: searchQuery,
+                                style: OutfitStyle.get(
+                                  fontSize: 10,
+                                  color: isSelected
+                                      ? colors.textPrimary
+                                      : colors.textSecondary,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                                highlightStyle: OutfitStyle.get(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark
+                                      ? const Color(0xFFFFD54F)
+                                      : const Color(0xFFC67D00),
+                                  backgroundColor: colors.goldPrimary
+                                      .withAlpha(isSelected ? 50 : 35),
+                                  fontStyle: FontStyle.italic,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),

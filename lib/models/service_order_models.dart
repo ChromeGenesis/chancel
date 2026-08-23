@@ -7,8 +7,10 @@ enum ServiceCueType {
   countdown,
   media,
   alert,
-  logo,
+  splash,
   header;
+
+  static const ServiceCueType logo = ServiceCueType.splash;
 
   String get label {
     switch (this) {
@@ -22,8 +24,8 @@ enum ServiceCueType {
         return 'Media';
       case ServiceCueType.alert:
         return 'Alert';
-      case ServiceCueType.logo:
-        return 'Logo';
+      case ServiceCueType.splash:
+        return 'Splash';
       case ServiceCueType.header:
         return 'Stage Cue';
     }
@@ -41,8 +43,8 @@ enum ServiceCueType {
         return Icons.perm_media_outlined;
       case ServiceCueType.alert:
         return Icons.campaign_outlined;
-      case ServiceCueType.logo:
-        return Icons.church_outlined;
+      case ServiceCueType.splash:
+        return Icons.flare_outlined;
       case ServiceCueType.header:
         return Icons.flag_outlined;
     }
@@ -60,7 +62,7 @@ enum ServiceCueType {
         return const Color(0xFFEC4899); // Pink
       case ServiceCueType.alert:
         return const Color(0xFFEF4444); // Crimson
-      case ServiceCueType.logo:
+      case ServiceCueType.splash:
         return const Color(0xFF10B981); // Emerald
       case ServiceCueType.header:
         return const Color(0xFF94A3B8); // Slate
@@ -69,6 +71,7 @@ enum ServiceCueType {
 
   static final Map<String, ServiceCueType> _nameMap = {
     for (final type in ServiceCueType.values) type.name: type,
+    'logo': ServiceCueType.splash,
   };
 
   static ServiceCueType fromString(String? value) {
@@ -108,7 +111,8 @@ class ServiceCueItem {
   String? get countdownId => payload['countdownId'] as String?;
   int? get countdownSeconds => payload['countdownSeconds'] as int?;
   String? get alertText => payload['alertText'] as String?;
-  String? get logoTemplateId => payload['logoTemplateId'] as String?;
+  String? get splashTemplateId => (payload['splashTemplateId'] ?? payload['logoTemplateId']) as String?;
+  String? get logoTemplateId => splashTemplateId;
 
   ServiceCueItem copyWith({
     String? id,

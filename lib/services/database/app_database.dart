@@ -549,31 +549,33 @@ class AppDatabase {
     }
   }
 
-  // ── Church Logo & Identity Templates ─────────────────────────────────────
+  // ── Church Splash & Identity Templates ───────────────────────────────────
 
-  List<ChurchLogoInfo> getAllLogoTemplates() {
+  List<ChurchSplashInfo> getAllSplashTemplates() {
     if (_db == null) return [];
     try {
       final result = _db!.select(
         'SELECT id, name, tagline, monogram, template, image_path, sort_order FROM church_logo_templates ORDER BY sort_order ASC;',
       );
       return result.map((row) {
-        return ChurchLogoInfo(
+        return ChurchSplashInfo(
           id: row['id'] as String,
           name: row['name'] as String,
           tagline: (row['tagline'] as String?) ?? '',
           monogram: (row['monogram'] as String?) ?? '',
-          template: (row['template'] as String?) ?? 'emblem',
+          template: (row['template'] as String?) ?? 'clean',
           imagePath: (row['image_path'] as String?) ?? '',
         );
       }).toList();
     } catch (e) {
-      Logger.error('AppDatabase.getAllLogoTemplates error: $e');
+      Logger.error('AppDatabase.getAllSplashTemplates error: $e');
       return [];
     }
   }
 
-  void saveLogoTemplate(ChurchLogoInfo logo, {int sortOrder = 0}) {
+  List<ChurchSplashInfo> getAllLogoTemplates() => getAllSplashTemplates();
+
+  void saveSplashTemplate(ChurchSplashInfo splash, {int sortOrder = 0}) {
     if (_db == null) return;
     try {
       final stmt = _db!.prepare('''
@@ -581,22 +583,25 @@ class AppDatabase {
         VALUES (?, ?, ?, ?, ?, ?, ?, ?);
       ''');
       stmt.execute([
-        logo.id,
-        logo.name,
-        logo.tagline,
-        logo.monogram,
-        logo.template,
-        logo.imagePath,
+        splash.id,
+        splash.name,
+        splash.tagline,
+        splash.monogram,
+        splash.template,
+        splash.imagePath,
         sortOrder,
         DateTime.now().millisecondsSinceEpoch,
       ]);
       stmt.close();
     } catch (e) {
-      Logger.error('AppDatabase.saveLogoTemplate error: $e');
+      Logger.error('AppDatabase.saveSplashTemplate error: $e');
     }
   }
 
-  void saveAllLogoTemplates(List<ChurchLogoInfo> templates) {
+  void saveLogoTemplate(ChurchSplashInfo logo, {int sortOrder = 0}) =>
+      saveSplashTemplate(logo, sortOrder: sortOrder);
+
+  void saveAllSplashTemplates(List<ChurchSplashInfo> templates) {
     if (_db == null) return;
     _db!.execute('BEGIN TRANSACTION;');
     try {
@@ -623,16 +628,21 @@ class AppDatabase {
       _db!.execute('COMMIT;');
     } catch (e) {
       _db!.execute('ROLLBACK;');
-      Logger.error('AppDatabase.saveAllLogoTemplates error: $e');
+      Logger.error('AppDatabase.saveAllSplashTemplates error: $e');
     }
   }
 
-  void deleteLogoTemplate(String templateId) {
+  void saveAllLogoTemplates(List<ChurchSplashInfo> templates) =>
+      saveAllSplashTemplates(templates);
+
+  void deleteSplashTemplate(String templateId) {
     if (_db == null) return;
     try {
       _db!.execute('DELETE FROM church_logo_templates WHERE id = ?;', [templateId]);
     } catch (e) {
-      Logger.error('AppDatabase.deleteLogoTemplate error: $e');
+      Logger.error('AppDatabase.deleteSplashTemplate error: $e');
     }
   }
+
+  void deleteLogoTemplate(String templateId) => deleteSplashTemplate(templateId);
 }

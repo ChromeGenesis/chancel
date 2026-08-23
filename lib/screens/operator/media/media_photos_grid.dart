@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
-import '../../../services/logo_templates.dart';
 import '../../../services/media_engine.dart';
+import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
@@ -29,7 +29,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     super.initState();
     _displaySync.addListener(_onStateChanged);
     _mediaEngine.addListener(_onStateChanged);
-    final store = LogoTemplateStore.instance;
+    final store = SplashTemplateStore.instance;
     store.addListener(_onStateChanged);
     for (final tpl in store.templates) {
       if (tpl.hasPhoto) {
@@ -43,7 +43,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     _searchController.dispose();
     _displaySync.removeListener(_onStateChanged);
     _mediaEngine.removeListener(_onStateChanged);
-    LogoTemplateStore.instance.removeListener(_onStateChanged);
+    SplashTemplateStore.instance.removeListener(_onStateChanged);
     super.dispose();
   }
 

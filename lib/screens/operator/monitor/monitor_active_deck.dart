@@ -5,9 +5,9 @@ import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import 'monitor_alert_deck.dart';
 import 'monitor_countdown_deck.dart';
-import 'monitor_logo_deck.dart';
 import 'monitor_scripture_deck.dart';
 import 'monitor_song_deck.dart';
+import 'monitor_splash_deck.dart';
 import 'monitor_standby_deck.dart';
 import 'monitor_video_deck.dart';
 
@@ -94,9 +94,9 @@ class MonitorActiveDeck extends StatelessWidget {
       );
     }
 
-    // 6. Logo Active
-    if (state.contentType == ContentType.logo) {
-      return MonitorLogoDeck(
+    // 6. Splash Active
+    if (state.contentType == ContentType.splash) {
+      return MonitorSplashDeck(
         displaySync: displaySync,
         state: state,
       );

@@ -28,12 +28,13 @@ class OutfitStyle {
     FontWeight fontWeight = FontWeight.w400,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
   }) {
-    final key = _key(fontSize, fontWeight, fontStyle, color, height, letterSpacing, decoration, shadows);
+    final key = _key(fontSize, fontWeight, fontStyle, color, backgroundColor, height, letterSpacing, decoration, shadows);
     final cached = _cache[key];
     if (cached != null) return cached;
 
@@ -42,6 +43,7 @@ class OutfitStyle {
       fontSize: fontSize,
       fontStyle: fontStyle,
       color: color,
+      backgroundColor: backgroundColor,
       height: height,
       letterSpacing: letterSpacing,
       decoration: decoration,
@@ -57,6 +59,7 @@ class OutfitStyle {
     FontWeight fontWeight,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
@@ -66,6 +69,7 @@ class OutfitStyle {
     fontWeight: fontWeight,
     fontStyle: fontStyle,
     color: color,
+    backgroundColor: backgroundColor,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
@@ -409,6 +413,7 @@ String _buildCacheKey({
   required FontWeight fontWeight,
   FontStyle? fontStyle,
   Color? color,
+  Color? backgroundColor,
   double? height,
   double? letterSpacing,
   TextDecoration? decoration,
@@ -424,6 +429,10 @@ String _buildCacheKey({
   if (color != null) {
     buf.write(':c');
     buf.write(color.toARGB32());
+  }
+  if (backgroundColor != null) {
+    buf.write(':bg');
+    buf.write(backgroundColor.toARGB32());
   }
   if (height != null) {
     buf.write(':h');

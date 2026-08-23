@@ -11,7 +11,7 @@ import '../models/models.dart';
 import '../services/display_sync.dart';
 import '../services/display_theme_renderer.dart';
 import '../services/logger.dart';
-import '../widgets/church_logo_view.dart';
+import '../widgets/church_splash_view.dart';
 import 'tv/tv_alert_ticker.dart';
 import 'tv/tv_countdown_render.dart';
 import 'tv/tv_fullscreen_overlay.dart';
@@ -456,13 +456,13 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                     // fixed-width card.
                     if (state.isLive &&
                         !state.isClear &&
-                        state.contentType == ContentType.logo &&
-                        (state.churchLogo.template == 'photo' ||
-                            state.churchLogo.template == 'blank') &&
-                        state.churchLogo.hasPhoto)
+                        state.contentType == ContentType.splash &&
+                        (state.churchSplash.template == 'photo' ||
+                            state.churchSplash.template == 'blank') &&
+                        state.churchSplash.hasPhoto)
                       Positioned.fill(
-                        child: ChurchLogoView(
-                          logo: state.churchLogo,
+                        child: ChurchSplashView(
+                          logo: state.churchSplash,
                           fontFamily: theme.fontFamily,
                           nameFontSize: calculatedHeaderSize,
                           taglineFontSize: calculatedSubSize,
@@ -656,17 +656,17 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       );
     }
 
-    // 5. Church Logo Render
-    if (state.contentType == ContentType.logo &&
-        !((state.churchLogo.template == 'photo' ||
-                state.churchLogo.template == 'blank') &&
-            state.churchLogo.hasPhoto)) {
+    // 5. Church Splash Render
+    if (state.contentType == ContentType.splash &&
+        !((state.churchSplash.template == 'photo' ||
+                state.churchSplash.template == 'blank') &&
+            state.churchSplash.hasPhoto)) {
       return KeyedSubtree(
         key: ValueKey(
-          'logo_${state.churchLogo.id}_${state.churchLogo.template}',
+          'splash_${state.churchSplash.id}_${state.churchSplash.template}',
         ),
-        child: ChurchLogoView(
-          logo: state.churchLogo,
+        child: ChurchSplashView(
+          logo: state.churchSplash,
           fontFamily: theme.fontFamily,
           nameFontSize: calculatedHeaderSize,
           taglineFontSize: calculatedSubSize,
