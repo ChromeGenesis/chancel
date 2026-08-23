@@ -31,6 +31,7 @@ class _SongsViewState extends State<SongsView> {
 
   String _selectedFilter = 'all'; // 'all' | 'custom'
   List<SongItem> _filteredSongs = [];
+  int _filterSeq = 0;
 
   @override
   void initState() {
@@ -51,11 +52,16 @@ class _SongsViewState extends State<SongsView> {
 
   void _filterSongs() {
     final query = _searchController.text.trim();
-    setState(() {
-      _filteredSongs = _songEngine.searchSongs(
-        query,
-        filter: query.isNotEmpty ? 'all' : _selectedFilter,
-      );
+    final seq = ++_filterSeq;
+    _songEngine.searchSongsAsync(
+      query,
+      filter: query.isNotEmpty ? 'all' : _selectedFilter,
+    ).then((results) {
+      if (mounted && seq == _filterSeq) {
+        setState(() {
+          _filteredSongs = results;
+        });
+      }
     });
   }
 

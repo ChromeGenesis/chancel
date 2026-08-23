@@ -23,6 +23,7 @@ class _SongCuePickerState extends State<SongCuePicker> {
   final TextEditingController _searchController = TextEditingController();
   final SongEngine _songEngine = SongEngine.instance;
   List<SongItem> _searchedSongs = [];
+  int _searchSeq = 0;
 
   @override
   void initState() {
@@ -37,8 +38,13 @@ class _SongCuePickerState extends State<SongCuePicker> {
   }
 
   void _onSearchDebounced(String query) {
-    setState(() {
-      _searchedSongs = _songEngine.searchSongs(query.trim());
+    final seq = ++_searchSeq;
+    _songEngine.searchSongsAsync(query.trim()).then((results) {
+      if (mounted && seq == _searchSeq) {
+        setState(() {
+          _searchedSongs = results;
+        });
+      }
     });
   }
 

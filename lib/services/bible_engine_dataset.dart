@@ -57,6 +57,9 @@ class _BibleDataset {
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
       }
+
+      // Initialize persistent background search worker isolate
+      unawaited(_BibleSearchWorker.init(dbFile.path));
     } catch (e) {
       Logger.error('Failed to open bible_translations.db: $e');
     } finally {

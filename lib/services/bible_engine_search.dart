@@ -516,6 +516,22 @@ class _BibleSearch {
     }
 
     // 3. High-Speed Native SQLite FTS5 Search (Tier 2 & Tier 3: 7,000 – 9,500)
+    final ftsQuery = _buildFtsQuery(trimmed);
+    if (ftsQuery.isNotEmpty) {
+      // Fast path: try background worker isolate (0ms UI thread overhead)
+      final workerResults = await _BibleSearchWorker.searchFts(
+        ftsQuery: ftsQuery,
+        searchCode: searchCode,
+        displayCode: displayCode,
+        testament: testament,
+        limit: limit,
+      );
+
+      if (workerResults != null && workerResults.isNotEmpty) {
+        return workerResults;
+      }
+    }
+
     await _BibleDataset._initDatabase();
     final db = _BibleDataset._db;
 
@@ -523,7 +539,6 @@ class _BibleSearch {
       final List<VerseItem> results = [];
       final Set<String> seenRefs = {};
 
-      final ftsQuery = _buildFtsQuery(trimmed);
       if (ftsQuery.isNotEmpty) {
         try {
           String testamentClause = '';

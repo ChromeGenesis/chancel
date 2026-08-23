@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -20,6 +20,7 @@ export 'bible_models.dart';
 export 'bible_speech_parser.dart';
 
 part 'bible_engine_dataset.dart';
+part 'bible_engine_isolate.dart';
 part 'bible_engine_search.dart';
 part 'bible_engine_topics.dart';
 part 'bible_engine_vectors.dart';

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import '../models/models.dart';
 import 'database/app_database.dart';
 import 'database/database_seeder.dart';
 import 'logger.dart';
+import 'song_engine_isolate.dart';
 
 class SongEngine {
   static final SongEngine instance = SongEngine._();
@@ -182,6 +184,9 @@ class SongEngine {
         await dbFile.writeAsBytes(bytes, flush: true);
         _db = sqlite3.open(dbFile.path);
       }
+
+      // Initialize persistent background search worker isolate
+      unawaited(SongSearchWorker.init(dbFile.path, _customSongs));
     } catch (e) {
       Logger.error('Failed to open worship_songs.db: $e');
     }
@@ -215,6 +220,19 @@ class SongEngine {
       Logger.error('Error querying bundled songs: $e');
       return [];
     }
+  }
+
+  /// Asynchronous song search executed in persistent background isolate (0ms UI thread overhead).
+  Future<List<SongItem>> searchSongsAsync(String query, {String filter = 'all'}) async {
+    final clean = query.trim();
+    if (SongSearchWorker.isReady) {
+      final workerResults = await SongSearchWorker.searchSongs(
+        query: clean,
+        filter: filter,
+      );
+      if (workerResults != null) return workerResults;
+    }
+    return searchSongs(clean, filter: filter);
   }
 
   /// Lightning-fast full-text search across Title, Artist, and full Lyrics
@@ -388,6 +406,7 @@ class SongEngine {
 
     _songMap[id] = updated;
     AppDatabase.instance.saveCustomSong(updated);
+    SongSearchWorker.syncCustomSongs(_customSongs);
     return updated;
   }
 
@@ -396,6 +415,7 @@ class SongEngine {
     _songs.removeWhere((s) => s.id == songId);
     _songMap.remove(songId);
     AppDatabase.instance.deleteCustomSong(songId);
+    SongSearchWorker.syncCustomSongs(_customSongs);
   }
 
   static final RegExp _headerPattern = RegExp(
