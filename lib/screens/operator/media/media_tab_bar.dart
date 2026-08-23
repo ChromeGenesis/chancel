@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../services/logo_photo_picker.dart';
+import '../../../services/splash_photo_picker.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
@@ -197,7 +197,7 @@ class MediaPickPhotoButton extends StatelessWidget {
       label: 'Choose Photo…',
       isPrimary: true,
       onPressed: () async {
-        final path = await pickAndStoreLogoPhoto();
+        final path = await pickAndStoreSplashPhoto();
         if (path != null) onPhotoPicked(path);
       },
     );
