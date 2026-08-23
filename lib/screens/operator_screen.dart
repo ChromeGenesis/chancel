@@ -59,6 +59,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   late final SpeechCitationController _speechController;
 
   // Scripture State
+  final GlobalKey<ScripturesViewState> _scripturesViewKey =
+      GlobalKey<ScripturesViewState>();
   String _browseBook = 'Genesis';
   int _browseChapter = 1;
   List<VerseItem> _browseVerses = [];
@@ -115,28 +117,15 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Future<void> _loadInitialScriptures() async {
+    await BibleEngine.preWarmTranslations(priority: _activeTranslation);
     await _loadBrowseChapter();
-    BibleEngine.preWarmTranslations(priority: _activeTranslation);
     unawaited(_songEngine.loadSongsAsync());
 
     // If a verse is already live from previous state, sync it with the active translation
     final live = _displaySync.state.activeScripture;
     if (live != null &&
         live.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
-      final updatedText = await BibleEngine.getVerseText(
-        live.reference,
-        translation: _activeTranslation,
-      );
-      _displaySync.setLiveVerse(
-        VerseItem(
-          reference: live.reference,
-          book: live.book,
-          chapter: live.chapter,
-          verse: live.verse,
-          text: updatedText,
-          translation: _activeTranslation,
-        ),
-      );
+      await _updateLiveVerseTranslation(live, _activeTranslation);
     }
   }
 
@@ -216,7 +205,31 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     }
   }
 
-  void _selectVerse(VerseItem verse) async {
+  /// Fetches [verse] text in [translation] and pushes the updated [VerseItem]
+  /// to the live display. Single authoritative implementation — avoids
+  /// duplicating this fetch-and-push pattern across [_loadInitialScriptures],
+  /// [_changeTranslation], and [_openSettingsDialog].
+  Future<void> _updateLiveVerseTranslation(
+    VerseItem verse,
+    String translation,
+  ) async {
+    final updatedText = await BibleEngine.getVerseText(
+      verse.reference,
+      translation: translation,
+    );
+    _displaySync.setLiveVerse(
+      VerseItem(
+        reference: verse.reference,
+        book: verse.book,
+        chapter: verse.chapter,
+        verse: verse.verse,
+        text: updatedText,
+        translation: translation,
+      ),
+    );
+  }
+
+  Future<void> _selectVerse(VerseItem verse) async {
     VerseItem verseToPush = verse;
     if (verse.translation != _activeTranslation) {
       final updatedText = await BibleEngine.getVerseText(
@@ -236,7 +249,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _loadChapterForVerse(verseToPush.reference);
   }
 
-  void _nextVerse() async {
+  Future<void> _nextVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
       final next = await BibleEngine.getNextVerse(
@@ -249,7 +262,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     }
   }
 
-  void _prevVerse() async {
+  Future<void> _prevVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
       final prev = await BibleEngine.getPrevVerse(
@@ -273,20 +286,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // If a verse is currently live or in monitor, update it to the new translation immediately.
     final live = _displaySync.state.activeScripture;
     if (live != null) {
-      final updatedText = await BibleEngine.getVerseText(
-        live.reference,
-        translation: newTranslation,
-      );
-      _displaySync.setLiveVerse(
-        VerseItem(
-          reference: live.reference,
-          book: live.book,
-          chapter: live.chapter,
-          verse: live.verse,
-          text: updatedText,
-          translation: newTranslation,
-        ),
-      );
+      await _updateLiveVerseTranslation(live, newTranslation);
     }
     if (mounted) {
       GlassSnackbar.show(
@@ -395,25 +395,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         await _loadBrowseChapter();
         final live = _displaySync.state.activeScripture;
         if (live != null) {
-          final updatedText = await BibleEngine.getVerseText(
-            live.reference,
-            translation: _activeTranslation,
-          );
-          _displaySync.setLiveVerse(
-            VerseItem(
-              reference: live.reference,
-              book: live.book,
-              chapter: live.chapter,
-              verse: live.verse,
-              text: updatedText,
-              translation: _activeTranslation,
-            ),
-          );
+          await _updateLiveVerseTranslation(live, _activeTranslation);
         }
         if (mounted) {
           final message = changes.isEmpty
               ? 'All preferences and configurations are up to date.'
               : 'Updated: ${changes.join(', ')}.';
+
           GlassSnackbar.show(
             context,
             type: SnackType.success,
@@ -568,6 +556,24 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           }
         }
       }
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      if (!isInputFocused) {
+        if (_activeTab == OperatorWorkspace.scriptures) {
+          _scripturesViewKey.currentState?.openTranslationDropdown(
+            selectNext: true,
+          );
+          return true;
+        }
+      }
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+      if (!isInputFocused) {
+        if (_activeTab == OperatorWorkspace.scriptures) {
+          _scripturesViewKey.currentState?.openTranslationDropdown(
+            selectPrev: true,
+          );
+          return true;
+        }
+      }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
         event.logicalKey == LogicalKeyboardKey.pageDown) {
       if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageDown) {
@@ -624,22 +630,15 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         );
       case OperatorWorkspace.scriptures:
         return ScripturesView(
+          key: _scripturesViewKey,
           activeTranslation: _activeTranslation,
+          onSelectTranslation: _changeTranslation,
           searchFocusNode: _searchFocusNode,
           onSelectVerse: _selectVerse,
           onPrevVerse: _prevVerse,
           onNextVerse: _nextVerse,
-          browseBook: _browseBook,
-          browseChapter: _browseChapter,
           browseVerses: _browseVerses,
           chapterVerses: _chapterVerses,
-          onChapterChanged: (book, chapter) {
-            setState(() {
-              _browseBook = book;
-              _browseChapter = chapter;
-            });
-            _loadBrowseChapter();
-          },
           onCopyVerse: _copyVerseToClipboard,
           isListening: _isListening,
           autoPush: _settings.autoPush,
@@ -674,13 +673,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
               children: [
                 // 1. Top Master Broadcast Bar (Glassmorphic Header)
                 OperatorHeader(
-                    isListening: _isListening,
-                    audioLevel: _audioLevel,
-                    onToggleListening: _toggleListening,
-                    onLaunchProjector: _launchProjectorWindow,
-                    isProjectorActive: _displayService.isProjectorActive,
-                    onOpenSettings: _openSettingsDialog,
-                  ),
+                  isListening: _isListening,
+                  audioLevel: _audioLevel,
+                  onToggleListening: _toggleListening,
+                  onLaunchProjector: _launchProjectorWindow,
+                  isProjectorActive: _displayService.isProjectorActive,
+                  onOpenSettings: _openSettingsDialog,
+                ),
 
                   // 2. Main Studio Content Area (3-Column Layout)
                   Expanded(
@@ -689,12 +688,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
                       children: [
                         // Left Navigation Sidebar
                         OperatorSidebar(
-                           activeTab: _activeTab,
+                          activeTab: _activeTab,
                           onSelectTab: (tab) =>
                               setState(() => _activeTab = tab),
                           isMultiScreen: _displayService.isMultiScreen,
-                          activeTranslation: _activeTranslation,
-                          onSelectTranslation: _changeTranslation,
                           availableDisplays: _displayService.displays,
                           selectedDisplay: _displayService.selectedDisplay,
                           onSelectDisplay: (d) => _displayService.selectDisplay(d),

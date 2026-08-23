@@ -99,6 +99,17 @@ const _kStopWords = {
   'upon',
 };
 
+// Pre-compiled regexes used by BibleEngine.cleanVerseText — declared at
+// top-level so they are compiled once rather than on every verse render.
+final _reEditorialBraced = RegExp(
+  r'\{\s*(?:Heb|Gr|that is|or|i\.e\.|meaning)\b[^{}]*\}',
+  caseSensitive: false,
+);
+final _reBracedExpansion = RegExp(r'\{([^{}]+)\}');
+final _reLooseBraces = RegExp(r'[{}]');
+final _rePunctuationSpace = RegExp(r'\s+([.,;:!?])');
+final _reMultiSpace = RegExp(r'\s+');
+
 /// Central entry point for the offline Bible engine: dataset loading,
 /// verse retrieval, reference parsing, full-text and semantic search, and
 /// spoken-content citation detection.
@@ -184,18 +195,11 @@ class BibleEngine {
   static String cleanVerseText(String? raw) {
     if (raw == null) return '';
     return raw
-        .replaceAll(RegExp(r'\{[^{}]*:[^{}]*\}'), '')
-        .replaceAll(
-          RegExp(
-            r'\{\s*(?:Heb|Gr|that is|or|i\.e\.|meaning)\b[^{}]*\}',
-            caseSensitive: false,
-          ),
-          '',
-        )
-        .replaceAllMapped(RegExp(r'\{([^{}]+)\}'), (m) => m.group(1) ?? '')
-        .replaceAll(RegExp(r'[{}]'), '')
-        .replaceAll(RegExp(r'\s+([.,;:!?])'), r'\1')
-        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_reEditorialBraced, '')
+        .replaceAllMapped(_reBracedExpansion, (m) => m.group(1) ?? '')
+        .replaceAll(_reLooseBraces, '')
+        .replaceAll(_rePunctuationSpace, r'\1')
+        .replaceAll(_reMultiSpace, ' ')
         .trim();
   }
 
@@ -207,11 +211,11 @@ class BibleEngine {
   /// verse vectors + worker isolate) is deliberately NOT loaded here — it's
   /// the biggest chunk of idle RAM, so it loads lazily on the first semantic
   /// search and is pre-warmed when the AI mic starts.
-  static void preWarmTranslations({String priority = 'KJV'}) {
+  static Future<void> preWarmTranslations({String priority = 'KJV'}) async {
     final code = priority.toUpperCase();
-    _BibleDataset.loadBibleDataset(code);
+    await _BibleDataset.loadBibleDataset(code);
     if (code != 'KJV') {
-      _BibleDataset.loadBibleDataset('KJV');
+      await _BibleDataset.loadBibleDataset('KJV');
     }
     unawaited(_BibleTopics._ensureTopicsLoaded());
     // Build the Aho-Corasick fast-path automaton once. Idempotent — safe to

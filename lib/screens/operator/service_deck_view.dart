@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/models.dart';
 import '../../services/display_sync.dart';
-import '../../services/media_engine.dart';
-import '../../services/splash_photo_picker.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/alert_editor_modal.dart';
 import '../../widgets/countdown_editor_modal.dart';
 import '../../widgets/glass_widgets.dart';
+import '../../widgets/splash_editor_modal.dart';
 import 'media/media_alerts_deck.dart';
 import 'media/media_countdowns_deck.dart';
 import 'media/media_splash_deck.dart';
@@ -33,37 +33,23 @@ class ServiceDeckView extends StatefulWidget {
 class _ServiceDeckViewState extends State<ServiceDeckView> {
   _ServiceDeckTab _activeTab = _ServiceDeckTab.templates;
 
-  /// Attaches a picked photo to the currently-applied splash template card.
-  Future<void> _pickSplashPhoto() async {
-    final path = await pickAndStoreSplashPhoto();
-    if (path == null || !mounted) return;
-
-    final store = SplashTemplateStore.instance;
-    final displaySync = DisplaySyncService.instance;
-    final active =
-        store.byId(displaySync.state.churchSplash.id) ??
-        (store.templates.isNotEmpty ? store.templates.first : null);
-    if (active != null) {
-      final updated = active.copyWith(imagePath: path);
-      await store.updateTemplate(updated);
-      displaySync.updateChurchSplash(updated);
-      displaySync.showSplash();
-    }
-    MediaEngine.instance.addPhoto(path);
-    if (mounted) {
-      GlassSnackbar.show(
-        context,
-        type: SnackType.success,
-        title: 'Splash Photo Attached',
-        message: 'Attached photo to active splash template.',
-      );
-    }
-  }
-
   void _triggerPrimaryAction() {
     switch (_activeTab) {
       case _ServiceDeckTab.templates:
-        _pickSplashPhoto();
+        final store = SplashTemplateStore.instance;
+        final active =
+            store.byId(DisplaySyncService.instance.state.churchSplash.id) ??
+            (store.templates.isNotEmpty ? store.templates.first : null);
+        SplashEditorModal.show(
+          context,
+          initialSplash: active ?? ChurchSplashInfo(),
+          title: 'New Splash Template',
+          onSave: (splash) async {
+            final saved = await store.addTemplate(splash);
+            DisplaySyncService.instance.updateChurchSplash(saved);
+            DisplaySyncService.instance.showSplash();
+          },
+        );
         break;
       case _ServiceDeckTab.countdowns:
         CountdownEditorModal.show(
@@ -112,8 +98,8 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
 
     final (fabLabel, fabIcon, fabShortcut) = switch (_activeTab) {
       _ServiceDeckTab.templates => (
-        'Add Photo',
-        Icons.add_photo_alternate_outlined,
+        'New Template',
+        Icons.add_to_photos_outlined,
         'Ctrl+N',
       ),
       _ServiceDeckTab.countdowns => (
@@ -125,6 +111,21 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
         'New Alert',
         Icons.campaign_outlined,
         'Ctrl+N',
+      ),
+    };
+
+    final (headerIcon, headerText) = switch (_activeTab) {
+      _ServiceDeckTab.templates => (
+        Icons.flare_rounded,
+        'Church splash screen & broadcast identity presets',
+      ),
+      _ServiceDeckTab.countdowns => (
+        Icons.timer_outlined,
+        'Pre-service countdown clocks & sermon timers synchronized live',
+      ),
+      _ServiceDeckTab.alerts => (
+        Icons.campaign_outlined,
+        'Live lower-third marquee tickers, nursery calls & urgent church notices',
       ),
     };
 
@@ -182,43 +183,19 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                 ),
 
                 // ── Context Header / Sub-toggles ──────────────────────────────
-                Builder(
-                  builder: (context) {
-                    final (headerIcon, headerText) = switch (_activeTab) {
-                      _ServiceDeckTab.templates => (
-                        Icons.flare_rounded,
-                        'Church splash screen & broadcast identity presets',
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(headerIcon, size: 15, color: colors.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      headerText,
+                      style: OutfitStyle.get(
+                        fontSize: 11.5,
+                        color: colors.textSecondary,
                       ),
-                      _ServiceDeckTab.countdowns => (
-                        Icons.timer_outlined,
-                        'Pre-service countdown clocks & sermon timers synchronized live',
-                      ),
-                      _ServiceDeckTab.alerts => (
-                        Icons.campaign_outlined,
-                        'Live lower-third marquee tickers, nursery calls & urgent church notices',
-                      ),
-                    };
-
-                    return Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Icon(headerIcon, size: 15, color: colors.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              headerText,
-                              style: OutfitStyle.get(
-                                fontSize: 11.5,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    );
-                  },
+                    ),
+                  ],
                 ),
 
                 const SizedBox(height: 10),

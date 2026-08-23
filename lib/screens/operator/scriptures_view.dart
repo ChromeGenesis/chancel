@@ -16,14 +16,12 @@ import 'scriptures_view_widgets.dart';
 /// "Spoken References" queue of detected citations above the verse list.
 class ScripturesView extends StatefulWidget {
   final String activeTranslation;
+  final ValueChanged<String>? onSelectTranslation;
   final ValueChanged<VerseItem> onSelectVerse;
   final VoidCallback onPrevVerse;
   final VoidCallback onNextVerse;
-  final String browseBook;
-  final int browseChapter;
   final List<VerseItem> browseVerses;
   final List<VerseItem> chapterVerses;
-  final void Function(String book, int chapter) onChapterChanged;
   final void Function(VerseItem verse) onCopyVerse;
 
   // Live speech (merged in from the former AI tab).
@@ -52,14 +50,12 @@ class ScripturesView extends StatefulWidget {
   const ScripturesView({
     super.key,
     required this.activeTranslation,
+    this.onSelectTranslation,
     required this.onSelectVerse,
     required this.onPrevVerse,
     required this.onNextVerse,
-    required this.browseBook,
-    required this.browseChapter,
     required this.browseVerses,
     required this.chapterVerses,
-    required this.onChapterChanged,
     required this.onCopyVerse,
     this.isListening = false,
     this.autoPush = false,
@@ -81,15 +77,27 @@ class ScripturesView extends StatefulWidget {
   static void _noop(bool value) {}
 
   @override
-  State<ScripturesView> createState() => _ScripturesViewState();
+  State<ScripturesView> createState() => ScripturesViewState();
 }
 
-class _ScripturesViewState extends State<ScripturesView> {
+class ScripturesViewState extends State<ScripturesView> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey<GlassSelectState<String>> translationSelectKey =
+      GlobalKey<GlassSelectState<String>>();
   List<VerseItem> _searchResults = [];
   bool _isSearching = false;
+  // Variable-interval debounce: 30ms for direct references (e.g. "John 3:16")
+  // vs 100ms for keyword/phrase queries. DebouncedSearchField only supports a
+  // fixed delay, so we manage this timer manually.
   Timer? _debounceTimer;
+
+  void openTranslationDropdown({bool selectNext = false, bool selectPrev = false}) {
+    translationSelectKey.currentState?.openDropdown(
+      selectNext: selectNext,
+      selectPrev: selectPrev,
+    );
+  }
 
   int _searchSeq = 0;
 
@@ -149,7 +157,6 @@ class _ScripturesViewState extends State<ScripturesView> {
       final seq = ++_searchSeq;
       if (mounted) setState(() => _isSearching = true);
       final results = await _runSearch(trimmed);
-
       if (mounted && seq == _searchSeq) {
         setState(() {
           _searchResults = results;
@@ -190,79 +197,32 @@ class _ScripturesViewState extends State<ScripturesView> {
     widget.onTestamentFilterChanged(filter);
     if (_searchController.text.trim().isNotEmpty) {
       _onSearchChanged(_searchController.text);
-    } else {
-      final currentBook = BibleEngine.findBook(widget.browseBook);
-      if (currentBook != null && !filter.matchesBookIndex(currentBook.index)) {
-        final newBook = filter == BibleTestamentFilter.nt
-            ? 'Matthew'
-            : 'Genesis';
-        widget.onChapterChanged(newBook, 1);
-      }
     }
   }
 
-  List<BibleBookMeta> get _filteredBooks {
-    switch (widget.testamentFilter) {
-      case BibleTestamentFilter.all:
-        return BibleEngine.books;
-      case BibleTestamentFilter.ot:
-        return BibleEngine.books.where((b) => b.isOldTestament).toList();
-      case BibleTestamentFilter.nt:
-        return BibleEngine.books.where((b) => b.isNewTestament).toList();
-    }
-  }
-
-  // ── Live speech helpers ────────────────────────────────────────────────
-
-  /// The last settled (final) line from Deepgram — this is what the operator
-  /// wants to see, as opposed to the live interim hypothesis.
+  /// Last settled (final) line from Deepgram — shown in the live speech strip.
   String get _latestFinal => widget.transcriptHistory.isNotEmpty
       ? widget.transcriptHistory.last.text
       : '';
 
-  Widget _buildLiveStrip(BuildContext context) {
-    return LiveSpeechStrip(
-      isListening: widget.isListening,
-      finalLine: _latestFinal,
-      interim: widget.currentInterim.trim(),
-      history: widget.transcriptHistory,
-      correctionBusy: widget.correctionBusy,
-      correctionText: widget.correctionText,
-      correctionRaw: widget.correctionRaw,
-      autoPush: widget.autoPush,
-      onAutoPushChanged: widget.onAutoPushChanged,
-      correctionEnabled: widget.correctionEnabled,
-      onCorrectionChanged: widget.onCorrectionChanged,
-      correctionKeyConfigured: widget.correctionKeyConfigured,
-    );
-  }
-
-  Widget _buildSpokenReferences(BuildContext context) {
-    return SpokenReferencesStrip(
-      verses: widget.detectedVerses,
-      onSelectVerse: widget.onSelectVerse,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
     final isSearchMode = _searchController.text.trim().isNotEmpty;
-    final booksList = _filteredBooks;
+    final displaySync = DisplaySyncService.instance;
 
-    return ListenableBuilder(
-      listenable: displaySync,
-      builder: (context, _) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    // The top controls (search, filters, dropdown) and speech strips do not
+    // depend on displaySync at all. Only the verse list and stepper bar need
+    // to rebuild when the live verse changes — so we scope ListenableBuilder
+    // tightly to just the Expanded area to avoid unnecessary rebuilds of the
+    // entire Column on every display-sync notification.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Top Search Bar + Testament Filter + Translation Selector
+        Row(
           children: [
-            // Top Search Bar + Testament Filter + Book/Chapter Selectors
-            Row(
-          children: [
-            // Search Input with Debounce & Instant In-Memory Indexing
             Expanded(
-              flex: 5,
               child: GlassSearchField(
                 controller: _searchController,
                 focusNode: widget.searchFocusNode,
@@ -287,38 +247,78 @@ class _ScripturesViewState extends State<ScripturesView> {
             ),
             const SizedBox(width: 8),
 
-            // Book Selector
+            // Translation Selector Dropdown (Anchored to top toolbar)
             SizedBox(
-              width: 140,
+              width: 105,
               child: GlassSelect<String>(
-                value: booksList.any((b) => b.name == widget.browseBook)
-                    ? widget.browseBook
-                    : booksList.first.name,
-                items: booksList
-                    .map((b) => GlassSelectItem(value: b.name, label: b.name))
-                    .toList(),
+                key: translationSelectKey,
+                value: widget.activeTranslation.toUpperCase(),
+                menuWidth: 230,
+                items: const [
+                  GlassSelectItem(
+                    value: 'NLT',
+                    label: 'NLT',
+                    subtitle: 'New Living Translation',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'NIV',
+                    label: 'NIV',
+                    subtitle: 'New International Version',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'KJV',
+                    label: 'KJV',
+                    subtitle: 'King James Version',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'NKJV',
+                    label: 'NKJV',
+                    subtitle: 'New King James Version',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'AMP',
+                    label: 'AMP',
+                    subtitle: 'Amplified Bible',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'MSG',
+                    label: 'MSG',
+                    subtitle: 'The Message',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'BSB',
+                    label: 'BSB',
+                    subtitle: 'Berean Standard Bible',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'ASV',
+                    label: 'ASV',
+                    subtitle: 'American Standard Version',
+                    badge: 'Offline',
+                  ),
+                  GlassSelectItem(
+                    value: 'ESV',
+                    label: 'ESV',
+                    subtitle: 'English Standard Version',
+                    badge: 'Online',
+                  ),
+                  GlassSelectItem(
+                    value: 'WEB',
+                    label: 'WEB',
+                    subtitle: 'World English Bible',
+                    badge: 'Online',
+                  ),
+                ],
                 onChanged: (val) {
-                  if (val != null) {
-                    widget.onChapterChanged(val, 1);
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
-
-            // Chapter Selector
-            SizedBox(
-              width: 85,
-              child: GlassSelect<int>(
-                value: widget.browseChapter,
-                items: List.generate(
-                  BibleEngine.findBook(widget.browseBook)?.chapters ?? 1,
-                  (idx) =>
-                      GlassSelectItem(value: idx + 1, label: 'Ch ${idx + 1}'),
-                ),
-                onChanged: (val) {
-                  if (val != null) {
-                    widget.onChapterChanged(widget.browseBook, val);
+                  if (val != null && widget.onSelectTranslation != null) {
+                    widget.onSelectTranslation!(val);
                   }
                 },
               ),
@@ -329,205 +329,245 @@ class _ScripturesViewState extends State<ScripturesView> {
 
         // Live speech strip (only while the AI mic is listening)
         if (widget.isListening) ...[
-          _buildLiveStrip(context),
+          LiveSpeechStrip(
+            isListening: widget.isListening,
+            finalLine: _latestFinal,
+            interim: widget.currentInterim.trim(),
+            history: widget.transcriptHistory,
+            correctionBusy: widget.correctionBusy,
+            correctionText: widget.correctionText,
+            correctionRaw: widget.correctionRaw,
+            autoPush: widget.autoPush,
+            onAutoPushChanged: widget.onAutoPushChanged,
+            correctionEnabled: widget.correctionEnabled,
+            onCorrectionChanged: widget.onCorrectionChanged,
+            correctionKeyConfigured: widget.correctionKeyConfigured,
+          ),
           const SizedBox(height: 8),
         ],
 
-        // Spoken References — detected citations take precedence over the
-        // verse list but stay compact and collapsible.
-        _buildSpokenReferences(context),
-
-        // Verse Cards List
-        Expanded(
-          child: Scrollbar(
-            controller: _scrollController,
-            child: isSearchMode
-                ? (_searchResults.isEmpty && !_isSearching
-                      ? Center(
-                          child: Text(
-                            'No matching verses found for "${_searchController.text}"',
-                            style: OutfitStyle.get(
-                              color: colors.textMuted,
-                              fontSize: 13,
-                            ),
-                          ),
-                        )
-                      : ListView.separated(
-                          controller: _scrollController,
-                          itemCount: _searchResults.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (ctx, idx) {
-                            final item = _searchResults[idx];
-                            final isLive =
-                                displaySync.state.activeScripture?.reference ==
-                                item.reference;
-                            return VerseCard(
-                              verse: item,
-                              isLive: isLive,
-                              onTap: () => widget.onSelectVerse(item),
-                              onCopy: () => widget.onCopyVerse(item),
-                            );
-                          },
-                        ))
-                : ListView.separated(
-                    controller: _scrollController,
-                    itemCount: widget.browseVerses.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (ctx, idx) {
-                      final item = widget.browseVerses[idx];
-                      final isLive =
-                          displaySync.state.activeScripture?.reference ==
-                          item.reference;
-                      return VerseCard(
-                        verse: item,
-                        isLive: isLive,
-                        onTap: () => widget.onSelectVerse(item),
-                        onCopy: () => widget.onCopyVerse(item),
-                        leading: VerseCardLeading.number,
-                      );
-                    },
-                  ),
-          ),
+        // Spoken References — detected citations above the verse list.
+        SpokenReferencesStrip(
+          verses: widget.detectedVerses,
+          onSelectVerse: widget.onSelectVerse,
         ),
 
-        // Stepper Bar at the bottom — stays docked at the base so selecting a verse never moves items under the cursor
-        if (displaySync.state.contentType == ContentType.scripture &&
-            displaySync.state.activeScripture != null) ...[
-          const SizedBox(height: 8),
-          GlassMorphicCard(
-            borderRadius: 12,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-            style: const GlassCardStyle(
-              backgroundAlpha: 40,
-              borderAlpha: 45,
-              blurSigma: 10,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    GlassIconButton(
-                      icon: Icons.chevron_left,
-                      size: 28,
-                      iconSize: 18,
-                      tooltip: 'Previous Verse (Arrow Left)',
-                      onPressed: widget.onPrevVerse,
-                    ),
-                    const SizedBox(width: 8),
-                    MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        onTap: () => widget.onCopyVerse(
-                          displaySync.state.activeScripture!,
-                        ),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.primary.withAlpha(45),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: colors.primary),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                displaySync.state.activeScripture!.reference,
-                                style: OutfitStyle.get(
-                                  color: colors.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Icon(Icons.copy, size: 13, color: colors.primary),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GlassIconButton(
-                      icon: Icons.chevron_right,
-                      size: 28,
-                      iconSize: 18,
-                      tooltip: 'Next Verse (Arrow Right)',
-                      onPressed: widget.onNextVerse,
-                    ),
-                  ],
-                ),
-
-                // Quick Verse Numbers in Chapter
-                if (widget.chapterVerses.isNotEmpty)
+        // Verse Cards List + Stepper — only this section reacts to displaySync.
+        Expanded(
+          child: ListenableBuilder(
+            listenable: displaySync,
+            builder: (context, _) {
+              final activeScripture = displaySync.state.activeScripture;
+              return Column(
+                children: [
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 14),
-                      child: SizedBox(
-                        height: 28,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: widget.chapterVerses.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 4),
-                          itemBuilder: (ctx, idx) {
-                            final v = widget.chapterVerses[idx];
-                            final isLive =
-                                displaySync.state.activeScripture?.reference ==
-                                v.reference;
-                            return MouseRegion(
-                              cursor: SystemMouseCursors.click,
-                              child: GestureDetector(
-                                onTap: () => widget.onSelectVerse(v),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 140),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isLive
-                                        ? colors.primary
-                                        : colors.border.withAlpha(
-                                            context.isDark ? 15 : 10,
-                                          ),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: isLive
-                                          ? colors.primary
-                                          : colors.border.withAlpha(
-                                              context.isDark ? 20 : 15,
-                                            ),
+                    child: Scrollbar(
+                      controller: _scrollController,
+                      child: isSearchMode
+                          ? (_searchResults.isEmpty && !_isSearching
+                                ? Center(
+                                    child: Text(
+                                      'No matching verses found for "${_searchController.text}"',
+                                      style: OutfitStyle.get(
+                                        color: colors.textMuted,
+                                        fontSize: 13,
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    '${v.verse}',
-                                    style: OutfitStyle.get(
-                                      fontSize: 11,
-                                      fontWeight: isLive
-                                          ? FontWeight.bold
-                                          : FontWeight.w500,
-                                      color: isLive
-                                          ? colors.scaffoldBackground
-                                          : colors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+                                  )
+                                : ListView.separated(
+                                    controller: _scrollController,
+                                    itemCount: _searchResults.length,
+                                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                    itemBuilder: (ctx, idx) {
+                                      final item = _searchResults[idx];
+                                      final isLive =
+                                          activeScripture?.reference == item.reference;
+                                      return VerseCard(
+                                        verse: item,
+                                        isLive: isLive,
+                                        onTap: () => widget.onSelectVerse(item),
+                                        onCopy: () => widget.onCopyVerse(item),
+                                      );
+                                    },
+                                  ))
+                          : ListView.separated(
+                              controller: _scrollController,
+                              itemCount: widget.browseVerses.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 8),
+                              itemBuilder: (ctx, idx) {
+                                final item = widget.browseVerses[idx];
+                                final isLive =
+                                    activeScripture?.reference == item.reference;
+                                return VerseCard(
+                                  verse: item,
+                                  isLive: isLive,
+                                  onTap: () => widget.onSelectVerse(item),
+                                  onCopy: () => widget.onCopyVerse(item),
+                                  leading: VerseCardLeading.number,
+                                );
+                              },
+                            ),
                     ),
                   ),
-              ],
-            ),
+
+                  // Stepper Bar — docked at the base so selecting a verse
+                  // never moves items under the cursor.
+                  if (displaySync.state.contentType == ContentType.scripture &&
+                      activeScripture != null) ...[
+                    const SizedBox(height: 8),
+                    GlassMorphicCard(
+                      borderRadius: 12,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      style: const GlassCardStyle(
+                        backgroundAlpha: 40,
+                        borderAlpha: 45,
+                        blurSigma: 10,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              GlassIconButton(
+                                icon: Icons.chevron_left,
+                                size: 28,
+                                iconSize: 18,
+                                tooltip: 'Previous Verse (Arrow Left)',
+                                onPressed: widget.onPrevVerse,
+                              ),
+                              const SizedBox(width: 8),
+                              HoverBuilder(
+                                builder: (context, isHovered) {
+                                  return GestureDetector(
+                                    onTap: () => widget.onCopyVerse(activeScripture),
+                                    child: AnimatedContainer(
+                                      duration: const Duration(milliseconds: 140),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: colors.primary.withAlpha(isHovered ? 65 : 45),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: colors.primary),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            activeScripture.reference,
+                                            style: OutfitStyle.get(
+                                              color: colors.primary,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Icon(
+                                            Icons.copy,
+                                            size: 13,
+                                            color: colors.primary,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(width: 8),
+                              GlassIconButton(
+                                icon: Icons.chevron_right,
+                                size: 28,
+                                iconSize: 18,
+                                tooltip: 'Next Verse (Arrow Right)',
+                                onPressed: widget.onNextVerse,
+                              ),
+                            ],
+                          ),
+
+                          // Quick Verse Numbers in Chapter
+                          if (widget.chapterVerses.isNotEmpty)
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 14),
+                                child: SizedBox(
+                                  height: 28,
+                                  child: ListView.separated(
+                                    scrollDirection: Axis.horizontal,
+                                    itemCount: widget.chapterVerses.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(width: 4),
+                                    itemBuilder: (ctx, idx) {
+                                      final v = widget.chapterVerses[idx];
+                                      final isLive =
+                                          activeScripture.reference == v.reference;
+                                      return HoverBuilder(
+                                        builder: (context, isHovered) {
+                                          return GestureDetector(
+                                            onTap: () => widget.onSelectVerse(v),
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 140,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 8,
+                                                vertical: 4,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color: isLive
+                                                    ? colors.primary
+                                                    : isHovered
+                                                        ? colors.border.withAlpha(
+                                                            context.isDark ? 30 : 22,
+                                                          )
+                                                        : colors.border.withAlpha(
+                                                            context.isDark ? 15 : 10,
+                                                          ),
+                                                borderRadius: BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: isLive
+                                                      ? colors.primary
+                                                      : isHovered
+                                                          ? colors.border.withAlpha(
+                                                              context.isDark ? 50 : 40,
+                                                            )
+                                                          : colors.border.withAlpha(
+                                                              context.isDark ? 20 : 15,
+                                                            ),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                v.verse.toString(),
+                                                style: OutfitStyle.get(
+                                                  fontSize: 11,
+                                                  fontWeight: isLive
+                                                      ? FontWeight.bold
+                                                      : FontWeight.w500,
+                                                  color: isLive
+                                                      ? colors.scaffoldBackground
+                                                      : colors.textSecondary,
+                                                ),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      );
+                                    },
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
-        ],
+        ),
       ],
-    );
-      },
     );
   }
 }

@@ -71,7 +71,7 @@ class _AppInitScreenState extends State<AppInitScreen>
         _statusText = 'Indexing Scripture Translations...';
         _progress = 0.75;
       });
-      BibleEngine.preWarmTranslations(priority: 'KJV');
+      await BibleEngine.preWarmTranslations(priority: 'KJV');
 
       // Step 4: Service Orders & Media Engine
       setState(() {
@@ -138,6 +138,11 @@ class _AppInitScreenState extends State<AppInitScreen>
               // Animated Gold Emblem / Icon
               AnimatedBuilder(
                 animation: _fadeAnimation,
+                child: const Icon(
+                  Icons.church_rounded,
+                  size: 28,
+                  color: Colors.black87,
+                ),
                 builder: (context, child) {
                   return Container(
                     width: 58,
@@ -162,11 +167,7 @@ class _AppInitScreenState extends State<AppInitScreen>
                         ),
                       ],
                     ),
-                    child: const Icon(
-                      Icons.church_rounded,
-                      size: 28,
-                      color: Colors.black87,
-                    ),
+                    child: child,
                   );
                 },
               ),

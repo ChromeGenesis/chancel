@@ -4,7 +4,6 @@ import 'package:screen_retriever/screen_retriever.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 import 'sidebar_display_selector.dart';
-import 'sidebar_translation_selector.dart';
 
 enum OperatorWorkspace {
   scriptures,
@@ -18,8 +17,6 @@ class OperatorSidebar extends StatelessWidget {
   final OperatorWorkspace activeTab;
   final ValueChanged<OperatorWorkspace> onSelectTab;
   final bool isMultiScreen;
-  final String activeTranslation;
-  final ValueChanged<String>? onSelectTranslation;
   final List<Display> availableDisplays;
   final Display? selectedDisplay;
   final ValueChanged<Display>? onSelectDisplay;
@@ -30,8 +27,6 @@ class OperatorSidebar extends StatelessWidget {
     required this.activeTab,
     required this.onSelectTab,
     required this.isMultiScreen,
-    required this.activeTranslation,
-    this.onSelectTranslation,
     this.availableDisplays = const [],
     this.selectedDisplay,
     this.onSelectDisplay,
@@ -64,39 +59,44 @@ class OperatorSidebar extends StatelessWidget {
           const SizedBox(height: 6),
 
           // Nav Buttons
-          _buildNavButton(
-            context,
-            OperatorWorkspace.scriptures,
-            'Scriptures',
-            Icons.menu_book,
+          _SidebarNavButton(
+            workspace: OperatorWorkspace.scriptures,
+            label: 'Scriptures',
+            icon: Icons.menu_book,
+            activeTab: activeTab,
+            onSelectTab: onSelectTab,
           ),
           const SizedBox(height: 4),
-          _buildNavButton(
-            context,
-            OperatorWorkspace.songs,
-            'Song Lyrics',
-            Icons.library_music,
+          _SidebarNavButton(
+            workspace: OperatorWorkspace.songs,
+            label: 'Song Lyrics',
+            icon: Icons.library_music,
+            activeTab: activeTab,
+            onSelectTab: onSelectTab,
           ),
           const SizedBox(height: 4),
-          _buildNavButton(
-            context,
-            OperatorWorkspace.serviceDeck,
-            'Service Deck',
-            Icons.dashboard_customize_outlined,
+          _SidebarNavButton(
+            workspace: OperatorWorkspace.serviceDeck,
+            label: 'Service Deck',
+            icon: Icons.dashboard_customize_outlined,
+            activeTab: activeTab,
+            onSelectTab: onSelectTab,
           ),
           const SizedBox(height: 4),
-          _buildNavButton(
-            context,
-            OperatorWorkspace.media,
-            'Media Library',
-            Icons.perm_media_outlined,
+          _SidebarNavButton(
+            workspace: OperatorWorkspace.media,
+            label: 'Media Library',
+            icon: Icons.perm_media_outlined,
+            activeTab: activeTab,
+            onSelectTab: onSelectTab,
           ),
           const SizedBox(height: 4),
-          _buildNavButton(
-            context,
-            OperatorWorkspace.orderOfService,
-            'Order of Service',
-            Icons.format_list_numbered_rounded,
+          _SidebarNavButton(
+            workspace: OperatorWorkspace.orderOfService,
+            label: 'Order of Service',
+            icon: Icons.format_list_numbered_rounded,
+            activeTab: activeTab,
+            onSelectTab: onSelectTab,
           ),
 
           const Spacer(),
@@ -109,75 +109,90 @@ class OperatorSidebar extends StatelessWidget {
             onSelectDisplay: onSelectDisplay,
             onRescanDisplays: onRescanDisplays,
           ),
-          const SizedBox(height: 8),
-
-          // Translation & Bible Status Switcher
-          SidebarTranslationSelector(
-            activeTranslation: activeTranslation,
-            onSelectTranslation: onSelectTranslation,
-          ),
         ],
       ),
     );
   }
+}
 
-  Widget _buildNavButton(
-    BuildContext context,
-    OperatorWorkspace workspace,
-    String label,
-    IconData icon,
-  ) {
+class _SidebarNavButton extends StatelessWidget {
+  final OperatorWorkspace workspace;
+  final OperatorWorkspace activeTab;
+  final String label;
+  final IconData icon;
+  final ValueChanged<OperatorWorkspace> onSelectTab;
+
+  const _SidebarNavButton({
+    required this.workspace,
+    required this.activeTab,
+    required this.label,
+    required this.icon,
+    required this.onSelectTab,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final isActive = activeTab == workspace;
     final colors = context.colors;
+    final isDark = context.isDark;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: () => onSelectTab(workspace),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 140),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: isActive ? colors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: isActive
-                ? [
-                    BoxShadow(
-                      color: colors.primary.withAlpha(80),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return GestureDetector(
+          onTap: () => onSelectTab(workspace),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: isActive
+                  ? colors.primary
+                  : isHovered
+                      ? colors.border.withAlpha(isDark ? 25 : 18)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: isActive
+                  ? [
+                      BoxShadow(
+                        color: colors.primary.withAlpha(80),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 16,
+                  color: isActive
+                      ? colors.scaffoldBackground
+                      : isHovered
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OutfitStyle.get(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: isActive
+                          ? colors.scaffoldBackground
+                          : isHovered
+                              ? colors.textPrimary
+                              : colors.foreground,
                     ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icon,
-                size: 16,
-                color: isActive
-                    ? colors.scaffoldBackground
-                    : colors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: OutfitStyle.get(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                    color: isActive
-                        ? colors.scaffoldBackground
-                        : colors.foreground,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

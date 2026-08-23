@@ -47,6 +47,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
   late final TextEditingController _nameController;
   late final TextEditingController _taglineController;
   late final TextEditingController _monogramController;
+  late final ScrollController _galleryScrollController;
   late String _template;
   late String _imagePath;
 
@@ -60,6 +61,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     _monogramController = TextEditingController(
       text: widget.initialSplash.monogram,
     );
+    _galleryScrollController = ScrollController();
     _template = widget.initialSplash.template;
     _imagePath = widget.initialSplash.imagePath;
   }
@@ -69,6 +71,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     _nameController.dispose();
     _taglineController.dispose();
     _monogramController.dispose();
+    _galleryScrollController.dispose();
     super.dispose();
   }
 
@@ -86,6 +89,17 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
         imagePath: _imagePath,
         id: widget.initialSplash.id,
       );
+
+  void _scrollGallery(double delta) {
+    _galleryScrollController.animateTo(
+      (_galleryScrollController.offset + delta).clamp(
+        0.0,
+        _galleryScrollController.position.maxScrollExtent,
+      ),
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   void _handleSave() {
     widget.onSave(_draft);
@@ -242,120 +256,150 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
 
           // Visual Style Gallery Header
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Icon(Icons.palette_outlined, size: 14, color: colors.goldPrimary),
-              const SizedBox(width: 6),
-              Text(
-                'VISUAL DESIGN TEMPLATE',
-                style: OutfitStyle.get(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.5,
-                  color: colors.textSecondary,
-                ),
+              Row(
+                children: [
+                  Icon(Icons.palette_outlined, size: 14, color: colors.goldPrimary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'VISUAL DESIGN TEMPLATE',
+                    style: OutfitStyle.get(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  GlassIconButton(
+                    icon: Icons.chevron_left,
+                    size: 24,
+                    iconSize: 16,
+                    tooltip: 'Scroll Left',
+                    onPressed: () => _scrollGallery(-280),
+                  ),
+                  const SizedBox(width: 6),
+                  GlassIconButton(
+                    icon: Icons.chevron_right,
+                    size: 24,
+                    iconSize: 16,
+                    tooltip: 'Scroll Right',
+                    onPressed: () => _scrollGallery(280),
+                  ),
+                ],
               ),
             ],
           ),
           const SizedBox(height: 8),
 
-          // Visual Style Gallery (Live Miniature Preview Cards)
+          // Visual Style Gallery (Live Miniature Preview Cards with Scrollbar)
           SizedBox(
-            height: 110,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: kSplashTemplates.length,
-              separatorBuilder: (_, index) => const SizedBox(width: 10),
-              itemBuilder: (context, idx) {
-                final t = kSplashTemplates[idx];
-                final isSelected = _template == t.id;
-                final previewLogo = draft.copyWith(template: t.id);
+            height: 116,
+            child: Scrollbar(
+              controller: _galleryScrollController,
+              thumbVisibility: true,
+              child: ListView.separated(
+                controller: _galleryScrollController,
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(bottom: 6),
+                itemCount: kSplashTemplates.length,
+                separatorBuilder: (_, index) => const SizedBox(width: 10),
+                itemBuilder: (context, idx) {
+                  final t = kSplashTemplates[idx];
+                  final isSelected = _template == t.id;
+                  final previewLogo = draft.copyWith(template: t.id);
 
-                return HoverBuilder(
-                  builder: (context, isHovered) {
-                    final borderColor = isSelected
-                        ? colors.goldPrimary
-                        : isHovered
-                            ? colors.border.withAlpha(100)
-                            : colors.border.withAlpha(35);
+                  return HoverBuilder(
+                    builder: (context, isHovered) {
+                      final borderColor = isSelected
+                          ? colors.goldPrimary
+                          : isHovered
+                              ? colors.border.withAlpha(100)
+                              : colors.border.withAlpha(35);
 
-                    return GestureDetector(
-                      onTap: () => setState(() => _template = t.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        width: 135,
-                        decoration: BoxDecoration(
-                          color: colors.surface.withAlpha(context.isDark ? 140 : 190),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: borderColor,
-                            width: isSelected ? 1.6 : 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(isSelected ? 110 : 50),
-                              blurRadius: isSelected ? 8 : 4,
+                      return GestureDetector(
+                        onTap: () => setState(() => _template = t.id),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          width: 135,
+                          decoration: BoxDecoration(
+                            color: colors.surface.withAlpha(context.isDark ? 140 : 190),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: borderColor,
+                              width: isSelected ? 1.6 : 1.0,
                             ),
-                          ],
-                        ),
-                        child: Column(
-                          children: [
-                            // Mini visual preview
-                            Expanded(
-                              child: Container(
-                                margin: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF111827), Color(0xFF030712)],
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(isSelected ? 110 : 50),
+                                blurRadius: isSelected ? 8 : 4,
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            children: [
+                              // Mini visual preview
+                              Expanded(
+                                child: Container(
+                                  margin: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFF111827), Color(0xFF030712)],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    ),
+                                    borderRadius: BorderRadius.circular(7),
                                   ),
-                                  borderRadius: BorderRadius.circular(7),
-                                ),
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(6),
-                                      child: ChurchSplashView(
-                                        logo: previewLogo,
-                                        fontFamily: 'segoe',
-                                        nameFontSize: 10,
-                                        taglineFontSize: 4.2,
-                                        emblemSize: 18,
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(6),
+                                        child: ChurchSplashView(
+                                          logo: previewLogo,
+                                          fontFamily: 'segoe',
+                                          nameFontSize: 10,
+                                          taglineFontSize: 4.2,
+                                          emblemSize: 18,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            // Template Name Label
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 4,
-                              ),
-                              child: Text(
-                                t.label,
-                                style: OutfitStyle.get(
-                                  fontSize: 10,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? colors.goldPrimary
-                                      : colors.textPrimary,
+                              // Template Name Label
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 4,
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                                child: Text(
+                                  t.label,
+                                  style: OutfitStyle.get(
+                                    fontSize: 10,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? colors.goldPrimary
+                                        : colors.textPrimary,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
-                );
-              },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
           ),
         ],
