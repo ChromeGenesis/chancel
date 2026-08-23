@@ -1273,5 +1273,51 @@ class SongEngine {
         ),
       ],
     ),
+    SongItem(
+      id: 'odighi-onye-gi-na-ya-na-achi-eze',
+      title: 'Ọ Dịghị Onye Gị Na Ya Na-achị Eze',
+      artist: 'Chinyere Udoma / Chioma Jesus',
+      key: 'F',
+      ccli: '',
+      category: 'Worship',
+      sections: [
+        SongSection(
+          name: 'Chorus',
+          lines: [
+            'Eze, Eze ndị eze n’ezo n’okpuru Ya (King, under whose authority all kings bow)',
+            'Ọ dịghị onye Gị na ya na-achị eze (No one reigns on the throne with You)',
+            'N’elu igwe, n’elu ụwa, naanị Gị bụ ọkaaka (In heaven and on earth, only You are Almighty)',
+            'Ọ dịghị onye Gị na ya na-achị eze (No one compares with You in kingship)',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 1',
+          lines: [
+            'Ọ dịghị onye Gị na ya na-achị eze (No one rules with You on the throne)',
+            'Ọ dịghị onye Gị na ya na-achị eze (You share Your majesty with no man)',
+            'N’elu igwe, n’elu ụwa, naanị Gị bụ Chineke (In heaven and on earth, You alone are God)',
+            'Ọ dịghị onye Gị na ya na-achị eze (No one reigns as King with You)',
+          ],
+        ),
+        SongSection(
+          name: 'Verse 2',
+          lines: [
+            'Onye nwe anyị, Onye nzọpụta (Our Sovereign Lord, our Deliverer)',
+            'Ebube dike na agha (The Glorious Warrior in battle)',
+            'Ihe I kwuru ka I na-eme (What You say is what You do)',
+            'Ọ dịghị onye Gị na ya na-achị eze (No one reigns as King with You)',
+          ],
+        ),
+        SongSection(
+          name: 'Refrain',
+          lines: [
+            'Ọ dịghị onye Gị na ya na-achị eze (No one reigns with You)',
+            'Ọ dịghị onye Gị na ya na-achị eze (No one rules with You)',
+            'Ọ dịghị onye, ọ dịghị onye (There is no one, no one else)',
+            'Ọ dịghị onye Gị na ya na-achị eze (No one reigns as King with You)',
+          ],
+        ),
+      ],
+    ),
   ];
 }
