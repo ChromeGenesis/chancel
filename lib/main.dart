@@ -154,6 +154,8 @@ void main(List<String> args) async {
 
     windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.show();
+      // Intercept the close event so onWindowClose() runs DisplayService teardown before exit
+      await windowManager.setPreventClose(true);
       // Fill the screen on startup instead of floating at 1380x860 centered
       // (which on smaller monitors looks almost-fullscreen but keeps the
       // title bar). Maximize keeps the title bar + taskbar visible — the

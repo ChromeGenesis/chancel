@@ -46,19 +46,24 @@ class MonitorScriptureDeck extends StatelessWidget {
                 ),
               ],
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
-              decoration: BoxDecoration(
-                color: colors.primary.withAlpha(25),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: colors.primary.withAlpha(80)),
-              ),
-              child: Text(
-                '${verse.reference} (${verse.translation})',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: colors.primary,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                decoration: BoxDecoration(
+                  color: colors.primary.withAlpha(25),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: colors.primary.withAlpha(80)),
+                ),
+                child: Text(
+                  '${verse.reference} (${verse.translation})',
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: OutfitStyle.get(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: colors.primary,
+                  ),
                 ),
               ),
             ),

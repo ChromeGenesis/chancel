@@ -1,6 +1,7 @@
 import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
 
 import '../models/models.dart';
 import '../services/bible_engine.dart';
@@ -34,7 +35,7 @@ class OperatorScreen extends StatefulWidget {
   State<OperatorScreen> createState() => _OperatorScreenState();
 }
 
-class _OperatorScreenState extends State<OperatorScreen> {
+class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   final DisplayService _displayService = DisplayService.instance;
   final SettingsService _settings = SettingsService.instance;
@@ -69,6 +70,7 @@ class _OperatorScreenState extends State<OperatorScreen> {
   @override
   void initState() {
     super.initState();
+    windowManager.addListener(this);
     _activeTranslation = _settings.defaultTranslation;
     _selectedSong = _songEngine.songs.isNotEmpty
         ? _songEngine.songs.first
@@ -131,7 +133,19 @@ class _OperatorScreenState extends State<OperatorScreen> {
   }
 
   @override
+  void onWindowClose() async {
+    try {
+      await _displayService.closeProjector();
+    } catch (_) {}
+    try {
+      await _liveService?.stop();
+    } catch (_) {}
+    await windowManager.destroy();
+  }
+
+  @override
   void dispose() {
+    windowManager.removeListener(this);
     HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
     _settings.removeListener(_onSettingsUpdate);
     _displayService.removeListener(_onDisplayUpdate);
