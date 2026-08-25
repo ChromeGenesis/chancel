@@ -838,6 +838,38 @@ class AlertThemeColors {
   }
 }
 
+/// Serializable interlinear word data for display projection.
+/// Distinct from [InterlinearWord] in bible_models.dart — this is a
+/// lightweight DTO that travels through DisplayState JSON over IPC.
+class InterlinearWordData {
+  final String original;   // Hebrew/Greek text
+  final String strongs;    // e.g. "H430", "G2316"
+  final String english;    // English gloss
+  final bool isHebrew;
+
+  const InterlinearWordData({
+    required this.original,
+    required this.strongs,
+    required this.english,
+    this.isHebrew = true,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'original': original,
+    'strongs': strongs,
+    'english': english,
+    'isHebrew': isHebrew,
+  };
+
+  factory InterlinearWordData.fromJson(Map<String, dynamic> json) =>
+      InterlinearWordData(
+        original: json['original'] ?? '',
+        strongs: json['strongs'] ?? '',
+        english: json['english'] ?? '',
+        isHebrew: json['isHebrew'] ?? true,
+      );
+}
+
 class DisplayState {
   final bool isLive;
   final bool isBlack;
@@ -881,6 +913,14 @@ class DisplayState {
   /// Total duration of the current video in milliseconds.
   final int videoDurationMs;
 
+  /// When true, the TV projector renders interlinear (word-by-word)
+  /// data beneath the scripture verse text.
+  final bool showInterlinear;
+
+  /// Interlinear word data for the currently live scripture verse.
+  /// Populated by the operator when interlinear mode is on.
+  final List<InterlinearWordData>? interlinearWords;
+
   DisplayState({
     this.isLive = false,
     this.isBlack = false,
@@ -900,6 +940,8 @@ class DisplayState {
     this.isVideoMuted = false,
     this.videoPositionMs = 0,
     this.videoDurationMs = 0,
+    this.showInterlinear = false,
+    this.interlinearWords,
     ChurchSplashInfo? churchSplash,
     ChurchSplashInfo? churchLogo,
     DisplayThemeConfig? theme,
@@ -926,6 +968,9 @@ class DisplayState {
     bool? isVideoMuted,
     int? videoPositionMs,
     int? videoDurationMs,
+    bool? showInterlinear,
+    List<InterlinearWordData>? interlinearWords,
+    bool clearInterlinear = false,
     ChurchSplashInfo? churchSplash,
     ChurchSplashInfo? churchLogo,
     DisplayThemeConfig? theme,
@@ -949,6 +994,8 @@ class DisplayState {
       isVideoMuted: isVideoMuted ?? this.isVideoMuted,
       videoPositionMs: videoPositionMs ?? this.videoPositionMs,
       videoDurationMs: videoDurationMs ?? this.videoDurationMs,
+      showInterlinear: showInterlinear ?? this.showInterlinear,
+      interlinearWords: clearInterlinear ? null : (interlinearWords ?? this.interlinearWords),
       churchSplash: churchSplash ?? churchLogo ?? this.churchSplash,
       theme: theme ?? this.theme,
     );
@@ -981,6 +1028,8 @@ class DisplayState {
     'isVideoMuted': isVideoMuted,
     'videoPositionMs': videoPositionMs,
     'videoDurationMs': videoDurationMs,
+    'showInterlinear': showInterlinear,
+    'interlinearWords': interlinearWords?.map((w) => w.toJson()).toList(),
     'churchSplash': churchSplash.toJson(),
     'churchLogo': churchSplash.toJson(),
     'theme': theme.toJson(),
@@ -1015,6 +1064,10 @@ class DisplayState {
     isVideoMuted: json['isVideoMuted'] ?? false,
     videoPositionMs: json['videoPositionMs'] ?? 0,
     videoDurationMs: json['videoDurationMs'] ?? 0,
+    showInterlinear: json['showInterlinear'] ?? false,
+    interlinearWords: (json['interlinearWords'] as List<dynamic>?)
+        ?.map((e) => InterlinearWordData.fromJson(e as Map<String, dynamic>))
+        .toList(),
     churchSplash: (json['churchSplash'] ?? json['churchLogo']) != null
         ? ChurchSplashInfo.fromJson(json['churchSplash'] ?? json['churchLogo'])
         : ChurchSplashInfo(),

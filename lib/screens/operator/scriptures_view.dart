@@ -48,6 +48,12 @@ class ScripturesView extends StatefulWidget {
   final bool correctionKeyConfigured;
   final FocusNode? searchFocusNode;
 
+  // Interlinear projection: controlled by the operator screen so the
+  // state lives at the top level and drives both the verse card display
+  // and the TV projector interlinear render.
+  final bool showInterlinear;
+  final VoidCallback onToggleInterlinear;
+
   const ScripturesView({
     super.key,
     required this.activeTranslation,
@@ -73,7 +79,11 @@ class ScripturesView extends StatefulWidget {
     this.onCorrectionChanged = _noop,
     this.correctionKeyConfigured = false,
     this.searchFocusNode,
+    this.showInterlinear = false,
+    this.onToggleInterlinear = _noopVoid,
   });
+
+  static void _noopVoid() {}
 
   static void _noop(bool value) {}
 
@@ -94,7 +104,7 @@ class ScripturesViewState extends State<ScripturesView> {
   Timer? _debounceTimer;
 
   // ── Interlinear mode ───────────────────────────────────────────────
-  bool _showInterlinear = false;
+  // widget.showInterlinear is now driven by widget.showInterlinear (operator screen).
   final Map<String, List<InterlinearWord>> _interlinearCache = {};
 
   // ── Definition search mode ──────────────────────────────────────────
@@ -122,7 +132,7 @@ class ScripturesViewState extends State<ScripturesView> {
       }
     }
     // Load interlinear for new chapter if toggle is on
-    if (_showInterlinear &&
+    if (widget.showInterlinear &&
         widget.chapterVerses != oldWidget.chapterVerses &&
         widget.chapterVerses.isNotEmpty) {
       _loadInterlinearForChapter(widget.chapterVerses);
@@ -154,10 +164,7 @@ class ScripturesViewState extends State<ScripturesView> {
   }
 
   void _toggleInterlinear() {
-    setState(() => _showInterlinear = !_showInterlinear);
-    if (_showInterlinear && widget.chapterVerses.isNotEmpty) {
-      _loadInterlinearForChapter(widget.chapterVerses);
-    }
+    widget.onToggleInterlinear();
   }
 
   void _toggleSearchMode() {
@@ -173,7 +180,7 @@ class ScripturesViewState extends State<ScripturesView> {
   }
 
   List<InterlinearWord>? _getInterlinearWords(VerseItem verse) {
-    if (!_showInterlinear) return null;
+    if (!widget.showInterlinear) return null;
     final key = '${verse.book}|${verse.chapter}|${verse.verse}';
     return _interlinearCache[key];
   }
@@ -438,7 +445,7 @@ class ScripturesViewState extends State<ScripturesView> {
 
             // Interlinear Toggle
             Tooltip(
-              message: _showInterlinear
+              message: widget.showInterlinear
                   ? 'Hide Interlinear'
                   : 'Show Interlinear (Original Language)',
               child: GestureDetector(
@@ -449,12 +456,12 @@ class ScripturesViewState extends State<ScripturesView> {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: _showInterlinear
+                    color: widget.showInterlinear
                         ? colors.goldPrimary.withAlpha(isDark ? 36 : 28)
                         : colors.inputBackground,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: _showInterlinear
+                      color: widget.showInterlinear
                           ? colors.goldPrimary
                           : colors.inputBorder,
                       width: 1.0,
@@ -466,7 +473,7 @@ class ScripturesViewState extends State<ScripturesView> {
                       Icon(
                         Icons.translate,
                         size: 14,
-                        color: _showInterlinear
+                        color: widget.showInterlinear
                             ? colors.goldPrimary
                             : colors.textSecondary,
                       ),
@@ -476,7 +483,7 @@ class ScripturesViewState extends State<ScripturesView> {
                         style: OutfitStyle.get(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: _showInterlinear
+                          color: widget.showInterlinear
                               ? colors.goldPrimary
                               : colors.textSecondary,
                         ),
@@ -658,7 +665,7 @@ class ScripturesViewState extends State<ScripturesView> {
                                               onTap: () => widget.onSelectVerse(item),
                                               onCopy: () => widget.onCopyVerse(item),
                                               interlinearWords: _getInterlinearWords(item),
-                                              onTapStrongs: _showInterlinear
+                                              onTapStrongs: widget.showInterlinear
                                                   ? (id) => showStrongsSheet(context, id)
                                                   : null,
                                             );
@@ -678,7 +685,7 @@ class ScripturesViewState extends State<ScripturesView> {
                                   onCopy: () => widget.onCopyVerse(item),
                                   leading: VerseCardLeading.number,
                                   interlinearWords: _getInterlinearWords(item),
-                                  onTapStrongs: _showInterlinear
+                                  onTapStrongs: widget.showInterlinear
                                       ? (id) => showStrongsSheet(context, id)
                                       : null,
                                 );

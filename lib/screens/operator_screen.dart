@@ -66,6 +66,25 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   List<VerseItem> _browseVerses = [];
   List<VerseItem> _chapterVerses = [];
 
+  // Interlinear projection state
+  bool _showInterlinear = false;
+
+  void _toggleInterlinear() {
+    setState(() => _showInterlinear = !_showInterlinear);
+    // If a verse is live, re-push it with/without interlinear data
+    final live = _displaySync.state.activeScripture;
+    if (live != null) {
+      if (_showInterlinear) {
+        _displaySync.setLiveVerseWithInterlinear(
+          live,
+          showInterlinear: true,
+        );
+      } else {
+        _displaySync.toggleInterlinear();
+      }
+    }
+  }
+
   // Song State
   SongItem? _selectedSong;
 
@@ -217,16 +236,22 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       verse.reference,
       translation: translation,
     );
-    _displaySync.setLiveVerse(
-      VerseItem(
-        reference: verse.reference,
-        book: verse.book,
-        chapter: verse.chapter,
-        verse: verse.verse,
-        text: updatedText,
-        translation: translation,
-      ),
+    final updatedVerse = VerseItem(
+      reference: verse.reference,
+      book: verse.book,
+      chapter: verse.chapter,
+      verse: verse.verse,
+      text: updatedText,
+      translation: translation,
     );
+    if (_showInterlinear) {
+      await _displaySync.setLiveVerseWithInterlinear(
+        updatedVerse,
+        showInterlinear: true,
+      );
+    } else {
+      _displaySync.setLiveVerse(updatedVerse);
+    }
   }
 
   Future<void> _selectVerse(VerseItem verse) async {
@@ -245,7 +270,14 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         translation: _activeTranslation,
       );
     }
-    _displaySync.setLiveVerse(verseToPush);
+    if (_showInterlinear) {
+      await _displaySync.setLiveVerseWithInterlinear(
+        verseToPush,
+        showInterlinear: true,
+      );
+    } else {
+      _displaySync.setLiveVerse(verseToPush);
+    }
     _loadChapterForVerse(verseToPush.reference);
   }
 
@@ -670,6 +702,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           correctionText: _speechController.lastCorrectedText,
           onCorrectionChanged: _setCorrectionEnabled,
           correctionKeyConfigured: _settings.correctionApiKey.trim().isNotEmpty,
+          showInterlinear: _showInterlinear,
+          onToggleInterlinear: _toggleInterlinear,
         );
     }
   }

@@ -3,6 +3,7 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'bible_engine_interlinear.dart';
 import 'logger.dart';
 import 'media_engine.dart';
 import 'song_engine.dart';
@@ -164,6 +165,64 @@ class DisplaySyncService extends ChangeNotifier {
         isClear: false,
       ),
     );
+  }
+
+  /// Pushes a scripture verse live with optional interlinear data.
+  /// When [showInterlinear] is true, the interlinear words are loaded
+  /// from the Strong's database and attached to the display state so the
+  /// TV projector can render them.
+  Future<void> setLiveVerseWithInterlinear(
+    VerseItem verse, {
+    required bool showInterlinear,
+  }) async {
+    List<InterlinearWordData>? words;
+    if (showInterlinear) {
+      final dbWords = await BibleInterlinear.getVerseInterlinear(
+        verse.book,
+        verse.chapter,
+        verse.verse,
+      );
+      words = dbWords
+          .map(
+            (w) => InterlinearWordData(
+              original: w.original,
+              strongs: w.strongs,
+              english: w.english,
+              isHebrew: w.isHebrew,
+            ),
+          )
+          .toList();
+    }
+    _commit(
+      _target.copyWith(
+        contentType: ContentType.scripture,
+        activeScripture: verse,
+        showInterlinear: showInterlinear,
+        interlinearWords: words,
+        clearInterlinear: !showInterlinear,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
+  }
+
+  /// Toggles interlinear display on/off for the current live verse.
+  Future<void> toggleInterlinear() async {
+    final next = !_target.showInterlinear;
+    final verse = _target.activeScripture;
+    if (verse != null && next) {
+      // Turning ON — load interlinear data
+      await setLiveVerseWithInterlinear(verse, showInterlinear: true);
+    } else {
+      // Turning OFF — clear interlinear data
+      _commit(
+        _target.copyWith(
+          showInterlinear: false,
+          clearInterlinear: true,
+        ),
+      );
+    }
   }
 
   void setLiveSongSlide(LiveSongSlidePayload songSlide) {
