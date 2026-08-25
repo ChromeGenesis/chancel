@@ -559,18 +559,32 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
       if (!isInputFocused) {
         if (_activeTab == OperatorWorkspace.scriptures) {
-          _scripturesViewKey.currentState?.openTranslationDropdown(
-            selectNext: true,
-          );
+          // If the translation dropdown is already open, let its own
+          // onKeyEvent handler (inside _GlassSelectDropdownOverlay) do the
+          // navigation — otherwise both handlers fire and the highlight
+          // jumps two items per press.
+          final dropdownOpen =
+              _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
+              false;
+          if (!dropdownOpen) {
+            _scripturesViewKey.currentState?.openTranslationDropdown(
+              selectNext: true,
+            );
+          }
           return true;
         }
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       if (!isInputFocused) {
         if (_activeTab == OperatorWorkspace.scriptures) {
-          _scripturesViewKey.currentState?.openTranslationDropdown(
-            selectPrev: true,
-          );
+          final dropdownOpen =
+              _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
+              false;
+          if (!dropdownOpen) {
+            _scripturesViewKey.currentState?.openTranslationDropdown(
+              selectPrev: true,
+            );
+          }
           return true;
         }
       }

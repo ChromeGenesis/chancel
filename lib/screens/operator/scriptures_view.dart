@@ -92,6 +92,9 @@ class ScripturesViewState extends State<ScripturesView> {
   // fixed delay, so we manage this timer manually.
   Timer? _debounceTimer;
 
+  bool get isTranslationDropdownOpen =>
+      translationSelectKey.currentState?.isOpen ?? false;
+
   void openTranslationDropdown({bool selectNext = false, bool selectPrev = false}) {
     translationSelectKey.currentState?.openDropdown(
       selectNext: selectNext,
