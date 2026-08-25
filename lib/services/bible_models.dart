@@ -624,3 +624,52 @@ const List<BibleBookMeta> kBibleBooks = [
     index: 65,
   ),
 ];
+
+// ─── Strong's Interlinear Models ──────────────────────────────────────────────
+
+/// A single word in the interlinear breakdown of a verse.
+class InterlinearWord {
+  final int position;
+  final String original;     // Hebrew/Greek text
+  final String strongs;      // e.g. "H430", "G2316"
+  final String english;      // English gloss
+  final String definition;   // Short Strong's definition
+  final String parsing;
+
+  const InterlinearWord({
+    required this.position,
+    required this.original,
+    required this.strongs,
+    required this.english,
+    this.definition = '',
+    this.parsing = '',
+  });
+
+  bool get isHebrew => strongs.startsWith('H');
+  bool get isGreek => strongs.startsWith('G');
+}
+
+/// A full Strong's concordance lexicon entry.
+class StrongsEntry {
+  final String id;           // e.g. "G2316", "H430"
+  final String lemma;        // Original language text
+  final String transliteration;
+  final String? pronunciation;  // Hebrew only
+  final String strongsDef;
+  final String kjvDef;       // Every KJV rendering
+  final String derivation;
+
+  const StrongsEntry({
+    required this.id,
+    required this.lemma,
+    this.transliteration = '',
+    this.pronunciation,
+    this.strongsDef = '',
+    this.kjvDef = '',
+    this.derivation = '',
+  });
+
+  bool get isHebrew => id.startsWith('H');
+  bool get isGreek => id.startsWith('G');
+  String get language => isHebrew ? 'Hebrew' : 'Greek';
+}

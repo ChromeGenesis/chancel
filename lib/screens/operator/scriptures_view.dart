@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
 import '../../services/bible_engine.dart';
+import '../../services/bible_engine_interlinear.dart';
 import '../../services/deepgram_live_service.dart';
 import '../../services/display_sync.dart';
 import '../../services/settings_service.dart';
@@ -92,6 +93,14 @@ class ScripturesViewState extends State<ScripturesView> {
   // fixed delay, so we manage this timer manually.
   Timer? _debounceTimer;
 
+  // ── Interlinear mode ───────────────────────────────────────────────
+  bool _showInterlinear = false;
+  final Map<String, List<InterlinearWord>> _interlinearCache = {};
+
+  // ── Definition search mode ──────────────────────────────────────────
+  bool _searchDefinitions = false;
+  List<StrongsEntry> _definitionResults = [];
+
   bool get isTranslationDropdownOpen =>
       translationSelectKey.currentState?.isOpen ?? false;
 
@@ -112,6 +121,12 @@ class ScripturesViewState extends State<ScripturesView> {
         _onSearchChanged(_searchController.text);
       }
     }
+    // Load interlinear for new chapter if toggle is on
+    if (_showInterlinear &&
+        widget.chapterVerses != oldWidget.chapterVerses &&
+        widget.chapterVerses.isNotEmpty) {
+      _loadInterlinearForChapter(widget.chapterVerses);
+    }
   }
 
   @override
@@ -120,6 +135,154 @@ class ScripturesViewState extends State<ScripturesView> {
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Loads interlinear data for all verses in the current chapter.
+  Future<void> _loadInterlinearForChapter(List<VerseItem> verses) async {
+    for (final v in verses) {
+      final key = '${v.book}|${v.chapter}|${v.verse}';
+      if (_interlinearCache.containsKey(key)) continue;
+      final words = await BibleInterlinear.getVerseInterlinear(
+        v.book,
+        v.chapter,
+        v.verse,
+      );
+      if (mounted) {
+        setState(() => _interlinearCache[key] = words);
+      }
+    }
+  }
+
+  void _toggleInterlinear() {
+    setState(() => _showInterlinear = !_showInterlinear);
+    if (_showInterlinear && widget.chapterVerses.isNotEmpty) {
+      _loadInterlinearForChapter(widget.chapterVerses);
+    }
+  }
+
+  void _toggleSearchMode() {
+    setState(() {
+      _searchDefinitions = !_searchDefinitions;
+      _searchResults = [];
+      _definitionResults = [];
+    });
+    final query = _searchController.text.trim();
+    if (query.isNotEmpty) {
+      _onSearchChanged(query);
+    }
+  }
+
+  List<InterlinearWord>? _getInterlinearWords(VerseItem verse) {
+    if (!_showInterlinear) return null;
+    final key = '${verse.book}|${verse.chapter}|${verse.verse}';
+    return _interlinearCache[key];
+  }
+
+  Widget _buildDefinitionResults(BuildContext context, dynamic colors) {
+    if (_isSearching) {
+      return const Center(
+        child: CircularProgressIndicator(strokeWidth: 2),
+      );
+    }
+    if (_definitionResults.isEmpty) {
+      return Center(
+        child: Text(
+          _searchController.text.trim().isEmpty
+              ? 'Type a word to search Strong\'s definitions'
+              : 'No definitions found for "${_searchController.text}"',
+          style: OutfitStyle.get(
+            color: colors.textMuted,
+            fontSize: 13,
+          ),
+        ),
+      );
+    }
+    return ListView.separated(
+      controller: _scrollController,
+      itemCount: _definitionResults.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 6),
+      itemBuilder: (ctx, idx) {
+        final entry = _definitionResults[idx];
+        final langColor = entry.isHebrew
+            ? const Color(0xFF4FC3F7)
+            : const Color(0xFFEF5350);
+        return GlassMorphicCard(
+          borderRadius: 10,
+          padding: const EdgeInsets.all(10),
+          onTap: () => showStrongsSheet(context, entry.id),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Strong's ID badge
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: langColor.withAlpha(25),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: langColor.withAlpha(70)),
+                ),
+                child: Text(
+                  entry.id,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: langColor,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Lemma + transliteration
+                    Row(
+                      children: [
+                        Text(
+                          entry.lemma.isNotEmpty ? entry.lemma : entry.transliteration,
+                          style: OutfitStyle.get(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: colors.foreground,
+                          ),
+                        ),
+                        if (entry.transliteration.isNotEmpty &&
+                            entry.lemma != entry.transliteration) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            '(${entry.transliteration})',
+                            style: OutfitStyle.get(
+                              fontSize: 11,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    // KJV renderings (short preview)
+                    if (entry.kjvDef.isNotEmpty)
+                      Text(
+                        entry.kjvDef,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          fontSize: 11,
+                          color: colors.textSecondary,
+                          height: 1.3,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Future<List<VerseItem>> _runSearch(String query) async {
@@ -142,29 +305,51 @@ class ScripturesViewState extends State<ScripturesView> {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       _searchSeq++;
-      if (_searchResults.isNotEmpty || _isSearching) {
+      if (_searchResults.isNotEmpty ||
+          _definitionResults.isNotEmpty ||
+          _isSearching) {
         setState(() {
           _searchResults = [];
+          _definitionResults = [];
           _isSearching = false;
         });
       }
       return;
     }
 
-    final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
-    final debounceDuration = isDirectRef
-        ? const Duration(milliseconds: 30)
-        : const Duration(milliseconds: 100);
+    final debounceDuration = const Duration(milliseconds: 100);
 
     _debounceTimer = Timer(debounceDuration, () async {
       final seq = ++_searchSeq;
       if (mounted) setState(() => _isSearching = true);
-      final results = await _runSearch(trimmed);
-      if (mounted && seq == _searchSeq) {
-        setState(() {
-          _searchResults = results;
-          _isSearching = false;
-        });
+      if (_searchDefinitions) {
+        final results = await BibleInterlinear.searchDefinitions(trimmed);
+        if (mounted && seq == _searchSeq) {
+          setState(() {
+            _definitionResults = results;
+            _isSearching = false;
+          });
+        }
+      } else {
+        final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
+        if (isDirectRef) {
+          // Direct references: run immediately for snappy feel
+          final results = await _runSearch(trimmed);
+          if (mounted && seq == _searchSeq) {
+            setState(() {
+              _searchResults = results;
+              _isSearching = false;
+            });
+          }
+        } else {
+          final results = await _runSearch(trimmed);
+          if (mounted && seq == _searchSeq) {
+            setState(() {
+              _searchResults = results;
+              _isSearching = false;
+            });
+          }
+        }
       }
     });
   }
@@ -211,6 +396,7 @@ class ScripturesViewState extends State<ScripturesView> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final isDark = context.isDark;
     final isSearchMode = _searchController.text.trim().isNotEmpty;
     final displaySync = DisplaySyncService.instance;
 
@@ -247,6 +433,58 @@ class ScripturesViewState extends State<ScripturesView> {
                 BibleTestamentFilter.ot: Text('OT'),
                 BibleTestamentFilter.nt: Text('NT'),
               },
+            ),
+            const SizedBox(width: 8),
+
+            // Interlinear Toggle
+            Tooltip(
+              message: _showInterlinear
+                  ? 'Hide Interlinear'
+                  : 'Show Interlinear (Original Language)',
+              child: GestureDetector(
+                onTap: _toggleInterlinear,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _showInterlinear
+                        ? colors.goldPrimary.withAlpha(isDark ? 36 : 28)
+                        : colors.inputBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _showInterlinear
+                          ? colors.goldPrimary
+                          : colors.inputBorder,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.translate,
+                        size: 14,
+                        color: _showInterlinear
+                            ? colors.goldPrimary
+                            : colors.textSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'AB',
+                        style: OutfitStyle.get(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: _showInterlinear
+                              ? colors.goldPrimary
+                              : colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: 8),
 
@@ -328,7 +566,34 @@ class ScripturesViewState extends State<ScripturesView> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
+
+        // Search mode toggle (Scripture / Definitions)
+        Row(
+          children: [
+            GlassSegmentedControl<bool>(
+              selectedValue: _searchDefinitions,
+              onValueChanged: (_) => _toggleSearchMode(),
+              children: const {
+                false: Text('Scripture'),
+                true: Text('Definitions'),
+              },
+            ),
+            const SizedBox(width: 8),
+            if (_searchDefinitions)
+              Expanded(
+                child: Text(
+                  'Search Strong\'s lexicon (e.g. "love", "God", "faith")',
+                  style: OutfitStyle.get(
+                    fontSize: 11,
+                    color: colors.textMuted,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
 
         // Live speech strip (only while the AI mic is listening)
         if (widget.isListening) ...[
@@ -367,33 +632,38 @@ class ScripturesViewState extends State<ScripturesView> {
                     child: Scrollbar(
                       controller: _scrollController,
                       child: isSearchMode
-                          ? (_searchResults.isEmpty && !_isSearching
-                                ? Center(
-                                    child: Text(
-                                      'No matching verses found for "${_searchController.text}"',
-                                      style: OutfitStyle.get(
-                                        color: colors.textMuted,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  )
-                                : ListView.separated(
-                                    controller: _scrollController,
-                                    itemCount: _searchResults.length,
-                                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                                    itemBuilder: (ctx, idx) {
-                                      final item = _searchResults[idx];
-                                      final isLive =
-                                          activeScripture?.reference == item.reference;
-                                      return VerseCard(
-                                        verse: item,
-                                        isLive: isLive,
-                                        onTap: () => widget.onSelectVerse(item),
-                                        onCopy: () => widget.onCopyVerse(item),
-                                      );
-                                    },
-                                  ))
-                          : ListView.separated(
+                          ? (_searchDefinitions
+                                ? _buildDefinitionResults(context, colors)
+                                : (_searchResults.isEmpty && !_isSearching
+                                      ? Center(
+                                          child: Text(
+                                            'No matching verses found for "${_searchController.text}"',
+                                            style: OutfitStyle.get(
+                                              color: colors.textMuted,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        )
+                                      : ListView.separated(
+                                          controller: _scrollController,
+                                          itemCount: _searchResults.length,
+                                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                          itemBuilder: (ctx, idx) {
+                                            final item = _searchResults[idx];
+                                            final isLive =
+                                                activeScripture?.reference == item.reference;
+                                            return VerseCard(
+                                              verse: item,
+                                              isLive: isLive,
+                                              onTap: () => widget.onSelectVerse(item),
+                                              onCopy: () => widget.onCopyVerse(item),
+                                              interlinearWords: _getInterlinearWords(item),
+                                              onTapStrongs: _showInterlinear
+                                                  ? (id) => showStrongsSheet(context, id)
+                                                  : null,
+                                            );
+                                          },
+                                        )))                                : ListView.separated(
                               controller: _scrollController,
                               itemCount: widget.browseVerses.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
@@ -407,6 +677,10 @@ class ScripturesViewState extends State<ScripturesView> {
                                   onTap: () => widget.onSelectVerse(item),
                                   onCopy: () => widget.onCopyVerse(item),
                                   leading: VerseCardLeading.number,
+                                  interlinearWords: _getInterlinearWords(item),
+                                  onTapStrongs: _showInterlinear
+                                      ? (id) => showStrongsSheet(context, id)
+                                      : null,
                                 );
                               },
                             ),

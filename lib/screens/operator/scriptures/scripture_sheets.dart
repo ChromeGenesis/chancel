@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
+import '../../../services/bible_engine_interlinear.dart';
+import '../../../services/bible_models.dart';
 import '../../../services/deepgram_live_service.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
@@ -106,6 +108,197 @@ void showTranscriptSheet(
       );
     },
   );
+}
+
+/// Bottom sheet displaying the full Strong's lexicon entry for a Hebrew or
+/// Greek word. Shows original text, transliteration, pronunciation, KJV
+/// renderings, scholarly definition, and derivation.
+void showStrongsSheet(BuildContext context, String strongsId) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) {
+      final colors = ctx.colors;
+      return FutureBuilder<StrongsEntry?>(
+        future: BibleInterlinear.lookupStrongs(strongsId),
+        builder: (ctx, snap) {
+          final entry = snap.data;
+          return ScriptureSheetShell(
+            icon: Icons.book,
+            iconColor: entry?.isHebrew == true
+                ? const Color(0xFF4FC3F7)  // blue for Hebrew
+                : const Color(0xFFEF5350),  // red for Greek
+            title: entry != null
+                ? '${entry.language} ${entry.id}'
+                : 'Strong\'s $strongsId',
+            child: snap.connectionState == ConnectionState.waiting
+                ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                : entry == null
+                    ? Center(
+                        child: Text(
+                          'No entry found for $strongsId',
+                          style: OutfitStyle.get(
+                            color: colors.textMuted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      )
+                    : ListView(
+                        children: [
+                          // ── Original text (large) ──
+                          Center(
+                            child: Text(
+                              entry.lemma,
+                              style: GoogleFonts.notoSans(
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                color: entry.isHebrew
+                                    ? const Color(0xFF4FC3F7)
+                                    : const Color(0xFFEF5350),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // ── Transliteration + pronunciation ──
+                          _StrongsInfoRow(
+                            label: 'Transliteration',
+                            value: entry.transliteration.isNotEmpty
+                                ? entry.transliteration
+                                : '—',
+                          ),
+                          if (entry.pronunciation != null &&
+                              entry.pronunciation!.isNotEmpty)
+                            _StrongsInfoRow(
+                              label: 'Pronunciation',
+                              value: entry.pronunciation!,
+                            ),
+
+                          const SizedBox(height: 12),
+                          Divider(color: colors.borderSubtle, height: 1),
+                          const SizedBox(height: 12),
+
+                          // ── KJV renderings ──
+                          if (entry.kjvDef.isNotEmpty) ...[
+                            Text(
+                              'KJV Renderings',
+                              style: OutfitStyle.get(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: colors.surfaceVariant.withAlpha(30),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: colors.borderSubtle.withAlpha(60),
+                                ),
+                              ),
+                              child: Text(
+                                entry.kjvDef,
+                                style: OutfitStyle.get(
+                                  fontSize: 12,
+                                  color: colors.textPrimary,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+
+                          // ── Definition ──
+                          if (entry.strongsDef.isNotEmpty) ...[
+                            Text(
+                              'Definition',
+                              style: OutfitStyle.get(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              entry.strongsDef,
+                              style: OutfitStyle.get(
+                                fontSize: 12,
+                                color: colors.foreground,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
+
+                          // ── Derivation ──
+                          if (entry.derivation.isNotEmpty) ...[
+                            Text(
+                              'Derivation',
+                              style: OutfitStyle.get(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              entry.derivation,
+                              style: OutfitStyle.get(
+                                fontSize: 12,
+                                color: colors.textSecondary,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+          );
+        },
+      );
+    },
+  );
+}
+
+/// Small label + value row used in the Strong's sheet.
+class _StrongsInfoRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _StrongsInfoRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '$label: ',
+            style: OutfitStyle.get(
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
+              color: colors.textSecondary,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: OutfitStyle.get(
+                fontSize: 11,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Bottom sheet with the full list of spoken references (reference, verse
