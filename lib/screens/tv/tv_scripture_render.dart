@@ -62,87 +62,91 @@ class TvScriptureRender extends StatelessWidget {
         ),
         const SizedBox(height: 28),
 
-        // Verse text (dimmed when interlinear is showing)
-        Text(
-          scripture.text,
-          textAlign: TextAlign.center,
-          style: DisplayThemeRenderer.getTextStyle(
-            fontSize: calculatedBodySize,
-            fontWeight: FontWeight.w700,
-            color: showInterlinear
-                ? Colors.white.withAlpha(160)
-                : Colors.white,
-            fontFamily: theme.fontFamily,
-            lineHeight: 1.38,
+        // Verse text or interlinear word-by-word
+        if (showInterlinear)
+          _buildInterlinearView(
+            state.interlinearWords!,
+            theme,
+          )
+        else
+          Text(
+            scripture.text,
+            textAlign: TextAlign.center,
+            style: DisplayThemeRenderer.getTextStyle(
+              fontSize: calculatedBodySize,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              fontFamily: theme.fontFamily,
+              lineHeight: 1.38,
+            ),
           ),
-        ),
-
-        // Interlinear word-by-word breakdown
-        if (showInterlinear) ...[
-          const SizedBox(height: 32),
-          _buildInterlinearView(state.interlinearWords!, theme),
-        ],
       ],
     );
   }
 
-  /// Builds the word-by-word interlinear display, flowing left-to-right
-  /// with Wrap so words break naturally across lines.
+  /// Compact interlinear view: each word is a small column with
+  /// original text (colored), Strong's number, and english gloss.
+  /// Words flow left-to-right via Wrap, staying compact.
   Widget _buildInterlinearView(
     List<InterlinearWordData> words,
     DisplayThemeConfig theme,
   ) {
-    // Scale interlinear text proportionally to the verse body size
-    final baseSize = calculatedBodySize * 0.42;
+    final originalSize = calculatedBodySize * 0.52;
+    final strongsSize = originalSize * 0.52;
+    final glossSize = originalSize * 0.58;
+
+    // Filter out empty-gloss words (Greek articles G3588 etc.)
+    // but keep them in the list for position reference
+    final displayWords = words.where((w) => w.english.isNotEmpty).toList();
 
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 14,
-      runSpacing: 10,
-      children: words.map((w) {
+      spacing: 10,
+      runSpacing: 8,
+      children: displayWords.map((w) {
         final langColor = w.isHebrew
-            ? const Color(0xFF4FC3F7)  // blue for Hebrew
-            : const Color(0xFFEF5350); // red for Greek
+            ? const Color(0xFF4FC3F7)
+            : const Color(0xFFEF5350);
 
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Original text (large, colored)
+            // Original language word
             Text(
               w.original,
               textAlign: TextAlign.center,
               style: DisplayThemeRenderer.getTextStyle(
-                fontSize: baseSize * 1.6,
+                fontSize: originalSize,
                 fontWeight: FontWeight.w600,
                 color: langColor,
                 fontFamily: theme.fontFamily,
-                lineHeight: 1.1,
+                lineHeight: 1.05,
               ),
             ),
-            const SizedBox(height: 2),
-            // Strong's number
+            const SizedBox(height: 1),
+            // Strong's number (small, colored)
             Text(
               w.strongs,
               textAlign: TextAlign.center,
               style: DisplayThemeRenderer.getTextStyle(
-                fontSize: baseSize * 0.85,
+                fontSize: strongsSize,
                 fontWeight: FontWeight.bold,
-                color: langColor.withAlpha(200),
+                color: langColor.withAlpha(180),
                 fontFamily: theme.fontFamily,
                 lineHeight: 1.0,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 1),
             // English gloss
             Text(
               w.english,
               textAlign: TextAlign.center,
               style: DisplayThemeRenderer.getTextStyle(
-                fontSize: baseSize * 0.95,
+                fontSize: glossSize,
                 fontWeight: FontWeight.w400,
-                color: Colors.white.withAlpha(180),
+                color: Colors.white.withAlpha(200),
                 fontFamily: theme.fontFamily,
-                lineHeight: 1.1,
+                lineHeight: 1.0,
               ),
             ),
           ],

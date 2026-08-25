@@ -119,59 +119,54 @@ class VerseCard extends StatelessWidget {
     );
   }
 
-  /// Builds the word-by-word interlinear layout.
+  /// Builds the compact interlinear layout.
+  /// Each word shows original text, Strong's number, and english gloss.
+  /// Empty-gloss words (Greek articles) are filtered out.
   Widget _buildInterlinearView(BuildContext context, dynamic colors) {
-    final words = interlinearWords!;
+    final words = interlinearWords!
+        .where((w) => w.english.isNotEmpty)
+        .toList();
+
     return Wrap(
-      spacing: 6,
-      runSpacing: 4,
+      spacing: 8,
+      runSpacing: 6,
       children: words.map((w) {
-        final isHebrew = w.isHebrew;
-        final langColor =
-            isHebrew ? const Color(0xFF4FC3F7) : const Color(0xFFEF5350);
+        final langColor = w.isHebrew
+            ? const Color(0xFF4FC3F7)
+            : const Color(0xFFEF5350);
 
         return GestureDetector(
           onTap: onTapStrongs != null ? () => onTapStrongs!(w.strongs) : null,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
             decoration: BoxDecoration(
-              color: langColor.withAlpha(12),
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: langColor.withAlpha(40)),
+              color: langColor.withAlpha(10),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: langColor.withAlpha(30)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Original text (Hebrew/Greek)
+                // Original text (primary)
                 Text(
                   w.original,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: langColor,
-                    height: 1.2,
+                    height: 1.1,
                   ),
                 ),
                 const SizedBox(height: 1),
-                // Strong's number (tappable)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: langColor.withAlpha(25),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    w.strongs,
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      color: langColor,
-                      height: 1.2,
-                    ),
+                // Strong's number
+                Text(
+                  w.strongs,
+                  style: TextStyle(
+                    fontSize: 8,
+                    fontWeight: FontWeight.bold,
+                    color: langColor.withAlpha(180),
+                    height: 1.0,
                   ),
                 ),
                 const SizedBox(height: 1),
@@ -180,8 +175,8 @@ class VerseCard extends StatelessWidget {
                   w.english,
                   style: OutfitStyle.get(
                     fontSize: 10,
-                    color: colors.textMuted,
-                    height: 1.1,
+                    color: colors.textSecondary,
+                    height: 1.0,
                   ),
                 ),
               ],
