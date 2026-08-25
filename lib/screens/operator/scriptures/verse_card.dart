@@ -122,7 +122,7 @@ class VerseCard extends StatelessWidget {
   /// Builds the compact interlinear layout.
   /// Each word shows original text, Strong's number, and english gloss.
   /// Empty-gloss words (Greek articles) are filtered out.
-  Widget _buildInterlinearView(BuildContext context, dynamic colors) {
+  Widget _buildInterlinearView(BuildContext context, RhemaColors colors) {
     final words = interlinearWords!
         .where((w) => w.english.isNotEmpty)
         .toList();

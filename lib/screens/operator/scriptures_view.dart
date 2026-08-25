@@ -185,7 +185,7 @@ class ScripturesViewState extends State<ScripturesView> {
     return _interlinearCache[key];
   }
 
-  Widget _buildDefinitionResults(BuildContext context, dynamic colors) {
+  Widget _buildDefinitionResults(BuildContext context, RhemaColors colors) {
     if (_isSearching) {
       return const Center(
         child: CircularProgressIndicator(strokeWidth: 2),
@@ -324,11 +324,15 @@ class ScripturesViewState extends State<ScripturesView> {
       return;
     }
 
-    final debounceDuration = const Duration(milliseconds: 100);
+    final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
+    final debounceDuration = isDirectRef && !_searchDefinitions
+        ? const Duration(milliseconds: 30)
+        : const Duration(milliseconds: 100);
 
     _debounceTimer = Timer(debounceDuration, () async {
       final seq = ++_searchSeq;
       if (mounted) setState(() => _isSearching = true);
+
       if (_searchDefinitions) {
         final results = await BibleInterlinear.searchDefinitions(trimmed);
         if (mounted && seq == _searchSeq) {
@@ -338,24 +342,12 @@ class ScripturesViewState extends State<ScripturesView> {
           });
         }
       } else {
-        final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
-        if (isDirectRef) {
-          // Direct references: run immediately for snappy feel
-          final results = await _runSearch(trimmed);
-          if (mounted && seq == _searchSeq) {
-            setState(() {
-              _searchResults = results;
-              _isSearching = false;
-            });
-          }
-        } else {
-          final results = await _runSearch(trimmed);
-          if (mounted && seq == _searchSeq) {
-            setState(() {
-              _searchResults = results;
-              _isSearching = false;
-            });
-          }
+        final results = await _runSearch(trimmed);
+        if (mounted && seq == _searchSeq) {
+          setState(() {
+            _searchResults = results;
+            _isSearching = false;
+          });
         }
       }
     });
