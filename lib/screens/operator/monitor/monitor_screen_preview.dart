@@ -8,6 +8,7 @@ import '../../../services/display_theme_renderer.dart';
 import '../../../widgets/church_splash_view.dart';
 import '../../tv/tv_alert_ticker.dart';
 import '../../tv/tv_countdown_render.dart';
+import '../../tv/tv_scripture_render.dart';
 import 'live_monitor_video_preview.dart';
 
 class MonitorScreenPreview extends StatelessWidget {
@@ -169,6 +170,9 @@ class MonitorScreenPreview extends StatelessWidget {
     required double calculatedBodySize,
     required double headerFont,
   }) {
+    // Scripture reuses the TV renderer so the monitor preview shows exactly
+    // what the projector shows — including Strong's interlinear and the
+    // lexicon spotlight.
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
       return Center(
@@ -185,56 +189,12 @@ class MonitorScreenPreview extends StatelessWidget {
                   horizontal: 16.0,
                   vertical: 8.0,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          state.activeScripture!.reference,
-                          style: DisplayThemeRenderer.getTextStyle(
-                            fontSize: calculatedHeaderSize,
-                            fontWeight: FontWeight.bold,
-                            color: DisplayThemeRenderer.getHeaderColor(state),
-                            fontFamily: theme.fontFamily,
-                            isPreview: true,
-                          ),
-                        ),
-                        if (theme.showTranslation) ...[
-                          const SizedBox(width: 6),
-                          Text(
-                            state.activeScripture!.translation.toUpperCase(),
-                            style: DisplayThemeRenderer.getTextStyle(
-                              fontSize: calculatedSubSize,
-                              fontWeight: FontWeight.bold,
-                              color: DisplayThemeRenderer.getHeaderColor(
-                                state,
-                              ).withAlpha(200),
-                              fontFamily: theme.fontFamily,
-                              isPreview: true,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      constraints: const BoxConstraints(maxWidth: 380),
-                      child: Text(
-                        state.activeScripture!.text,
-                        textAlign: TextAlign.center,
-                        style: DisplayThemeRenderer.getTextStyle(
-                          fontSize: calculatedBodySize,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          fontFamily: theme.fontFamily,
-                          lineHeight: 1.3,
-                          isPreview: true,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: TvScriptureRender(
+                  state: state,
+                  calculatedHeaderSize: calculatedHeaderSize,
+                  calculatedSubSize: calculatedSubSize,
+                  calculatedBodySize: calculatedBodySize,
+                  isPreview: true,
                 ),
               ),
             ),

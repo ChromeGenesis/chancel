@@ -26,3 +26,4 @@ export 'shared/glass_context_menu.dart';
 export 'shared/deck_fab.dart';
 export 'shared/song_list_tile.dart';
 export 'shared/highlighted_text.dart';
+export 'shared/interlinear_text.dart';

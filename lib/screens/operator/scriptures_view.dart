@@ -96,6 +96,16 @@ class ScripturesViewState extends State<ScripturesView> {
   // fixed delay, so we manage this timer manually.
   Timer? _debounceTimer;
 
+  // ── Auto-scroll to live verse ────────────────────────────────────────
+  // Render-object keys per browse card (reference → key) so the viewport can
+  // reveal the live verse precisely when it is already built.
+  final Map<String, GlobalKey> _cardKeys = {};
+  /// Verse awaiting a viewport reveal (chapter load still in flight).
+  String? _pendingScrollRef;
+  /// Last live reference we auto-scrolled to — guards against re-scrolling
+  /// on unrelated displaySync notifications.
+  String _lastAutoScrolledRef = '';
+
 
 
   bool get isTranslationDropdownOpen =>
@@ -117,6 +127,79 @@ class ScripturesViewState extends State<ScripturesView> {
       if (_searchController.text.trim().isNotEmpty) {
         _onSearchChanged(_searchController.text);
       }
+    }
+    if (!identical(oldWidget.browseVerses, widget.browseVerses)) {
+      _pruneCardKeys();
+      // Chapter finished loading for a pending cross-chapter navigation —
+      // now the target verse exists and can be revealed.
+      if (_pendingScrollRef != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToPending());
+      }
+    }
+  }
+
+  void _pruneCardKeys() {
+    _cardKeys.removeWhere(
+      (ref, _) => widget.browseVerses.indexWhere((v) => v.reference == ref) == -1,
+    );
+  }
+
+  /// Reveals [_pendingScrollRef] in the browse list. Fast paths first:
+  /// first verse → top, last verse → bottom, otherwise precise
+  /// ensureVisible when the card is built; proportional jump + one-frame
+  /// refine for far off-screen targets (chapter crossings).
+  void _scrollToPending() {
+    final ref = _pendingScrollRef;
+    if (ref == null || !mounted || !_scrollController.hasClients) return;
+    final idx = widget.browseVerses.indexWhere((v) => v.reference == ref);
+    if (idx == -1) return; // chapter load still in flight; retried on didUpdateWidget
+    _pendingScrollRef = null;
+
+    void reveal(BuildContext? ctx) {
+      if (ctx == null || !mounted) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        alignment: 0.15,
+      );
+    }
+
+    if (idx == 0) {
+      _scrollController.jumpTo(0);
+      return;
+    }
+    final ctx = _cardKeys[ref]?.currentContext;
+    if (ctx != null) {
+      reveal(ctx);
+      return;
+    }
+    final count = widget.browseVerses.length;
+    if (idx >= count - 1) {
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      return;
+    }
+    // Far off-screen: coarse proportional estimate lands near the target,
+    // then the next frame corrects precisely once the card is built.
+    final max = _scrollController.position.maxScrollExtent;
+    _scrollController.jumpTo(max * idx / (count - 1));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) reveal(_cardKeys[ref]?.currentContext);
+    });
+  }
+
+  /// Tapping a Strong's number opens the full lexicon sheet locally AND
+  /// mirrors a compact spotlight of that word onto the projector — but only
+  /// when the tapped verse is the one currently live in interlinear mode.
+  /// Tapping the same number again clears the spotlight.
+  void _handleStrongsTap(VerseItem verse, String strongsId) {
+    showStrongsSheet(context, strongsId);
+    final sync = DisplaySyncService.instance;
+    final s = sync.state;
+    if (s.contentType == ContentType.scripture &&
+        s.showInterlinear &&
+        s.activeScripture?.reference == verse.reference) {
+      sync.toggleActiveStrongs(strongsId);
     }
   }
 
@@ -387,6 +470,20 @@ class ScripturesViewState extends State<ScripturesView> {
             listenable: displaySync,
             builder: (context, _) {
               final activeScripture = displaySync.state.activeScripture;
+
+              // Auto-scroll the viewport when the live verse changes
+              // (e.g. arrow-key navigation across a chapter boundary).
+              final liveRef = activeScripture?.reference ?? '';
+              if (liveRef != _lastAutoScrolledRef) {
+                _lastAutoScrolledRef = liveRef;
+                if (!isSearchMode && liveRef.isNotEmpty) {
+                  _pendingScrollRef = liveRef;
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => _scrollToPending(),
+                  );
+                }
+              }
+
               return Column(
                 children: [
                   Expanded(
@@ -417,7 +514,8 @@ class ScripturesViewState extends State<ScripturesView> {
                                         onTap: () => widget.onSelectVerse(item),
                                         onCopy: () => widget.onCopyVerse(item),
                                         interlinearWords: _interlinearFor(item),
-                                        onTapStrongs: (id) => showStrongsSheet(context, id),
+                                        onTapStrongs: (id) =>
+                                            _handleStrongsTap(item, id),
                                       );
                                     },
                                   ))
@@ -429,14 +527,21 @@ class ScripturesViewState extends State<ScripturesView> {
                                 final item = widget.browseVerses[idx];
                                 final isLive =
                                     activeScripture?.reference == item.reference;
-                                return VerseCard(
-                                  verse: item,
-                                  isLive: isLive,
-                                  onTap: () => widget.onSelectVerse(item),
-                                  onCopy: () => widget.onCopyVerse(item),
-                                  leading: VerseCardLeading.number,
-                                  interlinearWords: _interlinearFor(item),
-                                  onTapStrongs: (id) => showStrongsSheet(context, id),
+                                return KeyedSubtree(
+                                  key: _cardKeys.putIfAbsent(
+                                    item.reference,
+                                    () => GlobalKey(),
+                                  ),
+                                  child: VerseCard(
+                                    verse: item,
+                                    isLive: isLive,
+                                    onTap: () => widget.onSelectVerse(item),
+                                    onCopy: () => widget.onCopyVerse(item),
+                                    leading: VerseCardLeading.number,
+                                    interlinearWords: _interlinearFor(item),
+                                    onTapStrongs: (id) =>
+                                        _handleStrongsTap(item, id),
+                                  ),
                                 );
                               },
                             ),

@@ -160,6 +160,7 @@ class DisplaySyncService extends ChangeNotifier {
       _target.copyWith(
         contentType: ContentType.scripture,
         activeScripture: verse,
+        clearStrongs: true,
         isLive: true,
         isBlack: false,
         isClear: false,
@@ -192,6 +193,8 @@ class DisplaySyncService extends ChangeNotifier {
               original: w.original,
               strongs: w.strongs,
               english: w.english,
+              definition: w.definition,
+              parsing: w.parsing,
               isHebrew: w.isHebrew,
             ),
           )
@@ -204,11 +207,29 @@ class DisplaySyncService extends ChangeNotifier {
         showInterlinear: showInterlinear,
         interlinearWords: displayWords,
         clearInterlinear: !showInterlinear,
+        clearStrongs: true,
         isLive: true,
         isBlack: false,
         isClear: false,
       ),
     );
+  }
+
+  /// Selects (or deselects) the Strong's number the congregation should see
+  /// spotlighted on the projector. Tapping the same number again clears it.
+  void toggleActiveStrongs(String strongsId) {
+    if (_target.activeStrongsId.toUpperCase() == strongsId.toUpperCase()) {
+      _commit(_target.copyWith(clearStrongs: true));
+    } else {
+      _commit(_target.copyWith(activeStrongsId: strongsId));
+    }
+  }
+
+  /// Hides the Strong's lexicon spotlight on the projector.
+  void clearActiveStrongs() {
+    if (_target.activeStrongsId.isNotEmpty) {
+      _commit(_target.copyWith(clearStrongs: true));
+    }
   }
 
   /// Toggles interlinear display on/off for the current live verse.

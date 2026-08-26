@@ -845,12 +845,16 @@ class InterlinearWordData {
   final String original;   // Hebrew/Greek text
   final String strongs;    // e.g. "H430", "G2316"
   final String english;    // English gloss
+  final String definition; // Short Strong's definition (for projector spotlight)
+  final String parsing;
   final bool isHebrew;
 
   const InterlinearWordData({
     required this.original,
     required this.strongs,
     required this.english,
+    this.definition = '',
+    this.parsing = '',
     this.isHebrew = true,
   });
 
@@ -858,6 +862,8 @@ class InterlinearWordData {
     'original': original,
     'strongs': strongs,
     'english': english,
+    'definition': definition,
+    'parsing': parsing,
     'isHebrew': isHebrew,
   };
 
@@ -866,6 +872,8 @@ class InterlinearWordData {
         original: json['original'] ?? '',
         strongs: json['strongs'] ?? '',
         english: json['english'] ?? '',
+        definition: json['definition'] ?? '',
+        parsing: json['parsing'] ?? '',
         isHebrew: json['isHebrew'] ?? true,
       );
 }
@@ -921,6 +929,11 @@ class DisplayState {
   /// Populated by the operator when interlinear mode is on.
   final List<InterlinearWordData>? interlinearWords;
 
+  /// Strong's number the operator tapped on the live interlinear verse
+  /// (e.g. "G2316"). Empty when nothing is selected. The projector shows a
+  /// lexicon spotlight for the matching word.
+  final String activeStrongsId;
+
   DisplayState({
     this.isLive = false,
     this.isBlack = false,
@@ -942,6 +955,7 @@ class DisplayState {
     this.videoDurationMs = 0,
     this.showInterlinear = false,
     this.interlinearWords,
+    this.activeStrongsId = '',
     ChurchSplashInfo? churchSplash,
     ChurchSplashInfo? churchLogo,
     DisplayThemeConfig? theme,
@@ -971,6 +985,8 @@ class DisplayState {
     bool? showInterlinear,
     List<InterlinearWordData>? interlinearWords,
     bool clearInterlinear = false,
+    String? activeStrongsId,
+    bool clearStrongs = false,
     ChurchSplashInfo? churchSplash,
     ChurchSplashInfo? churchLogo,
     DisplayThemeConfig? theme,
@@ -996,6 +1012,7 @@ class DisplayState {
       videoDurationMs: videoDurationMs ?? this.videoDurationMs,
       showInterlinear: showInterlinear ?? this.showInterlinear,
       interlinearWords: clearInterlinear ? null : (interlinearWords ?? this.interlinearWords),
+      activeStrongsId: clearStrongs ? '' : (activeStrongsId ?? this.activeStrongsId),
       churchSplash: churchSplash ?? churchLogo ?? this.churchSplash,
       theme: theme ?? this.theme,
     );
@@ -1030,6 +1047,7 @@ class DisplayState {
     'videoDurationMs': videoDurationMs,
     'showInterlinear': showInterlinear,
     'interlinearWords': interlinearWords?.map((w) => w.toJson()).toList(),
+    'activeStrongsId': activeStrongsId,
     'churchSplash': churchSplash.toJson(),
     'churchLogo': churchSplash.toJson(),
     'theme': theme.toJson(),
@@ -1068,6 +1086,7 @@ class DisplayState {
     interlinearWords: (json['interlinearWords'] as List<dynamic>?)
         ?.map((e) => InterlinearWordData.fromJson(e as Map<String, dynamic>))
         .toList(),
+    activeStrongsId: json['activeStrongsId'] ?? '',
     churchSplash: (json['churchSplash'] ?? json['churchLogo']) != null
         ? ChurchSplashInfo.fromJson(json['churchSplash'] ?? json['churchLogo'])
         : ChurchSplashInfo(),

@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
@@ -120,57 +119,22 @@ class VerseCard extends StatelessWidget {
     );
   }
 
-  /// Builds the inline Strong's view: normal verse text with small underlined
-  /// Strong's numbers after each word.
+  /// Builds the inline Strong's view via the shared renderer so the verse
+  /// cards, live monitor, and TV projector all render identically.
   Widget _buildStrongInline(BuildContext context, RhemaColors colors) {
-    final words = interlinearWords!;
-    final kjvWords = verse.text.split(RegExp(r'\s+'));
-
-    // Map each KJV word to its corresponding interlinear entry.
-    // Interlinear has more words than KJV (Greek articles etc.), so we
-    // walk through both lists greedily, skipping empty-gloss interlinear entries.
-    final aligned = <({String kjv, InterlinearWord? interlinear})>[];
-    int iw = 0;
-    for (final kw in kjvWords) {
-      while (iw < words.length && words[iw].english.isEmpty) {
-        iw++;
-      }
-      aligned.add((
-        kjv: kw,
-        interlinear: iw < words.length ? words[iw] : null,
-      ));
-      iw++;
-    }
-
-    final linkColor = const Color(0xFF42A5F5);
-
-    return RichText(
-      text: TextSpan(
-        style: OutfitStyle.get(
-          fontSize: 13,
-          color: colors.foreground,
-          height: 1.45,
-        ),
-        children: [
-          for (int i = 0; i < aligned.length; i++) ...[
-            TextSpan(text: aligned[i].kjv),
-            if (aligned[i].interlinear != null && onTapStrongs != null)
-              TextSpan(
-                text: ' ${aligned[i].interlinear!.strongs}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: linkColor,
-                  decoration: TextDecoration.underline,
-                  decorationColor: linkColor.withAlpha(140),
-                ),
-                recognizer: TapGestureRecognizer()
-                  ..onTap = () => onTapStrongs!(aligned[i].interlinear!.strongs),
-              ),
-            if (i < aligned.length - 1) const TextSpan(text: ' '),
-          ],
-        ],
+    return StrongsInlineText(
+      aligned: alignInterlinear(
+        verse.text,
+        interlinearWords!,
+        (w) => w.english,
       ),
+      baseStyle: OutfitStyle.get(
+        fontSize: 13,
+        color: colors.foreground,
+        height: 1.45,
+      ),
+      strongsOf: (w) => w.strongs,
+      onTapStrongs: onTapStrongs,
     );
   }
 }

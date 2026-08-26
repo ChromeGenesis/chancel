@@ -267,7 +267,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       );
       final data = words.map((w) => InterlinearWordData(
         original: w.original, strongs: w.strongs,
-        english: w.english, isHebrew: w.isHebrew,
+        english: w.english, definition: w.definition,
+        parsing: w.parsing, isHebrew: w.isHebrew,
       )).toList();
       await _displaySync.setLiveVerseWithInterlinear(
         updatedVerse, showInterlinear: true, words: data,
@@ -309,7 +310,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       if (mounted) setState(() {});
       final data = words.map((w) => InterlinearWordData(
         original: w.original, strongs: w.strongs,
-        english: w.english, isHebrew: w.isHebrew,
+        english: w.english, definition: w.definition,
+        parsing: w.parsing, isHebrew: w.isHebrew,
       )).toList();
       await _displaySync.setLiveVerseWithInterlinear(
         verseToPush, showInterlinear: true, words: data,

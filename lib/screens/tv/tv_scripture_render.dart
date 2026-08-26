@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
+import '../../widgets/glass_widgets.dart';
 
+/// Renders the active scripture for the TV projector. Also reused (with
+/// [isPreview] = true) by the operator's live-monitor preview so both
+/// surfaces — including Strong's interlinear and the lexicon spotlight —
+/// always show exactly what the congregation sees.
 class TvScriptureRender extends StatelessWidget {
   final DisplayState state;
   final double calculatedHeaderSize;
   final double calculatedSubSize;
   final double calculatedBodySize;
+
+  /// True when rendering inside the operator's live-monitor preview:
+  /// uses lighter text shadows sized for the small pane.
+  final bool isPreview;
 
   const TvScriptureRender({
     super.key,
@@ -15,6 +25,7 @@ class TvScriptureRender extends StatelessWidget {
     required this.calculatedHeaderSize,
     required this.calculatedSubSize,
     required this.calculatedBodySize,
+    this.isPreview = false,
   });
 
   @override
@@ -22,8 +33,12 @@ class TvScriptureRender extends StatelessWidget {
     final scripture = state.activeScripture;
     if (scripture == null) return const SizedBox.shrink();
     final theme = state.theme;
+    final words = state.interlinearWords ?? const <InterlinearWordData>[];
     final showInline =
-        state.showInterlinear && state.interlinearWords != null;
+        state.showInterlinear && words.isNotEmpty;
+    final activeStrongs = showInline && state.activeStrongsId.isNotEmpty
+        ? state.activeStrongsId.toUpperCase()
+        : null;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -42,6 +57,7 @@ class TvScriptureRender extends StatelessWidget {
                 color: DisplayThemeRenderer.getHeaderColor(state),
                 fontFamily: theme.fontFamily,
                 lineHeight: 1.1,
+                isPreview: isPreview,
               ),
             ),
             if (theme.showTranslation) ...[
@@ -55,6 +71,7 @@ class TvScriptureRender extends StatelessWidget {
                     state,
                   ).withAlpha(200),
                   fontFamily: theme.fontFamily,
+                  isPreview: isPreview,
                 ),
               ),
             ],
@@ -62,12 +79,26 @@ class TvScriptureRender extends StatelessWidget {
         ),
         const SizedBox(height: 28),
 
-        // Verse text: normal or inline Strong's
+        // Verse text: normal or inline Strong's (shared renderer).
         if (showInline)
-          _buildInlineStrongs(
-            scripture,
-            state.interlinearWords!,
-            theme,
+          StrongsInlineText(
+            aligned: alignInterlinear(
+              scripture.text,
+              words,
+              (w) => w.english,
+            ),
+            baseStyle: DisplayThemeRenderer.getTextStyle(
+              fontSize: calculatedBodySize,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              fontFamily: theme.fontFamily,
+              lineHeight: 1.45,
+              isPreview: isPreview,
+            ),
+            strongsOf: (w) => w.strongs,
+            strongsFontSize: calculatedBodySize * 0.38,
+            activeStrongs: activeStrongs,
+            textAlign: TextAlign.center,
           )
         else
           Text(
@@ -79,66 +110,92 @@ class TvScriptureRender extends StatelessWidget {
               color: Colors.white,
               fontFamily: theme.fontFamily,
               lineHeight: 1.38,
+              isPreview: isPreview,
             ),
           ),
+
+        // Lexicon spotlight for the Strong's number the operator tapped.
+        if (activeStrongs != null)
+          _buildSpotlight(words, activeStrongs),
       ],
     );
   }
 
-  /// Compact inline view: normal verse text with small underlined Strong's
-  /// numbers after each word.
-  Widget _buildInlineStrongs(
-    VerseItem scripture,
-    List<InterlinearWordData> words,
-    DisplayThemeConfig theme,
-  ) {
-    final kjvWords = scripture.text.split(RegExp(r'\s+'));
-
-    // Map KJV words to interlinear entries (same greedy logic as VerseCard).
-    final aligned = <({String kjv, InterlinearWordData? interlinear})>[];
-    int iw = 0;
-    for (final kw in kjvWords) {
-      while (iw < words.length && words[iw].english.isEmpty) {
-        iw++;
+  Widget _buildSpotlight(List<InterlinearWordData> words, String strongsId) {
+    InterlinearWordData? match;
+    for (final w in words) {
+      if (w.strongs.toUpperCase() == strongsId) {
+        match = w;
+        break;
       }
-      aligned.add((
-        kjv: kw,
-        interlinear: iw < words.length ? words[iw] : null,
-      ));
-      iw++;
     }
+    if (match == null) return const SizedBox.shrink();
 
-    final linkBlue = const Color(0xFF42A5F5);
-    final wordSize = calculatedBodySize;
-    final strongsSize = calculatedBodySize * 0.38;
+    final accent = DisplayThemeRenderer.getHeaderColor(state);
+    final defSize = (calculatedBodySize * 0.34).clamp(10.0, 22.0);
 
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(
-        style: DisplayThemeRenderer.getTextStyle(
-          fontSize: wordSize,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-          fontFamily: theme.fontFamily,
-          lineHeight: 1.45,
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.black.withAlpha(90),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withAlpha(120)),
         ),
-        children: [
-          for (int i = 0; i < aligned.length; i++) ...[
-            TextSpan(text: aligned[i].kjv),
-            if (aligned[i].interlinear != null)
-              TextSpan(
-                text: ' ${aligned[i].interlinear!.strongs}',
-                style: TextStyle(
-                  fontSize: strongsSize,
-                  fontWeight: FontWeight.w700,
-                  color: linkBlue,
-                  decoration: TextDecoration.underline,
-                  decorationColor: linkBlue.withAlpha(160),
-                ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Text(
+              match.original,
+              style: GoogleFonts.notoSans(
+                fontSize: calculatedBodySize * 0.85,
+                fontWeight: FontWeight.bold,
+                color: accent,
               ),
-            if (i < aligned.length - 1) const TextSpan(text: ' '),
+            ),
+            const SizedBox(width: 14),
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${match.strongs}  •  ${match.english}',
+                    style: DisplayThemeRenderer.getTextStyle(
+                      fontSize: (calculatedBodySize * 0.42).clamp(11.0, 26.0),
+                      fontWeight: FontWeight.w800,
+                      color: kStrongsActiveGold,
+                      fontFamily: 'Inter',
+                      lineHeight: 1.2,
+                      isPreview: isPreview,
+                    ),
+                  ),
+                  if (match.definition.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 420),
+                      child: Text(
+                        match.definition,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: DisplayThemeRenderer.getTextStyle(
+                          fontSize: defSize,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withAlpha(210),
+                          fontFamily: 'Inter',
+                          lineHeight: 1.3,
+                          isPreview: isPreview,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ],
-        ],
+        ),
       ),
     );
   }
