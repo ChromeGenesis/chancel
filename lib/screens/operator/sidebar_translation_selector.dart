@@ -48,6 +48,12 @@ class SidebarTranslationSelector extends StatelessWidget {
           _buildTranslationItem(ctx, 'KJV', 'King James Version', 'Offline'),
           _buildTranslationItem(
             ctx,
+            'KJV S',
+            'KJV w/ Strong\'s Numbers',
+            'Offline',
+          ),
+          _buildTranslationItem(
+            ctx,
             'NKJV',
             'New King James Version',
             'Offline',

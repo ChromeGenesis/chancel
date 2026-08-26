@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
@@ -22,7 +23,7 @@ class VerseCard extends StatelessWidget {
   final VoidCallback onCopy;
   final VerseCardLeading leading;
 
-  /// When provided, renders the verse in interlinear (word-by-word) mode.
+  /// When provided, renders the verse with inline Strong's annotations.
   final List<InterlinearWord>? interlinearWords;
 
   /// Called when the user taps a Strong's number badge in interlinear mode.
@@ -42,7 +43,7 @@ class VerseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isInterlinear =
+    final showStrongs =
         interlinearWords != null && interlinearWords!.isNotEmpty;
 
     return GlassMorphicCard(
@@ -103,8 +104,8 @@ class VerseCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: isInterlinear
-                ? _buildInterlinearView(context, colors)
+            child: showStrongs
+                ? _buildStrongInline(context, colors)
                 : Text(
                     verse.text,
                     style: OutfitStyle.get(
@@ -119,71 +120,57 @@ class VerseCard extends StatelessWidget {
     );
   }
 
-  /// Builds the compact interlinear layout.
-  /// Each word shows original text, Strong's number, and english gloss.
-  /// Empty-gloss words (Greek articles) are filtered out.
-  Widget _buildInterlinearView(BuildContext context, RhemaColors colors) {
-    final words = interlinearWords!
-        .where((w) => w.english.isNotEmpty)
-        .toList();
+  /// Builds the inline Strong's view: normal verse text with small underlined
+  /// Strong's numbers after each word.
+  Widget _buildStrongInline(BuildContext context, RhemaColors colors) {
+    final words = interlinearWords!;
+    final kjvWords = verse.text.split(RegExp(r'\s+'));
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 6,
-      children: words.map((w) {
-        final langColor = w.isHebrew
-            ? const Color(0xFF4FC3F7)
-            : const Color(0xFFEF5350);
+    // Map each KJV word to its corresponding interlinear entry.
+    // Interlinear has more words than KJV (Greek articles etc.), so we
+    // walk through both lists greedily, skipping empty-gloss interlinear entries.
+    final aligned = <({String kjv, InterlinearWord? interlinear})>[];
+    int iw = 0;
+    for (final kw in kjvWords) {
+      while (iw < words.length && words[iw].english.isEmpty) {
+        iw++;
+      }
+      aligned.add((
+        kjv: kw,
+        interlinear: iw < words.length ? words[iw] : null,
+      ));
+      iw++;
+    }
 
-        return GestureDetector(
-          onTap: onTapStrongs != null ? () => onTapStrongs!(w.strongs) : null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-            decoration: BoxDecoration(
-              color: langColor.withAlpha(10),
-              borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: langColor.withAlpha(30)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Original text (primary)
-                Text(
-                  w.original,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: langColor,
-                    height: 1.1,
-                  ),
+    final linkColor = const Color(0xFF42A5F5);
+
+    return RichText(
+      text: TextSpan(
+        style: OutfitStyle.get(
+          fontSize: 13,
+          color: colors.foreground,
+          height: 1.45,
+        ),
+        children: [
+          for (int i = 0; i < aligned.length; i++) ...[
+            TextSpan(text: aligned[i].kjv),
+            if (aligned[i].interlinear != null && onTapStrongs != null)
+              TextSpan(
+                text: ' ${aligned[i].interlinear!.strongs}',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  color: linkColor,
+                  decoration: TextDecoration.underline,
+                  decorationColor: linkColor.withAlpha(140),
                 ),
-                const SizedBox(height: 1),
-                // Strong's number
-                Text(
-                  w.strongs,
-                  style: TextStyle(
-                    fontSize: 8,
-                    fontWeight: FontWeight.bold,
-                    color: langColor.withAlpha(180),
-                    height: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                // English gloss
-                Text(
-                  w.english,
-                  style: OutfitStyle.get(
-                    fontSize: 10,
-                    color: colors.textSecondary,
-                    height: 1.0,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      }).toList(),
+                recognizer: TapGestureRecognizer()
+                  ..onTap = () => onTapStrongs!(aligned[i].interlinear!.strongs),
+              ),
+            if (i < aligned.length - 1) const TextSpan(text: ' '),
+          ],
+        ],
+      ),
     );
   }
 }

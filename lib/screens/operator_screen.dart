@@ -5,6 +5,7 @@ import 'package:window_manager/window_manager.dart';
 
 import '../models/models.dart';
 import '../services/bible_engine.dart';
+import '../services/bible_engine_interlinear.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_service.dart';
 import '../services/display_sync.dart';
@@ -66,23 +67,28 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   List<VerseItem> _browseVerses = [];
   List<VerseItem> _chapterVerses = [];
 
-  // Interlinear projection state
-  bool _showInterlinear = false;
+  // ── Interlinear (KJV S) ────────────────────────────────────────────
+  // Populated when _activeTranslation == 'KJV S'. Maps
+  // "book|chapter|verse" → interlinear word list.
+  final Map<String, List<InterlinearWord>> _interlinearCache = {};
 
-  void _toggleInterlinear() {
-    setState(() => _showInterlinear = !_showInterlinear);
-    // If a verse is live, re-push it with/without interlinear data
-    final live = _displaySync.state.activeScripture;
-    if (live != null) {
-      if (_showInterlinear) {
-        _displaySync.setLiveVerseWithInterlinear(
-          live,
-          showInterlinear: true,
-        );
-      } else {
-        _displaySync.toggleInterlinear();
+  bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
+
+  /// Loads interlinear data for all verses in the current chapter.
+  Future<void> _loadInterlinearForChapter(List<VerseItem> verses) async {
+    for (final v in verses) {
+      final key = '${v.book}|${v.chapter}|${v.verse}';
+      if (_interlinearCache.containsKey(key)) continue;
+      final words = await BibleInterlinear.getVerseInterlinear(
+        v.book,
+        v.chapter,
+        v.verse,
+      );
+      if (mounted) {
+        _interlinearCache[key] = words;
       }
     }
+    if (mounted) setState(() {});
   }
 
   // Song State
@@ -136,7 +142,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Future<void> _loadInitialScriptures() async {
-    await BibleEngine.preWarmTranslations(priority: _activeTranslation);
+    final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+    await BibleEngine.preWarmTranslations(priority: dbCode);
     await _loadBrowseChapter();
     unawaited(_songEngine.loadSongsAsync());
 
@@ -189,16 +196,20 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Future<void> _loadBrowseChapter() async {
+    final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
     final verses = await BibleEngine.getChapterVerses(
       _browseBook,
       _browseChapter,
-      translation: _activeTranslation,
+      translation: dbCode,
     );
     if (mounted) {
       setState(() {
         _browseVerses = verses;
         _chapterVerses = verses;
       });
+      if (_isStrongs) {
+        await _loadInterlinearForChapter(verses);
+      }
     }
   }
 
@@ -208,10 +219,11 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       if (_browseBook == parsed.book && _browseChapter == parsed.chapter) {
         return; // Already viewing this chapter — skip redundant async query and list rebuild
       }
+      final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
       final verses = await BibleEngine.getChapterVerses(
         parsed.book,
         parsed.chapter,
-        translation: _activeTranslation,
+        translation: dbCode,
       );
       if (mounted) {
         setState(() {
@@ -220,6 +232,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           _chapterVerses = verses;
           _browseVerses = verses;
         });
+        if (_isStrongs) {
+          await _loadInterlinearForChapter(verses);
+        }
       }
     }
   }
@@ -232,9 +247,11 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     VerseItem verse,
     String translation,
   ) async {
+    final isStrongs = translation.toUpperCase() == 'KJV S';
+    final dbCode = isStrongs ? 'KJV' : translation;
     final updatedText = await BibleEngine.getVerseText(
       verse.reference,
-      translation: translation,
+      translation: dbCode,
     );
     final updatedVerse = VerseItem(
       reference: verse.reference,
@@ -244,10 +261,16 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       text: updatedText,
       translation: translation,
     );
-    if (_showInterlinear) {
+    if (isStrongs) {
+      final words = await BibleInterlinear.getVerseInterlinear(
+        updatedVerse.book, updatedVerse.chapter, updatedVerse.verse,
+      );
+      final data = words.map((w) => InterlinearWordData(
+        original: w.original, strongs: w.strongs,
+        english: w.english, isHebrew: w.isHebrew,
+      )).toList();
       await _displaySync.setLiveVerseWithInterlinear(
-        updatedVerse,
-        showInterlinear: true,
+        updatedVerse, showInterlinear: true, words: data,
       );
     } else {
       _displaySync.setLiveVerse(updatedVerse);
@@ -256,10 +279,11 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   Future<void> _selectVerse(VerseItem verse) async {
     VerseItem verseToPush = verse;
-    if (verse.translation != _activeTranslation) {
+    final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+    if (verse.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
       final updatedText = await BibleEngine.getVerseText(
         verse.reference,
-        translation: _activeTranslation,
+        translation: dbCode,
       );
       verseToPush = VerseItem(
         reference: verse.reference,
@@ -270,10 +294,25 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         translation: _activeTranslation,
       );
     }
-    if (_showInterlinear) {
+    if (_isStrongs) {
+      // Tag with KJV S for display decisions.
+      verseToPush = VerseItem(
+        reference: verseToPush.reference, book: verseToPush.book,
+        chapter: verseToPush.chapter, verse: verseToPush.verse,
+        text: verseToPush.text, translation: 'KJV S',
+      );
+      final words = await BibleInterlinear.getVerseInterlinear(
+        verseToPush.book, verseToPush.chapter, verseToPush.verse,
+      );
+      final key = '${verseToPush.book}|${verseToPush.chapter}|${verseToPush.verse}';
+      _interlinearCache[key] = words;
+      if (mounted) setState(() {});
+      final data = words.map((w) => InterlinearWordData(
+        original: w.original, strongs: w.strongs,
+        english: w.english, isHebrew: w.isHebrew,
+      )).toList();
       await _displaySync.setLiveVerseWithInterlinear(
-        verseToPush,
-        showInterlinear: true,
+        verseToPush, showInterlinear: true, words: data,
       );
     } else {
       _displaySync.setLiveVerse(verseToPush);
@@ -284,9 +323,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   Future<void> _nextVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
+      final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
       final next = await BibleEngine.getNextVerse(
         active.reference,
-        translation: _activeTranslation,
+        translation: dbCode,
       );
       if (next != null) {
         _selectVerse(next);
@@ -297,9 +337,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   Future<void> _prevVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
+      final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
       final prev = await BibleEngine.getPrevVerse(
         active.reference,
-        translation: _activeTranslation,
+        translation: dbCode,
       );
       if (prev != null) {
         _selectVerse(prev);
@@ -702,8 +743,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           correctionText: _speechController.lastCorrectedText,
           onCorrectionChanged: _setCorrectionEnabled,
           correctionKeyConfigured: _settings.correctionApiKey.trim().isNotEmpty,
-          showInterlinear: _showInterlinear,
-          onToggleInterlinear: _toggleInterlinear,
+          interlinearCache: _isStrongs ? _interlinearCache : null,
         );
     }
   }

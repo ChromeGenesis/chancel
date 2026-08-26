@@ -22,7 +22,7 @@ class TvScriptureRender extends StatelessWidget {
     final scripture = state.activeScripture;
     if (scripture == null) return const SizedBox.shrink();
     final theme = state.theme;
-    final showInterlinear =
+    final showInline =
         state.showInterlinear && state.interlinearWords != null;
 
     return Column(
@@ -62,9 +62,10 @@ class TvScriptureRender extends StatelessWidget {
         ),
         const SizedBox(height: 28),
 
-        // Verse text or interlinear word-by-word
-        if (showInterlinear)
-          _buildInterlinearView(
+        // Verse text: normal or inline Strong's
+        if (showInline)
+          _buildInlineStrongs(
+            scripture,
             state.interlinearWords!,
             theme,
           )
@@ -84,74 +85,61 @@ class TvScriptureRender extends StatelessWidget {
     );
   }
 
-  /// Compact interlinear view: each word is a small column with
-  /// original text (colored), Strong's number, and english gloss.
-  /// Words flow left-to-right via Wrap, staying compact.
-  Widget _buildInterlinearView(
+  /// Compact inline view: normal verse text with small underlined Strong's
+  /// numbers after each word.
+  Widget _buildInlineStrongs(
+    VerseItem scripture,
     List<InterlinearWordData> words,
     DisplayThemeConfig theme,
   ) {
-    final originalSize = calculatedBodySize * 0.52;
-    final strongsSize = originalSize * 0.52;
-    final glossSize = originalSize * 0.58;
+    final kjvWords = scripture.text.split(RegExp(r'\s+'));
 
-    // Filter out empty-gloss words (Greek articles G3588 etc.)
-    // but keep them in the list for position reference
-    final displayWords = words.where((w) => w.english.isNotEmpty).toList();
+    // Map KJV words to interlinear entries (same greedy logic as VerseCard).
+    final aligned = <({String kjv, InterlinearWordData? interlinear})>[];
+    int iw = 0;
+    for (final kw in kjvWords) {
+      while (iw < words.length && words[iw].english.isEmpty) {
+        iw++;
+      }
+      aligned.add((
+        kjv: kw,
+        interlinear: iw < words.length ? words[iw] : null,
+      ));
+      iw++;
+    }
 
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 10,
-      runSpacing: 8,
-      children: displayWords.map((w) {
-        final langColor = w.isHebrew
-            ? const Color(0xFF4FC3F7)
-            : const Color(0xFFEF5350);
+    final linkBlue = const Color(0xFF42A5F5);
+    final wordSize = calculatedBodySize;
+    final strongsSize = calculatedBodySize * 0.38;
 
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Original language word
-            Text(
-              w.original,
-              textAlign: TextAlign.center,
-              style: DisplayThemeRenderer.getTextStyle(
-                fontSize: originalSize,
-                fontWeight: FontWeight.w600,
-                color: langColor,
-                fontFamily: theme.fontFamily,
-                lineHeight: 1.05,
+    return RichText(
+      textAlign: TextAlign.center,
+      text: TextSpan(
+        style: DisplayThemeRenderer.getTextStyle(
+          fontSize: wordSize,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+          fontFamily: theme.fontFamily,
+          lineHeight: 1.45,
+        ),
+        children: [
+          for (int i = 0; i < aligned.length; i++) ...[
+            TextSpan(text: aligned[i].kjv),
+            if (aligned[i].interlinear != null)
+              TextSpan(
+                text: ' ${aligned[i].interlinear!.strongs}',
+                style: TextStyle(
+                  fontSize: strongsSize,
+                  fontWeight: FontWeight.w700,
+                  color: linkBlue,
+                  decoration: TextDecoration.underline,
+                  decorationColor: linkBlue.withAlpha(160),
+                ),
               ),
-            ),
-            const SizedBox(height: 1),
-            // Strong's number (small, colored)
-            Text(
-              w.strongs,
-              textAlign: TextAlign.center,
-              style: DisplayThemeRenderer.getTextStyle(
-                fontSize: strongsSize,
-                fontWeight: FontWeight.bold,
-                color: langColor.withAlpha(180),
-                fontFamily: theme.fontFamily,
-                lineHeight: 1.0,
-              ),
-            ),
-            const SizedBox(height: 1),
-            // English gloss
-            Text(
-              w.english,
-              textAlign: TextAlign.center,
-              style: DisplayThemeRenderer.getTextStyle(
-                fontSize: glossSize,
-                fontWeight: FontWeight.w400,
-                color: Colors.white.withAlpha(200),
-                fontFamily: theme.fontFamily,
-                lineHeight: 1.0,
-              ),
-            ),
+            if (i < aligned.length - 1) const TextSpan(text: ' '),
           ],
-        );
-      }).toList(),
+        ],
+      ),
     );
   }
 }

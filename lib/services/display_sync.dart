@@ -168,21 +168,25 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   /// Pushes a scripture verse live with optional interlinear data.
-  /// When [showInterlinear] is true, the interlinear words are loaded
-  /// from the Strong's database and attached to the display state so the
-  /// TV projector can render them.
+  /// When [showInterlinear] is true, the interlinear words are attached
+  /// to the display state so the TV projector can render them inline.
+  ///
+  /// If [words] is provided directly (pre-loaded by the caller), it is
+  /// used as-is. Otherwise, the interlinear data is fetched from the
+  /// Strong's database.
   Future<void> setLiveVerseWithInterlinear(
     VerseItem verse, {
     required bool showInterlinear,
+    List<InterlinearWordData>? words,
   }) async {
-    List<InterlinearWordData>? words;
-    if (showInterlinear) {
+    List<InterlinearWordData>? displayWords = words;
+    if (showInterlinear && displayWords == null) {
       final dbWords = await BibleInterlinear.getVerseInterlinear(
         verse.book,
         verse.chapter,
         verse.verse,
       );
-      words = dbWords
+      displayWords = dbWords
           .map(
             (w) => InterlinearWordData(
               original: w.original,
@@ -198,7 +202,7 @@ class DisplaySyncService extends ChangeNotifier {
         contentType: ContentType.scripture,
         activeScripture: verse,
         showInterlinear: showInterlinear,
-        interlinearWords: words,
+        interlinearWords: displayWords,
         clearInterlinear: !showInterlinear,
         isLive: true,
         isBlack: false,
