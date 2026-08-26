@@ -14,7 +14,16 @@ import 'live_monitor_video_preview.dart';
 class MonitorScreenPreview extends StatelessWidget {
   final DisplayState state;
 
-  const MonitorScreenPreview({super.key, required this.state});
+  /// True when rendering inside the small live-monitor pane (scaled-down
+  /// fonts, lighter shadows). False when rendering the fullscreen TV preview
+  /// pop-out, which uses the exact projector font sizes.
+  final bool isPreview;
+
+  const MonitorScreenPreview({
+    super.key,
+    required this.state,
+    this.isPreview = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -85,12 +94,12 @@ class MonitorScreenPreview extends StatelessWidget {
     final theme = state.theme;
     final baseFont = DisplayThemeRenderer.getBaseFontSize(
       theme.fontSize,
-      isPreview: true,
+      isPreview: isPreview,
     );
     final headerFont = DisplayThemeRenderer.getHeaderFontSize(
       theme.headerSize,
       baseFont,
-      isPreview: true,
+      isPreview: isPreview,
     );
 
     double multiplier = 1.0;
@@ -98,13 +107,13 @@ class MonitorScreenPreview extends StatelessWidget {
         state.activeScripture != null) {
       multiplier = DisplayThemeRenderer.getScriptureScale(
         state.activeScripture!.text,
-        isPreview: true,
+        isPreview: isPreview,
       );
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
       multiplier = DisplayThemeRenderer.getSongScale(
         state.activeSongSlide!.lines,
-        isPreview: true,
+        isPreview: isPreview,
         showTranslation: theme.showTranslation,
       );
     }
@@ -121,7 +130,7 @@ class MonitorScreenPreview extends StatelessWidget {
             child: child,
             animation: animation,
             transitionType: theme.transitionType,
-            isPreview: true,
+            isPreview: isPreview,
           ),
       child: _buildPreviewContent(
         state: state,
@@ -151,7 +160,7 @@ class MonitorScreenPreview extends StatelessWidget {
                   'prev_alert_${state.activeAlert!.id}_${state.activeAlert!.createdAtEpochMs}',
                 ),
                 alert: state.activeAlert!,
-                isPreview: true,
+                isPreview: isPreview,
               ),
             ),
           ),
@@ -160,6 +169,25 @@ class MonitorScreenPreview extends StatelessWidget {
     }
 
     return mainPreview;
+  }
+
+  /// Fullscreen TV preview: renders onto a true 1920×1080 16:9 design surface
+  /// uniformly scaled to fit the window, so line wrapping, font proportions
+  /// and layout match the physical projector exactly.
+  Widget _tvSurface(Widget child) {
+    return FittedBox(
+      fit: BoxFit.contain,
+      child: SizedBox(
+        width: 1920,
+        height: 1080,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 96, vertical: 56),
+            child: child,
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildPreviewContent({
@@ -175,44 +203,40 @@ class MonitorScreenPreview extends StatelessWidget {
     // lexicon spotlight.
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
+      final scripture = Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 16.0,
+          vertical: 8.0,
+        ),
+        child: TvScriptureRender(
+          state: state,
+          calculatedHeaderSize: calculatedHeaderSize,
+          calculatedSubSize: calculatedSubSize,
+          calculatedBodySize: calculatedBodySize,
+          isPreview: isPreview,
+        ),
+      );
       return Center(
         key: ValueKey(
           'prev_scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}',
         ),
-        child: SizedBox.expand(
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 8.0,
+        // Fullscreen renders onto a true 1920×1080 TV surface scaled to fit.
+        // Small preview uses FittedBox directly (like songs) — inline Strong's
+        // are already disabled in preview mode so plain Text wraps naturally.
+        child: isPreview
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 340),
+                  child: scripture,
                 ),
-                child: TvScriptureRender(
-                  state: state,
-                  calculatedHeaderSize: calculatedHeaderSize,
-                  calculatedSubSize: calculatedSubSize,
-                  calculatedBodySize: calculatedBodySize,
-                  isPreview: true,
-                ),
-              ),
-            ),
-          ),
-        ),
+              )
+            : _tvSurface(scripture),
       );
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
-      return Center(
-        key: ValueKey(
-          'prev_song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}',
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-            child: Column(
+      final songContent = Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
@@ -222,7 +246,7 @@ class MonitorScreenPreview extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     color: DisplayThemeRenderer.getHeaderColor(state),
                     fontFamily: theme.fontFamily,
-                    isPreview: true,
+                    isPreview: isPreview,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -247,7 +271,7 @@ class MonitorScreenPreview extends StatelessWidget {
                             color: Colors.white,
                             fontFamily: theme.fontFamily,
                             lineHeight: 1.2,
-                            isPreview: true,
+                            isPreview: isPreview,
                           ),
                         ),
                         if (showSub) ...[
@@ -261,7 +285,7 @@ class MonitorScreenPreview extends StatelessWidget {
                               color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(220),
                               fontFamily: theme.fontFamily,
                               lineHeight: 1.15,
-                              isPreview: true,
+                              isPreview: isPreview,
                             ).copyWith(fontStyle: FontStyle.italic),
                           ),
                         ],
@@ -279,20 +303,28 @@ class MonitorScreenPreview extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-          ),
+      );
+      return Center(
+        key: ValueKey(
+          'prev_song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}',
         ),
+        child: isPreview
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4.0,
+                    vertical: 2.0,
+                  ),
+                  child: songContent,
+                ),
+              )
+            : _tvSurface(songContent),
       );
     } else if (state.contentType == ContentType.media &&
         state.activeMedia != null) {
-      return Center(
-        key: ValueKey('prev_media_${state.activeMedia!.id}'),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
-            child: Column(
+      final mediaContent = Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (state.activeMedia!.titleText != null &&
@@ -305,7 +337,7 @@ class MonitorScreenPreview extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                       color: DisplayThemeRenderer.getHeaderColor(state),
                       fontFamily: theme.fontFamily,
-                      isPreview: true,
+                      isPreview: isPreview,
                     ),
                   ),
                 if (state.activeMedia!.subtitleText != null &&
@@ -319,32 +351,45 @@ class MonitorScreenPreview extends StatelessWidget {
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                       fontFamily: theme.fontFamily,
-                      isPreview: true,
+                      isPreview: isPreview,
                     ),
                   ),
                 ],
               ],
-            ),
-          ),
-        ),
+      );
+      return Center(
+        key: ValueKey('prev_media_${state.activeMedia!.id}'),
+        child: isPreview
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4.0,
+                    vertical: 2.0,
+                  ),
+                  child: mediaContent,
+                ),
+              )
+            : _tvSurface(mediaContent),
       );
     } else if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
+      final countdown = TvCountdownRender(
+        state: state,
+        calculatedHeaderSize: calculatedHeaderSize,
+        calculatedBodySize: calculatedBodySize,
+        isPreview: isPreview,
+      );
       return KeyedSubtree(
         key: ValueKey(
           'prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}',
         ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: TvCountdownRender(
-              state: state,
-              calculatedHeaderSize: calculatedHeaderSize,
-              calculatedBodySize: calculatedBodySize,
-              isPreview: true,
-            ),
-          ),
-        ),
+        child: isPreview
+            ? Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: countdown),
+              )
+            : _tvSurface(countdown),
       );
     } else if (state.contentType == ContentType.photo &&
         state.activePhotoPath.isNotEmpty) {

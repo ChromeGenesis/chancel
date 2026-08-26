@@ -160,6 +160,8 @@ class DisplaySyncService extends ChangeNotifier {
       _target.copyWith(
         contentType: ContentType.scripture,
         activeScripture: verse,
+        showInterlinear: false,
+        clearInterlinear: true,
         clearStrongs: true,
         isLive: true,
         isBlack: false,

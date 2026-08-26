@@ -550,16 +550,20 @@ class _GlassSelectDropdownOverlayState<T>
                                           Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Text(
-                                                item.label,
-                                                style: OutfitStyle.get(
-                                                  fontSize: 12.5,
-                                                  color: isHighlighted
-                                                      ? colors.textGold
-                                                      : colors.textPrimary,
-                                                  fontWeight: (isCurrent || isHighlighted)
-                                                      ? FontWeight.w700
-                                                      : FontWeight.w600,
+                                              Flexible(
+                                                child: Text(
+                                                  item.label,
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: OutfitStyle.get(
+                                                    fontSize: 12.5,
+                                                    color: isHighlighted
+                                                        ? colors.textGold
+                                                        : colors.textPrimary,
+                                                    fontWeight: (isCurrent || isHighlighted)
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w600,
+                                                  ),
                                                 ),
                                               ),
                                               if (item.badge != null) ...[

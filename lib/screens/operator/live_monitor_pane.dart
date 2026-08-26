@@ -41,6 +41,95 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
     if (mounted) setState(() {});
   }
 
+  /// Opens a fullscreen pop-out that renders the exact TV/projector output at
+  /// true projector font scale — so the operator can verify Strong's
+  /// interlinear, spotlights and theme styling without opening the projector
+  /// window. Live-updates with the display state; Esc or the close button
+  /// dismisses it.
+  void _openFullscreenPreview() {
+    final displaySync = DisplaySyncService.instance;
+    showDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black,
+      builder: (_) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: ListenableBuilder(
+          listenable: displaySync,
+          builder: (context, _) {
+            final liveState = displaySync.state;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    decoration: DisplayThemeRenderer.getBackgroundDecoration(
+                      liveState,
+                      isPreview: false,
+                    ),
+                    child: Center(
+                      child: MonitorScreenPreview(
+                        state: liveState,
+                        isPreview: false,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: 14,
+                  right: 14,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withAlpha(150),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Text(
+                          'TV PREVIEW · EXACT PROJECTOR OUTPUT',
+                          style: OutfitStyle.get(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                            color: Colors.white60,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Tooltip(
+                        message: 'Close (Esc)',
+                        child: GestureDetector(
+                          onTap: () => Navigator.of(context).pop(),
+                          child: Container(
+                            padding: const EdgeInsets.all(7),
+                            decoration: const BoxDecoration(
+                              color: Colors.black54,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
@@ -160,51 +249,83 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                     ),
                 child: Stack(
                   children: [
+                    // Tap anywhere on the preview to open the fullscreen TV preview.
                     Positioned.fill(
-                      child: Padding(
-                        padding:
-                            (state.contentType == ContentType.photo ||
-                                (state.contentType == ContentType.splash &&
-                                    (state.churchSplash.template == 'photo' ||
-                                        state.churchSplash.template == 'blank') &&
-                                    state.churchSplash.hasPhoto) ||
-                                state.contentType == ContentType.video)
-                            ? EdgeInsets.zero
-                            : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        child: Center(child: MonitorScreenPreview(state: state)),
+                      child: GestureDetector(
+                        onTap: _openFullscreenPreview,
+                        child: Padding(
+                          padding:
+                              (state.contentType == ContentType.photo ||
+                                  (state.contentType == ContentType.splash &&
+                                      (state.churchSplash.template == 'photo' ||
+                                          state.churchSplash.template == 'blank') &&
+                                      state.churchSplash.hasPhoto) ||
+                                  state.contentType == ContentType.video)
+                              ? EdgeInsets.zero
+                              : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Center(child: MonitorScreenPreview(state: state)),
+                        ),
                       ),
                     ),
-                    // Top-right Preview Active Indicator (tap to exit preview / go live)
-                    if (displaySync.previewMode)
-                      Positioned(
-                        top: 8,
-                        right: 8,
-                        child: Tooltip(
-                          message: 'Preview Mode Active (Projector untouched)\nClick to exit preview',
-                          child: GestureDetector(
-                            onTap: () => displaySync.setPreviewMode(false),
-                            child: Container(
-                              padding: const EdgeInsets.all(5),
-                              decoration: BoxDecoration(
-                                color: colors.roseDanger.withAlpha(210),
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: colors.roseDanger.withAlpha(120),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 2),
+                    // Top-right controls: Preview Active indicator (tap to exit
+                    // preview / go live) + Fullscreen TV Preview toggle.
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (displaySync.previewMode)
+                            Tooltip(
+                              message: 'Preview Mode Active (Projector untouched)\nClick to exit preview',
+                              child: GestureDetector(
+                                onTap: () => displaySync.setPreviewMode(false),
+                                child: Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    color: colors.roseDanger.withAlpha(210),
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: colors.roseDanger.withAlpha(120),
+                                        blurRadius: 8,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
                                   ),
-                                ],
+                                  child: const Icon(
+                                    Icons.visibility_off_rounded,
+                                    size: 14,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
-                              child: const Icon(
-                                Icons.visibility_off_rounded,
-                                size: 14,
-                                color: Colors.white,
+                            ),
+                          const SizedBox(width: 6),
+                          Tooltip(
+                            message: 'Fullscreen TV Preview\nShows exactly what the projector/TV displays',
+                            child: GestureDetector(
+                              onTap: _openFullscreenPreview,
+                              child: Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: colors.surfaceVariant.withAlpha(200),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: colors.border.withAlpha(80),
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.open_in_full_rounded,
+                                  size: 13,
+                                  color: colors.textMuted,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
