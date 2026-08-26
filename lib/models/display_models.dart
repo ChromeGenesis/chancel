@@ -1,0 +1,443 @@
+/// Display state and theme configuration models.
+library;
+
+import 'alert_models.dart';
+import 'app_enums.dart';
+import 'bible_models.dart';
+import 'countdown_models.dart';
+import 'media_models.dart';
+import 'song_models.dart';
+
+class DisplayThemeConfig {
+  final String layout; // 'fullscreen'
+  final String preset;
+  final String fontSize;
+  final String headerSize;
+  final String fontFamily;
+  final String customBg;
+  final bool showTranslation;
+  final String transitionType;
+  final int transitionDurationMs; // 0 to 1000 ms
+
+  DisplayThemeConfig({
+    this.layout = 'fullscreen',
+    this.preset = 'midnight',
+    this.fontSize = 'max',
+    this.headerSize = 'auto',
+    this.fontFamily = 'segoe',
+    this.customBg = '',
+    this.showTranslation = true,
+    this.transitionType = 'fade',
+    this.transitionDurationMs = 400,
+  });
+
+  DisplayPresetType get presetEnum => DisplayPresetType.fromString(preset);
+  DisplayFontScale get fontScaleEnum => DisplayFontScale.fromString(fontSize);
+  DisplayHeaderSize get headerSizeEnum => DisplayHeaderSize.fromString(headerSize);
+  DisplayFontFamily get fontFamilyEnum => DisplayFontFamily.fromString(fontFamily);
+  DisplayTransitionType get transitionTypeEnum => DisplayTransitionType.fromString(transitionType);
+
+  DisplayThemeConfig copyWith({
+    String? layout,
+    String? preset,
+    String? fontSize,
+    String? headerSize,
+    String? fontFamily,
+    String? customBg,
+    bool? showTranslation,
+    String? transitionType,
+    int? transitionDurationMs,
+    DisplayPresetType? presetEnum,
+    DisplayFontScale? fontScaleEnum,
+    DisplayHeaderSize? headerSizeEnum,
+    DisplayFontFamily? fontFamilyEnum,
+    DisplayTransitionType? transitionTypeEnum,
+  }) {
+    return DisplayThemeConfig(
+      layout: layout ?? this.layout,
+      preset: presetEnum?.id ?? preset ?? this.preset,
+      fontSize: fontScaleEnum?.id ?? fontSize ?? this.fontSize,
+      headerSize: headerSizeEnum?.id ?? headerSize ?? this.headerSize,
+      fontFamily: fontFamilyEnum?.id ?? fontFamily ?? this.fontFamily,
+      customBg: customBg ?? this.customBg,
+      showTranslation: showTranslation ?? this.showTranslation,
+      transitionType: transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
+      transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'layout': layout,
+    'preset': preset,
+    'fontSize': fontSize,
+    'headerSize': headerSize,
+    'fontFamily': fontFamily,
+    'customBg': customBg,
+    'showTranslation': showTranslation,
+    'transitionType': transitionType,
+    'transitionDurationMs': transitionDurationMs,
+  };
+
+  factory DisplayThemeConfig.fromJson(Map<String, dynamic> json) =>
+      DisplayThemeConfig(
+        layout: json['layout'] ?? 'fullscreen',
+        preset: json['preset'] ?? 'midnight',
+        fontSize: json['fontSize'] ?? 'max',
+        headerSize: json['headerSize'] ?? 'auto',
+        fontFamily: json['fontFamily'] ?? 'segoe',
+        customBg: json['customBg'] ?? '',
+        showTranslation: json['showTranslation'] ?? true,
+        transitionType: json['transitionType'] ?? 'fade',
+        transitionDurationMs: json['transitionDurationMs'] ?? 400,
+      );
+}
+
+class ChurchSplashInfo {
+  final String name;
+  final String tagline;
+
+  /// Id of the [LogoTemplate] used to render the logo screen.
+  final String template;
+
+  /// The emblem character shown by emblem-style templates (default 'R' for
+  /// Rhema; the old default was the Greek rho 'Ρ', which reads as a "P").
+  final String monogram;
+
+  /// Absolute path to a user-supplied photo for the 'photo' template.
+  /// Empty string means no photo is set.
+  final String imagePath;
+
+  /// Stable identifier for saved custom templates ('' for the shared config).
+  final String id;
+
+  ChurchSplashInfo({
+    this.name = 'Mcfan Sanctuary',
+    this.tagline = 'Magnitude of Christ For All Nations Outreach',
+    this.template = 'clean',
+    this.monogram = 'M',
+    this.imagePath = '',
+    this.id = '',
+  });
+
+  bool get hasPhoto => imagePath.isNotEmpty;
+
+  ChurchSplashInfo copyWith({
+    String? name,
+    String? tagline,
+    String? template,
+    String? monogram,
+    String? imagePath,
+    String? id,
+  }) {
+    return ChurchSplashInfo(
+      name: name ?? this.name,
+      tagline: tagline ?? this.tagline,
+      template: template ?? this.template,
+      monogram: monogram ?? this.monogram,
+      imagePath: imagePath ?? this.imagePath,
+      id: id ?? this.id,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'tagline': tagline,
+    'template': template,
+    'monogram': monogram,
+    'imagePath': imagePath,
+    'id': id,
+  };
+
+  factory ChurchSplashInfo.fromJson(Map<String, dynamic> json) {
+    var monogram = json['monogram'] as String? ?? 'M';
+    if (monogram == 'Ρ' || monogram == 'R') monogram = 'M';
+    var name = json['name'] as String? ?? 'Mcfan Sanctuary';
+    if (name == 'Rhema Sanctuary') name = 'Mcfan Sanctuary';
+    var tagline =
+        json['tagline'] as String? ??
+        'Magnitude of Christ For All Nations Outreach';
+    if (tagline == 'Living Word of God') {
+      tagline = 'Magnitude of Christ For All Nations Outreach';
+    }
+    return ChurchSplashInfo(
+      name: name,
+      tagline: tagline,
+      template: json['template'] ?? 'clean',
+      monogram: monogram,
+      imagePath: json['imagePath'] ?? '',
+      id: json['id'] ?? '',
+    );
+  }
+}
+
+typedef ChurchLogoInfo = ChurchSplashInfo;
+
+/// Serializable interlinear word data for display projection.
+/// Distinct from [InterlinearWord] in bible_models.dart — this is a
+/// lightweight DTO that travels through DisplayState JSON over IPC.
+class InterlinearWordData {
+  final String original;   // Hebrew/Greek text
+  final String strongs;    // e.g. "H430", "G2316"
+  final String english;    // English gloss
+  final String definition; // Short Strong's definition (for projector spotlight)
+  final String parsing;
+  final bool isHebrew;
+
+  const InterlinearWordData({
+    required this.original,
+    required this.strongs,
+    required this.english,
+    this.definition = '',
+    this.parsing = '',
+    this.isHebrew = true,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'original': original,
+    'strongs': strongs,
+    'english': english,
+    'definition': definition,
+    'parsing': parsing,
+    'isHebrew': isHebrew,
+  };
+
+  factory InterlinearWordData.fromJson(Map<String, dynamic> json) =>
+      InterlinearWordData(
+        original: json['original'] ?? '',
+        strongs: json['strongs'] ?? '',
+        english: json['english'] ?? '',
+        definition: json['definition'] ?? '',
+        parsing: json['parsing'] ?? '',
+        isHebrew: json['isHebrew'] ?? true,
+      );
+}
+
+class DisplayState {
+  final bool isLive;
+  final bool isBlack;
+  final bool isClear;
+  final ContentType contentType;
+  final dynamic activeScripture;
+  final dynamic activeSongSlide;
+  final dynamic activeMedia;
+  final dynamic activeCountdown;
+  final dynamic activeAlert;
+  final ChurchSplashInfo churchSplash;
+  final DisplayThemeConfig theme;
+
+  ChurchSplashInfo get churchLogo => churchSplash;
+
+  /// Scale factor applied to the projected full-bleed image (Ctrl+/Ctrl− on
+  /// the operator console). Only affects photo rendering.
+  final double imageZoom;
+
+  /// Absolute path to the currently-displayed photo (ContentType.photo).
+  final String activePhotoPath;
+
+  /// Absolute path to the currently-playing video (ContentType.video).
+  final String activeVideoPath;
+
+  /// Whether the currently-active video is playing (true) or paused (false).
+  final bool isVideoPlaying;
+
+  /// Whether the currently-active video loops automatically on completion.
+  final bool isVideoLooping;
+
+  /// Output audio volume for video playback (0.0 to 100.0).
+  final double videoVolume;
+
+  /// Whether video playback audio is muted.
+  final bool isVideoMuted;
+
+  /// Current video playback position in milliseconds.
+  final int videoPositionMs;
+
+  /// Total duration of the current video in milliseconds.
+  final int videoDurationMs;
+
+  /// When true, the TV projector renders interlinear (word-by-word)
+  /// data beneath the scripture verse text.
+  final bool showInterlinear;
+
+  /// Interlinear word data for the currently live scripture verse.
+  /// Populated by the operator when interlinear mode is on.
+  final List<InterlinearWordData>? interlinearWords;
+
+  /// Strong's number the operator tapped on the live interlinear verse
+  /// (e.g. "G2316"). Empty when nothing is selected. The projector shows a
+  /// lexicon spotlight for the matching word.
+  final String activeStrongsId;
+
+  DisplayState({
+    this.isLive = false,
+    this.isBlack = false,
+    this.isClear = false,
+    this.contentType = ContentType.splash,
+    this.activeScripture,
+    this.activeSongSlide,
+    this.activeMedia,
+    this.activeCountdown,
+    this.activeAlert,
+    this.imageZoom = 1.0,
+    this.activePhotoPath = '',
+    this.activeVideoPath = '',
+    this.isVideoPlaying = true,
+    this.isVideoLooping = true,
+    this.videoVolume = 100.0,
+    this.isVideoMuted = false,
+    this.videoPositionMs = 0,
+    this.videoDurationMs = 0,
+    this.showInterlinear = false,
+    this.interlinearWords,
+    this.activeStrongsId = '',
+    ChurchSplashInfo? churchSplash,
+    ChurchSplashInfo? churchLogo,
+    DisplayThemeConfig? theme,
+  }) : churchSplash = churchSplash ?? churchLogo ?? ChurchSplashInfo(),
+       theme = theme ?? DisplayThemeConfig();
+
+  DisplayState copyWith({
+    bool? isLive,
+    bool? isBlack,
+    bool? isClear,
+    ContentType? contentType,
+    dynamic activeScripture,
+    dynamic activeSongSlide,
+    dynamic activeMedia,
+    dynamic activeCountdown,
+    dynamic activeAlert,
+    bool clearAlert = false,
+    double? imageZoom,
+    String? activePhotoPath,
+    String? activeVideoPath,
+    bool? isVideoPlaying,
+    bool? isVideoLooping,
+    double? videoVolume,
+    bool? isVideoMuted,
+    int? videoPositionMs,
+    int? videoDurationMs,
+    bool? showInterlinear,
+    List<InterlinearWordData>? interlinearWords,
+    bool clearInterlinear = false,
+    String? activeStrongsId,
+    bool clearStrongs = false,
+    ChurchSplashInfo? churchSplash,
+    ChurchSplashInfo? churchLogo,
+    DisplayThemeConfig? theme,
+  }) {
+    return DisplayState(
+      isLive: isLive ?? this.isLive,
+      isBlack: isBlack ?? this.isBlack,
+      isClear: isClear ?? this.isClear,
+      contentType: contentType ?? this.contentType,
+      activeScripture: activeScripture ?? this.activeScripture,
+      activeSongSlide: activeSongSlide ?? this.activeSongSlide,
+      activeMedia: activeMedia ?? this.activeMedia,
+      activeCountdown: activeCountdown ?? this.activeCountdown,
+      activeAlert: clearAlert ? null : (activeAlert ?? this.activeAlert),
+      imageZoom: imageZoom ?? this.imageZoom,
+      activePhotoPath: activePhotoPath ?? this.activePhotoPath,
+      activeVideoPath: activeVideoPath ?? this.activeVideoPath,
+      isVideoPlaying: isVideoPlaying ?? this.isVideoPlaying,
+      isVideoLooping: isVideoLooping ?? this.isVideoLooping,
+      videoVolume: videoVolume ?? this.videoVolume,
+      isVideoMuted: isVideoMuted ?? this.isVideoMuted,
+      videoPositionMs: videoPositionMs ?? this.videoPositionMs,
+      videoDurationMs: videoDurationMs ?? this.videoDurationMs,
+      showInterlinear: showInterlinear ?? this.showInterlinear,
+      interlinearWords: clearInterlinear ? null : (interlinearWords ?? this.interlinearWords),
+      activeStrongsId: clearStrongs ? '' : (activeStrongsId ?? this.activeStrongsId),
+      churchSplash: churchSplash ?? churchLogo ?? this.churchSplash,
+      theme: theme ?? this.theme,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'isLive': isLive,
+    'isBlack': isBlack,
+    'isClear': isClear,
+    'contentType': contentType.name,
+    'activeScripture': activeScripture?.toJson(),
+    'activeSongSlide': activeSongSlide?.toJson(),
+    'activeMedia': activeMedia?.toJson(),
+    'activeCountdown': activeCountdown != null
+        ? (activeCountdown.isRunning
+            ? activeCountdown.copyWith(
+                isRunning: false,
+                remainingSeconds: activeCountdown.calculateRemainingSeconds().clamp(0, activeCountdown.totalSeconds),
+                targetEpochMs: 0,
+              ).toJson()
+            : activeCountdown.toJson())
+        : null,
+    'activeAlert': activeAlert?.toJson(),
+    'imageZoom': imageZoom,
+    'activePhotoPath': activePhotoPath,
+    'activeVideoPath': activeVideoPath,
+    'isVideoPlaying': isVideoPlaying,
+    'isVideoLooping': isVideoLooping,
+    'videoVolume': videoVolume,
+    'isVideoMuted': isVideoMuted,
+    'videoPositionMs': videoPositionMs,
+    'videoDurationMs': videoDurationMs,
+    'showInterlinear': showInterlinear,
+    'interlinearWords': interlinearWords?.map((w) => w.toJson()).toList(),
+    'activeStrongsId': activeStrongsId,
+    'churchSplash': churchSplash.toJson(),
+    'churchLogo': churchSplash.toJson(),
+    'theme': theme.toJson(),
+  };
+
+  factory DisplayState.fromJson(Map<String, dynamic> json) => DisplayState(
+    isLive: json['isLive'] ?? false,
+    isBlack: json['isBlack'] ?? false,
+    isClear: json['isClear'] ?? false,
+    contentType: ContentType.fromString(json['contentType']),
+    activeScripture: json['activeScripture'] != null
+        ? VerseItem.fromJson(json['activeScripture'] as Map<String, dynamic>)
+        : null,
+    activeSongSlide: json['activeSongSlide'] != null
+        ? LiveSongSlidePayload.fromJson(json['activeSongSlide'] as Map<String, dynamic>)
+        : null,
+    activeMedia: json['activeMedia'] != null
+        ? MediaItem.fromJson(json['activeMedia'] as Map<String, dynamic>)
+        : null,
+    activeCountdown: json['activeCountdown'] != null
+        ? CountdownItem.fromJson(json['activeCountdown'] as Map<String, dynamic>)
+        : null,
+    activeAlert: json['activeAlert'] != null
+        ? AlertItem.fromJson(json['activeAlert'] as Map<String, dynamic>)
+        : null,
+    imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
+    activePhotoPath: json['activePhotoPath'] ?? '',
+    activeVideoPath: json['activeVideoPath'] ?? '',
+    isVideoPlaying: json['isVideoPlaying'] ?? true,
+    isVideoLooping: json['isVideoLooping'] ?? true,
+    videoVolume: (json['videoVolume'] as num?)?.toDouble() ?? 100.0,
+    isVideoMuted: json['isVideoMuted'] ?? false,
+    videoPositionMs: json['videoPositionMs'] ?? 0,
+    videoDurationMs: json['videoDurationMs'] ?? 0,
+    showInterlinear: json['showInterlinear'] ?? false,
+    interlinearWords: (json['interlinearWords'] as List<dynamic>?)
+        ?.map((e) => InterlinearWordData.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    activeStrongsId: json['activeStrongsId'] ?? '',
+    churchSplash: (json['churchSplash'] ?? json['churchLogo']) != null
+        ? ChurchSplashInfo.fromJson(json['churchSplash'] ?? json['churchLogo'])
+        : ChurchSplashInfo(),
+    theme: json['theme'] != null
+        ? DisplayThemeConfig.fromJson(json['theme'])
+        : DisplayThemeConfig(),
+  );
+}
+
+/// Formats milliseconds into a standard HH:MM:SS or MM:SS string (SSOT).
+String formatDurationMs(int ms) {
+  if (ms <= 0) return '00:00';
+  final d = Duration(milliseconds: ms);
+  final min = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+  final sec = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+  if (d.inHours > 0) {
+    return '${d.inHours}:$min:$sec';
+  }
+  return '$min:$sec';
+}

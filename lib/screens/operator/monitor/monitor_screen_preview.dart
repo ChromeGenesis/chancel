@@ -92,6 +92,11 @@ class MonitorScreenPreview extends StatelessWidget {
     }
 
     final theme = state.theme;
+
+    // Use preview-scaled font sizes (0.38x of projector) so the content
+    // fits naturally inside the 1920×1080 TV surface. FittedBox(contain)
+    // in _tvSurface scales it UP to fill the Live Monitor pane
+    // proportionally — no overflow, no scrolling.
     final baseFont = DisplayThemeRenderer.getBaseFontSize(
       theme.fontSize,
       isPreview: isPreview,
@@ -171,19 +176,32 @@ class MonitorScreenPreview extends StatelessWidget {
     return mainPreview;
   }
 
-  /// Fullscreen TV preview: renders onto a true 1920×1080 16:9 design surface
-  /// uniformly scaled to fit the window, so line wrapping, font proportions
-  /// and layout match the physical projector exactly.
+  /// Renders content onto a true 1920×1080 16:9 design surface uniformly
+  /// scaled to fit the container, so line wrapping, font proportions and
+  /// layout match the physical projector exactly. Used for both the small
+  /// live-monitor pane and the fullscreen TV preview pop-out.
   Widget _tvSurface(Widget child) {
+    const surfaceW = 1920.0;
+    const surfaceH = 1080.0;
+    const padH = 96.0;
+    const padV = 56.0;
     return FittedBox(
       fit: BoxFit.contain,
       child: SizedBox(
-        width: 1920,
-        height: 1080,
+        width: surfaceW,
+        height: surfaceH,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 96, vertical: 56),
-            child: child,
+            padding: const EdgeInsets.symmetric(
+              horizontal: padH,
+              vertical: padV,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: surfaceW - padH * 2,
+              ),
+              child: child,
+            ),
           ),
         ),
       ),
@@ -200,7 +218,8 @@ class MonitorScreenPreview extends StatelessWidget {
   }) {
     // Scripture reuses the TV renderer so the monitor preview shows exactly
     // what the projector shows — including Strong's interlinear and the
-    // lexicon spotlight.
+    // lexicon spotlight. Always renders onto a 1920×1080 TV surface so
+    // FittedBox(contain) fills the preview pane proportionally.
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
       final scripture = Padding(
@@ -220,19 +239,7 @@ class MonitorScreenPreview extends StatelessWidget {
         key: ValueKey(
           'prev_scripture_${state.activeScripture!.reference}_${state.activeScripture!.translation}',
         ),
-        // Fullscreen renders onto a true 1920×1080 TV surface scaled to fit.
-        // Small preview uses FittedBox directly (like songs) — inline Strong's
-        // are already disabled in preview mode so plain Text wraps naturally.
-        child: isPreview
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 340),
-                  child: scripture,
-                ),
-              )
-            : _tvSurface(scripture),
+        child: _tvSurface(scripture),
       );
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
@@ -308,19 +315,7 @@ class MonitorScreenPreview extends StatelessWidget {
         key: ValueKey(
           'prev_song_${state.activeSongSlide!.songId}_${state.activeSongSlide!.slideIndex}',
         ),
-        child: isPreview
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4.0,
-                    vertical: 2.0,
-                  ),
-                  child: songContent,
-                ),
-              )
-            : _tvSurface(songContent),
+        child: _tvSurface(songContent),
       );
     } else if (state.contentType == ContentType.media &&
         state.activeMedia != null) {
@@ -359,19 +354,7 @@ class MonitorScreenPreview extends StatelessWidget {
       );
       return Center(
         key: ValueKey('prev_media_${state.activeMedia!.id}'),
-        child: isPreview
-            ? FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 4.0,
-                    vertical: 2.0,
-                  ),
-                  child: mediaContent,
-                ),
-              )
-            : _tvSurface(mediaContent),
+        child: _tvSurface(mediaContent),
       );
     } else if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
@@ -385,11 +368,7 @@ class MonitorScreenPreview extends StatelessWidget {
         key: ValueKey(
           'prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}',
         ),
-        child: isPreview
-            ? Center(
-                child: FittedBox(fit: BoxFit.scaleDown, child: countdown),
-              )
-            : _tvSurface(countdown),
+        child: _tvSurface(countdown),
       );
     } else if (state.contentType == ContentType.photo &&
         state.activePhotoPath.isNotEmpty) {
@@ -424,16 +403,18 @@ class MonitorScreenPreview extends StatelessWidget {
       key: ValueKey(
         'prev_splash_${state.churchSplash.id}_${state.churchSplash.template}',
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
-        child: ChurchSplashView(
-          logo: state.churchSplash,
-          fontFamily: theme.fontFamily,
-          nameFontSize: headerFont,
-          taglineFontSize: headerFont * 0.5,
-          emblemSize: 44,
-          fullscreenPhoto: true,
-          zoom: state.imageZoom,
+      child: _tvSurface(
+        ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: ChurchSplashView(
+            logo: state.churchSplash,
+            fontFamily: theme.fontFamily,
+            nameFontSize: headerFont,
+            taglineFontSize: headerFont * 0.5,
+            emblemSize: 44,
+            fullscreenPhoto: true,
+            zoom: state.imageZoom,
+          ),
         ),
       ),
     );

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
-import 'logger.dart';
+import 'isolate_worker.dart';
 import 'song_search_ranker.dart';
 
 /// Persistent background worker isolate for SQLite FTS5 and custom song searches.
@@ -12,94 +12,30 @@ import 'song_search_ranker.dart';
 /// Keeps the SQLite connection open in the background isolate, providing sub-millisecond
 /// searches without isolate startup overhead or UI thread blocking.
 class SongSearchWorker {
-  static SendPort? _workerPort;
-  static ReceivePort? _responsePort;
-  static bool _isReady = false;
-  static bool _isSpawning = false;
-  static int _seq = 0;
-  static final Map<int, Completer<List<SongItem>?>> _pending = {};
+  static final _worker = IsolateWorker<SongItem>(
+    name: 'SongSearchWorker',
+    workerEntry: _workerEntry,
+    parseResults: (rawList) => rawList
+        .map((e) => SongItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+  );
 
-  static bool get isReady => _isReady;
+  static bool get isReady => _worker.isReady;
 
   /// Spawns the persistent background isolate.
   static Future<void> init(String dbPath, List<SongItem> customSongs) async {
-    if (_isReady || _isSpawning) return;
-    _isSpawning = true;
-
-    try {
-      final initPort = ReceivePort();
-      await Isolate.spawn(_workerEntry, initPort.sendPort);
-
-      final workerPort = await initPort.first.timeout(
-        const Duration(seconds: 10),
-      );
-      initPort.close();
-
-      if (workerPort is! SendPort) {
-        _isSpawning = false;
-        return;
-      }
-      _workerPort = workerPort;
-
-      _responsePort?.close();
-      _responsePort = ReceivePort();
-      _responsePort!.listen(_handleResponse);
-
-      final readyPort = ReceivePort();
-      workerPort.send({
-        'type': 'init',
-        'dbPath': dbPath,
-        'customSongs': customSongs.map((s) => s.toJson()).toList(),
-        'replyPort': _responsePort!.sendPort,
-        'readyPort': readyPort.sendPort,
-      });
-
-      final readyMsg = await readyPort.first.timeout(
-        const Duration(seconds: 10),
-      );
-      readyPort.close();
-
-      if (readyMsg == 'ready') {
-        _isReady = true;
-      }
-    } catch (e) {
-      Logger.warning('SongSearchWorker init error: $e');
-    } finally {
-      _isSpawning = false;
-    }
-  }
-
-  /// Synchronizes custom songs to the worker isolate.
-  static void syncCustomSongs(List<SongItem> customSongs) {
-    if (!_isReady || _workerPort == null) return;
-    _workerPort!.send({
-      'type': 'sync_custom_songs',
+    await _worker.init({
+      'dbPath': dbPath,
       'customSongs': customSongs.map((s) => s.toJson()).toList(),
     });
   }
 
-  static void _handleResponse(dynamic message) {
-    if (message is! Map) return;
-    final id = message['id'] as int?;
-    if (id == null) return;
-
-    final completer = _pending.remove(id);
-    if (completer != null && !completer.isCompleted) {
-      final error = message['error'];
-      if (error != null) {
-        completer.complete(null);
-      } else {
-        final rawList = message['results'] as List<dynamic>?;
-        if (rawList != null) {
-          final songs = rawList
-              .map((e) => SongItem.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList();
-          completer.complete(songs);
-        } else {
-          completer.complete(null);
-        }
-      }
-    }
+  /// Synchronizes custom songs to the worker isolate.
+  static void syncCustomSongs(List<SongItem> customSongs) {
+    _worker.sendMessage({
+      'type': 'sync_custom_songs',
+      'customSongs': customSongs.map((s) => s.toJson()).toList(),
+    });
   }
 
   /// Performs async song search in background isolate.
@@ -107,27 +43,11 @@ class SongSearchWorker {
     required String query,
     required String filter,
   }) async {
-    if (!_isReady || _workerPort == null) {
-      return null;
-    }
-
-    final id = ++_seq;
-    final completer = Completer<List<SongItem>?>();
-    _pending[id] = completer;
-
-    _workerPort!.send({
+    return _worker.sendRequest(message: {
       'type': 'search_songs',
-      'id': id,
       'query': query,
       'filter': filter,
     });
-
-    try {
-      return await completer.future.timeout(const Duration(seconds: 3));
-    } catch (e) {
-      _pending.remove(id);
-      return null;
-    }
   }
 
   /// Worker isolate entry point.

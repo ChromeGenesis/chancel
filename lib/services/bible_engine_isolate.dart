@@ -7,82 +7,17 @@ part of 'bible_engine.dart';
 /// ensuring all subsequent user queries execute with 0ms isolate startup overhead
 /// and zero blocking on the Flutter UI thread.
 class _BibleSearchWorker {
-  static SendPort? _workerPort;
-  static ReceivePort? _responsePort;
-  static bool _isReady = false;
-  static bool _isSpawning = false;
-  static int _seq = 0;
-  static final Map<int, Completer<List<VerseItem>?>> _pending = {};
+  static final _worker = IsolateWorker<VerseItem>(
+    name: 'BibleSearchWorker',
+    workerEntry: _workerEntry,
+    parseResults: (rawList) => rawList
+        .map((e) => VerseItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+  );
 
   /// Spawns the persistent background isolate if not already active.
   static Future<void> init(String dbPath) async {
-    if (_isReady || _isSpawning) return;
-    _isSpawning = true;
-
-    try {
-      final initPort = ReceivePort();
-      await Isolate.spawn(_workerEntry, initPort.sendPort);
-
-      final workerPort = await initPort.first.timeout(
-        const Duration(seconds: 10),
-      );
-      initPort.close();
-
-      if (workerPort is! SendPort) {
-        _isSpawning = false;
-        return;
-      }
-      _workerPort = workerPort;
-
-      _responsePort?.close();
-      _responsePort = ReceivePort();
-      _responsePort!.listen(_handleResponse);
-
-      final readyPort = ReceivePort();
-      workerPort.send({
-        'type': 'init',
-        'dbPath': dbPath,
-        'replyPort': _responsePort!.sendPort,
-        'readyPort': readyPort.sendPort,
-      });
-
-      final readyMsg = await readyPort.first.timeout(
-        const Duration(seconds: 10),
-      );
-      readyPort.close();
-
-      if (readyMsg == 'ready') {
-        _isReady = true;
-      }
-    } catch (e) {
-      Logger.warning('BibleSearchWorker init error: $e');
-    } finally {
-      _isSpawning = false;
-    }
-  }
-
-  static void _handleResponse(dynamic message) {
-    if (message is! Map) return;
-    final id = message['id'] as int?;
-    if (id == null) return;
-
-    final completer = _pending.remove(id);
-    if (completer != null && !completer.isCompleted) {
-      final error = message['error'];
-      if (error != null) {
-        completer.complete(null);
-      } else {
-        final rawList = message['results'] as List<dynamic>?;
-        if (rawList != null) {
-          final verses = rawList
-              .map((e) => VerseItem.fromJson(Map<String, dynamic>.from(e as Map)))
-              .toList();
-          completer.complete(verses);
-        } else {
-          completer.complete(null);
-        }
-      }
-    }
+    await _worker.init({'dbPath': dbPath});
   }
 
   /// Sends an FTS5 search query to the persistent background isolate.
@@ -94,30 +29,14 @@ class _BibleSearchWorker {
     required BibleTestamentFilter testament,
     required int limit,
   }) async {
-    if (!_isReady || _workerPort == null) {
-      return null;
-    }
-
-    final id = ++_seq;
-    final completer = Completer<List<VerseItem>?>();
-    _pending[id] = completer;
-
-    _workerPort!.send({
+    return _worker.sendRequest(message: {
       'type': 'search_fts',
-      'id': id,
       'ftsQuery': ftsQuery,
       'searchCode': searchCode,
       'displayCode': displayCode,
       'testament': testament.name,
       'limit': limit,
     });
-
-    try {
-      return await completer.future.timeout(const Duration(seconds: 3));
-    } catch (e) {
-      _pending.remove(id);
-      return null;
-    }
   }
 
   /// Background isolate entry point.

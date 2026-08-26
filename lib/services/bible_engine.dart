@@ -14,6 +14,7 @@ import '../models/models.dart';
 import 'aho_corasick_spotter.dart';
 import 'bible_models.dart';
 import 'bible_speech_parser.dart';
+import 'isolate_worker.dart';
 import 'logger.dart';
 
 export 'bible_models.dart';

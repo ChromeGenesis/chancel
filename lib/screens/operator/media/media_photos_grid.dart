@@ -60,7 +60,6 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     var photos = List<String>.from(_mediaEngine.photoList);
     final state = _displaySync.state;
 
@@ -85,34 +84,13 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     return Column(
       children: [
         // Search and Sort Control Bar
-        Row(
-          children: [
-            Expanded(
-              child: GlassSearchField(
-                controller: _searchController,
-                focusNode: widget.searchFocusNode,
-                hintText: 'Filter photos by name...',
-                fontSize: 11,
-                onChanged: (v) => setState(() => _searchQuery = v.trim()),
-              ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 165,
-              child: GlassSelect<String>(
-                value: _sortBy,
-                prefixIcon: Icon(Icons.sort, size: 14, color: colors.primary),
-                items: const [
-                  GlassSelectItem(value: 'newest', label: 'Recently Added'),
-                  GlassSelectItem(value: 'oldest', label: 'Oldest First'),
-                  GlassSelectItem(value: 'name', label: 'Name (A-Z)'),
-                ],
-                onChanged: (val) {
-                  if (val != null) setState(() => _sortBy = val);
-                },
-              ),
-            ),
-          ],
+        MediaGridToolbar(
+          controller: _searchController,
+          focusNode: widget.searchFocusNode,
+          hintText: 'Filter photos by name...',
+          sortBy: _sortBy,
+          onSearchChanged: (v) => setState(() => _searchQuery = v),
+          onSortChanged: (v) => setState(() => _sortBy = v),
         ),
         const SizedBox(height: 10),
 

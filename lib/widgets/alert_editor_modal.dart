@@ -334,53 +334,23 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                     children: [
                       const SectionLabel('SCROLL SPEED'),
                       const SizedBox(height: 8),
-                      Row(
-                        children: ['slow', 'normal', 'fast'].map((spd) {
-                          final isSel = _selectedSpeed == spd;
-                          return Expanded(
-                            child: GestureDetector(
-                              onTap: () => setState(() => _selectedSpeed = spd),
-                              child: Container(
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isSel
-                                      ? colors.primary.withAlpha(
-                                          isDark ? 50 : 60,
-                                        )
-                                      : colors.surface.withAlpha(
-                                          isDark ? 80 : 120,
-                                        ),
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: isSel
-                                        ? colors.primary
-                                        : colors.border.withAlpha(30),
-                                    width: isSel ? 1.4 : 1.0,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    spd.toUpperCase(),
-                                    style: OutfitStyle.get(
-                                      fontSize: 10.5,
-                                      fontWeight: isSel
-                                          ? FontWeight.bold
-                                          : FontWeight.w600,
-                                      color: isSel
-                                          ? colors.primary
-                                          : colors.textSecondary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          );
-                        }).toList(),
+                      GlassSegmentedControl<String>(
+                        selectedValue: _selectedSpeed,
+                        onValueChanged: (val) => setState(() => _selectedSpeed = val),
+                        children: {
+                          'slow': Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('SLOW', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                          'normal': Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('NORMAL', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                          'fast': Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('FAST', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                        },
                       ),
                     ],
                   ),
@@ -394,61 +364,27 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                     children: [
                       const SectionLabel('REPEAT LOOPS'),
                       const SizedBox(height: 8),
-                      Row(
-                        children:
-                            [
-                              {'label': '1x', 'val': 1},
-                              {'label': '2x', 'val': 2},
-                              {'label': '3x', 'val': 3},
-                              {'label': 'Loop ∞', 'val': 0},
-                            ].map((lp) {
-                              final isSel = _selectedLoopCount == lp['val'];
-                              return Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(
-                                    () => _selectedLoopCount = lp['val'] as int,
-                                  ),
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSel
-                                          ? colors.primary.withAlpha(
-                                              isDark ? 50 : 60,
-                                            )
-                                          : colors.surface.withAlpha(
-                                              isDark ? 80 : 120,
-                                            ),
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(
-                                        color: isSel
-                                            ? colors.primary
-                                            : colors.border.withAlpha(30),
-                                        width: isSel ? 1.4 : 1.0,
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        lp['label'] as String,
-                                        style: OutfitStyle.get(
-                                          fontSize: 10.5,
-                                          fontWeight: isSel
-                                              ? FontWeight.bold
-                                              : FontWeight.w600,
-                                          color: isSel
-                                              ? colors.primary
-                                              : colors.textSecondary,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
+                      GlassSegmentedControl<int>(
+                        selectedValue: _selectedLoopCount,
+                        onValueChanged: (val) => setState(() => _selectedLoopCount = val),
+                        children: {
+                          1: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('1x', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                          2: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('2x', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                          3: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('3x', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                          0: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                            child: Text('∞', style: OutfitStyle.get(fontSize: 10.5)),
+                          ),
+                        },
                       ),
                     ],
                   ),

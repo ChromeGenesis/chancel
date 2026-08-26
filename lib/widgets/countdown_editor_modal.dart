@@ -401,121 +401,25 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  // Minutes picker
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.surface.withAlpha(isDark ? 140 : 180),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: colors.border.withAlpha(isDark ? 30 : 20),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Minutes',
-                            style: OutfitStyle.get(
-                              fontSize: 12,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove, size: 16),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  if (_minutes > 0) {
-                                    setState(() => _minutes--);
-                                  }
-                                },
-                              ),
-                              Text(
-                                _minutes.toString().padLeft(2, '0'),
-                                style: OutfitStyle.get(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.primary,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add, size: 16),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () => setState(() => _minutes++),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    child: GlassNumberStepper(
+                      label: 'Minutes',
+                      value: _minutes,
+                      min: 0,
+                      max: 99,
+                      step: 1,
+                      onChanged: (v) => setState(() => _minutes = v),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  // Seconds picker
                   Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.surface.withAlpha(isDark ? 140 : 180),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: colors.border.withAlpha(isDark ? 30 : 20),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Seconds',
-                            style: OutfitStyle.get(
-                              fontSize: 12,
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.remove, size: 16),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  if (_seconds >= 5) {
-                                    setState(() => _seconds -= 5);
-                                  } else {
-                                    setState(() => _seconds = 0);
-                                  }
-                                },
-                              ),
-                              Text(
-                                _seconds.toString().padLeft(2, '0'),
-                                style: OutfitStyle.get(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.primary,
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.add, size: 16),
-                                visualDensity: VisualDensity.compact,
-                                onPressed: () {
-                                  if (_seconds <= 50) {
-                                    setState(() => _seconds += 5);
-                                  } else {
-                                    setState(() => _seconds = 59);
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    child: GlassNumberStepper(
+                      label: 'Seconds',
+                      value: _seconds,
+                      min: 0,
+                      max: 55,
+                      step: 5,
+                      onChanged: (v) => setState(() => _seconds = v),
                     ),
                   ),
                 ],
