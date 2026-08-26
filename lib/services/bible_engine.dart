@@ -12,12 +12,11 @@ import 'package:sqlite3/sqlite3.dart';
 import '../constants/app_assets.dart';
 import '../models/models.dart';
 import 'aho_corasick_spotter.dart';
-import 'bible_models.dart';
 import 'bible_speech_parser.dart';
 import 'isolate_worker.dart';
 import 'logger.dart';
 
-export 'bible_models.dart';
+export '../models/models.dart';
 export 'bible_speech_parser.dart';
 
 part 'bible_engine_dataset.dart';

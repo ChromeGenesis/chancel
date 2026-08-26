@@ -11,7 +11,7 @@
 //                            names but didn't match an exact AC pattern.
 //  - AhoCorasickSpotter    : public façade; call build() once, scan() per utterance.
 
-import 'bible_models.dart';
+import '../models/models.dart';
 import 'bible_speech_parser.dart';
 import 'logger.dart';
 

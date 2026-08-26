@@ -1,5 +1,4 @@
 import '../models/models.dart';
-import 'bible_models.dart';
 
 class BibleSpeechParser {
   static BibleBookMeta? findBook(String? nameOrAlias) {

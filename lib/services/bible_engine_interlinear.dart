@@ -5,7 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../constants/app_assets.dart';
-import 'bible_models.dart';
+import '../models/models.dart';
 import 'logger.dart';
 
 /// Word-by-word interlinear Bible study service backed by `bible_strongs.db`.

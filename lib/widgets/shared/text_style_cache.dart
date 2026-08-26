@@ -124,7 +124,7 @@ class FontStyleCache {
 class OutfitStyle {
   OutfitStyle._();
 
-  static final _cache = FontStyleCache(
+  static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.outfit(fontWeight: fontWeight),
   );
@@ -139,7 +139,7 @@ class OutfitStyle {
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
-  }) => _cache.get(
+  }) => cache.get(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
@@ -151,14 +151,14 @@ class OutfitStyle {
     shadows: shadows,
   );
 
-  static void clear() => _cache.clear();
+  static void clear() => cache.clear();
 }
 
 /// Centralized cache for frequently-used Merriweather TextStyle objects.
 class MerriweatherStyle {
   MerriweatherStyle._();
 
-  static final _cache = FontStyleCache(
+  static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.merriweather(fontWeight: fontWeight),
     weights: [FontWeight.w300, FontWeight.w400, FontWeight.w700, FontWeight.w900],
@@ -169,29 +169,31 @@ class MerriweatherStyle {
     FontWeight fontWeight = FontWeight.w400,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
-  }) => _cache.get(
+  }) => cache.get(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
     color: color,
+    backgroundColor: backgroundColor,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
     shadows: shadows,
   );
 
-  static void clear() => _cache.clear();
+  static void clear() => cache.clear();
 }
 
 /// Centralized cache for frequently-used Fira Code (monospaced) TextStyle objects.
 class FiraCodeStyle {
   FiraCodeStyle._();
 
-  static final _cache = FontStyleCache(
+  static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.firaCode(fontWeight: fontWeight),
     weights: [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700],
@@ -202,29 +204,31 @@ class FiraCodeStyle {
     FontWeight fontWeight = FontWeight.w400,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
-  }) => _cache.get(
+  }) => cache.get(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
     color: color,
+    backgroundColor: backgroundColor,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
     shadows: shadows,
   );
 
-  static void clear() => _cache.clear();
+  static void clear() => cache.clear();
 }
 
 /// Centralized cache for frequently-used Inter TextStyle objects.
 class InterStyle {
   InterStyle._();
 
-  static final _cache = FontStyleCache(
+  static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.inter(fontWeight: fontWeight),
   );
@@ -234,29 +238,31 @@ class InterStyle {
     FontWeight fontWeight = FontWeight.w400,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
-  }) => _cache.get(
+  }) => cache.get(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
     color: color,
+    backgroundColor: backgroundColor,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
     shadows: shadows,
   );
 
-  static void clear() => _cache.clear();
+  static void clear() => cache.clear();
 }
 
 /// Centralized cache for frequently-used Roboto TextStyle objects.
 class RobotoStyle {
   RobotoStyle._();
 
-  static final _cache = FontStyleCache(
+  static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.roboto(fontWeight: fontWeight),
     weights: [FontWeight.w300, FontWeight.w400, FontWeight.w500, FontWeight.w700, FontWeight.w900],
@@ -267,29 +273,31 @@ class RobotoStyle {
     FontWeight fontWeight = FontWeight.w400,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
-  }) => _cache.get(
+  }) => cache.get(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
     color: color,
+    backgroundColor: backgroundColor,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
     shadows: shadows,
   );
 
-  static void clear() => _cache.clear();
+  static void clear() => cache.clear();
 }
 
 /// Centralized cache for frequently-used Montserrat TextStyle objects.
 class MontserratStyle {
   MontserratStyle._();
 
-  static final _cache = FontStyleCache(
+  static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.montserrat(fontWeight: fontWeight),
   );
@@ -299,20 +307,22 @@ class MontserratStyle {
     FontWeight fontWeight = FontWeight.w400,
     FontStyle? fontStyle,
     Color? color,
+    Color? backgroundColor,
     double? height,
     double? letterSpacing,
     TextDecoration? decoration,
     List<Shadow>? shadows,
-  }) => _cache.get(
+  }) => cache.get(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
     color: color,
+    backgroundColor: backgroundColor,
     height: height,
     letterSpacing: letterSpacing,
     decoration: decoration,
     shadows: shadows,
   );
 
-  static void clear() => _cache.clear();
+  static void clear() => cache.clear();
 }

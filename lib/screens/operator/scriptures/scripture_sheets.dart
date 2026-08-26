@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/bible_engine_interlinear.dart';
-import '../../../services/bible_models.dart';
 import '../../../services/deepgram_live_service.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
