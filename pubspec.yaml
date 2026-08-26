@@ -29,11 +29,26 @@ dependencies:
   onnxruntime: ^1.4.1
   flutter_secure_storage: ^11.0.0
   file_selector: ^1.1.0
-  media_kit: ^1.1.11
+  # Resolved to packages/media_kit via dependency_overrides below.
+  media_kit: ^1.2.6
   media_kit_video: ^1.2.5
   media_kit_libs_windows_video: ^1.0.9
   sqlite3: ^3.5.1
   sqlite3_flutter_libs: ^0.6.0+eol
+
+dependency_overrides:
+  # Vendored copy of media_kit 1.2.6 (from pub cache) with the upstream
+  # hot-restart crash fix applied:
+  # "Callback invoked after it has been deleted" aborts the app on every hot
+  # restart on Flutter 3.38+ while media_kit's mpv NativeCallable event
+  # callback outlives the isolate. Fixed by initializer.dart falling back to
+  # the isolate-based initializer in debug mode —
+  # https://github.com/media-kit/media-kit/pull/1352 — but that fix is not
+  # yet published on pub.dev (latest release is still 1.2.6).
+  # Once a release > 1.2.6 lands, delete packages/media_kit and remove this
+  # override (media_kit_video pulls it in from hosted again).
+  media_kit:
+    path: packages/media_kit
 
 dev_dependencies:
   flutter_test:

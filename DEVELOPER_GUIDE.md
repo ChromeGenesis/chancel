@@ -63,7 +63,33 @@
 
 ---
 
-## 5. Codebase Analysis Tools
+## 5. Vendored Packages — DO NOT Blindly Upgrade
+
+This project vendors third-party packages under `packages/` with local patches. They are wired in via `dependency_overrides` (or direct `path:` deps) in `pubspec.yaml` — **always read the comment block there before touching the dependency**.
+
+| Package | Path | Why vendored |
+| :--- | :--- | :--- |
+| `desktop_multi_window` | `packages/desktop_multi_window` | Local additions: `window_set_bounds` / `window_set_fullscreen` for the TV projector sub-window (upstream can't run in sub-window engines). |
+| `media_kit` 1.2.6 | `packages/media_kit` | Hot-restart crash fix, see below. |
+
+### media_kit hot-restart crash fix (Flutter 3.38+)
+
+* **Symptom**: on every **hot restart** in debug mode the app aborts with
+  `runtime_entry.cc: error: Callback invoked after it has been deleted.` → "Lost connection to device".
+* **Cause**: Flutter 3.38+ makes `NativeCallable` trampolines hard-crash when invoked after their isolate dies. media_kit's mpv event callback (`InitializerNativeCallable`) outlives the isolate during hot restart.
+* **Fix applied**: upstream [media-kit PR #1352](https://github.com/media-kit/media-kit/pull/1352) patched into `packages/media_kit/lib/src/player/native/core/initializer.dart` — in debug mode (main isolate only) it falls back to the isolate-based initializer so callbacks can't outlive a restart. Release/profile builds keep the fast `NativeCallable` path.
+* **Why vendored instead of upgrading**: the fix is merged upstream but **not yet published on pub.dev** (latest hosted release is still 1.2.6). A git `dependency_overrides` pin to the fix commit was tried first and abandoned because pub's full clone of the huge media-kit monorepo kept failing mid-transfer.
+* **How to remove** once pub.dev ships a release > 1.2.6 containing PR #1352:
+  1. Delete `packages/media_kit/`.
+  2. Remove the `dependency_overrides:` block for `media_kit` from `pubspec.yaml`.
+  3. Keep (or restore) the plain `media_kit: ^1.x` entry in `dependencies:`.
+  4. `flutter pub get && flutter build windows --debug`, then hot restart (**R**) twice to confirm no crash.
+* **Debug-mode caveat** (expected upstream behavior): debug builds can only hold ~7–8 concurrent players before freezing (isolate-based initializer limit). Irrelevant for our single projector player; release is unaffected.
+* **Rule**: do not "helpfully" bump or replace this dependency without reading this section; also do not run `flutter pub upgrade --major-versions` blindly — it can silently drop the override resolution.
+
+---
+
+## 6. Codebase Analysis Tools
 
 ### Complexity with `scc`
 ```bash
