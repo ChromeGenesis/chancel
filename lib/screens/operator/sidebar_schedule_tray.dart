@@ -572,93 +572,89 @@ class _SidebarCueItemTile extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    return Tooltip(
-      message: _buildTooltipMessage(),
-      waitDuration: const Duration(milliseconds: 500),
-      child: HoverBuilder(
-        builder: (context, isHovered) {
-          return Container(
-            margin: const EdgeInsets.only(bottom: 4),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(8),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 140),
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-                  decoration: BoxDecoration(
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 4),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                decoration: BoxDecoration(
+                  color: isLive
+                      ? colors.goldPrimary.withAlpha(isDark ? 35 : 28)
+                      : isHovered
+                          ? colors.surface.withAlpha(isDark ? 100 : 130)
+                          : colors.surface.withAlpha(isDark ? 40 : 60),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
                     color: isLive
-                        ? colors.goldPrimary.withAlpha(isDark ? 35 : 28)
+                        ? colors.goldPrimary.withAlpha(180)
                         : isHovered
-                            ? colors.surface.withAlpha(isDark ? 100 : 130)
-                            : colors.surface.withAlpha(isDark ? 40 : 60),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: isLive
-                          ? colors.goldPrimary.withAlpha(180)
-                          : isHovered
-                              ? colors.border.withAlpha(isDark ? 50 : 35)
-                              : colors.border.withAlpha(isDark ? 20 : 15),
-                      width: isLive ? 1.2 : 0.8,
-                    ),
+                            ? colors.border.withAlpha(isDark ? 50 : 35)
+                            : colors.border.withAlpha(isDark ? 20 : 15),
+                    width: isLive ? 1.2 : 0.8,
                   ),
-                  child: Row(
-                    children: [
-                      _buildLeadingWidget(colors, isDark),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
+                ),
+                child: Row(
+                  children: [
+                    _buildLeadingWidget(colors, isDark),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            cue.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: OutfitStyle.get(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: isLive
+                                  ? colors.goldPrimary
+                                  : colors.foreground,
+                            ),
+                          ),
+                          if (cue.subtitle.isNotEmpty)
                             Text(
-                              cue.title,
+                              cue.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: OutfitStyle.get(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.bold,
-                                color: isLive
-                                    ? colors.goldPrimary
-                                    : colors.foreground,
+                                fontSize: 9,
+                                color: colors.textSecondary,
                               ),
                             ),
-                            if (cue.subtitle.isNotEmpty)
-                              Text(
-                                cue.subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: OutfitStyle.get(
-                                  fontSize: 9,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
-                      if (isLive)
-                        const LiveBadge.live()
-                      else if (isHovered)
-                        GestureDetector(
-                          onTap: onDelete,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 3),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 12,
-                              color: colors.textMuted,
-                            ),
+                    ),
+                    if (isLive)
+                      const LiveBadge.live()
+                    else if (isHovered)
+                      GestureDetector(
+                        onTap: onDelete,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 3),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 12,
+                            color: colors.textMuted,
                           ),
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 
@@ -766,19 +762,5 @@ class _SidebarCueItemTile extends StatelessWidget {
         color: colors.textSecondary,
       ),
     );
-  }
-
-  String _buildTooltipMessage() {
-    final buffer = StringBuffer(cue.title);
-    if (cue.subtitle.isNotEmpty) buffer.write('\n${cue.subtitle}');
-    buffer.write('\nType: ${cue.type.label}');
-    if (cue.durationMinutes > 0) {
-      buffer.write(' · ${cue.durationMinutes}m');
-    }
-    final mediaPath = cue.mediaPath;
-    if (mediaPath != null && mediaPath.isNotEmpty) {
-      buffer.write('\n$mediaPath');
-    }
-    return buffer.toString();
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/media_engine.dart';
+import '../../../services/video_duration_cache.dart';
 import '../../../services/video_thumbnail_manager.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
@@ -25,6 +26,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
   final MediaEngine _mediaEngine = MediaEngine.instance;
   final VideoThumbnailManager _thumbnailManager =
       VideoThumbnailManager.instance;
+  final VideoDurationCache _durationCache = VideoDurationCache.instance;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -32,7 +34,9 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     super.initState();
     _displaySync.addListener(_onStateChanged);
     _thumbnailManager.addListener(_onThumbnailLoaded);
+    _durationCache.addListener(_onThumbnailLoaded);
     _thumbnailManager.initCache(_mediaEngine.videoList);
+    _durationCache.init(_mediaEngine.videoList);
     final activePath = _displaySync.state.activeVideoPath;
     if (activePath.isNotEmpty) {
       _mediaEngine.addVideo(activePath);
@@ -44,6 +48,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     _searchController.dispose();
     _displaySync.removeListener(_onStateChanged);
     _thumbnailManager.removeListener(_onThumbnailLoaded);
+    _durationCache.removeListener(_onThumbnailLoaded);
     super.dispose();
   }
 
@@ -134,6 +139,8 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       _thumbnailManager.getOrGenerateThumbnail(path);
                     }
 
+                    final probedDurMs = _durationCache.getDurationMs(path) ?? 0;
+
                     final mediaItem = MediaItem(
                       id: 'video_${path.hashCode}',
                       title: fileName,
@@ -161,6 +168,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                         isPlaying: state.isVideoPlaying,
                         posMs: posMs,
                         durMs: durMs,
+                        probedDurMs: probedDurMs,
                         progress: progress,
                         onTap: () {
                           if (isLive) {

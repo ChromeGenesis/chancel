@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import 'database/app_database.dart';
 import 'logger.dart';
+import 'video_duration_cache.dart';
 import 'video_thumbnail_manager.dart';
 
 class MediaEngine extends ChangeNotifier {
@@ -46,6 +47,7 @@ class MediaEngine extends ChangeNotifier {
 
       if (_videoList.isNotEmpty) {
         unawaited(VideoThumbnailManager.instance.initCache(_videoList));
+        unawaited(VideoDurationCache.instance.init(_videoList));
       }
     } catch (e) {
       Logger.error('Error loading media from SQLite: $e');

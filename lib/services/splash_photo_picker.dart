@@ -7,6 +7,7 @@ import 'logger.dart';
 
 /// Opens the OS file dialog for choosing an image and copies it to
 /// the application support folder so the path persists across sessions.
+/// Preserves the original filename; appends a numeric suffix on conflict.
 Future<String?> pickAndStoreSplashPhoto() async {
   try {
     final typeGroup = const XTypeGroup(
@@ -23,9 +24,23 @@ Future<String?> pickAndStoreSplashPhoto() async {
       mediaDir.createSync(recursive: true);
     }
 
-    final ext = sourcePath.contains('.') ? sourcePath.substring(sourcePath.lastIndexOf('.')) : '.png';
-    final fileName = 'splash_${DateTime.now().millisecondsSinceEpoch}$ext';
-    final targetPath = '${mediaDir.path}${Platform.pathSeparator}$fileName';
+    final sourceName = file.name.isNotEmpty ? file.name : 'photo';
+    final baseName = sourceName.contains('.')
+        ? sourceName.substring(0, sourceName.lastIndexOf('.'))
+        : sourceName;
+    final ext = sourceName.contains('.')
+        ? sourceName.substring(sourceName.lastIndexOf('.'))
+        : '.png';
+
+    var targetName = '$baseName$ext';
+    var targetPath = '${mediaDir.path}${Platform.pathSeparator}$targetName';
+    var counter = 1;
+    while (File(targetPath).existsSync()) {
+      targetName = '${baseName}_$counter$ext';
+      targetPath = '${mediaDir.path}${Platform.pathSeparator}$targetName';
+      counter++;
+    }
+
     await File(sourcePath).copy(targetPath);
     return targetPath;
   } catch (e) {
