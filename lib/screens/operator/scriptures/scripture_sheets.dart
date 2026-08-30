@@ -73,7 +73,7 @@ void showTranscriptSheet(
                             children: [
                               TextSpan(
                                 text: '[${item.time}] ',
-                                style: GoogleFonts.firaCode(
+                                style: FiraCodeStyle.get(
                                   color: colors.textMuted,
                                   fontSize: 11,
                                 ),
@@ -94,7 +94,7 @@ void showTranscriptSheet(
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Text(
                           '● [live] $interim',
-                          style: GoogleFonts.firaCode(
+                          style: FiraCodeStyle.get(
                             color: colors.textGold,
                             fontStyle: FontStyle.italic,
                             fontSize: 12,
@@ -381,7 +381,7 @@ void showSpokenReferencesSheet(
                   const SizedBox(width: 6),
                   Text(
                     item.time,
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 10,
                       color: colors.textMuted,
                     ),

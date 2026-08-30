@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -44,7 +43,7 @@ class SongLyricsEditorPane extends StatelessWidget {
             ),
             Text(
               'Blank lines auto-split slides',
-              style: GoogleFonts.outfit(
+              style: OutfitStyle.get(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
                 color: colors.goldPrimary,
@@ -220,7 +219,7 @@ class SongLyricsEditorPane extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   label,
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: color,
@@ -267,7 +266,7 @@ class SongLyricsEditorPane extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   '+ Translation (...)',
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: colors.goldPrimary,

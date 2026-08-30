@@ -1,5 +1,6 @@
-import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
+
+import 'shared/text_style_cache.dart';
 
 /// Standalone presentation widget for the First Bank Tithes & Offering display.
 ///
@@ -63,7 +64,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                   child: Text(
                     'TITHES & OFFERINGS',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: titleSize,
                       fontWeight: FontWeight.w900,
                       letterSpacing: titleSize * 0.1,
@@ -122,7 +123,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     'ONLINE & DIRECT BANK TRANSFER',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: badgeTextSize,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 2.6,
@@ -207,7 +208,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                           const SizedBox(width: 12),
                           Text(
                             'FIRST BANK',
-                            style: GoogleFonts.outfit(
+                            style: OutfitStyle.get(
                               fontWeight: FontWeight.w900,
                               fontSize: titleSize * 0.55,
                               color: const Color(0xFF002D62),
@@ -243,7 +244,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                   // Account Number Label
                   Text(
                     'ACCOUNT NUMBER',
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: labelSize,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 4.5,
@@ -255,7 +256,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                   SelectableText(
                     '2014 080 287',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.outfit(
+                    style: OutfitStyle.get(
                       fontSize: accDigitSize,
                       fontWeight: FontWeight.w900,
                       letterSpacing: (accDigitSize * 0.08).clamp(5.0, 12.0),
@@ -323,7 +324,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
               child: RichText(
                 textAlign: TextAlign.center,
                 text: TextSpan(
-                  style: GoogleFonts.outfit(
+                  style: OutfitStyle.get(
                     fontSize: quoteSize,
                     fontStyle: FontStyle.italic,
                     color: Colors.white.withAlpha(220),
@@ -343,7 +344,8 @@ class FirstBankGivingTemplate extends StatelessWidget {
                     ),
                     TextSpan(
                       text: '— 2 Corinthians 9:7',
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
+                        fontSize: quoteSize,
                         fontWeight: FontWeight.w700,
                         fontStyle: FontStyle.normal,
                         color: goldLight,
@@ -415,7 +417,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.outfit(
+                style: OutfitStyle.get(
                   fontSize: labelSize,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 2.2,
@@ -425,7 +427,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 value,
-                style: GoogleFonts.outfit(
+                style: OutfitStyle.get(
                   fontSize: valueSize,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 0.5,

@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -265,7 +264,7 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
                   Expanded(
                     child: Text(
                       fileName,
-                      style: GoogleFonts.outfit(
+                      style: OutfitStyle.get(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w600,
                         color: Colors.white.withAlpha(230),
@@ -280,7 +279,7 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
                   const SizedBox(width: 6),
                   Text(
                     '${formatDurationMs(posMs)} / ${formatDurationMs(durMs)}',
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 8.5,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,

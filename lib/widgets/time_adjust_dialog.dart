@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/theme_service.dart';
 import 'glass_widgets.dart';
@@ -84,7 +83,7 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
         ),
         child: Text(
           label,
-          style: GoogleFonts.firaCode(
+          style: FiraCodeStyle.get(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: isNegative ? context.colors.roseDanger : color,
@@ -241,7 +240,7 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.firaCode(
+                      style: FiraCodeStyle.get(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,
@@ -258,7 +257,7 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                 padding: const EdgeInsets.only(top: 20, left: 8, right: 8),
                 child: Text(
                   ':',
-                  style: GoogleFonts.firaCode(
+                  style: FiraCodeStyle.get(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: colors.textSecondary,
@@ -283,7 +282,7 @@ class _TimeAdjustDialogState extends State<TimeAdjustDialog> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.firaCode(
+                      style: FiraCodeStyle.get(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: colors.textPrimary,

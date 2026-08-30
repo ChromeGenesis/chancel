@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -97,7 +96,7 @@ class _LiveCountdownTransportStripState
         ),
         child: Text(
           label,
-          style: GoogleFonts.firaCode(
+          style: FiraCodeStyle.get(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             color: color,
@@ -193,7 +192,7 @@ class _LiveCountdownTransportStripState
                           baseOffset: 0,
                           extentOffset: controller.text.length,
                         ),
-                        style: GoogleFonts.firaCode(
+                        style: FiraCodeStyle.get(
                           fontSize: 15,
                           fontWeight: FontWeight.w900,
                           color: colors.textPrimary,

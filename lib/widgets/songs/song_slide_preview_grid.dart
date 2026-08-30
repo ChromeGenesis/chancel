@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/theme_service.dart';
@@ -67,7 +66,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
                         const SizedBox(width: 3),
                         Text(
                           'BILINGUAL',
-                          style: GoogleFonts.outfit(
+                          style: OutfitStyle.get(
                             fontSize: 9,
                             fontWeight: FontWeight.w800,
                             color: colors.goldPrimary,
@@ -214,7 +213,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
                   ),
                   Text(
                     'Slide ${idx + 1} of ${sections.length}',
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
                       color: colors.textSecondary,

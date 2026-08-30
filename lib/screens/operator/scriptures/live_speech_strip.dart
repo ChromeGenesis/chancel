@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../services/deepgram_live_service.dart';
 import '../../../services/theme_service.dart';
@@ -85,7 +84,7 @@ class LiveSpeechStrip extends StatelessWidget {
                     '● $interim',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 10,
                       fontStyle: FontStyle.italic,
                       color: colors.textGold,
@@ -107,7 +106,7 @@ class LiveSpeechStrip extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         'correcting…',
-                        style: GoogleFonts.firaCode(
+                        style: FiraCodeStyle.get(
                           fontSize: 10,
                           color: colors.textMuted,
                         ),
@@ -131,7 +130,7 @@ class LiveSpeechStrip extends StatelessWidget {
                           'corrected: $correctionText',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.firaCode(
+                          style: FiraCodeStyle.get(
                             fontSize: 10,
                             color: colors.emeraldLive,
                           ),

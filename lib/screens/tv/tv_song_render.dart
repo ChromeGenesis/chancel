@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../widgets/shared/text_style_cache.dart';
 
 import '../../models/models.dart';
@@ -50,7 +49,7 @@ class TvSongRender extends StatelessWidget {
               const SizedBox(width: 10),
               Text(
                 '${songSlide.slideIndex + 1}/${songSlide.totalSlides}',
-                style: GoogleFonts.firaCode(
+                style: FiraCodeStyle.get(
                   fontSize: calculatedSubSize * 0.8,
                   color: DisplayThemeRenderer.getHeaderColor(
                     state,

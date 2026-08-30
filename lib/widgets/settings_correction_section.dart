@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../services/theme_service.dart';
 import 'glass_widgets.dart';
@@ -174,7 +173,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                   TextField(
                     controller: modelController,
                     enabled: correctionEnabled,
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 12,
                       color: colors.textPrimary,
                     ),
@@ -204,7 +203,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                   TextField(
                     controller: baseUrlController,
                     enabled: correctionEnabled,
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 12,
                       color: colors.textPrimary,
                     ),
@@ -223,7 +222,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     controller: keyController,
                     obscureText: true,
                     enabled: correctionEnabled,
-                    style: GoogleFonts.firaCode(
+                    style: FiraCodeStyle.get(
                       fontSize: 12,
                       color: colors.textPrimary,
                     ),

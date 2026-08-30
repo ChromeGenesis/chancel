@@ -1,6 +1,5 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
@@ -339,7 +338,7 @@ class VideoCardItem extends StatelessWidget {
                                   children: [
                                     Text(
                                       formatDurationMs(posMs),
-                                      style: GoogleFonts.firaCode(
+                                      style: FiraCodeStyle.get(
                                         fontSize: 8,
                                         fontWeight: FontWeight.w600,
                                         color: const Color(0xFF10B981),
@@ -347,7 +346,7 @@ class VideoCardItem extends StatelessWidget {
                                     ),
                                     Text(
                                       formatDurationMs(durMs),
-                                      style: GoogleFonts.firaCode(
+                                      style: FiraCodeStyle.get(
                                         fontSize: 8,
                                         color: Colors.white70,
                                       ),
@@ -388,7 +387,7 @@ class VideoCardItem extends StatelessWidget {
                                     ),
                                     child: Text(
                                       formatDurationMs(probedDurMs),
-                                      style: GoogleFonts.firaCode(
+                                      style: FiraCodeStyle.get(
                                         fontSize: 8,
                                         color: Colors.white60,
                                       ),
