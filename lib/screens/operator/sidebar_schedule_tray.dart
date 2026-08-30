@@ -283,62 +283,6 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
     }
   }
 
-  void _confirmClear() {
-    final colors = context.colors;
-    final count = _service.items.length;
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: colors.border.withAlpha(50)),
-        ),
-        title: Text(
-          'Clear $count cue${count == 1 ? '' : 's'}?',
-          style: OutfitStyle.get(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: colors.foreground,
-          ),
-        ),
-        content: Text(
-          'This removes all items from the schedule tray. You can undo this action afterward.',
-          style: OutfitStyle.get(
-            fontSize: 12,
-            color: colors.textSecondary,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(
-              'Cancel',
-              style: OutfitStyle.get(
-                fontSize: 12,
-                color: colors.textSecondary,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              _service.clear();
-            },
-            child: Text(
-              'Clear All',
-              style: OutfitStyle.get(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: colors.roseDanger,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -429,7 +373,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
                         child: HoverBuilder(
                           builder: (context, isHovered) {
                             return InkWell(
-                              onTap: _confirmClear,
+                              onTap: () => _service.clear(),
                               borderRadius: BorderRadius.circular(6),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 140),
