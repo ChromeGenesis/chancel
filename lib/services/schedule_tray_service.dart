@@ -13,16 +13,26 @@ class ScheduleTrayService extends ChangeNotifier {
   static final ScheduleTrayService instance = ScheduleTrayService._();
 
   static const String _storageKey = 'rhema_sidebar_schedule_tray_items';
+  static const int _maxUndoDepth = 20;
 
   List<ServiceCueItem> _items = [];
   bool _isLoaded = false;
+  final List<List<ServiceCueItem>> _undoStack = [];
 
   ScheduleTrayService._() {
     _loadItems();
   }
 
   bool get isLoaded => _isLoaded;
+  bool get canUndo => _undoStack.isNotEmpty;
   List<ServiceCueItem> get items => List.unmodifiable(_items);
+
+  void _pushUndo() {
+    _undoStack.add(List.of(_items));
+    if (_undoStack.length > _maxUndoDepth) {
+      _undoStack.removeAt(0);
+    }
+  }
 
   Future<void> init() async {
     if (!_isLoaded) {
@@ -75,6 +85,7 @@ class ScheduleTrayService extends ChangeNotifier {
   }
 
   Future<void> removeCue(String id) async {
+    _pushUndo();
     _items.removeWhere((i) => i.id == id);
     notifyListeners();
     await _save();
@@ -84,6 +95,7 @@ class ScheduleTrayService extends ChangeNotifier {
     if (oldIndex < newIndex) {
       newIndex -= 1;
     }
+    _pushUndo();
     final item = _items.removeAt(oldIndex);
     _items.insert(newIndex, item);
     notifyListeners();
@@ -91,7 +103,16 @@ class ScheduleTrayService extends ChangeNotifier {
   }
 
   Future<void> clear() async {
+    if (_items.isEmpty) return;
+    _pushUndo();
     _items.clear();
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> undo() async {
+    if (_undoStack.isEmpty) return;
+    _items = _undoStack.removeLast();
     notifyListeners();
     await _save();
   }

@@ -7,6 +7,7 @@ import '../../services/schedule_tray_service.dart';
 import '../../services/service_order_service.dart';
 import '../../services/theme_service.dart';
 import '../../services/video_thumbnail_manager.dart';
+import '../../widgets/church_splash_view.dart';
 import '../../widgets/glass_widgets.dart';
 
 /// Helper to convert any workspace draggable data into a [ServiceCueItem].
@@ -117,13 +118,12 @@ abstract final class ScheduleItemConverter {
                   data.imagePath!.endsWith('.mkv') ||
                   data.imagePath!.endsWith('.webm')));
       final id = 'cue_media_${DateTime.now().millisecondsSinceEpoch}';
+      final subtitle = _mediaSubtitle(data.imagePath, isVideo, data.category);
       return ServiceCueItem(
         id: id,
         type: ServiceCueType.media,
         title: data.title,
-        subtitle: isVideo
-            ? 'Video Clip'
-            : (data.category.isNotEmpty ? data.category : 'Photo Image'),
+        subtitle: subtitle,
         durationMinutes: isVideo ? 4 : 2,
         payload: {
           'mediaId': data.id,
@@ -143,11 +143,12 @@ abstract final class ScheduleItemConverter {
           data.endsWith('.mkv') ||
           data.endsWith('.webm');
       final id = 'cue_media_${DateTime.now().millisecondsSinceEpoch}';
+      final subtitle = _mediaSubtitle(data, isVideo, '');
       return ServiceCueItem(
         id: id,
         type: ServiceCueType.media,
         title: fileName,
-        subtitle: isVideo ? 'Video Clip' : 'Photo Image',
+        subtitle: subtitle,
         durationMinutes: isVideo ? 4 : 2,
         payload: {
           'mediaPath': data,
@@ -157,6 +158,24 @@ abstract final class ScheduleItemConverter {
     }
 
     return null;
+  }
+
+  static String _mediaSubtitle(String? path, bool isVideo, String category) {
+    if (path == null || path.isEmpty) {
+      return isVideo ? 'Video Clip' : (category.isNotEmpty ? category : 'Photo Image');
+    }
+    final ext = path.split('.').last.toUpperCase();
+    final file = File(path);
+    String sizeStr = '';
+    if (file.existsSync()) {
+      final bytes = file.lengthSync();
+      sizeStr = bytes >= 1048576
+          ? ' ${(bytes / 1048576).toStringAsFixed(1)}MB'
+          : bytes >= 1024
+              ? ' ${(bytes / 1024).toStringAsFixed(0)}KB'
+              : '';
+    }
+    return '$ext$sizeStr';
   }
 }
 
@@ -264,6 +283,62 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
     }
   }
 
+  void _confirmClear() {
+    final colors = context.colors;
+    final count = _service.items.length;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: colors.border.withAlpha(50)),
+        ),
+        title: Text(
+          'Clear $count cue${count == 1 ? '' : 's'}?',
+          style: OutfitStyle.get(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            color: colors.foreground,
+          ),
+        ),
+        content: Text(
+          'This removes all items from the schedule tray. You can undo this action afterward.',
+          style: OutfitStyle.get(
+            fontSize: 12,
+            color: colors.textSecondary,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(
+              'Cancel',
+              style: OutfitStyle.get(
+                fontSize: 12,
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              _service.clear();
+            },
+            child: Text(
+              'Clear All',
+              style: OutfitStyle.get(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: colors.roseDanger,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -320,13 +395,41 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                     ),
                     const Spacer(),
+                    if (_service.canUndo)
+                      Tooltip(
+                        message: 'Undo Last Action',
+                        child: HoverBuilder(
+                          builder: (context, isHovered) {
+                            return InkWell(
+                              onTap: () => _service.undo(),
+                              borderRadius: BorderRadius.circular(6),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 140),
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: isHovered
+                                      ? colors.primary.withAlpha(isDark ? 35 : 25)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Icon(
+                                  Icons.undo_rounded,
+                                  size: 13,
+                                  color: isHovered ? colors.primary : colors.textSecondary,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    if (_service.canUndo && cues.isNotEmpty) const SizedBox(width: 2),
                     if (cues.isNotEmpty)
                       Tooltip(
                         message: 'Clear All Scheduled Items',
                         child: HoverBuilder(
                           builder: (context, isHovered) {
                             return InkWell(
-                              onTap: () => _service.clear(),
+                              onTap: _confirmClear,
                               borderRadius: BorderRadius.circular(6),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 140),
@@ -469,98 +572,121 @@ class _SidebarCueItemTile extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    return HoverBuilder(
-      builder: (context, isHovered) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 4),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(8),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 140),
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
-                decoration: BoxDecoration(
-                  color: isLive
-                      ? colors.goldPrimary.withAlpha(isDark ? 35 : 28)
-                      : isHovered
-                          ? colors.surface.withAlpha(isDark ? 100 : 130)
-                          : colors.surface.withAlpha(isDark ? 40 : 60),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
+    return Tooltip(
+      message: _buildTooltipMessage(),
+      waitDuration: const Duration(milliseconds: 500),
+      child: HoverBuilder(
+        builder: (context, isHovered) {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 4),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(8),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                  decoration: BoxDecoration(
                     color: isLive
-                        ? colors.goldPrimary.withAlpha(180)
+                        ? colors.goldPrimary.withAlpha(isDark ? 35 : 28)
                         : isHovered
-                            ? colors.border.withAlpha(isDark ? 50 : 35)
-                            : colors.border.withAlpha(isDark ? 20 : 15),
-                    width: isLive ? 1.2 : 0.8,
+                            ? colors.surface.withAlpha(isDark ? 100 : 130)
+                            : colors.surface.withAlpha(isDark ? 40 : 60),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isLive
+                          ? colors.goldPrimary.withAlpha(180)
+                          : isHovered
+                              ? colors.border.withAlpha(isDark ? 50 : 35)
+                              : colors.border.withAlpha(isDark ? 20 : 15),
+                      width: isLive ? 1.2 : 0.8,
+                    ),
                   ),
-                ),
-                child: Row(
-                  children: [
-                    // Thumbnail for media cues, type icon for everything else
-                    _buildLeadingWidget(colors, isDark),
-                    const SizedBox(width: 6),
-
-                    // Title & Subtitle
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            cue.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: OutfitStyle.get(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.bold,
-                              color: isLive
-                                  ? colors.goldPrimary
-                                  : colors.foreground,
-                            ),
-                          ),
-                          if (cue.subtitle.isNotEmpty)
+                  child: Row(
+                    children: [
+                      _buildLeadingWidget(colors, isDark),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
                             Text(
-                              cue.subtitle,
+                              cue.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: OutfitStyle.get(
-                                fontSize: 9,
-                                color: colors.textSecondary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: isLive
+                                    ? colors.goldPrimary
+                                    : colors.foreground,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-
-                    // Live Indicator or Delete button on hover
-                    if (isLive)
-                      const LiveBadge.live()
-                    else if (isHovered)
-                      GestureDetector(
-                        onTap: onDelete,
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 3),
-                          child: Icon(
-                            Icons.close_rounded,
-                            size: 12,
-                            color: colors.textMuted,
-                          ),
+                            if (cue.subtitle.isNotEmpty)
+                              Text(
+                                cue.subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: OutfitStyle.get(
+                                  fontSize: 9,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
+                      if (isLive)
+                        const LiveBadge.live()
+                      else if (isHovered)
+                        GestureDetector(
+                          onTap: onDelete,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 3),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 12,
+                              color: colors.textMuted,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
   Widget _buildLeadingWidget(RhemaColors colors, bool isDark) {
+    if (cue.type == ServiceCueType.splash) {
+      final templateId = cue.payload['splashTemplateId'] as String?;
+      final photoPath = cue.payload['splashPhotoPath'] as String?;
+      if (templateId != null) {
+        final info = ChurchSplashInfo(
+          name: cue.title,
+          template: templateId,
+          imagePath: photoPath ?? '',
+          tagline: cue.subtitle,
+        );
+        return _buildThumbnail(
+          child: ChurchSplashView(
+            logo: info,
+            nameFontSize: 5,
+            taglineFontSize: 3,
+            emblemSize: 6,
+            fullscreenPhoto: photoPath != null && photoPath.isNotEmpty,
+          ),
+          colors: colors,
+          isDark: isDark,
+        );
+      }
+    }
+
     if (cue.type == ServiceCueType.media) {
       final mediaPath = cue.mediaPath;
       final mediaType = cue.payload['mediaType'] as String?;
@@ -640,5 +766,19 @@ class _SidebarCueItemTile extends StatelessWidget {
         color: colors.textSecondary,
       ),
     );
+  }
+
+  String _buildTooltipMessage() {
+    final buffer = StringBuffer(cue.title);
+    if (cue.subtitle.isNotEmpty) buffer.write('\n${cue.subtitle}');
+    buffer.write('\nType: ${cue.type.label}');
+    if (cue.durationMinutes > 0) {
+      buffer.write(' · ${cue.durationMinutes}m');
+    }
+    final mediaPath = cue.mediaPath;
+    if (mediaPath != null && mediaPath.isNotEmpty) {
+      buffer.write('\n$mediaPath');
+    }
+    return buffer.toString();
   }
 }

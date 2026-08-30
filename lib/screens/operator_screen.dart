@@ -14,6 +14,7 @@ import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
 import '../widgets/glass_snackbar.dart';
+import '../widgets/keyboard_shortcut_guide.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
 import '../widgets/video_thumbnail_worker.dart';
@@ -642,6 +643,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (event.logicalKey == LogicalKeyboardKey.keyM &&
         HardwareKeyboard.instance.isControlPressed) {
       _toggleListening();
+      return true;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.slash &&
+        HardwareKeyboard.instance.isControlPressed &&
+        HardwareKeyboard.instance.isShiftPressed) {
+      KeyboardShortcutGuide.show(context);
       return true;
     }
 

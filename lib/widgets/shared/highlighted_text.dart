@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'package:flutter/material.dart';
 import '../../services/song_search_ranker.dart';
 
@@ -47,7 +48,7 @@ class HighlightedText extends StatelessWidget {
     );
   }
 
-  static final Map<String, List<TextSpan>> _spanCache = {};
+  static final LinkedHashMap<String, List<TextSpan>> _spanCache = LinkedHashMap();
 
   static List<TextSpan> _buildSpans(
     String source,
@@ -58,7 +59,9 @@ class HighlightedText extends StatelessWidget {
     if (source.isEmpty) return const [];
     final cacheKey = '$source|$query|${defaultStyle.hashCode}|${highlightStyle.hashCode}';
     if (_spanCache.containsKey(cacheKey)) {
-      return _spanCache[cacheKey]!;
+      final spans = _spanCache.remove(cacheKey)!;
+      _spanCache[cacheKey] = spans;
+      return spans;
     }
 
     final lowerSource = SongSearchRanker.normalizeDiacritics(source).toLowerCase();
@@ -162,8 +165,12 @@ class HighlightedText extends StatelessWidget {
   }
 
   static void _cacheSpans(String key, List<TextSpan> spans) {
-    if (_spanCache.length > 2000) {
-      _spanCache.clear();
+    if (_spanCache.length >= 2000) {
+      final evictCount = _spanCache.length ~/ 2;
+      final keys = _spanCache.keys.take(evictCount).toList();
+      for (final k in keys) {
+        _spanCache.remove(k);
+      }
     }
     _spanCache[key] = spans;
   }

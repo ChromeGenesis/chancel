@@ -1,3 +1,4 @@
+import 'dart:collection';
 import '../models/models.dart';
 
 /// Single Source of Truth (SSOT) for song relevance ranking across Rhema.
@@ -234,7 +235,7 @@ abstract final class SongSearchRanker {
     return scored.map((item) => item.song).toList();
   }
 
-  static final Map<String, LyricMatchResult?> _lyricMatchCache = {};
+  static final LinkedHashMap<String, LyricMatchResult?> _lyricMatchCache = LinkedHashMap();
 
   /// Finds the single best matching lyric line across all sections of a [song] for a given [query].
   static LyricMatchResult? findBestLyricMatch(SongItem song, String query) {
@@ -243,7 +244,9 @@ abstract final class SongSearchRanker {
 
     final cacheKey = '${song.id}|${clean.toLowerCase()}';
     if (_lyricMatchCache.containsKey(cacheKey)) {
-      return _lyricMatchCache[cacheKey];
+      final result = _lyricMatchCache.remove(cacheKey);
+      _lyricMatchCache[cacheKey] = result;
+      return result;
     }
 
     final qPrep = prepareQuery(clean);
@@ -321,8 +324,12 @@ abstract final class SongSearchRanker {
       }
     }
 
-    if (_lyricMatchCache.length > 2000) {
-      _lyricMatchCache.clear();
+    if (_lyricMatchCache.length >= 2000) {
+      final evictCount = _lyricMatchCache.length ~/ 2;
+      final keys = _lyricMatchCache.keys.take(evictCount).toList();
+      for (final k in keys) {
+        _lyricMatchCache.remove(k);
+      }
     }
     _lyricMatchCache[cacheKey] = bestResult;
 
