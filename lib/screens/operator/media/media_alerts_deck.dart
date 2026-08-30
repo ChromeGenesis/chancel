@@ -5,6 +5,7 @@ import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/alert_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../sidebar_schedule_tray.dart';
 import 'alert_preset_card.dart';
 import 'live_alert_transport_strip.dart';
 
@@ -369,11 +370,22 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
               final preset = _presets[index];
               final isCurrent = isAlertLive && activeAlert.id == preset.id;
 
-              return AlertPresetCard(
+              final card = AlertPresetCard(
                 preset: preset,
                 isCurrent: isCurrent,
                 onTap: () => _broadcastAlert(preset),
                 onEdit: () => _openAlertEditor(initial: preset),
+              );
+
+              return Draggable<AlertItem>(
+                data: preset,
+                feedback: ScheduleDragFeedback(
+                  icon: Icons.campaign_outlined,
+                  title: preset.category,
+                  color: const Color(0xFFEF4444),
+                ),
+                childWhenDragging: Opacity(opacity: 0.4, child: card),
+                child: card,
               );
             },
           ),

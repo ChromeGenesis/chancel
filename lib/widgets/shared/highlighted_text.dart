@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/song_search_ranker.dart';
 
 /// Renders text with search query terms highlighted cleanly.
 ///
@@ -46,14 +47,22 @@ class HighlightedText extends StatelessWidget {
     );
   }
 
+  static final Map<String, List<TextSpan>> _spanCache = {};
+
   static List<TextSpan> _buildSpans(
     String source,
     String query,
     TextStyle? defaultStyle,
     TextStyle? highlightStyle,
   ) {
-    final lowerSource = source.toLowerCase();
-    final lowerQuery = query.toLowerCase();
+    if (source.isEmpty) return const [];
+    final cacheKey = '$source|$query|${defaultStyle.hashCode}|${highlightStyle.hashCode}';
+    if (_spanCache.containsKey(cacheKey)) {
+      return _spanCache[cacheKey]!;
+    }
+
+    final lowerSource = SongSearchRanker.normalizeDiacritics(source).toLowerCase();
+    final lowerQuery = SongSearchRanker.normalizeDiacritics(query).toLowerCase();
 
     // Extract query terms (full query + individual words of length >= 2)
     final terms = <String>{};
@@ -68,18 +77,28 @@ class HighlightedText extends StatelessWidget {
 
     // Find all match ranges
     final List<({int start, int end})> rawRanges = [];
+    final srcLen = source.length;
+    final normLen = lowerSource.length;
+
     for (final term in terms) {
+      if (term.isEmpty) continue;
       int startIndex = 0;
-      while (startIndex < lowerSource.length) {
+      while (startIndex < normLen) {
         final index = lowerSource.indexOf(term, startIndex);
         if (index == -1) break;
-        rawRanges.add((start: index, end: index + term.length));
+        final startClamped = index.clamp(0, srcLen);
+        final endClamped = (index + term.length).clamp(0, srcLen);
+        if (endClamped > startClamped) {
+          rawRanges.add((start: startClamped, end: endClamped));
+        }
         startIndex = index + 1;
       }
     }
 
     if (rawRanges.isEmpty) {
-      return [TextSpan(text: source, style: defaultStyle)];
+      final res = [TextSpan(text: source, style: defaultStyle)];
+      _cacheSpans(cacheKey, res);
+      return res;
     }
 
     // Sort by start position
@@ -108,33 +127,44 @@ class HighlightedText extends StatelessWidget {
     int cursor = 0;
 
     for (final range in mergedRanges) {
-      if (range.start > cursor) {
+      final start = range.start.clamp(0, srcLen);
+      final end = range.end.clamp(0, srcLen);
+      if (start > cursor) {
         spans.add(TextSpan(
-          text: source.substring(cursor, range.start),
+          text: source.substring(cursor, start),
           style: defaultStyle,
         ));
       }
 
-      spans.add(TextSpan(
-        text: source.substring(range.start, range.end),
-        style: highlightStyle ??
-            (defaultStyle?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  decoration: TextDecoration.underline,
-                ) ??
-                const TextStyle(fontWeight: FontWeight.bold)),
-      ));
-
-      cursor = range.end;
+      if (end > start) {
+        spans.add(TextSpan(
+          text: source.substring(start, end),
+          style: highlightStyle ??
+              (defaultStyle?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    decoration: TextDecoration.underline,
+                  ) ??
+                  const TextStyle(fontWeight: FontWeight.bold)),
+        ));
+        cursor = end;
+      }
     }
 
-    if (cursor < source.length) {
+    if (cursor < srcLen) {
       spans.add(TextSpan(
         text: source.substring(cursor),
         style: defaultStyle,
       ));
     }
 
+    _cacheSpans(cacheKey, spans);
     return spans;
+  }
+
+  static void _cacheSpans(String key, List<TextSpan> spans) {
+    if (_spanCache.length > 2000) {
+      _spanCache.clear();
+    }
+    _spanCache[key] = spans;
   }
 }

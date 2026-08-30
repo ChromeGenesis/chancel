@@ -8,6 +8,7 @@ import '../../../services/theme_service.dart';
 import '../../../widgets/church_splash_view.dart';
 import '../../../widgets/shared/text_style_cache.dart';
 import '../../../widgets/splash_editor_modal.dart';
+import '../sidebar_schedule_tray.dart';
 import 'splash_template_card.dart';
 
 /// Presentation deck for browsing, applying, editing and creating church splash templates.
@@ -67,7 +68,9 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
       title: isBuiltIn ? 'Edit ${style.label}' : 'Edit ${splash.name}',
       onSave: (edited) async {
         await _store.updateTemplate(edited);
-        _apply(edited);
+        if (_displaySync.state.churchSplash.id == edited.id) {
+          _displaySync.updateChurchSplash(edited);
+        }
       },
     );
   }
@@ -121,8 +124,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
       initialSplash: active ?? ChurchSplashInfo(),
       title: 'New Splash Template',
       onSave: (splash) async {
-        final saved = await _store.addTemplate(splash);
-        _apply(saved);
+        await _store.addTemplate(splash);
       },
     );
   }
@@ -208,7 +210,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
             final isBuiltIn = tpl.id.startsWith('tpl-');
             final isFocused =
                 _focusNode.hasFocus && idx == clampedFocus;
-            return SplashTemplateCard(
+            final card = SplashTemplateCard(
               isSelected: isSelected,
               isLive: isSelected && isSplashLive,
               isFocused: isFocused,
@@ -226,6 +228,17 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
               },
               onEdit: () => _edit(tpl),
               onDelete: isBuiltIn ? null : () => _delete(tpl),
+            );
+
+            return Draggable<ChurchSplashInfo>(
+              data: tpl,
+              feedback: ScheduleDragFeedback(
+                icon: Icons.flare_outlined,
+                title: tpl.name.isNotEmpty ? tpl.name : 'Church Splash',
+                color: const Color(0xFFF97316),
+              ),
+              childWhenDragging: Opacity(opacity: 0.4, child: card),
+              child: card,
             );
           },
         ),

@@ -45,9 +45,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
           initialSplash: active ?? ChurchSplashInfo(),
           title: 'New Splash Template',
           onSave: (splash) async {
-            final saved = await store.addTemplate(splash);
-            DisplaySyncService.instance.updateChurchSplash(saved);
-            DisplaySyncService.instance.showSplash();
+            await store.addTemplate(splash);
           },
         );
         break;
@@ -202,13 +200,16 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
 
                 // ── Content area ──────────────────────────────────────────────
                 Expanded(
-                  child: switch (_activeTab) {
-                    _ServiceDeckTab.templates => const MediaSplashDeck(),
-                    _ServiceDeckTab.countdowns => const MediaCountdownsDeck(),
-                    _ServiceDeckTab.alerts => MediaAlertsDeck(
-                      searchFocusNode: widget.searchFocusNode,
-                    ),
-                  },
+                  child: IndexedStack(
+                    index: _activeTab.index,
+                    children: [
+                      const MediaSplashDeck(),
+                      const MediaCountdownsDeck(),
+                      MediaAlertsDeck(
+                        searchFocusNode: widget.searchFocusNode,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

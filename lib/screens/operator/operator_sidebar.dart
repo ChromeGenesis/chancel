@@ -4,6 +4,7 @@ import 'package:screen_retriever/screen_retriever.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
 import 'sidebar_display_selector.dart';
+import 'sidebar_schedule_tray.dart';
 
 enum OperatorWorkspace {
   scriptures,
@@ -38,7 +39,7 @@ class OperatorSidebar extends StatelessWidget {
     final colors = context.colors;
 
     return Container(
-      width: 175,
+      width: 196,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
         color: colors.surface.withAlpha(context.isDark ? 120 : 180),
@@ -98,8 +99,33 @@ class OperatorSidebar extends StatelessWidget {
             activeTab: activeTab,
             onSelectTab: onSelectTab,
           ),
+          const SizedBox(height: 16),
 
-          const Spacer(),
+          // Divider between Workspaces and Schedule
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Container(
+              height: 1,
+              color: colors.border.withAlpha(context.isDark ? 25 : 18),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Schedule Tray (Drag & Drop Target)
+          const Expanded(
+            child: SidebarScheduleTray(),
+          ),
+          const SizedBox(height: 12),
+
+          // Divider between Schedule and Displays
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Container(
+              height: 1,
+              color: colors.border.withAlpha(context.isDark ? 25 : 18),
+            ),
+          ),
+          const SizedBox(height: 10),
 
           // Multi-Screen Status & Target Display Selector
           SidebarDisplaySelector(

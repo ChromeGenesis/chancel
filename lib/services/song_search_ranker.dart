@@ -11,6 +11,36 @@ abstract final class SongSearchRanker {
     'he', 'his', 'she', 'her', 'they', 'their', 'when', 'so', 'that',
   };
 
+  static const Map<String, String> _diacriticMap = {
+    'ọ': 'o', 'Ọ': 'O', 'ọ́': 'o', 'Ọ́': 'O', 'ọ̀': 'o', 'Ọ̀': 'O',
+    'ẹ': 'e', 'Ẹ': 'E', 'ẹ́': 'e', 'Ẹ́': 'E', 'ẹ̀': 'e', 'Ẹ̀': 'E',
+    'ṣ': 's', 'Ṣ': 'S', 'ń': 'n', 'Ń': 'N', 'ǹ': 'n', 'Ǹ': 'N',
+    'ŋ': 'n', 'Ŋ': 'N', 'ñ': 'n', 'Ñ': 'N', 'ị': 'i', 'Ị': 'I',
+    'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a',
+    'Á': 'A', 'À': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A',
+    'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'ē': 'e',
+    'É': 'E', 'È': 'E', 'Ê': 'E', 'Ë': 'E',
+    'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i', 'ī': 'i',
+    'Í': 'I', 'Ì': 'I', 'Î': 'I', 'Ï': 'I',
+    'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o', 'ō': 'o',
+    'Ó': 'O', 'Ò': 'O', 'Ô': 'O', 'Õ': 'O', 'Ö': 'O',
+    'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u', 'ū': 'u',
+    'Ú': 'U', 'Ù': 'U', 'Û': 'U', 'Ü': 'U',
+    'ç': 'c', 'ć': 'c', 'č': 'c', 'Ç': 'C', 'Ć': 'C', 'Č': 'C',
+    'ź': 'z', 'ż': 'z', 'ž': 'z', 'Ź': 'Z', 'Ż': 'Z', 'Ž': 'Z',
+  };
+
+  /// Normalizes tone marks and diacritics (Yoruba, Igbo, Efik, Latin) to their base characters.
+  static String normalizeDiacritics(String text) {
+    if (text.isEmpty) return '';
+    final buffer = StringBuffer();
+    for (int i = 0; i < text.length; i++) {
+      final char = text[i];
+      buffer.write(_diacriticMap[char] ?? char);
+    }
+    return buffer.toString();
+  }
+
   /// Tokenizes and prepares a query for ranking and SQLite FTS5 searches.
   static ({
     String queryLower,
@@ -19,8 +49,9 @@ abstract final class SongSearchRanker {
     String ftsTokens,
   }) prepareQuery(String query) {
     final clean = query.trim();
-    final queryLower = clean.toLowerCase();
-    final rawTokens = clean
+    final normalized = normalizeDiacritics(clean);
+    final queryLower = normalized.toLowerCase();
+    final rawTokens = normalized
         .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
@@ -60,8 +91,8 @@ abstract final class SongSearchRanker {
   }) {
     if (queryLower.isEmpty || evalTokens.isEmpty) return 0.0;
 
-    final tLower = title.toLowerCase().trim();
-    final aLower = artist.toLowerCase().trim();
+    final tLower = normalizeDiacritics(title).toLowerCase().trim();
+    final aLower = normalizeDiacritics(artist).toLowerCase().trim();
     double score = 0.0;
 
     final tWords = tLower
@@ -152,7 +183,7 @@ abstract final class SongSearchRanker {
     for (final sec in sections) {
       final isChorus = sec.name.toLowerCase().contains('chorus');
       for (final line in sec.lines) {
-        final lLower = line.toLowerCase();
+        final lLower = normalizeDiacritics(line).toLowerCase();
         if (totalTokens >= 2 && lLower.contains(queryLower)) {
           matchedLyricsFullPhrase = true;
           if (isChorus) chorusHit = true;
@@ -203,10 +234,17 @@ abstract final class SongSearchRanker {
     return scored.map((item) => item.song).toList();
   }
 
+  static final Map<String, LyricMatchResult?> _lyricMatchCache = {};
+
   /// Finds the single best matching lyric line across all sections of a [song] for a given [query].
   static LyricMatchResult? findBestLyricMatch(SongItem song, String query) {
     final clean = query.trim();
     if (clean.length < 2) return null;
+
+    final cacheKey = '${song.id}|${clean.toLowerCase()}';
+    if (_lyricMatchCache.containsKey(cacheKey)) {
+      return _lyricMatchCache[cacheKey];
+    }
 
     final qPrep = prepareQuery(clean);
     if (qPrep.queryLower.isEmpty) return null;
@@ -226,7 +264,7 @@ abstract final class SongSearchRanker {
         final parsed = ParsedLyricLine.parse(rawLine);
 
         // Evaluate primary line
-        final pLower = parsed.primary.toLowerCase();
+        final pLower = normalizeDiacritics(parsed.primary).toLowerCase();
         double lineScore = 0.0;
         bool isFull = false;
 
@@ -252,7 +290,7 @@ abstract final class SongSearchRanker {
 
         // Evaluate translation if present
         if (parsed.hasTranslation) {
-          final tLower = parsed.translation!.toLowerCase();
+          final tLower = normalizeDiacritics(parsed.translation!).toLowerCase();
           if (tLower.contains(qPrep.queryLower)) {
             lineScore += 800.0;
             isFull = true;
@@ -282,6 +320,11 @@ abstract final class SongSearchRanker {
         }
       }
     }
+
+    if (_lyricMatchCache.length > 2000) {
+      _lyricMatchCache.clear();
+    }
+    _lyricMatchCache[cacheKey] = bestResult;
 
     return bestResult;
   }

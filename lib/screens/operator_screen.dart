@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
-import '../models/models.dart';
 import '../services/bible_engine.dart';
 import '../services/bible_engine_interlinear.dart';
 import '../services/deepgram_live_service.dart';
@@ -42,7 +41,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   final SettingsService _settings = SettingsService.instance;
   final SongEngine _songEngine = SongEngine.instance;
   final FocusNode _keyboardFocusNode = FocusNode();
-  final FocusNode _searchFocusNode = FocusNode();
+  final FocusNode _scripturesSearchFocusNode = FocusNode();
+  final FocusNode _songsSearchFocusNode = FocusNode();
+  final FocusNode _serviceDeckSearchFocusNode = FocusNode();
+  final FocusNode _mediaSearchFocusNode = FocusNode();
 
   OperatorWorkspace _activeTab = OperatorWorkspace.scriptures;
   String _activeTranslation = 'KJV';
@@ -99,9 +101,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     super.initState();
     windowManager.addListener(this);
     _activeTranslation = _settings.defaultTranslation;
-    _selectedSong = _songEngine.songs.isNotEmpty
-        ? _songEngine.songs.first
-        : null;
+    final activeSlide = _displaySync.state.activeSongSlide;
+    final activeSongId = activeSlide is LiveSongSlidePayload
+        ? activeSlide.songId
+        : (activeSlide is Map ? activeSlide['songId'] as String? : null);
+    final activeSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
+    _selectedSong = activeSong ??
+        (_songEngine.songs.isNotEmpty ? _songEngine.songs.first : null);
     _settings.addListener(_onSettingsUpdate);
     _displayService.addListener(_onDisplayUpdate);
     _displaySync.addListener(_onDisplayUpdate);
@@ -150,6 +156,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // If a verse is already live from previous state, sync it with the active translation
     final live = _displaySync.state.activeScripture;
     if (live != null &&
+        _displaySync.state.contentType == ContentType.scripture &&
         live.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
       await _updateLiveVerseTranslation(live, _activeTranslation);
     }
@@ -191,7 +198,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _liveService?.stop();
     _speechController.dispose();
     _keyboardFocusNode.dispose();
-    _searchFocusNode.dispose();
+    _scripturesSearchFocusNode.dispose();
+    _songsSearchFocusNode.dispose();
+    _serviceDeckSearchFocusNode.dispose();
+    _mediaSearchFocusNode.dispose();
     super.dispose();
   }
 
@@ -239,10 +249,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     }
   }
 
-  /// Fetches [verse] text in [translation] and pushes the updated [VerseItem]
-  /// to the live display. Single authoritative implementation — avoids
-  /// duplicating this fetch-and-push pattern across [_loadInitialScriptures],
-  /// [_changeTranslation], and [_openSettingsDialog].
+  /// Fetches [verse] text in [translation] and updates the display state without
+  /// overriding an active non-scripture presentation (e.g. Splash, Song, Video).
   Future<void> _updateLiveVerseTranslation(
     VerseItem verse,
     String translation,
@@ -270,11 +278,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         english: w.english, definition: w.definition,
         parsing: w.parsing, isHebrew: w.isHebrew,
       )).toList();
-      await _displaySync.setLiveVerseWithInterlinear(
-        updatedVerse, showInterlinear: true, words: data,
-      );
+      _displaySync.updateActiveScripture(updatedVerse, words: data);
     } else {
-      _displaySync.setLiveVerse(updatedVerse);
+      _displaySync.updateActiveScripture(updatedVerse);
     }
   }
 
@@ -525,17 +531,105 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     );
   }
 
+  void _advanceSongSlide({required bool forward}) {
+    final song = _selectedSong;
+    if (song == null || song.sections.isEmpty) return;
+    final activeSlide = _displaySync.state.activeSongSlide;
+    final isCurrentSongLive =
+        _displaySync.state.contentType == ContentType.song &&
+        activeSlide?.songId == song.id;
+
+    if (!isCurrentSongLive) {
+      return;
+    }
+
+    final currentIndex = activeSlide?.slideIndex ?? 0;
+    final targetIndex = forward
+        ? (currentIndex + 1).clamp(0, song.sections.length - 1)
+        : (currentIndex - 1).clamp(0, song.sections.length - 1);
+
+    if (targetIndex != currentIndex) {
+      final section = song.sections[targetIndex];
+      _displaySync.setLiveSongSlide(
+        LiveSongSlidePayload(
+          songId: song.id,
+          songTitle: song.title,
+          songArtist: song.artist,
+          sectionName: section.name,
+          lines: section.lines,
+          slideIndex: targetIndex,
+          totalSlides: song.sections.length,
+        ),
+      );
+    }
+  }
+
   bool _handleGlobalKeyEvent(KeyEvent event) {
     if (event is! KeyDownEvent) return false;
 
-    // Check if input/editable field is currently focused
-    final isInputFocused =
-        FocusManager.instance.primaryFocus?.context?.widget is EditableText;
+    // If a modal dialog/sheet/popup is open, do not intercept keyboard events!
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return false;
+    }
+
+    // Check if input/editable field is currently focused across any workspace
+    final primaryFocus = FocusManager.instance.primaryFocus;
+    final isInputFocused = (primaryFocus != null &&
+            (primaryFocus.context?.widget is EditableText ||
+                primaryFocus.context
+                        ?.findAncestorWidgetOfExactType<EditableText>() !=
+                    null ||
+                primaryFocus.context
+                        ?.findAncestorStateOfType<EditableTextState>() !=
+                    null ||
+                primaryFocus.context?.widget.runtimeType
+                        .toString()
+                        .contains('Editable') ==
+                    true ||
+                primaryFocus.context?.widget.runtimeType
+                        .toString()
+                        .contains('TextField') ==
+                    true)) ||
+        _scripturesSearchFocusNode.hasFocus ||
+        _songsSearchFocusNode.hasFocus ||
+        _serviceDeckSearchFocusNode.hasFocus ||
+        _mediaSearchFocusNode.hasFocus;
+
+    if (isInputFocused) {
+      // If typing in any input field, never intercept arrow keys, page keys, or enter
+      if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
+          event.logicalKey == LogicalKeyboardKey.arrowRight ||
+          event.logicalKey == LogicalKeyboardKey.arrowUp ||
+          event.logicalKey == LogicalKeyboardKey.arrowDown ||
+          event.logicalKey == LogicalKeyboardKey.pageUp ||
+          event.logicalKey == LogicalKeyboardKey.pageDown ||
+          event.logicalKey == LogicalKeyboardKey.enter ||
+          event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+          event.logicalKey == LogicalKeyboardKey.home ||
+          event.logicalKey == LogicalKeyboardKey.end) {
+        return false;
+      }
+    }
 
     if (event.logicalKey == LogicalKeyboardKey.keyF &&
         HardwareKeyboard.instance.isControlPressed) {
-      // If in Service Deck and on non-alerts tab, switch to alerts first or focus search
-      _searchFocusNode.requestFocus();
+      switch (_activeTab) {
+        case OperatorWorkspace.scriptures:
+          _scripturesSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.songs:
+          _songsSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.serviceDeck:
+          _serviceDeckSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.media:
+          _mediaSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.orderOfService:
+          break;
+      }
       return true;
     }
 
@@ -598,131 +692,118 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     if (event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-      if (!isInputFocused) {
-        if (_activeTab == OperatorWorkspace.songs && _selectedSong != null) {
-          final song = _selectedSong!;
-          if (song.sections.isNotEmpty) {
-            final activeSlide = _displaySync.state.activeSongSlide;
-            final isCurrentSongLive =
-                _displaySync.state.contentType == ContentType.song &&
-                activeSlide?.songId == song.id;
-            final slideIndex =
-                isCurrentSongLive ? (activeSlide?.slideIndex ?? 0) : 0;
-            final section = song.sections[
-                slideIndex < song.sections.length ? slideIndex : 0];
-            _displaySync.setLiveSongSlide(
-              LiveSongSlidePayload(
-                songId: song.id,
-                songTitle: song.title,
-                songArtist: song.artist,
-                sectionName: section.name,
-                lines: section.lines,
-                slideIndex: slideIndex,
-                totalSlides: song.sections.length,
-              ),
-            );
-            return true;
-          }
-        } else if (_activeTab == OperatorWorkspace.scriptures && _chapterVerses.isNotEmpty) {
-          final live = _displaySync.state.activeScripture;
-          if (live == null) {
-            _selectVerse(_chapterVerses.first);
-            return true;
-          }
-        }
-      }
-    } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      if (!isInputFocused) {
-        if (_activeTab == OperatorWorkspace.scriptures) {
-          // If the translation dropdown is already open, let its own
-          // onKeyEvent handler (inside _GlassSelectDropdownOverlay) do the
-          // navigation — otherwise both handlers fire and the highlight
-          // jumps two items per press.
-          final dropdownOpen =
-              _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
-              false;
-          if (!dropdownOpen) {
-            _scripturesViewKey.currentState?.openTranslationDropdown(
-              selectNext: true,
-            );
-          }
+      if (_activeTab == OperatorWorkspace.songs && _selectedSong != null) {
+        final song = _selectedSong!;
+        if (song.sections.isNotEmpty) {
+          final activeSlide = _displaySync.state.activeSongSlide;
+          final isCurrentSongLive =
+              _displaySync.state.contentType == ContentType.song &&
+              activeSlide?.songId == song.id;
+          final slideIndex =
+              isCurrentSongLive ? (activeSlide?.slideIndex ?? 0) : 0;
+          final section = song.sections[
+              slideIndex < song.sections.length ? slideIndex : 0];
+          _displaySync.setLiveSongSlide(
+            LiveSongSlidePayload(
+              songId: song.id,
+              songTitle: song.title,
+              songArtist: song.artist,
+              sectionName: section.name,
+              lines: section.lines,
+              slideIndex: slideIndex,
+              totalSlides: song.sections.length,
+            ),
+          );
           return true;
         }
+      } else if (_activeTab == OperatorWorkspace.scriptures && _chapterVerses.isNotEmpty) {
+        final live = _displaySync.state.activeScripture;
+        if (live == null) {
+          _selectVerse(_chapterVerses.first);
+          return true;
+        }
+      }
+      return false;
+    } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+      if (_activeTab == OperatorWorkspace.scriptures) {
+        final dropdownOpen =
+            _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
+            false;
+        if (!dropdownOpen) {
+          _scripturesViewKey.currentState?.openTranslationDropdown(
+            selectNext: true,
+          );
+        }
+        return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-      if (!isInputFocused) {
-        if (_activeTab == OperatorWorkspace.scriptures) {
-          final dropdownOpen =
-              _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
-              false;
-          if (!dropdownOpen) {
-            _scripturesViewKey.currentState?.openTranslationDropdown(
-              selectPrev: true,
-            );
-          }
-          return true;
+      if (_activeTab == OperatorWorkspace.scriptures) {
+        final dropdownOpen =
+            _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
+            false;
+        if (!dropdownOpen) {
+          _scripturesViewKey.currentState?.openTranslationDropdown(
+            selectPrev: true,
+          );
         }
+        return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
         event.logicalKey == LogicalKeyboardKey.pageDown) {
-      if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageDown) {
-        if (_activeTab == OperatorWorkspace.songs) {
-          _displaySync.nextSongSlide();
-          return true;
-        } else if (_activeTab == OperatorWorkspace.scriptures) {
-          _nextVerse();
-          return true;
-        }
+      if (_activeTab == OperatorWorkspace.songs) {
+        _advanceSongSlide(forward: true);
+        return true;
+      } else if (_activeTab == OperatorWorkspace.scriptures) {
+        _nextVerse();
+        return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
         event.logicalKey == LogicalKeyboardKey.pageUp) {
-      if (!isInputFocused || event.logicalKey == LogicalKeyboardKey.pageUp) {
-        if (_activeTab == OperatorWorkspace.songs) {
-          _displaySync.prevSongSlide();
-          return true;
-        } else if (_activeTab == OperatorWorkspace.scriptures) {
-          _prevVerse();
-          return true;
-        }
+      if (_activeTab == OperatorWorkspace.songs) {
+        _advanceSongSlide(forward: false);
+        return true;
+      } else if (_activeTab == OperatorWorkspace.scriptures) {
+        _prevVerse();
+        return true;
       }
     }
 
     return false;
   }
 
+  void _selectWorkspaceTab(OperatorWorkspace tab) {
+    if (_activeTab != tab) {
+      setState(() => _activeTab = tab);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      switch (tab) {
+        case OperatorWorkspace.scriptures:
+          _scripturesSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.songs:
+          _songsSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.serviceDeck:
+          _serviceDeckSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.media:
+          _mediaSearchFocusNode.requestFocus();
+          break;
+        case OperatorWorkspace.orderOfService:
+          break;
+      }
+    });
+  }
+
   Widget _buildCenterWorkspace() {
-    switch (_activeTab) {
-      case OperatorWorkspace.orderOfService:
-        return OrderOfServiceView(onRefresh: () => setState(() {}));
-      case OperatorWorkspace.songs:
-        return SongsView(
-          selectedSong: _selectedSong,
-          searchFocusNode: _searchFocusNode,
-          onSelectSong: (song) => setState(() => _selectedSong = song),
-          onSongAdded: () {
-            setState(() {
-              _selectedSong = _songEngine.songs.isNotEmpty
-                  ? _songEngine.songs.first
-                  : null;
-            });
-          },
-        );
-      case OperatorWorkspace.serviceDeck:
-        return ServiceDeckView(
-          onRefresh: () => setState(() {}),
-          searchFocusNode: _searchFocusNode,
-        );
-      case OperatorWorkspace.media:
-        return MediaLibraryView(
-          onRefresh: () => setState(() {}),
-          searchFocusNode: _searchFocusNode,
-        );
-      case OperatorWorkspace.scriptures:
-        return ScripturesView(
+    return IndexedStack(
+      index: _activeTab.index,
+      children: [
+        ScripturesView(
           key: _scripturesViewKey,
           activeTranslation: _activeTranslation,
           onSelectTranslation: _changeTranslation,
-          searchFocusNode: _searchFocusNode,
+          searchFocusNode: _scripturesSearchFocusNode,
           onSelectVerse: _selectVerse,
           onPrevVerse: _prevVerse,
           onNextVerse: _nextVerse,
@@ -746,8 +827,34 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           onCorrectionChanged: _setCorrectionEnabled,
           correctionKeyConfigured: _settings.correctionApiKey.trim().isNotEmpty,
           interlinearCache: _isStrongs ? _interlinearCache : null,
-        );
-    }
+        ),
+        SongsView(
+          selectedSong: _selectedSong,
+          searchFocusNode: _songsSearchFocusNode,
+          onSelectSong: (song) {
+            if (_selectedSong?.id != song.id) {
+              setState(() => _selectedSong = song);
+            }
+          },
+          onSongAdded: () {
+            setState(() {
+              _selectedSong = _songEngine.songs.isNotEmpty
+                  ? _songEngine.songs.first
+                  : null;
+            });
+          },
+        ),
+        ServiceDeckView(
+          onRefresh: () => setState(() {}),
+          searchFocusNode: _serviceDeckSearchFocusNode,
+        ),
+        MediaLibraryView(
+          onRefresh: () => setState(() {}),
+          searchFocusNode: _mediaSearchFocusNode,
+        ),
+        OrderOfServiceView(onRefresh: () => setState(() {})),
+      ],
+    );
   }
 
   @override
@@ -779,8 +886,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
                         // Left Navigation Sidebar
                         OperatorSidebar(
                           activeTab: _activeTab,
-                          onSelectTab: (tab) =>
-                              setState(() => _activeTab = tab),
+                          onSelectTab: _selectWorkspaceTab,
                           isMultiScreen: _displayService.isMultiScreen,
                           availableDisplays: _displayService.displays,
                           selectedDisplay: _displayService.selectedDisplay,

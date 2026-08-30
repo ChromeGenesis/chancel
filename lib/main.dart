@@ -171,8 +171,21 @@ void main(List<String> args) async {
   runApp(const RhemaApp());
 }
 
-class RhemaApp extends StatelessWidget {
+class RhemaApp extends StatefulWidget {
   const RhemaApp({super.key});
+
+  @override
+  State<RhemaApp> createState() => _RhemaAppState();
+}
+
+class _RhemaAppState extends State<RhemaApp> {
+  bool _isInitialized = false;
+
+  void _onAppReady() {
+    if (mounted) {
+      setState(() => _isInitialized = true);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +199,9 @@ class RhemaApp extends StatelessWidget {
           themeMode: AppThemeService.instance.themeMode,
           theme: AppThemeService.lightTheme,
           darkTheme: AppThemeService.darkTheme,
-          home: const AppInitScreen(onReady: OperatorScreen()),
+          home: _isInitialized
+              ? const OperatorScreen()
+              : AppInitScreen(onReady: _onAppReady),
         );
       },
     );

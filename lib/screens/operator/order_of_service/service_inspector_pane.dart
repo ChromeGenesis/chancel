@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/models.dart';
 import '../../../services/bible_engine.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';

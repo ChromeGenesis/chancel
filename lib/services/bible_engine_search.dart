@@ -439,33 +439,130 @@ class _BibleSearch {
     final cleaned = query.replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ').trim();
     if (cleaned.isEmpty) return '';
 
-    final words = cleaned
+    final allWords = cleaned
         .split(RegExp(r'\s+'))
         .where((w) => w.isNotEmpty)
         .toList();
 
-    if (words.isEmpty) return '';
+    if (allWords.isEmpty) return '';
 
     // If single word and it is a pure stop word (e.g. 'for', 'the', 'and'),
     // skip massive whole-dictionary posting scans while typing
-    if (words.length == 1 && _kStopWords.contains(words.first.toLowerCase())) {
+    if (allWords.length == 1 && _kStopWords.contains(allWords.first.toLowerCase())) {
       return '';
     }
 
-    final filtered = words.length > 1
-        ? words.where((w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase())).toList()
-        : words;
+    final filtered = allWords.length > 1
+        ? allWords.where((w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase())).toList()
+        : allWords;
 
-    final searchWords = filtered.isNotEmpty ? filtered : words;
+    final searchWords = filtered.isNotEmpty ? filtered : allWords;
 
-    if (searchWords.length == 1) {
-      final w = searchWords.first;
+    if (allWords.length == 1) {
+      final w = allWords.first;
       return w.length <= 2 ? w : '$w*';
     }
 
-    final phrase = '"${searchWords.join(' ')}"';
+    final verbatimPhrase = '"${allWords.join(' ')}"';
     final andKeywords = searchWords.map((w) => w.length <= 2 ? w : '$w*').join(' AND ');
-    return '$phrase OR ($andKeywords)';
+    return '$verbatimPhrase OR ($andKeywords)';
+  }
+
+  /// Ranks search candidate verses so exact verbatim matches strictly outrank fuzzy keyword hits.
+  static List<VerseItem> _rankVerses(List<VerseItem> verses, String query) {
+    if (verses.length <= 1) return verses;
+    final normalizedQuery = BibleEngine.normalizeSpokenWords(query).trim().toLowerCase();
+    if (normalizedQuery.isEmpty) return verses;
+
+    final words = normalizedQuery
+        .split(RegExp(r'[\s\p{P}]+', unicode: true))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return verses;
+
+    final significantKeywords = words
+        .where((w) => w.length > 2 && !_kStopWords.contains(w))
+        .toList();
+    final evalKeywords = significantKeywords.isNotEmpty ? significantKeywords : words;
+
+    RegExp? exactPhraseRegex;
+    try {
+      exactPhraseRegex = RegExp(
+        r'\b' + RegExp.escape(normalizedQuery) + r'\b',
+        caseSensitive: false,
+      );
+    } catch (_) {
+      exactPhraseRegex = null;
+    }
+
+    final scored = <({VerseItem item, double score, int originalIndex})>[];
+
+    for (int i = 0; i < verses.length; i++) {
+      final verse = verses[i];
+      final lowerText = BibleEngine.normalizeSpokenWords(verse.text).toLowerCase();
+      double score = 0.0;
+
+      // 1. Verbatim exact phrase check (Tier 2: 8,500 – 9,500)
+      if (lowerText.contains(normalizedQuery)) {
+        score = SearchConfidenceScorer.scoreVerbatimPhrase(
+          normalizedQuery: normalizedQuery,
+          verseText: lowerText,
+          hasExactWordBoundary: exactPhraseRegex?.hasMatch(verse.text) ?? false,
+        );
+      } else {
+        // 2. Keyword density & sequence scoring (Tier 3: 7,000 – 8,300)
+        int matchedKeywords = 0;
+        for (final kw in evalKeywords) {
+          if (lowerText.contains(kw)) {
+            matchedKeywords++;
+          }
+        }
+
+        int lastPos = 0;
+        int firstPos = -1;
+        int inSequenceCount = 0;
+
+        for (final w in words) {
+          final pos = lowerText.indexOf(w, lastPos);
+          if (pos != -1) {
+            if (firstPos == -1) firstPos = pos;
+            lastPos = pos + w.length;
+            inSequenceCount++;
+          }
+        }
+
+        double proximity = 0.0;
+        if (inSequenceCount >= 2 && lastPos > firstPos) {
+          final span = lastPos - firstPos;
+          if (span > 0) {
+            proximity = (normalizedQuery.length / span).clamp(0.0, 1.0);
+          }
+        }
+
+        double density = 0.0;
+        if (lowerText.isNotEmpty) {
+          density = (normalizedQuery.length / lowerText.length).clamp(0.0, 1.0);
+        }
+
+        score = SearchConfidenceScorer.scoreKeywordMatch(
+          matchedKeywords: matchedKeywords,
+          totalKeywords: evalKeywords.length,
+          inSequenceCount: inSequenceCount,
+          proximityFraction: proximity,
+          densityFraction: density,
+        );
+      }
+
+      scored.add((item: verse, score: score, originalIndex: i));
+    }
+
+    scored.sort((a, b) {
+      final cmp = b.score.compareTo(a.score);
+      if (cmp != 0) return cmp;
+      return a.originalIndex.compareTo(b.originalIndex);
+    });
+
+    return scored.map((s) => s.item).toList();
   }
 
   /// Full-text search with relevance ranking, exact-phrase prioritization, and testament filtering.
@@ -520,6 +617,7 @@ class _BibleSearch {
     if (ftsQuery.isNotEmpty) {
       // Fast path: try background worker isolate (0ms UI thread overhead)
       final workerResults = await _BibleSearchWorker.searchFts(
+        query: trimmed,
         ftsQuery: ftsQuery,
         searchCode: searchCode,
         displayCode: displayCode,
@@ -551,6 +649,7 @@ class _BibleSearch {
           final String sql;
           final List<dynamic> params;
 
+          final fetchLimit = limit < 100 ? 100 : limit;
           if (searchCode == displayCode) {
             sql = '''
               SELECT v.book_name, v.book_index, v.chapter, v.verse, f.text
@@ -559,7 +658,7 @@ class _BibleSearch {
               WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
               LIMIT ?
             ''';
-            params = [ftsQuery, searchCode, limit];
+            params = [ftsQuery, searchCode, fetchLimit];
           } else {
             sql = '''
               SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
@@ -569,7 +668,7 @@ class _BibleSearch {
               WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
               LIMIT ?
             ''';
-            params = [displayCode, ftsQuery, searchCode, limit];
+            params = [displayCode, ftsQuery, searchCode, fetchLimit];
           }
 
           final ResultSet rows = db.select(sql, params);
@@ -598,9 +697,9 @@ class _BibleSearch {
         }
       }
 
-      // Fast-Bail: If FTS returned solid direct matches, return immediately with zero lag
+      // Fast-Bail: If FTS returned solid direct matches, rank and return immediately with zero lag
       if (results.isNotEmpty) {
-        return results;
+        return _rankVerses(results, trimmed).take(limit).toList();
       }
 
       // 4. Topic Fallback (Tier 4: 5,500 – 7,500)

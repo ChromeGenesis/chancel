@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../sidebar_schedule_tray.dart';
 
 /// Leading style for [VerseCard]: the full reference pill (search results)
 /// or a compact verse-number tile (chapter browsing, where the book/chapter
@@ -44,7 +45,7 @@ class VerseCard extends StatelessWidget {
     final showStrongs =
         interlinearWords != null && interlinearWords!.isNotEmpty;
 
-    return GlassMorphicCard(
+    final card = GlassMorphicCard(
       isSelected: isLive,
       onTap: onTap,
       padding: const EdgeInsets.all(12),
@@ -115,6 +116,17 @@ class VerseCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    return Draggable<VerseItem>(
+      data: verse,
+      feedback: ScheduleDragFeedback(
+        icon: Icons.menu_book_outlined,
+        title: verse.reference,
+        color: const Color(0xFFF59E0B),
+      ),
+      childWhenDragging: Opacity(opacity: 0.4, child: card),
+      child: card,
     );
   }
 

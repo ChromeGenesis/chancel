@@ -139,6 +139,12 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
       isDark: t < 0.5 ? isDark : other.isDark,
     );
   }
+
+  // Convenience aliases for clean widget code
+  Color get border => borderGlass;
+  Color get primary => goldPrimary;
+  Color get foreground => textPrimary;
+  Color get live => emeraldLive;
 }
 
 /// A selectable accent palette that recolors the whole app chrome.
@@ -457,7 +463,7 @@ extension RhemaColorsExt on RhemaColors {
   Color get primary => goldPrimary;
   Color get foreground => textPrimary;
   Color get background => scaffoldBackground;
-  Color get border => isDark ? Colors.white : Colors.black;
+  Color get border => borderGlass;
   Color get live => emeraldLive;
 }
 

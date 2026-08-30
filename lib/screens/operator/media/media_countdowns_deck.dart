@@ -5,6 +5,7 @@ import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../widgets/countdown_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../sidebar_schedule_tray.dart';
 import 'countdown_preset_card.dart';
 import 'live_countdown_transport_strip.dart';
 
@@ -202,11 +203,22 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
               final preset = _presets[index];
               final isCurrent = isCdLive && activeCd.id == preset.id;
 
-              return CountdownPresetCard(
+              final card = CountdownPresetCard(
                 preset: preset,
                 isCurrent: isCurrent,
                 onTap: () => _broadcastCountdown(preset, autoStart: true),
                 onEdit: () => _openCountdownEditor(initial: preset),
+              );
+
+              return Draggable<CountdownItem>(
+                data: preset,
+                feedback: ScheduleDragFeedback(
+                  icon: Icons.timer_outlined,
+                  title: preset.title,
+                  color: const Color(0xFFA855F7),
+                ),
+                childWhenDragging: Opacity(opacity: 0.4, child: card),
+                child: card,
               );
             },
           ),

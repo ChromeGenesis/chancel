@@ -11,7 +11,7 @@ import '../widgets/glass_widgets.dart';
 /// Clean, responsive setup initialization screen shown on app launch to prepare
 /// offline SQLite databases, worship libraries, and projection engines.
 class AppInitScreen extends StatefulWidget {
-  final Widget onReady;
+  final VoidCallback onReady;
 
   const AppInitScreen({super.key, required this.onReady});
 
@@ -26,7 +26,6 @@ class _AppInitScreenState extends State<AppInitScreen>
 
   String _statusText = 'Starting Rhema engines...';
   double _progress = 0.1;
-  bool _isComplete = false;
 
   @override
   void initState() {
@@ -86,28 +85,25 @@ class _AppInitScreenState extends State<AppInitScreen>
       setState(() {
         _statusText = 'Sanctuary Workspace Ready';
         _progress = 1.0;
-        _isComplete = true;
       });
 
       // Smooth brief pause before revealing workspace
       await Future.delayed(const Duration(milliseconds: 200));
       if (mounted) {
-        setState(() {});
+        widget.onReady();
       }
     } catch (e) {
       setState(() {
         _statusText = 'Ready (Starting with offline fallback)';
-        _isComplete = true;
       });
+      if (mounted) {
+        widget.onReady();
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isComplete) {
-      return widget.onReady;
-    }
-
     final colors = context.colors;
     final isDark = context.isDark;
 

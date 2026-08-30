@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../screens/operator/sidebar_schedule_tray.dart';
 import 'glass_context_menu.dart';
 import 'highlighted_text.dart';
 import 'text_style_cache.dart';
@@ -73,7 +74,7 @@ class SongListTile extends StatelessWidget {
         ? SongSearchRanker.findBestLyricMatch(song, searchQuery!)
         : null;
 
-    return Padding(
+    final tile = Padding(
       padding: const EdgeInsets.only(bottom: 5),
       child: Material(
         color: Colors.transparent,
@@ -241,6 +242,17 @@ class SongListTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    return Draggable<SongItem>(
+      data: song,
+      feedback: ScheduleDragFeedback(
+        icon: Icons.library_music_outlined,
+        title: song.title,
+        color: const Color(0xFF38BDF8),
+      ),
+      childWhenDragging: Opacity(opacity: 0.4, child: tile),
+      child: tile,
     );
   }
 }

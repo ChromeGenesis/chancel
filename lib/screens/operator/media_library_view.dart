@@ -183,14 +183,17 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
 
                 // ── Content area ──────────────────────────────────────────────
                 Expanded(
-                  child: switch (_activeTab) {
-                    _MediaLibraryTab.photos => MediaPhotosGrid(
-                      searchFocusNode: widget.searchFocusNode,
-                    ),
-                    _MediaLibraryTab.videos => MediaVideosGrid(
-                      searchFocusNode: widget.searchFocusNode,
-                    ),
-                  },
+                  child: IndexedStack(
+                    index: _activeTab.index,
+                    children: [
+                      MediaPhotosGrid(
+                        searchFocusNode: widget.searchFocusNode,
+                      ),
+                      MediaVideosGrid(
+                        searchFocusNode: widget.searchFocusNode,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

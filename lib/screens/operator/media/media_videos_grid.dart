@@ -5,7 +5,9 @@ import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/media_engine.dart';
 import '../../../services/video_thumbnail_manager.dart';
+import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../sidebar_schedule_tray.dart';
 import 'video_card_item.dart';
 
 /// Studio-grade grid of saved videos with clean thumbnail rendering and transport controls.
@@ -64,6 +66,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
   Widget build(BuildContext context) {
     var videos = List<String>.from(_mediaEngine.videoList);
     final state = _displaySync.state;
+    final colors = context.colors;
 
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
@@ -131,34 +134,53 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       _thumbnailManager.getOrGenerateThumbnail(path);
                     }
 
-                    return VideoCardItem(
-                      path: path,
-                      fileName: fileName,
-                      extension: extension,
-                      thumbPath: thumbPath,
-                      isLive: isLive,
-                      isPlaying: state.isVideoPlaying,
-                      posMs: posMs,
-                      durMs: durMs,
-                      progress: progress,
-                      onTap: () {
-                        if (isLive) {
-                          _displaySync.toggleVideoPlay();
-                        } else {
-                          _displaySync.setLiveVideo(path);
-                        }
-                      },
-                      onTogglePlay: _displaySync.toggleVideoPlay,
-                      onRestart: () => _displaySync.restartVideo(),
-                      onStop: () => _displaySync.stopVideo(),
-                      onDelete: () {
-                        if (isLive) {
-                          _displaySync.stopVideo();
-                        }
-                        setState(() {
-                          _mediaEngine.removeVideo(path);
-                        });
-                      },
+                    final mediaItem = MediaItem(
+                      id: 'video_${path.hashCode}',
+                      title: fileName,
+                      category: 'Video',
+                      type: 'video',
+                      imagePath: path,
+                    );
+
+                    return Draggable<MediaItem>(
+                      data: mediaItem,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: ScheduleDragFeedback(
+                          icon: Icons.videocam_outlined,
+                          title: fileName,
+                          color: colors.primary,
+                        ),
+                      ),
+                      child: VideoCardItem(
+                        path: path,
+                        fileName: fileName,
+                        extension: extension,
+                        thumbPath: thumbPath,
+                        isLive: isLive,
+                        isPlaying: state.isVideoPlaying,
+                        posMs: posMs,
+                        durMs: durMs,
+                        progress: progress,
+                        onTap: () {
+                          if (isLive) {
+                            _displaySync.toggleVideoPlay();
+                          } else {
+                            _displaySync.setLiveVideo(path);
+                          }
+                        },
+                        onTogglePlay: _displaySync.toggleVideoPlay,
+                        onRestart: () => _displaySync.restartVideo(),
+                        onStop: () => _displaySync.stopVideo(),
+                        onDelete: () {
+                          if (isLive) {
+                            _displaySync.stopVideo();
+                          }
+                          setState(() {
+                            _mediaEngine.removeVideo(path);
+                          });
+                        },
+                      ),
                     );
                   },
                 ),

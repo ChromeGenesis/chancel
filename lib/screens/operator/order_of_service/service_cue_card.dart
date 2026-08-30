@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../sidebar_schedule_tray.dart';
 
 class ServiceCueCard extends StatelessWidget {
   final int index;
@@ -59,7 +60,7 @@ class ServiceCueCard extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    return HoverBuilder(
+    final card = HoverBuilder(
       builder: (context, isHovered) {
         return GestureDetector(
           onTap: onSelect,
@@ -286,6 +287,17 @@ class ServiceCueCard extends StatelessWidget {
           ),
         );
       },
+    );
+
+    return Draggable<ServiceCueItem>(
+      data: item,
+      feedback: ScheduleDragFeedback(
+        icon: item.type.icon,
+        title: item.title,
+        color: item.type.color,
+      ),
+      childWhenDragging: Opacity(opacity: 0.4, child: card),
+      child: card,
     );
   }
 }

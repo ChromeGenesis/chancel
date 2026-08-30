@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:ui' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
 import '../../services/bible_engine.dart';
@@ -89,10 +91,12 @@ class ScripturesView extends StatefulWidget {
 class ScripturesViewState extends State<ScripturesView> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final ScrollController _stepperScrollController = ScrollController();
   final GlobalKey<GlassSelectState<String>> translationSelectKey =
       GlobalKey<GlassSelectState<String>>();
   List<VerseItem> _searchResults = [];
   bool _isSearching = false;
+  bool _isSearchMode = false;
   // Variable-interval debounce: 30ms for direct references (e.g. "John 3:16")
   // vs 100ms for keyword/phrase queries. DebouncedSearchField only supports a
   // fixed delay, so we manage this timer manually.
@@ -138,11 +142,38 @@ class ScripturesViewState extends State<ScripturesView> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToPending());
       }
     }
+    if (!identical(oldWidget.chapterVerses, widget.chapterVerses)) {
+      final liveRef = DisplaySyncService.instance.state.activeScripture?.reference ?? '';
+      if (liveRef.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _scrollToActiveStepperVerse(liveRef),
+        );
+      }
+    }
   }
 
   void _pruneCardKeys() {
     _cardKeys.removeWhere(
       (ref, _) => widget.browseVerses.indexWhere((v) => v.reference == ref) == -1,
+    );
+  }
+
+  /// Automatically scrolls the horizontal verse stepper to center the active verse.
+  void _scrollToActiveStepperVerse(String liveRef) {
+    if (!_stepperScrollController.hasClients || widget.chapterVerses.isEmpty) return;
+    final idx = widget.chapterVerses.indexWhere((v) => v.reference == liveRef);
+    if (idx == -1) return;
+
+    // Approximate width per verse button (padding + text + border + gap ~ 36px)
+    final targetOffset = (idx * 36.0) - 100.0;
+    final clamped = targetOffset.clamp(
+      0.0,
+      _stepperScrollController.position.maxScrollExtent,
+    );
+    _stepperScrollController.animateTo(
+      clamped,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
     );
   }
 
@@ -206,11 +237,42 @@ class ScripturesViewState extends State<ScripturesView> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    DisplaySyncService.instance.addListener(_onDisplaySyncChanged);
+  }
+
+  @override
   void dispose() {
+    DisplaySyncService.instance.removeListener(_onDisplaySyncChanged);
     _debounceTimer?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
+    _stepperScrollController.dispose();
     super.dispose();
+  }
+
+  void _onDisplaySyncChanged() {
+    final activeScripture = DisplaySyncService.instance.state.activeScripture;
+    final liveRef = activeScripture?.reference ?? '';
+    if (liveRef.isNotEmpty && liveRef != _lastAutoScrolledRef) {
+      _lastAutoScrolledRef = liveRef;
+      _isSearchMode = false;
+      _searchResults = [];
+      _isSearching = false;
+      _pendingScrollRef = liveRef;
+      _searchController.text = liveRef;
+      _searchController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: liveRef.length,
+      );
+      if (mounted) setState(() {});
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _scrollToPending();
+        _scrollToActiveStepperVerse(liveRef);
+      });
+    }
   }
 
   /// Whether the current translation is the virtual Strong's interlinear.
@@ -247,15 +309,17 @@ class ScripturesViewState extends State<ScripturesView> {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       _searchSeq++;
-      if (_searchResults.isNotEmpty || _isSearching) {
+      if (_searchResults.isNotEmpty || _isSearching || _isSearchMode) {
         setState(() {
           _searchResults = [];
           _isSearching = false;
+          _isSearchMode = false;
         });
       }
       return;
     }
 
+    _isSearchMode = true;
     final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
     final debounceDuration = isDirectRef
         ? const Duration(milliseconds: 30)
@@ -274,6 +338,27 @@ class ScripturesViewState extends State<ScripturesView> {
     });
   }
 
+  void _onVerseChosen(VerseItem item) {
+    _debounceTimer?.cancel();
+    _searchSeq++;
+    _isSearchMode = false;
+    _searchResults = [];
+    _isSearching = false;
+    _searchController.text = item.reference;
+    _searchController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: item.reference.length,
+    );
+    _lastAutoScrolledRef = item.reference;
+    _pendingScrollRef = item.reference;
+    widget.onSelectVerse(item);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToPending();
+      _scrollToActiveStepperVerse(item.reference);
+    });
+    if (mounted) setState(() {});
+  }
+
   /// Enter in the search box: the top-ranked result is the one the operator
   /// wants, so push it to the display immediately. If the debounce hasn't
   /// fired yet (search still in flight), run the search right away and then
@@ -282,12 +367,15 @@ class ScripturesViewState extends State<ScripturesView> {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
     if (_searchResults.isNotEmpty) {
-      widget.onSelectVerse(_searchResults.first);
+      _onVerseChosen(_searchResults.first);
       return;
     }
     _debounceTimer?.cancel();
     final seq = ++_searchSeq;
-    setState(() => _isSearching = true);
+    setState(() {
+      _isSearching = true;
+      _isSearchMode = true;
+    });
     _runSearch(query).then((results) {
       if (!mounted || seq != _searchSeq) return;
       setState(() {
@@ -295,7 +383,7 @@ class ScripturesViewState extends State<ScripturesView> {
         _isSearching = false;
       });
       if (results.isNotEmpty) {
-        widget.onSelectVerse(results.first);
+        _onVerseChosen(results.first);
       }
     });
   }
@@ -316,7 +404,7 @@ class ScripturesViewState extends State<ScripturesView> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isSearchMode = _searchController.text.trim().isNotEmpty;
+    final isSearchMode = _isSearchMode && _searchController.text.trim().isNotEmpty;
     final displaySync = DisplaySyncService.instance;
 
     // The top controls (search, filters, dropdown) and speech strips do not
@@ -473,19 +561,6 @@ class ScripturesViewState extends State<ScripturesView> {
             builder: (context, _) {
               final activeScripture = displaySync.state.activeScripture;
 
-              // Auto-scroll the viewport when the live verse changes
-              // (e.g. arrow-key navigation across a chapter boundary).
-              final liveRef = activeScripture?.reference ?? '';
-              if (liveRef != _lastAutoScrolledRef) {
-                _lastAutoScrolledRef = liveRef;
-                if (!isSearchMode && liveRef.isNotEmpty) {
-                  _pendingScrollRef = liveRef;
-                  WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => _scrollToPending(),
-                  );
-                }
-              }
-
               return Column(
                 children: [
                   Expanded(
@@ -513,7 +588,7 @@ class ScripturesViewState extends State<ScripturesView> {
                                       return VerseCard(
                                         verse: item,
                                         isLive: isLive,
-                                        onTap: () => widget.onSelectVerse(item),
+                                        onTap: () => _onVerseChosen(item),
                                         onCopy: () => widget.onCopyVerse(item),
                                         interlinearWords: _interlinearFor(item),
                                         onTapStrongs: (id) =>
@@ -537,7 +612,7 @@ class ScripturesViewState extends State<ScripturesView> {
                                   child: VerseCard(
                                     verse: item,
                                     isLive: isLive,
-                                    onTap: () => widget.onSelectVerse(item),
+                                    onTap: () => _onVerseChosen(item),
                                     onCopy: () => widget.onCopyVerse(item),
                                     leading: VerseCardLeading.number,
                                     interlinearWords: _interlinearFor(item),
@@ -632,68 +707,97 @@ class ScripturesViewState extends State<ScripturesView> {
                                 padding: const EdgeInsets.only(left: 14),
                                 child: SizedBox(
                                   height: 28,
-                                  child: ListView.separated(
-                                    scrollDirection: Axis.horizontal,
-                                    itemCount: widget.chapterVerses.length,
-                                    separatorBuilder: (_, _) =>
-                                        const SizedBox(width: 4),
-                                    itemBuilder: (ctx, idx) {
-                                      final v = widget.chapterVerses[idx];
-                                      final isLive =
-                                          activeScripture.reference == v.reference;
-                                      return HoverBuilder(
-                                        builder: (context, isHovered) {
-                                          return GestureDetector(
-                                            onTap: () => widget.onSelectVerse(v),
-                                            child: AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 140,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                horizontal: 8,
-                                                vertical: 4,
-                                              ),
-                                              decoration: BoxDecoration(
-                                                color: isLive
-                                                    ? colors.primary
-                                                    : isHovered
-                                                        ? colors.border.withAlpha(
-                                                            context.isDark ? 30 : 22,
-                                                          )
-                                                        : colors.border.withAlpha(
-                                                            context.isDark ? 15 : 10,
-                                                          ),
-                                                borderRadius: BorderRadius.circular(6),
-                                                border: Border.all(
-                                                  color: isLive
-                                                      ? colors.primary
-                                                      : isHovered
-                                                          ? colors.border.withAlpha(
-                                                              context.isDark ? 50 : 40,
-                                                            )
-                                                          : colors.border.withAlpha(
-                                                              context.isDark ? 20 : 15,
-                                                            ),
+                                  child: Listener(
+                                    onPointerSignal: (pointerSignal) {
+                                      if (pointerSignal is PointerScrollEvent &&
+                                          _stepperScrollController.hasClients) {
+                                        final delta = pointerSignal.scrollDelta.dy != 0
+                                            ? pointerSignal.scrollDelta.dy
+                                            : pointerSignal.scrollDelta.dx;
+                                        if (delta != 0) {
+                                          final newOffset = (_stepperScrollController.offset + delta).clamp(
+                                            0.0,
+                                            _stepperScrollController.position.maxScrollExtent,
+                                          );
+                                          _stepperScrollController.jumpTo(newOffset);
+                                        }
+                                      }
+                                    },
+                                    child: ScrollConfiguration(
+                                      behavior: ScrollConfiguration.of(context).copyWith(
+                                        dragDevices: {
+                                          PointerDeviceKind.touch,
+                                          PointerDeviceKind.mouse,
+                                          PointerDeviceKind.trackpad,
+                                          PointerDeviceKind.stylus,
+                                        },
+                                      ),
+                                      child: ListView.separated(
+                                        controller: _stepperScrollController,
+                                        scrollDirection: Axis.horizontal,
+                                        physics: const ClampingScrollPhysics(),
+                                        itemCount: widget.chapterVerses.length,
+                                        separatorBuilder: (_, _) =>
+                                            const SizedBox(width: 4),
+                                        itemBuilder: (ctx, idx) {
+                                          final v = widget.chapterVerses[idx];
+                                          final isLive =
+                                              activeScripture.reference == v.reference;
+                                          return HoverBuilder(
+                                            builder: (context, isHovered) {
+                                              return GestureDetector(
+                                                onTap: () => _onVerseChosen(v),
+                                                child: AnimatedContainer(
+                                                  duration: const Duration(
+                                                    milliseconds: 140,
+                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 4,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: isLive
+                                                        ? colors.primary
+                                                        : isHovered
+                                                            ? colors.border.withAlpha(
+                                                                context.isDark ? 30 : 22,
+                                                              )
+                                                            : colors.border.withAlpha(
+                                                                context.isDark ? 15 : 10,
+                                                              ),
+                                                    borderRadius: BorderRadius.circular(6),
+                                                    border: Border.all(
+                                                      color: isLive
+                                                          ? colors.primary
+                                                          : isHovered
+                                                              ? colors.border.withAlpha(
+                                                                  context.isDark ? 50 : 40,
+                                                                )
+                                                              : colors.border.withAlpha(
+                                                                  context.isDark ? 20 : 15,
+                                                                ),
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    v.verse.toString(),
+                                                    style: OutfitStyle.get(
+                                                      fontSize: 11,
+                                                      fontWeight: isLive
+                                                          ? FontWeight.bold
+                                                          : FontWeight.w500,
+                                                      color: isLive
+                                                          ? colors.scaffoldBackground
+                                                          : colors.textSecondary,
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
-                                              child: Text(
-                                                v.verse.toString(),
-                                                style: OutfitStyle.get(
-                                                  fontSize: 11,
-                                                  fontWeight: isLive
-                                                      ? FontWeight.bold
-                                                      : FontWeight.w500,
-                                                  color: isLive
-                                                      ? colors.scaffoldBackground
-                                                      : colors.textSecondary,
-                                                ),
-                                              ),
-                                            ),
+                                              );
+                                            },
                                           );
                                         },
-                                      );
-                                    },
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),

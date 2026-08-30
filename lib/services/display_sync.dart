@@ -170,6 +170,25 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
+  /// Updates the cached active scripture payload without switching the live
+  /// content type if another presentation (e.g. splash, song, countdown) is currently on air.
+  void updateActiveScripture(VerseItem verse, {List<InterlinearWordData>? words}) {
+    if (_target.contentType == ContentType.scripture) {
+      if (words != null && words.isNotEmpty) {
+        setLiveVerseWithInterlinear(verse, showInterlinear: true, words: words);
+      } else {
+        setLiveVerse(verse);
+      }
+    } else {
+      _commit(
+        _target.copyWith(
+          activeScripture: verse,
+          interlinearWords: words,
+        ),
+      );
+    }
+  }
+
   /// Pushes a scripture verse live with optional interlinear data.
   /// When [showInterlinear] is true, the interlinear words are attached
   /// to the display state so the TV projector can render them inline.

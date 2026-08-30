@@ -20,7 +20,7 @@ import 'glass_input.dart';
 ///   onChanged: _onSearchChanged,
 /// )
 /// ```
-class GlassSearchField extends StatelessWidget {
+class GlassSearchField extends StatefulWidget {
   final TextEditingController controller;
   final String hintText;
   final ValueChanged<String>? onChanged;
@@ -34,6 +34,9 @@ class GlassSearchField extends StatelessWidget {
   /// Extra text style overrides.
   final double fontSize;
 
+  /// When true (default), focuses or taps on the search bar select all text.
+  final bool selectAllOnFocus;
+
   const GlassSearchField({
     super.key,
     required this.controller,
@@ -43,14 +46,66 @@ class GlassSearchField extends StatelessWidget {
     this.focusNode,
     this.isLoading = false,
     this.fontSize = 13.0,
+    this.selectAllOnFocus = true,
   });
+
+  @override
+  State<GlassSearchField> createState() => _GlassSearchFieldState();
+}
+
+class _GlassSearchFieldState extends State<GlassSearchField> {
+  FocusNode? _internalFocusNode;
+  FocusNode get _effectiveFocusNode => widget.focusNode ?? (_internalFocusNode ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _effectiveFocusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(GlassSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(_handleFocusChange);
+      _effectiveFocusNode.addListener(_handleFocusChange);
+    }
+  }
+
+  @override
+  void dispose() {
+    _effectiveFocusNode.removeListener(_handleFocusChange);
+    _internalFocusNode?.dispose();
+    super.dispose();
+  }
+
+  void _handleFocusChange() {
+    if (_effectiveFocusNode.hasFocus && widget.selectAllOnFocus && widget.controller.text.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_effectiveFocusNode.hasFocus) return;
+        widget.controller.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: widget.controller.text.length,
+        );
+      });
+    }
+  }
+
+  void _selectAll() {
+    if (widget.selectAllOnFocus && widget.controller.text.isNotEmpty) {
+      widget.controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: widget.controller.text.length,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
     Widget? suffix;
-    if (isLoading) {
+    if (widget.isLoading) {
       suffix = Padding(
         padding: const EdgeInsets.all(12),
         child: SizedBox(
@@ -59,27 +114,28 @@ class GlassSearchField extends StatelessWidget {
           child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
         ),
       );
-    } else if (controller.text.isNotEmpty) {
+    } else if (widget.controller.text.isNotEmpty) {
       suffix = IconButton(
         icon: const Icon(Icons.close, size: 15),
         color: colors.textMuted,
         splashRadius: 14,
         onPressed: () {
-          controller.clear();
-          onChanged?.call('');
+          widget.controller.clear();
+          widget.onChanged?.call('');
         },
       );
     }
 
     return TextField(
-      controller: controller,
-      focusNode: focusNode,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted != null ? (_) => onSubmitted!() : null,
-      style: OutfitStyle.get(fontSize: fontSize, color: colors.foreground),
+      controller: widget.controller,
+      focusNode: _effectiveFocusNode,
+      onTap: _selectAll,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted != null ? (_) => widget.onSubmitted!() : null,
+      style: OutfitStyle.get(fontSize: widget.fontSize, color: colors.foreground),
       decoration: glassInputDecoration(
         context: context,
-        hintText: hintText,
+        hintText: widget.hintText,
         prefixIcon: Icon(Icons.search, size: 17, color: colors.primary),
         suffixIcon: suffix,
       ),

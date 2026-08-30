@@ -23,6 +23,7 @@ class _BibleSearchWorker {
   /// Sends an FTS5 search query to the persistent background isolate.
   /// Returns `null` if the worker isolate is not available (triggering main isolate fallback).
   static Future<List<VerseItem>?> searchFts({
+    required String query,
     required String ftsQuery,
     required String searchCode,
     required String displayCode,
@@ -31,6 +32,7 @@ class _BibleSearchWorker {
   }) async {
     return _worker.sendRequest(message: {
       'type': 'search_fts',
+      'query': query,
       'ftsQuery': ftsQuery,
       'searchCode': searchCode,
       'displayCode': displayCode,
@@ -74,6 +76,7 @@ class _BibleSearchWorker {
         }
 
         try {
+          final query = message['query'] as String? ?? '';
           final ftsQuery = message['ftsQuery'] as String;
           final searchCode = message['searchCode'] as String;
           final displayCode = message['displayCode'] as String;
@@ -89,6 +92,7 @@ class _BibleSearchWorker {
 
           final String sql;
           final List<dynamic> params;
+          final fetchLimit = limit < 100 ? 100 : limit;
 
           if (searchCode == displayCode) {
             sql = '''
@@ -98,7 +102,7 @@ class _BibleSearchWorker {
               WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
               LIMIT ?
             ''';
-            params = [ftsQuery, searchCode, limit];
+            params = [ftsQuery, searchCode, fetchLimit];
           } else {
             sql = '''
               SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
@@ -108,11 +112,11 @@ class _BibleSearchWorker {
               WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
               LIMIT ?
             ''';
-            params = [displayCode, ftsQuery, searchCode, limit];
+            params = [displayCode, ftsQuery, searchCode, fetchLimit];
           }
 
           final ResultSet rows = db!.select(sql, params);
-          final List<Map<String, dynamic>> results = [];
+          final List<VerseItem> items = [];
           final Set<String> seenRefs = {};
 
           for (final row in rows) {
@@ -124,15 +128,18 @@ class _BibleSearchWorker {
             seenRefs.add(ref);
 
             final rawText = row['text'] as String;
-            results.add({
-              'reference': ref,
-              'book': bookName,
-              'chapter': ch,
-              'verse': v,
-              'text': BibleEngine.cleanVerseText(rawText),
-              'translation': displayCode,
-            });
+            items.add(VerseItem(
+              reference: ref,
+              book: bookName,
+              chapter: ch,
+              verse: v,
+              text: BibleEngine.cleanVerseText(rawText),
+              translation: displayCode,
+            ));
           }
+
+          final ranked = _BibleSearch._rankVerses(items, query);
+          final results = ranked.take(limit).map((v) => v.toJson()).toList();
 
           replyPort?.send({'id': id, 'results': results});
         } catch (e) {

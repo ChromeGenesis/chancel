@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../models/models.dart';
 import 'aho_corasick_spotter.dart';
 import 'bible_engine.dart';
 import 'display_sync.dart';

@@ -46,13 +46,29 @@ class _SongsViewState extends State<SongsView> {
         if (mounted) {
           _filterSongs();
           if (widget.selectedSong == null && _songEngine.songs.isNotEmpty) {
-            widget.onSelectSong(_songEngine.songs.first);
+            final activeSlide = DisplaySyncService.instance.state.activeSongSlide;
+            final activeSongId = activeSlide is LiveSongSlidePayload
+                ? activeSlide.songId
+                : (activeSlide is Map ? activeSlide['songId'] as String? : null);
+            final liveSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
+            final toSelect = (liveSong != null && _songEngine.songs.any((s) => s.id == liveSong.id))
+                ? liveSong
+                : _songEngine.songs.first;
+            widget.onSelectSong(toSelect);
           }
         }
       });
     } else {
       if (widget.selectedSong == null && _filteredSongs.isNotEmpty) {
-        widget.onSelectSong(_filteredSongs.first);
+        final activeSlide = DisplaySyncService.instance.state.activeSongSlide;
+        final activeSongId = activeSlide is LiveSongSlidePayload
+            ? activeSlide.songId
+            : (activeSlide is Map ? activeSlide['songId'] as String? : null);
+        final liveSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
+        final toSelect = (liveSong != null && _filteredSongs.any((s) => s.id == liveSong.id))
+            ? liveSong
+            : _filteredSongs.first;
+        widget.onSelectSong(toSelect);
       }
     }
   }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/models.dart';
 import 'bible_engine.dart';
 import 'database/app_database.dart';
 import 'database/database_seeder.dart';

@@ -9,6 +9,8 @@ import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
+import '../sidebar_schedule_tray.dart';
+
 /// Grid of saved photos with persistent library support. Tap to project full-screen.
 class MediaPhotosGrid extends StatefulWidget {
   final FocusNode? searchFocusNode;
@@ -62,6 +64,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   Widget build(BuildContext context) {
     var photos = List<String>.from(_mediaEngine.photoList);
     final state = _displaySync.state;
+    final colors = context.colors;
 
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
@@ -111,21 +114,41 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
                   itemCount: photos.length,
                   itemBuilder: (ctx, idx) {
                     final path = photos[idx];
+                    final fileName = path.split(Platform.pathSeparator).last;
                     final isLive =
                         state.isLive &&
                         !state.isClear &&
                         state.contentType == ContentType.photo &&
                         state.activePhotoPath == path;
 
-                    return _PhotoCardItem(
-                      path: path,
-                      isLive: isLive,
-                      onTap: () => _displaySync.setLivePhoto(path),
-                      onDelete: () {
-                        setState(() {
-                          _mediaEngine.removePhoto(path);
-                        });
-                      },
+                    final mediaItem = MediaItem(
+                      id: 'photo_${path.hashCode}',
+                      title: fileName,
+                      category: 'Photo',
+                      type: 'photo',
+                      imagePath: path,
+                    );
+
+                    return Draggable<MediaItem>(
+                      data: mediaItem,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: ScheduleDragFeedback(
+                          icon: Icons.image_outlined,
+                          title: fileName,
+                          color: colors.primary,
+                        ),
+                      ),
+                      child: _PhotoCardItem(
+                        path: path,
+                        isLive: isLive,
+                        onTap: () => _displaySync.setLivePhoto(path),
+                        onDelete: () {
+                          setState(() {
+                            _mediaEngine.removePhoto(path);
+                          });
+                        },
+                      ),
                     );
                   },
                 ),
