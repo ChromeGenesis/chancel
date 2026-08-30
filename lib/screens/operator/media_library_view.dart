@@ -107,35 +107,25 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
             Column(
               children: [
                 // ── Tab bar ───────────────────────────────────────────────────
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withAlpha(context.isDark ? 80 : 120),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: colors.border.withAlpha(context.isDark ? 30 : 20),
+                GlassTabBarShell(
+                  children: [
+                    MediaTabButton(
+                      icon: Icons.photo_library_outlined,
+                      label: 'Photos',
+                      isActive: _activeTab == _MediaLibraryTab.photos,
+                      onTap: () => setState(
+                        () => _activeTab = _MediaLibraryTab.photos,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      MediaTabButton(
-                        icon: Icons.photo_library_outlined,
-                        label: 'Photos',
-                        isActive: _activeTab == _MediaLibraryTab.photos,
-                        onTap: () => setState(
-                          () => _activeTab = _MediaLibraryTab.photos,
-                        ),
+                    MediaTabButton(
+                      icon: Icons.videocam_outlined,
+                      label: 'Videos',
+                      isActive: _activeTab == _MediaLibraryTab.videos,
+                      onTap: () => setState(
+                        () => _activeTab = _MediaLibraryTab.videos,
                       ),
-                      MediaTabButton(
-                        icon: Icons.videocam_outlined,
-                        label: 'Videos',
-                        isActive: _activeTab == _MediaLibraryTab.videos,
-                        onTap: () => setState(
-                          () => _activeTab = _MediaLibraryTab.videos,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
 
                 // ── Context Header / Sub-toggles ──────────────────────────────

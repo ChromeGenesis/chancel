@@ -139,45 +139,35 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
             Column(
               children: [
                 // ── Tab bar ───────────────────────────────────────────────────
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withAlpha(context.isDark ? 80 : 120),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: colors.border.withAlpha(context.isDark ? 30 : 20),
+                GlassTabBarShell(
+                  children: [
+                    MediaTabButton(
+                      icon: Icons.flare_rounded,
+                      label: 'Splash',
+                      isActive: _activeTab == _ServiceDeckTab.templates,
+                      onTap: () => setState(
+                        () => _activeTab = _ServiceDeckTab.templates,
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      MediaTabButton(
-                        icon: Icons.flare_rounded,
-                        label: 'Splash',
-                        isActive: _activeTab == _ServiceDeckTab.templates,
-                        onTap: () => setState(
-                          () => _activeTab = _ServiceDeckTab.templates,
-                        ),
+                    const SizedBox(width: 4),
+                    MediaTabButton(
+                      icon: Icons.timer_outlined,
+                      label: 'Countdowns',
+                      isActive: _activeTab == _ServiceDeckTab.countdowns,
+                      onTap: () => setState(
+                        () => _activeTab = _ServiceDeckTab.countdowns,
                       ),
-                      const SizedBox(width: 4),
-                      MediaTabButton(
-                        icon: Icons.timer_outlined,
-                        label: 'Countdowns',
-                        isActive: _activeTab == _ServiceDeckTab.countdowns,
-                        onTap: () => setState(
-                          () => _activeTab = _ServiceDeckTab.countdowns,
-                        ),
+                    ),
+                    const SizedBox(width: 4),
+                    MediaTabButton(
+                      icon: Icons.campaign_outlined,
+                      label: 'Alerts',
+                      isActive: _activeTab == _ServiceDeckTab.alerts,
+                      onTap: () => setState(
+                        () => _activeTab = _ServiceDeckTab.alerts,
                       ),
-                      const SizedBox(width: 4),
-                      MediaTabButton(
-                        icon: Icons.campaign_outlined,
-                        label: 'Alerts',
-                        isActive: _activeTab == _ServiceDeckTab.alerts,
-                        onTap: () => setState(
-                          () => _activeTab = _ServiceDeckTab.alerts,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
 
                 // ── Context Header / Sub-toggles ──────────────────────────────

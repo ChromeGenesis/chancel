@@ -29,3 +29,4 @@ export 'shared/song_list_tile.dart';
 export 'shared/highlighted_text.dart';
 export 'shared/interlinear_text.dart';
 export 'shared/media_grid_toolbar.dart';
+export 'shared/glass_tab_bar_shell.dart';
