@@ -12,7 +12,6 @@ class _BibleVectorSearch {
   // Semantic Vector Search Runtime
   static OrtSession? _ortSession;
   static Map<String, int>? _vocab;
-  static Float32List? _verseVectorsFloat32;
   static List<String>? _verseRefs;
   static bool _isVectorEngineLoaded = false;
   static bool _isLoadingVectors = false;
@@ -53,27 +52,21 @@ class _BibleVectorSearch {
       final List<dynamic> refsRaw = json.decode(refsStr);
       _verseRefs = refsRaw.map((e) => e.toString()).toList();
 
-      // 5. Load Binary Vectors (float16 to float32 expansion)
+      // 5. Load Binary Vectors — kept as raw float16 bytes; the float16 →
+      //    float32 expansion (~12M elements) runs inside the worker isolate
+      //    so the main isolate never does it or holds the 48MB result.
       final vectorBytes = await rootBundle.load(AppAssets.bibleVectorsBin);
-      final byteData = vectorBytes.buffer.asByteData(
+      final rawVectors = vectorBytes.buffer.asUint8List(
         vectorBytes.offsetInBytes,
         vectorBytes.lengthInBytes,
       );
-      final totalElements = vectorBytes.lengthInBytes ~/ 2;
-      final f32 = Float32List(totalElements);
-
-      for (int i = 0; i < totalElements; i++) {
-        final uint16 = byteData.getUint16(i * 2, Endian.little);
-        f32[i] = _halfToFloat(uint16);
-      }
-      _verseVectorsFloat32 = f32;
       _isVectorEngineLoaded = true;
 
       // 6. Spawn the background worker so inference + scoring never block the
       //    UI thread. A failure here only disables the semantic tier (topic +
       //    keyword tiers still answer the query), so it must never surface to
       //    the caller.
-      unawaited(_spawnWorker());
+      unawaited(_spawnWorker(rawVectors));
     } catch (e) {
       Logger.info('Vector Engine loading info/fallback: $e');
     } finally {
@@ -82,7 +75,10 @@ class _BibleVectorSearch {
   }
 
   /// Spawns the worker isolate and ships it the model handle + index data.
-  static Future<void> _spawnWorker() async {
+  /// [rawVectors] is the float16 vector index; the worker expands it to
+  /// float32 so the heavy loop and the resulting buffer stay off the UI
+  /// thread entirely.
+  static Future<void> _spawnWorker(Uint8List rawVectors) async {
     try {
       final receivePort = ReceivePort();
       await Isolate.spawn(_vectorSearchWorkerEntry, receivePort.sendPort);
@@ -99,17 +95,15 @@ class _BibleVectorSearch {
         'type': 'init',
         'session': _ortSession!.address,
         'vocab': _vocab,
-        'vectors': _verseVectorsFloat32,
+        'vectorsRaw': rawVectors,
         'refs': _verseRefs,
         'dim': 384,
         'maxLen': 64,
       });
       // SendPort.send eagerly copies the message, so the main isolate's
-      // ~48MB float32 copy is now dead weight — the worker owns the only
-      // copy the search path uses. Drop it so it can be GC'd. (There is no
-      // sync fallback anymore: an unready worker just skips the semantic
-      // tier, so nothing else reads this buffer.)
-      _verseVectorsFloat32 = null;
+      // raw-bytes copy is now dead weight and goes out of scope here. (There
+      // is no sync fallback: an unready worker just skips the semantic tier,
+      // so nothing else reads this buffer.)
       _workerReady =
           await receivePort.first.timeout(const Duration(seconds: 15)) ==
           'ready';
@@ -144,7 +138,7 @@ class _BibleVectorSearch {
         if (type == 'init') {
           session = OrtSession.fromAddress(message['session'] as int);
           vocab = (message['vocab'] as Map).cast<String, int>();
-          vectors = message['vectors'] as Float32List;
+          vectors = _expandHalfFloats(message['vectorsRaw'] as Uint8List);
           refs = (message['refs'] as List).cast<String>();
           dim = message['dim'] as int;
           maxLen = message['maxLen'] as int;
@@ -314,6 +308,19 @@ class _BibleVectorSearch {
           : double.nan;
     }
     return (s == 1 ? -1.0 : 1.0) * math.pow(2, e - 15) * (1.0 + f / 1024.0);
+  }
+
+  /// Expands a little-endian float16 buffer to float32. Runs inside the
+  /// worker isolate at init so the ~12M-element loop never executes on (or
+  /// holds its result in) the main isolate.
+  static Float32List _expandHalfFloats(Uint8List raw) {
+    final byteData = ByteData.sublistView(raw);
+    final totalElements = raw.lengthInBytes ~/ 2;
+    final f32 = Float32List(totalElements);
+    for (int i = 0; i < totalElements; i++) {
+      f32[i] = _halfToFloat(byteData.getUint16(i * 2, Endian.little));
+    }
+    return f32;
   }
 
   /// Runs on-device embedding inference for a query and returns top matching
