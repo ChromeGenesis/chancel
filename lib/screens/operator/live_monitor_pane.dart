@@ -228,8 +228,14 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
               const SizedBox(height: 10),
 
               // 2. Live Confidence Box / TV Monitor Preview
+              // Height runs slightly taller than 16:9 (exact 16:9 of the
+              // 302px content width would be 170px) so the centered 16:9
+              // preview stage gets vertical breathing room — the theme
+              // background fills the extra space, no letterboxing. The
+              // stage stays width-bound, so line wrapping still mirrors
+              // the projector exactly.
               Container(
-                height: 189,
+                height: 200,
                 width: double.infinity,
                 clipBehavior: Clip.antiAlias,
                 decoration:
@@ -262,7 +268,7 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                                       state.churchSplash.hasPhoto) ||
                                   state.contentType == ContentType.video)
                               ? EdgeInsets.zero
-                              : const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           child: Center(child: MonitorScreenPreview(state: state)),
                         ),
                       ),

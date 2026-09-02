@@ -93,9 +93,10 @@ class MonitorScreenPreview extends StatelessWidget {
 
     final theme = state.theme;
 
-    // Preview: 0.38x fonts sized to fill the Live Monitor pane via
-    // FittedBox(fit: BoxFit.contain) which scales both UP and DOWN to
-    // fill the available space proportionally — no overflow, no scrolling.
+    // Preview: 0.38x fonts rendered on a 720×405 stage (0.375× the
+    // projector surface) via FittedBox(fit: BoxFit.contain) — the stage
+    // fills the Live Monitor pane and wrapping/proportions mirror the
+    // projector exactly.
     // Fullscreen: projector-scale fonts rendered on a 1920×1080 TV surface
     // so line wrapping and proportions match the physical projector exactly.
     final baseFont = DisplayThemeRenderer.getBaseFontSize(
@@ -106,6 +107,17 @@ class MonitorScreenPreview extends StatelessWidget {
       theme.headerSize,
       baseFont,
       isPreview: isPreview,
+    );
+
+    // Projector-scale metrics for sparse content rendered in fill mode
+    // (splash, countdown, media): those renderers size themselves from the
+    // fonts they're handed, so full-size metrics on the 0.375× stage make
+    // them proportionally identical to the projector output instead of
+    // preview-small glyphs floating in an oversized block.
+    final tvBaseFont = DisplayThemeRenderer.getBaseFontSize(theme.fontSize);
+    final tvHeaderFont = DisplayThemeRenderer.getHeaderFontSize(
+      theme.headerSize,
+      tvBaseFont,
     );
 
     double multiplier = 1.0;
@@ -144,7 +156,8 @@ class MonitorScreenPreview extends StatelessWidget {
         calculatedHeaderSize: calculatedHeaderSize,
         calculatedSubSize: calculatedSubSize,
         calculatedBodySize: calculatedBodySize,
-        headerFont: headerFont,
+        tvBaseFont: tvBaseFont,
+        tvHeaderFont: tvHeaderFont,
       ),
     );
 
@@ -177,32 +190,37 @@ class MonitorScreenPreview extends StatelessWidget {
     return mainPreview;
   }
 
-  /// Preview: FittedBox(contain) scales content UP or DOWN to fill the
-  /// Live Monitor pane proportionally. Fullscreen: renders onto a true
-  /// 1920×1080 TV surface so layout matches the projector exactly.
-  Widget _fitSurface(Widget child) {
-    if (isPreview) {
-      return FittedBox(
-        fit: BoxFit.contain,
-        alignment: Alignment.center,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 290),
-          child: child,
-        ),
-      );
-    }
-    // Fullscreen TV preview pop-out: 1920×1080 surface scaled to fit.
+  /// Both surfaces render on a 16:9 stage so layout matches the projector:
+  /// fullscreen uses the true 1920×1080 TV surface; the live-monitor pane
+  /// uses a 720×405 stage (exactly 0.375× — matching the 0.38 preview font
+  /// scale). Content lays out at its natural size inside the stage, then
+  /// the inner FittedBox applies a content-aware fit:
+  ///  - dense content (scripture, song lyrics): BoxFit.scaleDown — wraps at
+  ///    the content width and only ever shrinks to fit, never grows.
+  ///  - sparse content (splash, countdown, media title cards) with
+  ///    [fill]: BoxFit.contain — scales UP to fill the stage the same way
+  ///    the projector's Screen Fill does, and still shrinks if oversized.
+  /// Either way content can never overflow or clip.
+  Widget _fitSurface(Widget child, {bool fill = false}) {
     return FittedBox(
       fit: BoxFit.contain,
+      alignment: Alignment.center,
       child: SizedBox(
-        width: 1920,
-        height: 1080,
+        width: isPreview ? 720 : 1920,
+        height: isPreview ? 405 : 1080,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 96, vertical: 56),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1728),
-              child: child,
+            padding: EdgeInsets.symmetric(
+              horizontal: isPreview ? 16 : 96,
+              vertical: isPreview ? 10 : 56,
+            ),
+            child: FittedBox(
+              fit: fill ? BoxFit.contain : BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: isPreview ? 672 : 1728),
+                child: child,
+              ),
             ),
           ),
         ),
@@ -216,7 +234,8 @@ class MonitorScreenPreview extends StatelessWidget {
     required double calculatedHeaderSize,
     required double calculatedSubSize,
     required double calculatedBodySize,
-    required double headerFont,
+    required double tvBaseFont,
+    required double tvHeaderFont,
   }) {
     // Scripture reuses the TV renderer so the monitor preview shows exactly
     // what the projector shows — including Strong's interlinear and the
@@ -224,10 +243,9 @@ class MonitorScreenPreview extends StatelessWidget {
     if (state.contentType == ContentType.scripture &&
         state.activeScripture != null) {
       final scripture = Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 16.0,
-          vertical: 8.0,
-        ),
+        padding: isPreview
+            ? const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0)
+            : const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
         child: TvScriptureRender(
           state: state,
           calculatedHeaderSize: calculatedHeaderSize,
@@ -329,7 +347,7 @@ class MonitorScreenPreview extends StatelessWidget {
                     state.activeMedia!.titleText!,
                     textAlign: TextAlign.center,
                     style: DisplayThemeRenderer.getTextStyle(
-                      fontSize: calculatedHeaderSize * 1.1,
+                      fontSize: tvHeaderFont * 1.1,
                       fontWeight: FontWeight.w900,
                       color: DisplayThemeRenderer.getHeaderColor(state),
                       fontFamily: theme.fontFamily,
@@ -343,7 +361,7 @@ class MonitorScreenPreview extends StatelessWidget {
                     state.activeMedia!.subtitleText!,
                     textAlign: TextAlign.center,
                     style: DisplayThemeRenderer.getTextStyle(
-                      fontSize: calculatedBodySize,
+                      fontSize: tvBaseFont,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
                       fontFamily: theme.fontFamily,
@@ -355,21 +373,23 @@ class MonitorScreenPreview extends StatelessWidget {
       );
       return Center(
         key: ValueKey('prev_media_${state.activeMedia!.id}'),
-        child: _fitSurface(mediaContent),
+        child: _fitSurface(mediaContent, fill: true),
       );
     } else if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
+      // Projector sizing (isPreview: false unlocks the real digit/ring
+      // constants); the stage's fill fit scales it to output proportions.
       final countdown = TvCountdownRender(
         state: state,
-        calculatedHeaderSize: calculatedHeaderSize,
-        calculatedBodySize: calculatedBodySize,
-        isPreview: isPreview,
+        calculatedHeaderSize: tvHeaderFont,
+        calculatedBodySize: tvBaseFont,
+        isPreview: false,
       );
       return KeyedSubtree(
         key: ValueKey(
           'prev_countdown_${state.activeCountdown!.id}_${state.activeCountdown!.style}',
         ),
-        child: _fitSurface(countdown),
+        child: _fitSurface(countdown, fill: true),
       );
     } else if (state.contentType == ContentType.photo &&
         state.activePhotoPath.isNotEmpty) {
@@ -410,13 +430,14 @@ class MonitorScreenPreview extends StatelessWidget {
           child: ChurchSplashView(
             logo: state.churchSplash,
             fontFamily: theme.fontFamily,
-            nameFontSize: headerFont,
-            taglineFontSize: headerFont * 0.5,
+            nameFontSize: tvHeaderFont,
+            taglineFontSize: tvHeaderFont * 0.5,
             emblemSize: 44,
             fullscreenPhoto: true,
             zoom: state.imageZoom,
           ),
         ),
+        fill: true,
       ),
     );
   }
