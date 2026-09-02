@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,8 @@ class DisplaySyncService extends ChangeNotifier {
   static final DisplaySyncService instance = DisplaySyncService._();
 
   static const String _storageKey = 'rhema_display_state';
+  static const Duration _persistDelay = Duration(milliseconds: 800);
+  Timer? _persistTimer;
   DisplayState _state = DisplayState();
 
   // ── Preview-only mode ──────────────────────────────────────────────────
@@ -97,14 +100,31 @@ class DisplaySyncService extends ChangeNotifier {
 
   Future<void> _saveState() async {
     final jsonStr = json.encode(_state.toJson());
+    notifyListeners();
+    _broadcastToSubWindows(jsonStr);
+    // Debounce the disk write: rapid mutations (slide changes, countdown
+    // tweaks, alert updates) would otherwise serialize + write prefs on every
+    // single commit. UI update + projector broadcast above stay immediate;
+    // only persistence coalesces. Flushed on window close (flushPendingSave).
+    _persistTimer?.cancel();
+    _persistTimer = Timer(_persistDelay, () => _writeStateToDisk(jsonStr));
+  }
+
+  /// Writes any pending debounced save to disk immediately. Called on app
+  /// exit so the last mutation inside the debounce window is not lost.
+  void flushPendingSave() {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    _writeStateToDisk(json.encode(_state.toJson()));
+  }
+
+  Future<void> _writeStateToDisk(String jsonStr) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_storageKey, jsonStr);
     } catch (e) {
       Logger.error('Error saving display state: $e');
     }
-    notifyListeners();
-    _broadcastToSubWindows(jsonStr);
   }
 
   Future<void> _broadcastToSubWindows(String jsonStr) async {

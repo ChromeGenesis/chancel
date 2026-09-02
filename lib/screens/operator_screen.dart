@@ -165,6 +165,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   @override
   void onWindowClose() async {
+    _displaySync.flushPendingSave();
+
     // Hide immediately so UI feels instantaneous to user
     try {
       await windowManager.hide();
