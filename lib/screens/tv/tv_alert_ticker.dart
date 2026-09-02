@@ -26,6 +26,10 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   double _measuredTextWidth = 0.0;
   double _lastContainerWidth = 0.0;
 
+  /// Every TextPainter created by [_setupMarquee]; disposed all at once in
+  /// [dispose] since marquee re-setup creates a fresh measurement each time.
+  final List<TextPainter> _measurementPainters = [];
+
   @override
   void initState() {
     super.initState();
@@ -72,6 +76,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
       textDirection: TextDirection.ltr,
       maxLines: 1,
     )..layout();
+    _measurementPainters.add(textPainter);
 
     _measuredTextWidth = textPainter.width;
     final totalDistance = _lastContainerWidth + _measuredTextWidth + 40;
@@ -93,6 +98,12 @@ class _TvAlertTickerState extends State<TvAlertTicker>
 
   @override
   void dispose() {
+    // _setupMarquee re-runs on width changes and alert updates, so every
+    // measurement TextPainter it created must be released here.
+    for (final painter in _measurementPainters) {
+      painter.dispose();
+    }
+    _measurementPainters.clear();
     _controller.dispose();
     super.dispose();
   }

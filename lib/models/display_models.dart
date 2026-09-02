@@ -441,3 +441,13 @@ String formatDurationMs(int ms) {
   }
   return '$min:$sec';
 }
+
+/// Formats a timestamp as a local HH:mm:ss clock string (SSOT). Used for
+/// citation/transcript timestamps; replaces the fragile
+/// `DateTime.toString().substring(11, 19)` slice.
+String formatClock(DateTime t) {
+  final h = t.hour.toString().padLeft(2, '0');
+  final m = t.minute.toString().padLeft(2, '0');
+  final s = t.second.toString().padLeft(2, '0');
+  return '$h:$m:$s';
+}

@@ -131,15 +131,20 @@ class DisplaySyncService extends ChangeNotifier {
     try {
       final current = await WindowController.fromCurrentEngine();
       final windows = await WindowController.getAll();
+      // Fire all broadcasts concurrently — one stalled projector window must
+      // not add its 1.5s timeout to every other window's delivery.
       for (final wc in windows) {
         if (wc.windowId == current.windowId) continue;
-        try {
-          await wc
+        unawaited(
+          wc
               .invokeMethod('sync_display_state', jsonStr)
-              .timeout(const Duration(milliseconds: 1500));
-        } catch (e) {
-          Logger.error('Display broadcast to ${wc.windowId} failed: $e');
-        }
+              .timeout(const Duration(milliseconds: 1500))
+              .then(
+                (_) {},
+                onError: (Object e) =>
+                    Logger.error('Display broadcast to ${wc.windowId} failed: $e'),
+              ),
+        );
       }
     } catch (e) {
       // Ignored if single window or IPC is not available

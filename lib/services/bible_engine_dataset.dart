@@ -71,6 +71,14 @@ class _BibleDataset {
     await _initDatabase();
   }
 
+  /// Pre-builds the inverted index for [code] so the first spoken-content
+  /// detection or ranked search doesn't pay the ~31k-verse index build on the
+  /// UI isolate mid-service. Called from [BibleEngine.preWarmTranslations]
+  /// while the app is still initializing.
+  static void preWarmIndex(String code) {
+    _ensureIndexed(code);
+  }
+
   /// Lazily builds or loads full-text search index for a translation.
   static List<IndexedVerse> _ensureIndexed(String code) {
     if (_indexedByTranslation.containsKey(code)) {

@@ -5,6 +5,7 @@ import 'package:record/record.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as ws_status;
+import '../models/models.dart';
 import 'logger.dart';
 
 class TranscriptItem {
@@ -268,7 +269,7 @@ class DeepgramLiveService {
     final text = _utteranceBuffer.trim();
     _utteranceBuffer = '';
     if (text.isEmpty) return;
-    final now = DateTime.now().toLocal().toString().substring(11, 19);
+    final now = formatClock(DateTime.now());
     onTranscript(TranscriptItem(text: text, time: now, isFinal: true));
   }
 

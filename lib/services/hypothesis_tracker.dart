@@ -59,6 +59,16 @@ class HypothesisTracker {
   /// Maximum number of live hypotheses tracked simultaneously.
   static const int _maxHypotheses = 10;
 
+  /// Strength ranking for [SpotterMatchKind]: a resolved verse reference is
+  /// the strongest evidence, then a famous key-phrase, then exact/fuzzy book
+  /// mentions. (The enum's declaration order is NOT a strength order.)
+  static int _kindRank(SpotterMatchKind kind) => switch (kind) {
+    SpotterMatchKind.verseRef => 3,
+    SpotterMatchKind.keyPhrase => 2,
+    SpotterMatchKind.exactBook => 1,
+    SpotterMatchKind.fuzzyBook => 0,
+  };
+
   /// Compounding factor applied to each new hit: new = existing + newScore × (1 − existing).
   static const double _compoundFactor = 1.0;
 
@@ -98,7 +108,7 @@ class HypothesisTracker {
                 .clamp(0.0, 1.0);
         existing.hitCount++;
         existing.lastSeen = DateTime.now();
-        if (match.score > existing.strongestKind.index.toDouble()) {
+        if (_kindRank(match.kind) > _kindRank(existing.strongestKind)) {
           existing.strongestKind = match.kind;
         }
         // Upgrade to full verse resolution if we now have one.

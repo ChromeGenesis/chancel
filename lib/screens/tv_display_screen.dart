@@ -94,28 +94,53 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   // ── IPC helpers ─────────────────────────────────────────────────────────
-  /// Sends an IPC call to the first non-self window (the main operator window).
-  /// Returns the result cast to [T], or null on any error / timeout.
+  /// Cached main-window handle. Window enumeration on the platform channel is
+  /// too slow to repeat per video-progress report (every 250 ms), so it is
+  /// resolved once and re-resolved only after a failed send.
+  WindowController? _mainWindow;
+  String? _selfWindowId;
+
+  Future<WindowController?> _resolveMainWindow() async {
+    try {
+      _selfWindowId ??= (await WindowController.fromCurrentEngine()).windowId;
+      if (_mainWindow == null) {
+        final windows = await WindowController.getAll();
+        for (final wc in windows) {
+          if (wc.windowId != _selfWindowId) {
+            _mainWindow = wc;
+            break;
+          }
+        }
+      }
+    } catch (_) {}
+    return _mainWindow;
+  }
+
+  /// Sends an IPC call to the main operator window. Returns the result cast
+  /// to [T], or null on any error / timeout.
   Future<T?> _sendToMainWindow<T>(
     String method, [
     Map<String, dynamic>? args,
   ]) async {
+    var target = await _resolveMainWindow();
+    if (target == null) return null;
     try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
-        try {
-          final result = await wc
-              .invokeMethod<T>(method, args)
-              .timeout(const Duration(milliseconds: 1500));
-          return result;
-        } catch (_) {
-          continue;
-        }
+      return await target
+          .invokeMethod<T>(method, args)
+          .timeout(const Duration(milliseconds: 1500));
+    } catch (_) {
+      // Stale handle (e.g. main window recreated) — re-resolve once, retry.
+      _mainWindow = null;
+      target = await _resolveMainWindow();
+      if (target == null) return null;
+      try {
+        return await target
+            .invokeMethod<T>(method, args)
+            .timeout(const Duration(milliseconds: 1500));
+      } catch (_) {
+        return null;
       }
-    } catch (_) {}
-    return null;
+    }
   }
 
   Future<void> _sendVideoProgress(int posMs, int durMs, bool playing) async {
@@ -299,7 +324,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   Widget _buildVideoPlayer(String path) {
-    _playVideo(path);
+    // Pure render only — opening/switching the player is a side effect driven
+    // from _onStateChange so build stays re-entrant.
     return Video(
       controller: _videoController,
       fit: BoxFit.contain,
@@ -312,12 +338,12 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
 
   void _onStateChange() {
     final state = _displaySync.state;
-    if (state.contentType != ContentType.video ||
-        state.activeVideoPath.isEmpty) {
-      if (_currentVideoPath.isNotEmpty) {
-        _currentVideoPath = '';
-        _player.stop();
-      }
+    if (state.contentType == ContentType.video &&
+        state.activeVideoPath.isNotEmpty) {
+      _playVideo(state.activeVideoPath);
+    } else if (_currentVideoPath.isNotEmpty) {
+      _currentVideoPath = '';
+      _player.stop();
     }
     if (mounted) setState(() {});
   }

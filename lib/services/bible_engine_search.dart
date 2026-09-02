@@ -157,7 +157,7 @@ class _BibleSearch {
     }
 
     final now = DateTime.now();
-    final timeStr = now.toLocal().toString().substring(11, 19);
+    final timeStr = formatClock(now);
 
     // Map reference -> best scored citation
     final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};

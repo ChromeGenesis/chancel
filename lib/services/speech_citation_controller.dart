@@ -170,7 +170,7 @@ class SpeechCitationController {
     if (_disposed) return;
 
     final now = DateTime.now();
-    final timeStr = now.toLocal().toString().substring(11, 19);
+    final timeStr = formatClock(now);
     final citation = DetectedCitation(
       id: '${ref}_${now.millisecondsSinceEpoch}',
       reference: ref,

@@ -217,6 +217,11 @@ class BibleEngine {
     if (code != 'KJV') {
       await _BibleDataset.loadBibleDataset('KJV');
     }
+    // Pre-build the inverted indexes for the active translation + KJV so the
+    // first spoken-content detection doesn't pay the ~31k-verse index build
+    // on the UI isolate mid-service.
+    _BibleDataset.preWarmIndex(code);
+    if (code != 'KJV') _BibleDataset.preWarmIndex('KJV');
     unawaited(_BibleTopics._ensureTopicsLoaded());
     // Build the Aho-Corasick fast-path automaton once. Idempotent — safe to
     // call repeatedly; subsequent calls are no-ops.

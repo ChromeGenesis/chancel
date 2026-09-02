@@ -1,6 +1,160 @@
 import '../models/models.dart';
 
 class BibleSpeechParser {
+  // ── Pre-compiled patterns ──────────────────────────────────────────────
+  // Everything in this class runs per transcript line and per search query,
+  // on the UI isolate. Compiling regexes per call is measurable waste, so
+  // they are built exactly once here.
+
+  static final RegExp _sentenceEnd = RegExp(
+    r'[.!?]["'
+    "'"
+    r'”)]*\s*$',
+  );
+
+  static final RegExp _digitTail = RegExp(
+    r'\d{1,3}\s*$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _joinedLetterDigits = RegExp(r'([a-z]{3,})(\d+)');
+
+  static final RegExp _whitespaceRun = RegExp(r'\s+');
+
+  static final List<(RegExp, String)> _misrecognitions = [
+    (
+      RegExp(r'\bfarmer\s*mint\b|\bfarm\s*a\s*mint\b|\bfarma\s*ment\b'),
+      'firmament',
+    ),
+    (
+      RegExp(r'\bmilk\s*is\s*a\s*deck\b|\bmel\s*keys\s*a\s*deck\b'),
+      'melchizedek',
+    ),
+    (RegExp(r'\bhave\s*a\s*cook\b'), 'habakkuk'),
+    (RegExp(r'\btester\s*mint\b'), 'testament'),
+    (RegExp(r'\bhallelu(?:jah|iah)\b'), 'alleluia'),
+    // "Jacob's so called face to face" ← "Jacob saw God face to face"
+    // (Genesis 32:30). Guarded to the Jacob idiom so ordinary uses of
+    // "so-called" in speech are left untouched.
+    (RegExp(r"\bjacob'?s\s+so\s*-?\s*called\b"), 'jacob saw god'),
+  ];
+
+  static final List<(RegExp, String)> _spokenKeywords = [
+    (RegExp(r'[,;]'), ' '),
+    (RegExp(r'\bfirst\b|\b1st\b'), '1'),
+    (RegExp(r'\bsecond\b|\b2nd\b'), '2'),
+    (RegExp(r'\bthird\b|\b3rd\b'), '3'),
+    (RegExp(r'\bfourth\b|\b4th\b'), '4'),
+    (RegExp(r'\bfifth\b|\b5th\b'), '5'),
+    (RegExp(r'\bchapter\b|\bchap\b|\bch\b\.?'), ' '),
+    (RegExp(r'\bverses?\b|\bver\b\.?|\bv\b\.?'), ':'),
+    (RegExp(r'\bthrough\b|\bthru\b|\bto\b|\btill\b|\buntil\b'), '-'),
+    (RegExp(r'\band\b'), ' '),
+  ];
+
+  static const Map<String, int> _tensWords = {
+    'twenty': 20,
+    'thirty': 30,
+    'forty': 40,
+    'fourty': 40,
+    'fifty': 50,
+    'sixty': 60,
+    'seventy': 70,
+    'eighty': 80,
+    'ninety': 90,
+  };
+
+  static const Map<String, int> _unitWords = {
+    'zero': 0,
+    'one': 1,
+    'two': 2,
+    'three': 3,
+    'four': 4,
+    'five': 5,
+    'six': 6,
+    'seven': 7,
+    'eight': 8,
+    'nine': 9,
+    'ten': 10,
+    'eleven': 11,
+    'twelve': 12,
+    'thirteen': 13,
+    'fourteen': 14,
+    'fifteen': 15,
+    'sixteen': 16,
+    'seventeen': 17,
+    'eighteen': 18,
+    'nineteen': 19,
+  };
+
+  static final RegExp _compoundNumbers = RegExp(
+    r'\b(twenty|thirty|forty|fourty|fifty|sixty|seventy|eighty|ninety)'
+    r'[-\s]+(one|two|three|four|five|six|seven|eight|nine)\b',
+  );
+
+  static final RegExp _tensWord = RegExp(
+    r'\b(twenty|thirty|forty|fourty|fifty|sixty|seventy|eighty|ninety)\b',
+  );
+
+  static final RegExp _unitWord = RegExp(
+    r'\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|'
+    r'twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\b',
+  );
+
+  static final RegExp _hundredsPhrase = RegExp(
+    r'\b(\d{1,2})\s*hundred\s*(\d{1,2})?\b',
+  );
+
+  static final RegExp _hundredWord = RegExp(r'\bhundred\b');
+
+  /// "Book C:V[-V]" style reference string (used by parseReferenceString).
+  static final RegExp _refString = RegExp(
+    r'^(.+?)\s+(\d+)(?:[:.,\s]+(\d+))?(?:\s*-\s*(\d+))?$',
+  );
+
+  /// Pre-compiled reference patterns per book alias, in kBibleBooks order.
+  /// detectBibleReferences runs on every finalized transcript line and used
+  /// to recompile 2–3 regexes per alias (~66 books × several aliases) per
+  /// call — the hottest waste in the speech pipeline. Built once, lazily.
+  static List<({
+    BibleBookMeta book,
+    RegExp standard,
+    RegExp undelimited,
+    RegExp chapterOnly,
+  })>? _aliasPatterns;
+
+  static List<({
+    BibleBookMeta book,
+    RegExp standard,
+    RegExp undelimited,
+    RegExp chapterOnly,
+  })> get _refPatterns {
+    var patterns = _aliasPatterns;
+    if (patterns == null) {
+      patterns = [
+        for (final book in kBibleBooks)
+          for (final alias in book.aliases)
+            (
+              book: book,
+              standard: RegExp(
+                '\\b${RegExp.escape(alias)}\\s*[:.,]?\\s*(\\d{1,3})(?:\\s*[:.,\\s]\\s*|\\s+)(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?',
+                caseSensitive: false,
+              ),
+              undelimited: RegExp(
+                '\\b${RegExp.escape(alias)}\\s*[:.,]?\\s*(\\d{2,6})\\b',
+                caseSensitive: false,
+              ),
+              chapterOnly: RegExp(
+                '\\b${RegExp.escape(alias)}\\s+(\\d{1,3})(?!\\s*[:.,\\s]\\d|\\d)',
+                caseSensitive: false,
+              ),
+            ),
+      ];
+      _aliasPatterns = patterns;
+    }
+    return patterns;
+  }
+
   static BibleBookMeta? findBook(String? nameOrAlias) {
     if (nameOrAlias == null || nameOrAlias.trim().isEmpty) return null;
     final clean = nameOrAlias.trim().toLowerCase();
@@ -25,19 +179,14 @@ class BibleSpeechParser {
 
     // 1. No sentence-final punctuation → the utterance continues.
     //    (Deepgram smart_format adds terminal punctuation to finished lines.)
-    if (!RegExp(
-      r'[.!?]["'
-      "'"
-      r'”)]*\s*$',
-    ).hasMatch(t)) {
+    if (!_sentenceEnd.hasMatch(t)) {
       return true;
     }
 
     // 2. Short line ending in a number → likely the tail of a split
     //    reference (e.g. "verse 22", "3 10") that needs the book/verse from
     //    the preceding line to make sense.
-    if (t.length <= 30 &&
-        RegExp(r'\d{1,3}\s*$', caseSensitive: false).hasMatch(t)) {
+    if (t.length <= 30 && _digitTail.hasMatch(t)) {
       return true;
     }
 
@@ -51,26 +200,11 @@ class BibleSpeechParser {
   /// engines (all tiers) — never to the verbatim transcript the operator
   /// sees, which must stay faithful to what was actually said.
   static String correctMisrecognitions(String text) {
-    return text
-        .toLowerCase()
-        .replaceAll(
-          RegExp(r'\bfarmer\s*mint\b|\bfarm\s*a\s*mint\b|\bfarma\s*ment\b'),
-          'firmament',
-        )
-        .replaceAll(
-          RegExp(r'\bmilk\s*is\s*a\s*deck\b|\bmel\s*keys\s*a\s*deck\b'),
-          'melchizedek',
-        )
-        .replaceAll(RegExp(r'\bhave\s*a\s*cook\b'), 'habakkuk')
-        .replaceAll(RegExp(r'\btester\s*mint\b'), 'testament')
-        .replaceAll(RegExp(r'\bhallelu(?:jah|iah)\b'), 'alleluia')
-        // "Jacob's so called face to face" ← "Jacob saw God face to face"
-        // (Genesis 32:30). Guarded to the Jacob idiom so ordinary uses of
-        // "so-called" in speech are left untouched.
-        .replaceAll(
-          RegExp(r"\bjacob'?s\s+so\s*-?\s*called\b"),
-          'jacob saw god',
-        );
+    String s = text.toLowerCase();
+    for (final (pattern, replacement) in _misrecognitions) {
+      s = s.replaceAll(pattern, replacement);
+    }
+    return s;
   }
 
   static String normalizeSpokenWords(String text) {
@@ -78,92 +212,38 @@ class BibleSpeechParser {
 
     // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")
     s = s.replaceAllMapped(
-      RegExp(r'([a-z]{3,})(\d+)'),
+      _joinedLetterDigits,
       (m) => '${m.group(1)} ${m.group(2)}',
     );
 
     // 2. Normalize punctuation & structural spoken keywords
-    s = s
-        .replaceAll(RegExp(r'[,;]'), ' ')
-        .replaceAll(RegExp(r'\bfirst\b|\b1st\b'), '1')
-        .replaceAll(RegExp(r'\bsecond\b|\b2nd\b'), '2')
-        .replaceAll(RegExp(r'\bthird\b|\b3rd\b'), '3')
-        .replaceAll(RegExp(r'\bfourth\b|\b4th\b'), '4')
-        .replaceAll(RegExp(r'\bfifth\b|\b5th\b'), '5')
-        .replaceAll(RegExp(r'\bchapter\b|\bchap\b|\bch\b\.?'), ' ')
-        .replaceAll(RegExp(r'\bverses?\b|\bver\b\.?|\bv\b\.?'), ':')
-        .replaceAll(
-          RegExp(r'\bthrough\b|\bthru\b|\bto\b|\btill\b|\buntil\b'),
-          '-',
-        )
-        .replaceAll(RegExp(r'\band\b'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ');
+    for (final (pattern, replacement) in _spokenKeywords) {
+      s = s.replaceAll(pattern, replacement);
+    }
+    s = s.replaceAll(_whitespaceRun, ' ');
 
     // 3. Convert spoken word numbers (e.g. "three ten" -> "3 10", "twenty three" -> "23")
     s = _convertSpokenNumberWords(s);
 
-    return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return s.replaceAll(_whitespaceRun, ' ').trim();
   }
 
   static String _convertSpokenNumberWords(String text) {
-    final tens = {
-      'twenty': 20,
-      'thirty': 30,
-      'forty': 40,
-      'fourty': 40,
-      'fifty': 50,
-      'sixty': 60,
-      'seventy': 70,
-      'eighty': 80,
-      'ninety': 90,
-    };
-    final units = {
-      'zero': 0,
-      'one': 1,
-      'two': 2,
-      'three': 3,
-      'four': 4,
-      'five': 5,
-      'six': 6,
-      'seven': 7,
-      'eight': 8,
-      'nine': 9,
-      'ten': 10,
-      'eleven': 11,
-      'twelve': 12,
-      'thirteen': 13,
-      'fourteen': 14,
-      'fifteen': 15,
-      'sixteen': 16,
-      'seventeen': 17,
-      'eighteen': 18,
-      'nineteen': 19,
-    };
-
-    String s = text;
-
-    for (final t in tens.entries) {
-      for (final u in units.entries) {
-        if (u.value > 0 && u.value < 10) {
-          final comp = t.value + u.value;
-          s = s.replaceAll(RegExp('\\b${t.key}[-\\s]+${u.key}\\b'), '$comp');
-        }
-      }
-      s = s.replaceAll(RegExp('\\b${t.key}\\b'), '${t.value}');
-    }
-
-    for (final u in units.entries) {
-      s = s.replaceAll(RegExp('\\b${u.key}\\b'), '${u.value}');
-    }
-
-    s = s.replaceAllMapped(RegExp(r'\b(\d{1,2})\s*hundred\s*(\d{1,2})?\b'), (
-      m,
-    ) {
+    // "twenty three" -> "23" (compound first, so bare-word passes can't
+    // split it); then bare tens, bare units, hundreds phrases.
+    String s = text.replaceAllMapped(_compoundNumbers, (m) {
+      final tens = _tensWords[m.group(1)!]!;
+      final units = _unitWords[m.group(2)!]!;
+      return '${tens + units}';
+    });
+    s = s.replaceAllMapped(_tensWord, (m) => '${_tensWords[m.group(1)!]}');
+    s = s.replaceAllMapped(_unitWord, (m) => '${_unitWords[m.group(1)!]}');
+    s = s.replaceAllMapped(_hundredsPhrase, (m) {
       final h = int.parse(m.group(1)!);
       final rest = m.group(2) != null ? int.parse(m.group(2)!) : 0;
       return '${h * 100 + rest}';
     });
-    s = s.replaceAll(RegExp(r'\bhundred\b'), '100');
+    s = s.replaceAll(_hundredWord, '100');
 
     return s;
   }
@@ -222,8 +302,7 @@ class BibleSpeechParser {
     if (refStr == null || refStr.trim().isEmpty) return null;
     final normalized = normalizeSpokenWords(refStr);
 
-    final regex = RegExp(r'^(.+?)\s+(\d+)(?:[:.,\s]+(\d+))?(?:\s*-\s*(\d+))?$');
-    final match = regex.firstMatch(normalized);
+    final match = _refString.firstMatch(normalized);
     if (match != null) {
       final bookStr = match.group(1)?.trim() ?? '';
       final bookMeta = findBook(bookStr);
@@ -296,96 +375,78 @@ class BibleSpeechParser {
     final text = normalizeSpokenWords(rawText);
     final List<DetectedCitation> detected = [];
 
-    for (final book in kBibleBooks) {
+    for (final pattern in _refPatterns) {
+      final book = pattern.book;
       if (!testament.matchesBookIndex(book.index)) continue;
-      for (final alias in book.aliases) {
-        final escaped = RegExp.escape(alias);
 
-        // 1. Standard explicit & spaced format: (e.g. "malachi 3:10", "malachi 3 10", "malachi 3:10-12")
-        final regexStandard = RegExp(
-          '\\b$escaped\\s*[:.,]?\\s*(\\d{1,3})(?:\\s*[:.,\\s]\\s*|\\s+)(\\d{1,3})(?:\\s*-\\s*(\\d{1,3}))?',
-          caseSensitive: false,
-        );
+      // 1. Standard explicit & spaced format: (e.g. "malachi 3:10", "malachi 3 10", "malachi 3:10-12")
+      for (final match in pattern.standard.allMatches(text)) {
+        final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
+        final verseStart = int.tryParse(match.group(2) ?? '') ?? 0;
+        final verseEnd = match.group(3) != null
+            ? int.tryParse(match.group(3)!)
+            : null;
 
-        for (final match in regexStandard.allMatches(text)) {
-          final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
-          final verseStart = int.tryParse(match.group(2) ?? '') ?? 0;
-          final verseEnd = match.group(3) != null
-              ? int.tryParse(match.group(3)!)
-              : null;
+        if (chapter > 0 &&
+            chapter <= book.chapters &&
+            verseStart > 0 &&
+            verseStart <= 176) {
+          final verseRef = verseEnd != null
+              ? '${book.name} $chapter:$verseStart-$verseEnd'
+              : '${book.name} $chapter:$verseStart';
 
-          if (chapter > 0 &&
-              chapter <= book.chapters &&
-              verseStart > 0 &&
-              verseStart <= 176) {
-            final verseRef = verseEnd != null
-                ? '${book.name} $chapter:$verseStart-$verseEnd'
-                : '${book.name} $chapter:$verseStart';
-
-            if (!detected.any((d) => d.reference == verseRef)) {
-              detected.add(
-                DetectedCitation(
-                  id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
-                  reference: verseRef,
-                  text: '',
-                  time: DateTime.now().toLocal().toString().substring(11, 19),
-                  matchedText: match.group(0) ?? '',
-                ),
-              );
-            }
+          if (!detected.any((d) => d.reference == verseRef)) {
+            detected.add(
+              DetectedCitation(
+                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                reference: verseRef,
+                text: '',
+                time: formatClock(DateTime.now()),
+                matchedText: match.group(0) ?? '',
+              ),
+            );
           }
         }
+      }
 
-        // 2. Undelimited numeric format: (e.g. "malachi 310" -> Malachi 3:10)
-        final regexUndelimited = RegExp(
-          '\\b$escaped\\s*[:.,]?\\s*(\\d{2,6})\\b',
-          caseSensitive: false,
-        );
-
-        for (final match in regexUndelimited.allMatches(text)) {
-          final digits = match.group(1) ?? '';
-          final split = disambiguateChapterVerse(book, digits);
-          if (split != null) {
-            final verseRef =
-                '${book.name} ${split.chapter}:${split.verseStart}';
-            if (!detected.any((d) => d.reference == verseRef)) {
-              detected.add(
-                DetectedCitation(
-                  id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
-                  reference: verseRef,
-                  text: '',
-                  time: DateTime.now().toLocal().toString().substring(11, 19),
-                  matchedText: match.group(0) ?? '',
-                ),
-              );
-            }
+      // 2. Undelimited numeric format: (e.g. "malachi 310" -> Malachi 3:10)
+      for (final match in pattern.undelimited.allMatches(text)) {
+        final digits = match.group(1) ?? '';
+        final split = disambiguateChapterVerse(book, digits);
+        if (split != null) {
+          final verseRef = '${book.name} ${split.chapter}:${split.verseStart}';
+          if (!detected.any((d) => d.reference == verseRef)) {
+            detected.add(
+              DetectedCitation(
+                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                reference: verseRef,
+                text: '',
+                time: formatClock(DateTime.now()),
+                matchedText: match.group(0) ?? '',
+              ),
+            );
           }
         }
+      }
 
-        // 3. Chapter-only format: (e.g. "leviticus 1" -> Leviticus 1:1)
-        //    Only match if no more specific reference was already found for this
-        //    book+chapter combination and the token following the chapter number
-        //    is NOT a digit (so we don't re-match things already caught above).
-        final regexChapterOnly = RegExp(
-          '\\b$escaped\\s+(\\d{1,3})(?!\\s*[:.,\\s]\\d|\\d)',
-          caseSensitive: false,
-        );
-
-        for (final match in regexChapterOnly.allMatches(text)) {
-          final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
-          if (chapter > 0 && chapter <= book.chapters) {
-            final verseRef = '${book.name} $chapter:1';
-            if (!detected.any((d) => d.reference == verseRef)) {
-              detected.add(
-                DetectedCitation(
-                  id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
-                  reference: verseRef,
-                  text: '',
-                  time: DateTime.now().toLocal().toString().substring(11, 19),
-                  matchedText: match.group(0) ?? '',
-                ),
-              );
-            }
+      // 3. Chapter-only format: (e.g. "leviticus 1" -> Leviticus 1:1)
+      //    Only match if no more specific reference was already found for this
+      //    book+chapter combination and the token following the chapter number
+      //    is NOT a digit (so we don't re-match things already caught above).
+      for (final match in pattern.chapterOnly.allMatches(text)) {
+        final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
+        if (chapter > 0 && chapter <= book.chapters) {
+          final verseRef = '${book.name} $chapter:1';
+          if (!detected.any((d) => d.reference == verseRef)) {
+            detected.add(
+              DetectedCitation(
+                id: '${verseRef}_${DateTime.now().millisecondsSinceEpoch}',
+                reference: verseRef,
+                text: '',
+                time: formatClock(DateTime.now()),
+                matchedText: match.group(0) ?? '',
+              ),
+            );
           }
         }
       }

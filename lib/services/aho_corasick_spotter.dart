@@ -303,6 +303,16 @@ class AhoCorasickSpotter {
   static const double _scoreKeyPhrase = 0.90;
   static const double _scoreVerseRefFuzzyBonus = 0.15;
 
+  // Pre-compiled normalization/scan patterns — _scan runs on every utterance
+  // and used to recompile these per call (once per token in the fuzzy loop).
+  static final RegExp _nonWordChars = RegExp(r'[^a-z0-9\s]');
+  static final RegExp _whitespaceRun = RegExp(r'\s+');
+  static final RegExp _anyDigit = RegExp(r'\d');
+  static final RegExp _afterBookVerseRef = RegExp(
+    r'^(?:chapter\s+)?(\d{1,3})(?:\s*[:.\s]\s*(?:verse\s+)?(\d{1,3}))?',
+    caseSensitive: false,
+  );
+
   /// Builds the automaton from [books] and [keyPhrases]. Idempotent — only
   /// runs on the first call. Should be invoked from
   /// [BibleEngine.preWarmTranslations] so the automaton is ready before the
@@ -382,8 +392,8 @@ class AhoCorasickSpotter {
     // Normalise for matching. The verbatim transcript is never touched.
     final normalized = BibleSpeechParser.correctMisrecognitions(utterance)
         .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_nonWordChars, ' ')
+        .replaceAll(_whitespaceRun, ' ')
         .trim();
 
     final results = <SpotterMatch>[];
@@ -466,11 +476,11 @@ class AhoCorasickSpotter {
     }
 
     // ── 3. Fuzzy fallback for unmatched book-like tokens ─────────────────
-    final tokens = normalized.split(RegExp(r'\s+'));
+    final tokens = normalized.split(_whitespaceRun);
     for (int ti = 0; ti < tokens.length; ti++) {
       final token = tokens[ti];
       if (token.length < 5) continue;
-      if (token.contains(RegExp(r'\d'))) continue;
+      if (token.contains(_anyDigit)) continue;
 
       // Skip tokens already resolved by the exact automaton.
       final alreadyExact = _allBooks.any(
@@ -532,10 +542,7 @@ class AhoCorasickSpotter {
   static String? _tryExtractVerseRef(BibleBookMeta book, String afterBook) {
     if (afterBook.isEmpty) return null;
 
-    final m = RegExp(
-      r'^(?:chapter\s+)?(\d{1,3})(?:\s*[:.\s]\s*(?:verse\s+)?(\d{1,3}))?',
-      caseSensitive: false,
-    ).firstMatch(afterBook.trimLeft());
+    final m = _afterBookVerseRef.firstMatch(afterBook.trimLeft());
     if (m == null) return null;
 
     final chapter = int.tryParse(m.group(1) ?? '');
