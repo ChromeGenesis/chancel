@@ -38,16 +38,9 @@ class SongEngine {
         stmt.close();
         if (result.isNotEmpty) {
           final row = result.first;
-          final song = SongItem(
-            id: row['id'] as String,
-            title: row['title'] as String,
-            artist: row['artist'] as String? ?? 'Unknown Artist',
-            key: row['key'] as String? ?? 'C',
-            ccli: row['ccli'] as String? ?? '',
-            category: row['category'] as String? ?? 'Worship',
-            sections: (json.decode(row['sections_json'] as String) as List<dynamic>)
-                .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-                .toList(),
+          final song = SongItem.fromDbRow(
+            row,
+            artistFallback: 'Unknown Artist',
           );
           _songMap[id] = song;
           return song;
@@ -225,22 +218,7 @@ class SongEngine {
         [limit],
       );
 
-      return result.map((row) {
-        final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-        final sections = sectionsRaw
-            .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-            .toList();
-
-        return SongItem(
-          id: row['id'] as String,
-          title: row['title'] as String,
-          artist: row['artist'] as String,
-          key: (row['key'] as String?) ?? 'C',
-          ccli: (row['ccli'] as String?) ?? '',
-          category: (row['category'] as String?) ?? 'Worship',
-          sections: sections,
-        );
-      }).toList();
+      return result.map((row) => SongItem.fromDbRow(row)).toList();
     } catch (e) {
       Logger.error('Error querying bundled songs: $e');
       return [];
@@ -295,35 +273,13 @@ class SongEngine {
     // 2. Query SQLite FTS5 for bundled library with BM25 ranking
     if (_db != null && qPrep.ftsTokens.isNotEmpty) {
       try {
-        final ResultSet ftsRows = _db!.select('''
-          SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
-                 bm25(songs_fts, 20.0, 10.0, 1.0) as bm25_rank
-          FROM songs_fts f
-          JOIN songs s ON f.id = s.id
-          WHERE songs_fts MATCH ?
-          ORDER BY bm25_rank ASC
-          LIMIT 100
-        ''', [qPrep.ftsTokens]);
+        final ResultSet ftsRows = _db!.select(kSongFtsSql, [qPrep.ftsTokens]);
 
         for (final row in ftsRows) {
           final id = row['id'] as String;
           if (matchedIds.contains(id)) continue;
           matchedIds.add(id);
-
-          final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-          final sections = sectionsRaw
-              .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-              .toList();
-
-          candidates.add(SongItem(
-            id: id,
-            title: row['title'] as String,
-            artist: row['artist'] as String,
-            key: (row['key'] as String?) ?? 'C',
-            ccli: (row['ccli'] as String?) ?? '',
-            category: (row['category'] as String?) ?? 'Worship',
-            sections: sections,
-          ));
+          candidates.add(SongItem.fromDbRow(row));
         }
       } catch (e) {
         Logger.error('FTS search error: $e');
@@ -361,19 +317,14 @@ class SongEngine {
           ORDER BY created_at DESC;
         ''');
         for (final row in result) {
-          final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-          final sections = sectionsRaw
-              .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-              .toList();
-          songs.add(SongItem(
-            id: row['id'] as String,
-            title: row['title'] as String,
-            artist: row['artist'] as String? ?? 'Custom Artist',
-            key: row['musical_key'] as String? ?? 'C',
-            ccli: row['ccli'] as String? ?? '',
-            category: row['category'] as String? ?? 'Custom',
-            sections: sections,
-          ));
+          songs.add(
+            SongItem.fromDbRow(
+              row,
+              keyColumn: 'musical_key',
+              artistFallback: 'Custom Artist',
+              categoryFallback: 'Custom',
+            ),
+          );
         }
       } catch (e) {
         Logger.error('Error querying custom_songs from worship_songs.db: $e');

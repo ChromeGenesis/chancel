@@ -102,10 +102,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     super.initState();
     windowManager.addListener(this);
     _activeTranslation = _settings.defaultTranslation;
-    final activeSlide = _displaySync.state.activeSongSlide;
-    final activeSongId = activeSlide is LiveSongSlidePayload
-        ? activeSlide.songId
-        : (activeSlide is Map ? activeSlide['songId'] as String? : null);
+    final activeSongId = _displaySync.state.activeSongSlide?.songId;
     final activeSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
     _selectedSong = activeSong ??
         (_songEngine.songs.isNotEmpty ? _songEngine.songs.first : null);

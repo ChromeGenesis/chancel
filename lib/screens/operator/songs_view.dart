@@ -46,10 +46,8 @@ class _SongsViewState extends State<SongsView> {
         if (mounted) {
           _filterSongs();
           if (widget.selectedSong == null && _songEngine.songs.isNotEmpty) {
-            final activeSlide = DisplaySyncService.instance.state.activeSongSlide;
-            final activeSongId = activeSlide is LiveSongSlidePayload
-                ? activeSlide.songId
-                : (activeSlide is Map ? activeSlide['songId'] as String? : null);
+            final activeSongId =
+                DisplaySyncService.instance.state.activeSongSlide?.songId;
             final liveSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
             final toSelect = (liveSong != null && _songEngine.songs.any((s) => s.id == liveSong.id))
                 ? liveSong
@@ -60,10 +58,8 @@ class _SongsViewState extends State<SongsView> {
       });
     } else {
       if (widget.selectedSong == null && _filteredSongs.isNotEmpty) {
-        final activeSlide = DisplaySyncService.instance.state.activeSongSlide;
-        final activeSongId = activeSlide is LiveSongSlidePayload
-            ? activeSlide.songId
-            : (activeSlide is Map ? activeSlide['songId'] as String? : null);
+        final activeSongId =
+            DisplaySyncService.instance.state.activeSongSlide?.songId;
         final liveSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
         final toSelect = (liveSong != null && _filteredSongs.any((s) => s.id == liveSong.id))
             ? liveSong

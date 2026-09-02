@@ -1,8 +1,6 @@
 /// Media-related data models (MediaItem).
 library;
 
-import 'app_enums.dart';
-
 class MediaItem {
   final String id;
   final String title;
@@ -25,8 +23,6 @@ class MediaItem {
     this.imagePath,
     this.thumb = 'amber',
   });
-
-  MediaType get typeEnum => MediaType.fromString(type);
 
   Map<String, dynamic> toJson() => {
     'id': id,

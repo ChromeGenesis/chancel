@@ -1,5 +1,48 @@
 part of 'bible_engine.dart';
 
+/// Builds the FTS5 verse query used by both the worker isolate (fast path)
+/// and the main-isolate fallback, so the two search paths can never drift.
+/// [testament] is 'all' | 'ot' | 'nt'.
+({String sql, List<dynamic> params}) buildVerseFtsQuery({
+  required String ftsQuery,
+  required String searchCode,
+  required String displayCode,
+  required String testament,
+  required int limit,
+}) {
+  final fetchLimit = limit < 100 ? 100 : limit;
+  String testamentClause = '';
+  if (testament == 'ot') {
+    testamentClause = ' AND v.book_index < 39';
+  } else if (testament == 'nt') {
+    testamentClause = ' AND v.book_index >= 39';
+  }
+
+  if (searchCode == displayCode) {
+    return (
+      sql: '''
+              SELECT v.book_name, v.book_index, v.chapter, v.verse, f.text
+              FROM verses_fts f
+              JOIN verses v ON v.id = f.verse_id
+              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
+              LIMIT ?
+            ''',
+      params: [ftsQuery, searchCode, fetchLimit],
+    );
+  }
+  return (
+    sql: '''
+              SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
+              FROM verses_fts f
+              JOIN verses v ON v.id = f.verse_id
+              JOIN translation_verses tv ON tv.verse_id = f.verse_id AND tv.translation = ?
+              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
+              LIMIT ?
+            ''',
+    params: [displayCode, ftsQuery, searchCode, fetchLimit],
+  );
+}
+
 /// Explicit hierarchy of search intent tiers and confidence floors.
 ///
 /// Designed so any developer or AI inspecting this codebase can immediately
@@ -639,37 +682,18 @@ class _BibleSearch {
 
       if (ftsQuery.isNotEmpty) {
         try {
-          String testamentClause = '';
-          if (testament == BibleTestamentFilter.ot) {
-            testamentClause = ' AND v.book_index < 39';
-          } else if (testament == BibleTestamentFilter.nt) {
-            testamentClause = ' AND v.book_index >= 39';
-          }
-
-          final String sql;
-          final List<dynamic> params;
-
-          final fetchLimit = limit < 100 ? 100 : limit;
-          if (searchCode == displayCode) {
-            sql = '''
-              SELECT v.book_name, v.book_index, v.chapter, v.verse, f.text
-              FROM verses_fts f
-              JOIN verses v ON v.id = f.verse_id
-              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
-              LIMIT ?
-            ''';
-            params = [ftsQuery, searchCode, fetchLimit];
-          } else {
-            sql = '''
-              SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
-              FROM verses_fts f
-              JOIN verses v ON v.id = f.verse_id
-              JOIN translation_verses tv ON tv.verse_id = f.verse_id AND tv.translation = ?
-              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
-              LIMIT ?
-            ''';
-            params = [displayCode, ftsQuery, searchCode, fetchLimit];
-          }
+          final testamentStr = testament == BibleTestamentFilter.ot
+              ? 'ot'
+              : testament == BibleTestamentFilter.nt
+              ? 'nt'
+              : 'all';
+          final (:sql, :params) = buildVerseFtsQuery(
+            ftsQuery: ftsQuery,
+            searchCode: searchCode,
+            displayCode: displayCode,
+            testament: testamentStr,
+            limit: limit,
+          );
 
           final ResultSet rows = db.select(sql, params);
           for (final row in rows) {

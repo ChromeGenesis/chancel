@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'bible_engine_interlinear.dart';
 import 'logger.dart';
 import 'media_engine.dart';
+import 'display_service.dart';
 import 'song_engine.dart';
 import 'splash_templates.dart';
 
@@ -32,7 +32,6 @@ class DisplaySyncService extends ChangeNotifier {
   int get stateGeneration => _stateGeneration;
 
   bool get previewMode => _previewMode;
-  bool get rehearsalMode => _previewMode;
 
   /// The real, projector-facing state — unaffected by preview mode. Used by
   /// the main window's IPC state handler so a previewing operator never leaks
@@ -66,10 +65,7 @@ class DisplaySyncService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setRehearsalMode(bool value) => setPreviewMode(value);
-
   void togglePreview() => setPreviewMode(!_previewMode);
-  void toggleRehearsal() => togglePreview();
 
   /// Exits preview mode and pushes the previewed state to the live display.
   void applyPreview() {
@@ -78,8 +74,6 @@ class DisplaySyncService extends ChangeNotifier {
     _state = _previewState;
     _saveState();
   }
-
-  void applyRehearsal() => applyPreview();
 
   DisplaySyncService._() {
     _loadState();
@@ -129,12 +123,9 @@ class DisplaySyncService extends ChangeNotifier {
 
   Future<void> _broadcastToSubWindows(String jsonStr) async {
     try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
       // Fire all broadcasts concurrently — one stalled projector window must
       // not add its 1.5s timeout to every other window's delivery.
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
+      for (final wc in await otherWindows()) {
         unawaited(
           wc
               .invokeMethod('sync_display_state', jsonStr)
@@ -156,28 +147,6 @@ class DisplaySyncService extends ChangeNotifier {
     _state = newState;
     _stateGeneration++;
     notifyListeners();
-  }
-
-  Future<void> reloadFromStorage() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      // SharedPreferences caches values in memory per instance. A fresh read
-      // from disk is required so writes made by another window (the main
-      // app) are visible here — otherwise the polling fallback never sees
-      // state changes.
-      await prefs.reload();
-      final saved = prefs.getString(_storageKey);
-      if (saved != null) {
-        final parsed = DisplayState.fromJson(json.decode(saved));
-        if (json.encode(_state.toJson()) != saved) {
-          _state = parsed;
-          _stateGeneration++;
-          notifyListeners();
-        }
-      }
-    } catch (e) {
-      Logger.error('Error reloading display state: $e');
-    }
   }
 
   void setLiveVerse(VerseItem verse) {
@@ -308,7 +277,8 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
-  void nextSongSlide() {
+  /// Moves to the adjacent song slide ([delta] = +1 next, -1 previous).
+  void moveSongSlide(int delta) {
     final current = _target.activeSongSlide;
     if (current == null) return;
     final song = SongEngine.instance.songs.firstWhere(
@@ -322,53 +292,25 @@ class DisplaySyncService extends ChangeNotifier {
       ),
     );
     if (song.sections.isEmpty) return;
-    final nextIdx = (current.slideIndex + 1).clamp(0, song.sections.length - 1);
-    if (nextIdx != current.slideIndex) {
-      final nextSection = song.sections[nextIdx];
-      setLiveSongSlide(
-        LiveSongSlidePayload(
-          songId: song.id,
-          songTitle: song.title,
-          songArtist: song.artist,
-          sectionName: nextSection.name,
-          lines: nextSection.lines,
-          slideIndex: nextIdx,
-          totalSlides: song.sections.length,
-        ),
-      );
-    }
+    final nextIdx = (current.slideIndex + delta).clamp(0, song.sections.length - 1);
+    if (nextIdx == current.slideIndex) return;
+    final nextSection = song.sections[nextIdx];
+    setLiveSongSlide(
+      LiveSongSlidePayload(
+        songId: song.id,
+        songTitle: song.title,
+        songArtist: song.artist,
+        sectionName: nextSection.name,
+        lines: nextSection.lines,
+        slideIndex: nextIdx,
+        totalSlides: song.sections.length,
+      ),
+    );
   }
 
-  void prevSongSlide() {
-    final current = _target.activeSongSlide;
-    if (current == null) return;
-    final song = SongEngine.instance.songs.firstWhere(
-      (s) => s.id == current.songId,
-      orElse: () => SongItem(
-        id: current.songId,
-        title: current.songTitle,
-        artist: current.songArtist,
-        key: '',
-        sections: [],
-      ),
-    );
-    if (song.sections.isEmpty) return;
-    final prevIdx = (current.slideIndex - 1).clamp(0, song.sections.length - 1);
-    if (prevIdx != current.slideIndex) {
-      final prevSection = song.sections[prevIdx];
-      setLiveSongSlide(
-        LiveSongSlidePayload(
-          songId: song.id,
-          songTitle: song.title,
-          songArtist: song.artist,
-          sectionName: prevSection.name,
-          lines: prevSection.lines,
-          slideIndex: prevIdx,
-          totalSlides: song.sections.length,
-        ),
-      );
-    }
-  }
+  void nextSongSlide() => moveSongSlide(1);
+
+  void prevSongSlide() => moveSongSlide(-1);
 
   void setLiveMedia(MediaItem media) {
     _commit(
@@ -425,10 +367,6 @@ class DisplaySyncService extends ChangeNotifier {
         isClear: false,
       ),
     );
-  }
-
-  void updateLiveCountdown(CountdownItem countdown) {
-    _commit(_target.copyWith(activeCountdown: countdown));
   }
 
   void toggleCountdownPlay() {
@@ -535,8 +473,6 @@ class DisplaySyncService extends ChangeNotifier {
     }
   }
 
-  void toggleLogo() => toggleSplash();
-
   /// Puts the splash / branding screen on the projector regardless of the current content.
   void showSplash() {
     if (_target.contentType != ContentType.splash) {
@@ -554,16 +490,10 @@ class DisplaySyncService extends ChangeNotifier {
 
   void showLogo() => showSplash();
 
-  void setSplash() => toggleSplash();
-  void setLogo() => toggleSplash();
-
   /// Replaces the church branding / splash config (name, tagline, template, photo).
   void updateChurchSplash(ChurchSplashInfo splash) {
     _commit(_target.copyWith(churchSplash: splash));
   }
-
-  void updateChurchLogo(ChurchSplashInfo logo) => updateChurchSplash(logo);
-  void updateSplash(ChurchSplashInfo splash) => updateChurchSplash(splash);
 
   /// Cycles to the next available splash template in SplashTemplateStore.
   void nextSplashTemplate() {
@@ -582,8 +512,6 @@ class DisplaySyncService extends ChangeNotifier {
     }
   }
 
-  void nextLogoTemplate() => nextSplashTemplate();
-
   /// Cycles to the previous available splash template in SplashTemplateStore.
   void prevSplashTemplate() {
     final store = SplashTemplateStore.instance;
@@ -600,8 +528,6 @@ class DisplaySyncService extends ChangeNotifier {
       showSplash();
     }
   }
-
-  void prevLogoTemplate() => prevSplashTemplate();
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _commit(_target.copyWith(theme: newTheme));
@@ -626,18 +552,13 @@ class DisplaySyncService extends ChangeNotifier {
     String method, [
     Map<String, dynamic>? args,
   ]) async {
-    try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId == current.windowId) continue;
-        try {
-          await wc
-              .invokeMethod(method, args)
-              .timeout(const Duration(milliseconds: 1500));
-        } catch (_) {}
-      }
-    } catch (_) {}
+    for (final wc in await otherWindows()) {
+      try {
+        await wc
+            .invokeMethod(method, args)
+            .timeout(const Duration(milliseconds: 1500));
+      } catch (_) {}
+    }
   }
 
   void playVideo() {
@@ -727,10 +648,5 @@ class DisplaySyncService extends ChangeNotifier {
     if (_target.activeAlert != null) {
       _commit(_target.copyWith(clearAlert: true));
     }
-  }
-
-  /// Updates properties of the active alert.
-  void updateLiveAlert(AlertItem alert) {
-    _commit(_target.copyWith(activeAlert: alert));
   }
 }

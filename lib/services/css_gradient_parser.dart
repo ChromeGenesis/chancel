@@ -58,9 +58,6 @@ class CssGradientParser {
         );
   }
 
-  /// Clears the parsed gradient cache.
-  static void clearCache() => _cache.clear();
-
   static Gradient? _parseGradient(String css) {
     try {
       // Find radial-gradient or linear-gradient

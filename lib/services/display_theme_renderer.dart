@@ -174,33 +174,6 @@ class DisplayThemeRenderer {
     return preset.decoration;
   }
 
-  static const List<String> supportedFontScales = ['standard', 'large', 'max'];
-
-  /// Normalizes any legacy or arbitrary font size key into one of the 3 supported tiers:
-  /// - 'standard': Balanced reading size for smaller displays
-  /// - 'large': High-presence text for medium/large auditoriums
-  /// - 'max': Screen-fill scale that dynamically bounds to the projection limits
-  static String normalizeFontSize(String? sizeKey) {
-    if (sizeKey == null || sizeKey.isEmpty) return 'max';
-    switch (sizeKey.toLowerCase().trim()) {
-      case 'standard':
-      case 'small':
-      case 'medium':
-      case 'compact':
-        return 'standard';
-      case 'large':
-      case 'xlarge':
-      case 'huge':
-        return 'large';
-      case 'max':
-      case 'massive':
-      case 'screen_fit':
-      case 'fill':
-      default:
-        return 'max';
-    }
-  }
-
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
     final scale = isPreview ? 0.38 : 1.0;
     final fontScale = DisplayFontScale.fromString(sizeKey);

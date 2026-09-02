@@ -34,12 +34,6 @@ class VideoDurationCache extends ChangeNotifier {
 
   int? getDurationMs(String videoPath) => _cache[videoPath];
 
-  String formatDuration(String videoPath) {
-    final ms = _cache[videoPath];
-    if (ms == null || ms <= 0) return '';
-    return _formatMs(ms);
-  }
-
   Future<void> probeDuration(String videoPath) async {
     if (videoPath.isEmpty || _cache.containsKey(videoPath) || _probing.contains(videoPath)) return;
     _probing.add(videoPath);
@@ -127,12 +121,5 @@ class VideoDurationCache extends ChangeNotifier {
     }
     sb.write('}');
     return sb.toString();
-  }
-
-  static String _formatMs(int ms) {
-    final totalSec = ms ~/ 1000;
-    final min = totalSec ~/ 60;
-    final sec = totalSec % 60;
-    return min > 0 ? '${min}m ${sec.toString().padLeft(2, '0')}s' : '${sec}s';
   }
 }

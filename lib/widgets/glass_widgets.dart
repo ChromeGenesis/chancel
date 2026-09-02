@@ -11,7 +11,6 @@ export 'glass/glass_input.dart';
 export 'glass/glass_number_stepper.dart';
 export 'glass/glass_search_field.dart';
 export 'glass/glass_select.dart';
-export 'glass/glass_tile.dart';
 export 'glass_snackbar.dart';
 export 'shared/hover_builder.dart';
 export 'shared/info_pill.dart';

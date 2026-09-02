@@ -361,22 +361,15 @@ class AppDatabase {
         'SELECT id, title, artist, musical_key, ccli, category, sections_json FROM custom_songs ORDER BY created_at DESC;',
       );
 
-      return result.map((row) {
-        final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-        final sections = sectionsRaw
-            .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-            .toList();
-
-        return SongItem(
-          id: row['id'] as String,
-          title: row['title'] as String,
-          artist: row['artist'] as String,
-          key: (row['musical_key'] as String?) ?? 'C',
-          ccli: (row['ccli'] as String?) ?? '',
-          category: (row['category'] as String?) ?? 'Custom',
-          sections: sections,
-        );
-      }).toList();
+      return result
+          .map(
+            (row) => SongItem.fromDbRow(
+              row,
+              keyColumn: 'musical_key',
+              categoryFallback: 'Custom',
+            ),
+          )
+          .toList();
     } catch (e) {
       Logger.error('AppDatabase.getAllCustomSongs error: $e');
       return [];

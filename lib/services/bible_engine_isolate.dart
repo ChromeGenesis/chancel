@@ -83,37 +83,13 @@ class _BibleSearchWorker {
           final testamentStr = message['testament'] as String;
           final limit = message['limit'] as int;
 
-          String testamentClause = '';
-          if (testamentStr == 'ot') {
-            testamentClause = ' AND v.book_index < 39';
-          } else if (testamentStr == 'nt') {
-            testamentClause = ' AND v.book_index >= 39';
-          }
-
-          final String sql;
-          final List<dynamic> params;
-          final fetchLimit = limit < 100 ? 100 : limit;
-
-          if (searchCode == displayCode) {
-            sql = '''
-              SELECT v.book_name, v.book_index, v.chapter, v.verse, f.text
-              FROM verses_fts f
-              JOIN verses v ON v.id = f.verse_id
-              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
-              LIMIT ?
-            ''';
-            params = [ftsQuery, searchCode, fetchLimit];
-          } else {
-            sql = '''
-              SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
-              FROM verses_fts f
-              JOIN verses v ON v.id = f.verse_id
-              JOIN translation_verses tv ON tv.verse_id = f.verse_id AND tv.translation = ?
-              WHERE verses_fts MATCH ? AND f.translation = ?$testamentClause
-              LIMIT ?
-            ''';
-            params = [displayCode, ftsQuery, searchCode, fetchLimit];
-          }
+          final (:sql, :params) = buildVerseFtsQuery(
+            ftsQuery: ftsQuery,
+            searchCode: searchCode,
+            displayCode: displayCode,
+            testament: testamentStr,
+            limit: limit,
+          );
 
           final ResultSet rows = db!.select(sql, params);
           final List<VerseItem> items = [];

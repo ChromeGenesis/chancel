@@ -115,18 +115,6 @@ class BibleInterlinear {
     }
   }
 
-  /// Returns all unique Strong's numbers appearing in a verse.
-  static Future<List<String>> getVerseStrongsNumbers(
-    String bookName,
-    int chapter,
-    int verse,
-  ) async {
-    final words = await getVerseInterlinear(bookName, chapter, verse);
-    return words.map((w) => w.strongs).toSet().toList();
-  }
-
-  // ── Strong's Lexicon Lookup ────────────────────────────────────────────
-
   /// Looks up a full Strong's lexicon entry by ID (e.g. "G2316", "H430").
   static Future<StrongsEntry?> lookupStrongs(String strongsId) async {
     final cacheKey = strongsId.toUpperCase();
@@ -165,104 +153,6 @@ class BibleInterlinear {
     } catch (e) {
       Logger.error('Strong\'s lookup error ($strongsId): $e');
       return null;
-    }
-  }
-
-  // ── Cross-Verse Search by Strong's Number ──────────────────────────────
-
-  /// Finds all verses where a given Strong's word appears.
-  static Future<List<({String reference, String text})>> searchByStrongs(
-    String strongsId, {
-    int limit = 50,
-  }) async {
-    await _ensureDb();
-    if (_db == null) return const [];
-
-    try {
-      final id = strongsId.toUpperCase();
-      final ResultSet rows = _db!.select(
-        'SELECT DISTINCT book_name, chapter, verse '
-        'FROM interlinear_words '
-        'WHERE strongs = ? '
-        'ORDER BY book_name, chapter, verse '
-        'LIMIT ?',
-        [id, limit],
-      );
-
-      // Load the text for each verse from the translations DB.
-      // We reuse the existing BibleEngine for this, but to avoid circular
-      // imports we just store reference strings — the caller can fetch text.
-      return rows
-          .map(
-            (row) => (
-              reference:
-                  '${row['book_name']} ${row['chapter']}:${row['verse']}',
-              text: '', // caller loads text via BibleEngine if needed
-            ),
-          )
-          .toList();
-    } catch (e) {
-      Logger.error('Strong\'s search error ($strongsId): $e');
-      return const [];
-    }
-  }
-
-  // ── FTS Definition Search ──────────────────────────────────────────────
-
-  /// Searches across Strong's definitions using FTS5.
-  ///
-  /// Set [language] to `'hebrew'` or `'greek'` to restrict results,
-  /// or leave null to search both.
-  static Future<List<StrongsEntry>> searchDefinitions(
-    String query, {
-    String? language,
-    int limit = 20,
-  }) async {
-    await _ensureDb();
-    if (_db == null) return const [];
-
-    try {
-      final results = <StrongsEntry>[];
-
-      // Search Greek FTS
-      if (language == null || language == 'greek') {
-        final ResultSet greekRows = _db!.select(
-          'SELECT fts.strongs_id '
-          'FROM strongs_greek_fts fts '
-          'WHERE strongs_greek_fts MATCH ? '
-          'ORDER BY rank '
-          'LIMIT ?',
-          [query, limit],
-        );
-        for (final row in greekRows) {
-          final entry = await lookupStrongs(row['strongs_id'] as String);
-          if (entry != null) results.add(entry);
-        }
-      }
-
-      // Search Hebrew FTS
-      if (language == null || language == 'hebrew') {
-        final remaining = limit - results.length;
-        if (remaining > 0) {
-          final ResultSet hebrewRows = _db!.select(
-            'SELECT fts.strongs_id '
-            'FROM strongs_hebrew_fts fts '
-            'WHERE strongs_hebrew_fts MATCH ? '
-            'ORDER BY rank '
-            'LIMIT ?',
-            [query, remaining],
-          );
-          for (final row in hebrewRows) {
-            final entry = await lookupStrongs(row['strongs_id'] as String);
-            if (entry != null) results.add(entry);
-          }
-        }
-      }
-
-      return results;
-    } catch (e) {
-      Logger.error('Definition search error ($query): $e');
-      return const [];
     }
   }
 

@@ -1,10 +1,22 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
 import 'isolate_worker.dart';
 import 'song_search_ranker.dart';
+
+/// Shared BM25 query for the bundled song library. Used by both the worker
+/// isolate (fast path) and SongEngine's main-isolate fallback so the two
+/// search paths can never drift.
+const String kSongFtsSql = '''
+  SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
+         bm25(songs_fts, 20.0, 10.0, 1.0) as bm25_rank
+  FROM songs_fts f
+  JOIN songs s ON f.id = s.id
+  WHERE songs_fts MATCH ?
+  ORDER BY bm25_rank ASC
+  LIMIT 100
+''';
 
 /// Persistent background worker isolate for SQLite FTS5 and custom song searches.
 ///
@@ -134,35 +146,13 @@ class SongSearchWorker {
 
           // 2. Query SQLite FTS5 with BM25 ranking
           if (db != null && qPrep.ftsTokens.isNotEmpty) {
-            final ResultSet ftsRows = db!.select('''
-              SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
-                     bm25(songs_fts, 20.0, 10.0, 1.0) as bm25_rank
-              FROM songs_fts f
-              JOIN songs s ON f.id = s.id
-              WHERE songs_fts MATCH ?
-              ORDER BY bm25_rank ASC
-              LIMIT 100
-            ''', [qPrep.ftsTokens]);
+            final ResultSet ftsRows = db!.select(kSongFtsSql, [qPrep.ftsTokens]);
 
             for (final row in ftsRows) {
               final songId = row['id'] as String;
               if (matchedIds.contains(songId)) continue;
               matchedIds.add(songId);
-
-              final sectionsRaw = json.decode(row['sections_json'] as String) as List<dynamic>;
-              final sections = sectionsRaw
-                  .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
-                  .toList();
-
-              candidates.add(SongItem(
-                id: songId,
-                title: row['title'] as String,
-                artist: row['artist'] as String,
-                key: (row['key'] as String?) ?? 'C',
-                ccli: (row['ccli'] as String?) ?? '',
-                category: (row['category'] as String?) ?? 'Worship',
-                sections: sections,
-              ));
+              candidates.add(SongItem.fromDbRow(row));
             }
           }
 

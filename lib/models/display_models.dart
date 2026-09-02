@@ -31,7 +31,6 @@ class DisplayThemeConfig {
     this.transitionDurationMs = 400,
   });
 
-  DisplayPresetType get presetEnum => DisplayPresetType.fromString(preset);
   DisplayFontScale get fontScaleEnum => DisplayFontScale.fromString(fontSize);
   DisplayHeaderSize get headerSizeEnum => DisplayHeaderSize.fromString(headerSize);
   DisplayFontFamily get fontFamilyEnum => DisplayFontFamily.fromString(fontFamily);
@@ -47,7 +46,6 @@ class DisplayThemeConfig {
     bool? showTranslation,
     String? transitionType,
     int? transitionDurationMs,
-    DisplayPresetType? presetEnum,
     DisplayFontScale? fontScaleEnum,
     DisplayHeaderSize? headerSizeEnum,
     DisplayFontFamily? fontFamilyEnum,
@@ -55,7 +53,7 @@ class DisplayThemeConfig {
   }) {
     return DisplayThemeConfig(
       layout: layout ?? this.layout,
-      preset: presetEnum?.id ?? preset ?? this.preset,
+      preset: preset ?? this.preset,
       fontSize: fontScaleEnum?.id ?? fontSize ?? this.fontSize,
       headerSize: headerSizeEnum?.id ?? headerSize ?? this.headerSize,
       fontFamily: fontFamilyEnum?.id ?? fontFamily ?? this.fontFamily,
@@ -217,11 +215,11 @@ class DisplayState {
   final bool isBlack;
   final bool isClear;
   final ContentType contentType;
-  final dynamic activeScripture;
-  final dynamic activeSongSlide;
-  final dynamic activeMedia;
-  final dynamic activeCountdown;
-  final dynamic activeAlert;
+  final VerseItem? activeScripture;
+  final LiveSongSlidePayload? activeSongSlide;
+  final MediaItem? activeMedia;
+  final CountdownItem? activeCountdown;
+  final AlertItem? activeAlert;
   final ChurchSplashInfo churchSplash;
   final DisplayThemeConfig theme;
 
@@ -301,11 +299,11 @@ class DisplayState {
     bool? isBlack,
     bool? isClear,
     ContentType? contentType,
-    dynamic activeScripture,
-    dynamic activeSongSlide,
-    dynamic activeMedia,
-    dynamic activeCountdown,
-    dynamic activeAlert,
+    VerseItem? activeScripture,
+    LiveSongSlidePayload? activeSongSlide,
+    MediaItem? activeMedia,
+    CountdownItem? activeCountdown,
+    AlertItem? activeAlert,
     bool clearAlert = false,
     double? imageZoom,
     String? activePhotoPath,
@@ -352,7 +350,10 @@ class DisplayState {
     );
   }
 
-  Map<String, dynamic> toJson() => {
+  Map<String, dynamic> toJson() {
+    // Local for null-promotion inside the map literal below.
+    final countdown = activeCountdown;
+    return {
     'isLive': isLive,
     'isBlack': isBlack,
     'isClear': isClear,
@@ -360,15 +361,15 @@ class DisplayState {
     'activeScripture': activeScripture?.toJson(),
     'activeSongSlide': activeSongSlide?.toJson(),
     'activeMedia': activeMedia?.toJson(),
-    'activeCountdown': activeCountdown != null
-        ? (activeCountdown.isRunning
-            ? activeCountdown.copyWith(
+    'activeCountdown': countdown == null
+        ? null
+        : (countdown.isRunning
+            ? countdown.copyWith(
                 isRunning: false,
-                remainingSeconds: activeCountdown.calculateRemainingSeconds().clamp(0, activeCountdown.totalSeconds),
+                remainingSeconds: countdown.calculateRemainingSeconds().clamp(0, countdown.totalSeconds),
                 targetEpochMs: 0,
               ).toJson()
-            : activeCountdown.toJson())
-        : null,
+            : countdown.toJson()),
     'activeAlert': activeAlert?.toJson(),
     'imageZoom': imageZoom,
     'activePhotoPath': activePhotoPath,
@@ -385,7 +386,8 @@ class DisplayState {
     'churchSplash': churchSplash.toJson(),
     'churchLogo': churchSplash.toJson(),
     'theme': theme.toJson(),
-  };
+    };
+  }
 
   factory DisplayState.fromJson(Map<String, dynamic> json) => DisplayState(
     isLive: json['isLive'] ?? false,

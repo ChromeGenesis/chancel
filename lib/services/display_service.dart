@@ -6,6 +6,17 @@ import 'package:screen_retriever/screen_retriever.dart';
 import '../widgets/glass_snackbar.dart';
 import 'logger.dart';
 
+/// Returns all multi-window engines except the caller's own window (i.e. the
+/// projector sub-windows when called from the operator, or the operator window
+/// when called from a projector). Shared by [DisplayService] and
+/// DisplaySyncService so the operator↔projector window plumbing — the most
+/// concurrency-sensitive code in the app — lives in exactly one place.
+Future<List<WindowController>> otherWindows() async {
+  final current = await WindowController.fromCurrentEngine();
+  final windows = await WindowController.getAll();
+  return windows.where((wc) => wc.windowId != current.windowId).toList();
+}
+
 /// Single Source of Truth (SSOT) service for dynamic display detection,
 /// hardware monitor topology tracking, and projector window lifecycle.
 class DisplayService extends ChangeNotifier with ScreenListener {
@@ -115,17 +126,33 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     notifyListeners();
   }
 
+  /// X/Y/W/H the projector window should occupy: custom operator-drawn
+  /// coordinates when set, else the target display's visible geometry
+  /// (1920×1080 fallback when no display is known).
+  ({double x, double y, double w, double h}) get _targetBounds {
+    final target = _selectedDisplay ??
+        (_displays.isNotEmpty ? _displays.first : null);
+    return (
+      x: _customCoordinates?.left ?? (target?.visiblePosition?.dx ?? 0.0),
+      y: _customCoordinates?.top ?? (target?.visiblePosition?.dy ?? 0.0),
+      w: _customCoordinates?.width ?? (target?.size.width ?? 1920.0),
+      h: _customCoordinates?.height ?? (target?.size.height ?? 1080.0),
+    );
+  }
+
+  bool get _isExternalTarget =>
+      _selectedDisplay != null &&
+      _primaryDisplay != null &&
+      _selectedDisplay!.id != _primaryDisplay!.id;
+
   /// Queries the platform window manager for projector subwindow visibility.
   Future<bool> checkProjectorActive() async {
     try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId != current.windowId) {
-          final isVisible = await wc.isVisible();
-          _isProjectorOpen = isVisible;
-          return isVisible;
-        }
+      final others = await otherWindows();
+      if (others.isNotEmpty) {
+        final isVisible = await others.first.isVisible();
+        _isProjectorOpen = isVisible;
+        return isVisible;
       }
     } catch (_) {}
     _isProjectorOpen = false;
@@ -141,76 +168,61 @@ class DisplayService extends ChangeNotifier with ScreenListener {
 
     try {
       await refreshDisplays();
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
 
       // Check if subwindow already exists
-      for (final wc in windows) {
-        if (wc.windowId != current.windowId) {
-          final isCurrentlyVisible = await wc.isVisible();
-          if (isCurrentlyVisible) {
-            await wc.hide();
-            _isProjectorOpen = false;
-            notifyListeners();
-            if (context != null && context.mounted) {
-              GlassSnackbar.show(
-                context,
-                type: SnackType.info,
-                title: 'Projector Window Hidden',
-                message: 'Hidden external projection output.',
-              );
-            }
-            return false;
-          } else {
-            // Relocate to current target display before showing
-            await _positionSubWindow(wc);
-            await wc.show();
-            _isProjectorOpen = true;
-            notifyListeners();
-            if (context != null && context.mounted) {
-              GlassSnackbar.show(
-                context,
-                type: SnackType.success,
-                title: 'Projector Window Restored',
-                message: 'Live output active on ${_selectedDisplay?.name ?? "external display"}.',
-              );
-            }
-            return true;
+      for (final wc in await otherWindows()) {
+        final isCurrentlyVisible = await wc.isVisible();
+        if (isCurrentlyVisible) {
+          await wc.hide();
+          _isProjectorOpen = false;
+          notifyListeners();
+          if (context != null && context.mounted) {
+            GlassSnackbar.show(
+              context,
+              type: SnackType.info,
+              title: 'Projector Window Hidden',
+              message: 'Hidden external projection output.',
+            );
           }
+          return false;
+        } else {
+          // Relocate to current target display before showing
+          await _positionSubWindow(wc);
+          await wc.show();
+          _isProjectorOpen = true;
+          notifyListeners();
+          if (context != null && context.mounted) {
+            GlassSnackbar.show(
+              context,
+              type: SnackType.success,
+              title: 'Projector Window Restored',
+              message: 'Live output active on ${_selectedDisplay?.name ?? "external display"}.',
+            );
+          }
+          return true;
         }
       }
 
       // Check target display validity
-      final isExternal = _selectedDisplay != null &&
-          _primaryDisplay != null &&
-          _selectedDisplay!.id != _primaryDisplay!.id;
-
-      if (!isExternal && !hasCustomCoordinates) {
+      if (!_isExternalTarget && !hasCustomCoordinates) {
         // Single display / same display as operator: Caller will show ChooseScreenDialog
         return false;
       }
 
       final target = _selectedDisplay ?? (_displays.isNotEmpty ? _displays.first : null);
-      final double targetX = _customCoordinates?.left ??
-          (target?.visiblePosition?.dx ?? 0.0);
-      final double targetY = _customCoordinates?.top ??
-          (target?.visiblePosition?.dy ?? 0.0);
-      final double targetW = _customCoordinates?.width ??
-          (target?.size.width ?? 1920.0);
-      final double targetH = _customCoordinates?.height ??
-          (target?.size.height ?? 1080.0);
+      final bounds = _targetBounds;
 
       final window = await WindowController.create(
         WindowConfiguration(
           arguments: json.encode({
             'route': '/tv',
             'isTv': true,
-            'autoFullscreen': isExternal,
+            'autoFullscreen': _isExternalTarget,
             'targetDisplayId': target?.id,
-            'targetX': targetX,
-            'targetY': targetY,
-            'targetWidth': targetW,
-            'targetHeight': targetH,
+            'targetX': bounds.x,
+            'targetY': bounds.y,
+            'targetWidth': bounds.w,
+            'targetHeight': bounds.h,
           }),
         ),
       );
@@ -245,22 +257,10 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   }
 
   Future<void> _positionSubWindow(WindowController wc) async {
-    final target = _selectedDisplay ?? (_displays.isNotEmpty ? _displays.first : null);
-    final double targetX = _customCoordinates?.left ??
-        (target?.visiblePosition?.dx ?? 0.0);
-    final double targetY = _customCoordinates?.top ??
-        (target?.visiblePosition?.dy ?? 0.0);
-    final double targetW = _customCoordinates?.width ??
-        (target?.size.width ?? 1920.0);
-    final double targetH = _customCoordinates?.height ??
-        (target?.size.height ?? 1080.0);
-
+    final bounds = _targetBounds;
     try {
-      await wc.setBounds(Rect.fromLTWH(targetX, targetY, targetW, targetH));
-      final isExternal = _selectedDisplay != null &&
-          _primaryDisplay != null &&
-          _selectedDisplay!.id != _primaryDisplay!.id;
-      if (isExternal) {
+      await wc.setBounds(Rect.fromLTWH(bounds.x, bounds.y, bounds.w, bounds.h));
+      if (_isExternalTarget) {
         await wc.setFullScreen(true);
       }
     } catch (_) {}
@@ -269,12 +269,8 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   Future<void> closeProjector() async {
     if (!_isProjectorOpen) return;
     try {
-      final current = await WindowController.fromCurrentEngine();
-      final windows = await WindowController.getAll();
-      for (final wc in windows) {
-        if (wc.windowId != current.windowId) {
-          await wc.hide();
-        }
+      for (final wc in await otherWindows()) {
+        await wc.hide();
       }
       _isProjectorOpen = false;
       notifyListeners();

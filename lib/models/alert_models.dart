@@ -3,8 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'app_enums.dart';
-
 class AlertItem {
   final String id;
   final String text;
@@ -29,10 +27,6 @@ class AlertItem {
   }) : createdAtEpochMs =
            createdAtEpochMs ?? DateTime.now().millisecondsSinceEpoch;
 
-  AlertCategory get categoryEnum => AlertCategory.fromString(category);
-  AlertStyle get styleEnum => AlertStyle.fromString(style);
-  AlertSpeed get speedEnum => AlertSpeed.fromString(speed);
-
   AlertItem copyWith({
     String? id,
     String? text,
@@ -43,17 +37,14 @@ class AlertItem {
     int? loopCount,
     bool? isLive,
     int? createdAtEpochMs,
-    AlertCategory? categoryEnum,
-    AlertStyle? styleEnum,
-    AlertSpeed? speedEnum,
   }) {
     return AlertItem(
       id: id ?? this.id,
       text: text ?? this.text,
-      category: categoryEnum?.label ?? category ?? this.category,
+      category: category ?? this.category,
       iconName: iconName ?? this.iconName,
-      style: styleEnum?.id ?? style ?? this.style,
-      speed: speedEnum?.id ?? speed ?? this.speed,
+      style: style ?? this.style,
+      speed: speed ?? this.speed,
       loopCount: loopCount ?? this.loopCount,
       isLive: isLive ?? this.isLive,
       createdAtEpochMs: createdAtEpochMs ?? this.createdAtEpochMs,

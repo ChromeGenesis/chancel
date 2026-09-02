@@ -1,6 +1,8 @@
 /// Song-related data models (SongItem, SongSection, ParsedLyricLine, LiveSongSlidePayload).
 library;
 
+import 'dart:convert';
+
 class SongSection {
   final String name;
   final List<String> lines;
@@ -89,6 +91,32 @@ class SongItem {
     this.category = 'Worship',
     required this.sections,
   });
+
+  /// Builds a SongItem from a `songs` / `custom_songs` database row. SSOT for
+  /// the row→model mapping used by SongEngine, its search worker, and
+  /// AppDatabase — add new columns here, not at each query site.
+  factory SongItem.fromDbRow(
+    Map<dynamic, dynamic> row, {
+    String keyColumn = 'key',
+    String? artistFallback,
+    String categoryFallback = 'Worship',
+  }) {
+    return SongItem(
+      id: row['id'] as String,
+      title: row['title'] as String,
+      // Callers that historically required a non-null artist keep that
+      // strict cast when no fallback is given.
+      artist: artistFallback != null
+          ? (row['artist'] as String? ?? artistFallback)
+          : row['artist'] as String,
+      key: row[keyColumn] as String? ?? 'C',
+      ccli: row['ccli'] as String? ?? '',
+      category: row['category'] as String? ?? categoryFallback,
+      sections: (json.decode(row['sections_json'] as String) as List<dynamic>)
+          .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,

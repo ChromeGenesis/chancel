@@ -3,8 +3,6 @@ library;
 
 import 'package:flutter/material.dart';
 
-import 'app_enums.dart';
-
 class CountdownItem {
   final String id;
   final String title;
@@ -32,8 +30,6 @@ class CountdownItem {
     this.targetEpochMs = 0,
     this.targetTime,
   }) : remainingSeconds = remainingSeconds ?? totalSeconds;
-
-  CountdownStyle get styleEnum => CountdownStyle.fromString(style);
 
   /// Calculate seconds remaining from [now] until the next occurrence of [hour]:[minute].
   static int secondsUntilTime(int hour, int minute, {DateTime? from}) {
@@ -65,7 +61,6 @@ class CountdownItem {
     int? targetEpochMs,
     String? targetTime,
     bool clearTargetTime = false,
-    CountdownStyle? styleEnum,
   }) {
     return CountdownItem(
       id: id ?? this.id,
@@ -74,7 +69,7 @@ class CountdownItem {
       totalSeconds: totalSeconds ?? this.totalSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       isRunning: isRunning ?? this.isRunning,
-      style: styleEnum?.id ?? style ?? this.style,
+      style: style ?? this.style,
       endMessage: endMessage ?? this.endMessage,
       countUpWhenFinished: countUpWhenFinished ?? this.countUpWhenFinished,
       targetEpochMs: targetEpochMs ?? this.targetEpochMs,
