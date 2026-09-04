@@ -22,11 +22,11 @@ const int kMaxUsageBoost = kUsageBoostPerUse * kUsageBoostMaxUses;
 
 const String kSongFtsSql = '''
   SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
-    bm25(songs_fts, 20.0, 10.0, 1.0)
+    bm25(songs_fts, 2.0, 1.5, 1.0)
     - CASE
         WHEN lower(s.title) = ?1 THEN 100000
         WHEN lower(s.title) LIKE ?2 THEN 60000
-        WHEN s.title LIKE ?3 THEN 25000
+        WHEN s.title LIKE ?3 THEN 30000
         ELSE 0
       END
     - CASE
@@ -35,7 +35,7 @@ const String kSongFtsSql = '''
         WHEN s.artist LIKE ?3 THEN 20000
         ELSE 0
       END
-    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 10000 ELSE 0 END
+    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 50000 ELSE 0 END
     - MIN(COALESCE(u.use_count, 0), $kUsageBoostMaxUses) * $kUsageBoostPerUse AS score
   FROM songs_fts f
   JOIN songs s ON f.id = s.id
@@ -70,7 +70,7 @@ const String kSongTrigramSql = '''
 /// window. SQL has already applied the same title > artist > lyrics hierarchy
 /// the Dart ranker uses, so the tail of the window adds little beyond scroll
 /// depth while dominating parse cost.
-const int kMaxParsedRows = 50;
+const int kMaxParsedRows = 100;
 
 /// Builds the lazy trigram FTS twin used for fuzzy/typo fallback searches.
 /// Runs once per database file inside the worker isolate so the UI never
@@ -253,6 +253,7 @@ class SongSearchWorker {
               artist: s.artist,
               sections: s.sections,
               queryLower: qPrep.queryLower,
+              rawTokens: qPrep.rawTokens,
               evalTokens: qPrep.evalTokens,
             );
             if (score > 0) {

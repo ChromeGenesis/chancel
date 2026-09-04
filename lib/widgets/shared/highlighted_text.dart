@@ -83,14 +83,39 @@ class HighlightedText extends StatelessWidget {
     final srcLen = source.length;
     final normLen = lowerSource.length;
 
+    final List<int>? normToSrc;
+    if (srcLen != normLen) {
+      normToSrc = [];
+      for (int i = 0; i < srcLen; i++) {
+        if (!SongSearchRanker.isCombiningDiacritic(source.codeUnitAt(i))) {
+          normToSrc.add(i);
+        }
+      }
+      normToSrc.add(srcLen);
+    } else {
+      normToSrc = null;
+    }
+
     for (final term in terms) {
       if (term.isEmpty) continue;
       int startIndex = 0;
       while (startIndex < normLen) {
         final index = lowerSource.indexOf(term, startIndex);
         if (index == -1) break;
-        final startClamped = index.clamp(0, srcLen);
-        final endClamped = (index + term.length).clamp(0, srcLen);
+        final rawEnd = index + term.length;
+
+        final int startClamped;
+        final int endClamped;
+        if (normToSrc != null) {
+          final sIdx = index.clamp(0, normToSrc.length - 1);
+          final eIdx = rawEnd.clamp(0, normToSrc.length - 1);
+          startClamped = normToSrc[sIdx].clamp(0, srcLen);
+          endClamped = normToSrc[eIdx].clamp(0, srcLen);
+        } else {
+          startClamped = index.clamp(0, srcLen);
+          endClamped = rawEnd.clamp(0, srcLen);
+        }
+
         if (endClamped > startClamped) {
           rawRanges.add((start: startClamped, end: endClamped));
         }

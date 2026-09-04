@@ -9,11 +9,12 @@ import '../../services/song_search_ranker.dart';
 import '../../services/theme_service.dart';
 
 /// Reusable list tile for Song library items with selection state & slide count pill.
-class SongListTile extends StatelessWidget {
+class SongListTile extends StatefulWidget {
   final SongItem song;
   final bool isSelected;
   final String? searchQuery;
   final VoidCallback onTap;
+  final VoidCallback? onDoubleTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -23,22 +24,43 @@ class SongListTile extends StatelessWidget {
     required this.isSelected,
     this.searchQuery,
     required this.onTap,
+    this.onDoubleTap,
     this.onEdit,
     this.onDelete,
   });
+
+  @override
+  State<SongListTile> createState() => _SongListTileState();
+}
+
+class _SongListTileState extends State<SongListTile> {
+  int _lastTapTime = 0;
+
+  void _handleTap() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final isDouble = (now - _lastTapTime) < 320;
+    _lastTapTime = now;
+
+    // Single click fires IMMEDIATELY at 0ms latency - no 300ms gesture delay
+    widget.onTap();
+
+    if (isDouble && widget.onDoubleTap != null) {
+      widget.onDoubleTap!();
+    }
+  }
 
   void _showContextMenu(BuildContext context, Offset globalPos) async {
     final selected = await showGlassContextMenu<String>(
       context: context,
       globalPos: globalPos,
       items: [
-        if (onEdit != null)
+        if (widget.onEdit != null)
           const GlassContextMenuItem(
             value: 'edit',
             label: 'Edit Song',
             icon: Icons.edit_outlined,
           ),
-        if (onDelete != null)
+        if (widget.onDelete != null)
           const GlassContextMenuItem(
             value: 'delete',
             label: 'Delete Song',
@@ -49,9 +71,9 @@ class SongListTile extends StatelessWidget {
     );
 
     if (selected == 'edit') {
-      onEdit?.call();
+      widget.onEdit?.call();
     } else if (selected == 'delete') {
-      onDelete?.call();
+      widget.onDelete?.call();
     }
   }
 
@@ -60,7 +82,7 @@ class SongListTile extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    final bg = isSelected
+    final bg = widget.isSelected
         ? (isDark
             ? colors.goldPrimary.withAlpha(40)
             : colors.goldPrimary.withAlpha(25))
@@ -68,10 +90,10 @@ class SongListTile extends StatelessWidget {
             ? colors.surface.withAlpha(30)
             : Colors.white.withAlpha(190));
 
-    final border = isSelected ? colors.goldPrimary : colors.borderSubtle;
+    final border = widget.isSelected ? colors.goldPrimary : colors.borderSubtle;
 
-    final lyricMatch = (searchQuery != null && searchQuery!.trim().isNotEmpty)
-        ? SongSearchRanker.findBestLyricMatch(song, searchQuery!)
+    final lyricMatch = (widget.searchQuery != null && widget.searchQuery!.trim().isNotEmpty)
+        ? SongSearchRanker.findBestLyricMatch(widget.song, widget.searchQuery!)
         : null;
 
     final tile = Padding(
@@ -80,9 +102,9 @@ class SongListTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: onTap,
+          onTap: _handleTap,
           onSecondaryTapDown: (details) {
-            if (onEdit != null || onDelete != null) {
+            if (widget.onEdit != null || widget.onDelete != null) {
               _showContextMenu(context, details.globalPosition);
             }
           },
@@ -93,7 +115,7 @@ class SongListTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: border,
-                width: isSelected ? 1.4 : 1.0,
+                width: widget.isSelected ? 1.4 : 1.0,
               ),
             ),
             child: Row(
@@ -105,35 +127,34 @@ class SongListTile extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       HighlightedText(
-                        text: song.title,
-                        query: searchQuery,
+                        text: widget.song.title,
+                        query: widget.searchQuery,
                         style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                          color: isSelected
+                          fontSize: 13,
+                          color: widget.isSelected
                               ? colors.goldPrimary
                               : colors.foreground,
                         ),
                         highlightStyle: OutfitStyle.get(
                           fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          color: isSelected
-                              ? colors.goldPrimary
-                              : colors.goldPrimary,
+                          fontSize: 13,
+                          color: colors.goldPrimary,
                           backgroundColor: colors.goldPrimary.withAlpha(35),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                       HighlightedText(
-                        text: song.artist,
-                        query: searchQuery,
+                        text: widget.song.artist,
+                        query: widget.searchQuery,
                         style: OutfitStyle.get(
-                          fontSize: 10,
-                          color: colors.textMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: colors.textSecondary,
                         ),
                         highlightStyle: OutfitStyle.get(
-                          fontSize: 10,
+                          fontSize: 11,
                           fontWeight: FontWeight.bold,
                           color: colors.goldPrimary,
                           backgroundColor: colors.goldPrimary.withAlpha(30),
@@ -148,7 +169,7 @@ class SongListTile extends StatelessWidget {
                             Icon(
                               Icons.format_quote_rounded,
                               size: 11,
-                              color: isSelected
+                              color: widget.isSelected
                                   ? colors.goldPrimary
                                   : colors.primary.withAlpha(200),
                             ),
@@ -160,7 +181,7 @@ class SongListTile extends StatelessWidget {
                               ),
                               margin: const EdgeInsets.only(right: 5),
                               decoration: BoxDecoration(
-                                color: (isSelected
+                                color: (widget.isSelected
                                         ? colors.goldPrimary
                                         : colors.primary)
                                     .withAlpha(24),
@@ -171,7 +192,7 @@ class SongListTile extends StatelessWidget {
                                 style: OutfitStyle.get(
                                   fontSize: 8,
                                   fontWeight: FontWeight.w800,
-                                  color: isSelected
+                                  color: widget.isSelected
                                       ? colors.goldPrimary
                                       : colors.primary,
                                   letterSpacing: 0.3,
@@ -181,10 +202,10 @@ class SongListTile extends StatelessWidget {
                             Expanded(
                               child: HighlightedText(
                                 text: lyricMatch.lineText,
-                                query: searchQuery,
+                                query: widget.searchQuery,
                                 style: OutfitStyle.get(
                                   fontSize: 10,
-                                  color: isSelected
+                                  color: widget.isSelected
                                       ? colors.textPrimary
                                       : colors.textSecondary,
                                   fontStyle: FontStyle.italic,
@@ -196,7 +217,7 @@ class SongListTile extends StatelessWidget {
                                       ? const Color(0xFFFFD54F)
                                       : const Color(0xFFC67D00),
                                   backgroundColor: colors.goldPrimary
-                                      .withAlpha(isSelected ? 50 : 35),
+                                      .withAlpha(widget.isSelected ? 50 : 35),
                                   fontStyle: FontStyle.italic,
                                 ),
                                 maxLines: 1,
@@ -217,21 +238,21 @@ class SongListTile extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: isSelected
+                    color: widget.isSelected
                         ? colors.goldPrimary.withAlpha(isDark ? 50 : 35)
                         : colors.surfaceVariant,
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: isSelected
+                      color: widget.isSelected
                           ? colors.goldPrimary.withAlpha(100)
                           : colors.borderSubtle,
                       width: 0.8,
                     ),
                   ),
                   child: Text(
-                    '${song.sections.length}',
+                    '${widget.song.sections.length}',
                     style: OutfitStyle.get(
-                      color: isSelected ? colors.goldPrimary : colors.primary,
+                      color: widget.isSelected ? colors.goldPrimary : colors.primary,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),
@@ -245,10 +266,10 @@ class SongListTile extends StatelessWidget {
     );
 
     return Draggable<SongItem>(
-      data: song,
+      data: widget.song,
       feedback: ScheduleDragFeedback(
         icon: Icons.library_music_outlined,
-        title: song.title,
+        title: widget.song.title,
         color: const Color(0xFF38BDF8),
       ),
       childWhenDragging: Opacity(opacity: 0.4, child: tile),

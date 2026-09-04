@@ -48,8 +48,12 @@ class _SongsViewState extends State<SongsView> {
           if (widget.selectedSong == null && _songEngine.songs.isNotEmpty) {
             final activeSongId =
                 DisplaySyncService.instance.state.activeSongSlide?.songId;
-            final liveSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
-            final toSelect = (liveSong != null && _songEngine.songs.any((s) => s.id == liveSong.id))
+            final liveSong = activeSongId != null
+                ? _songEngine.getSongById(activeSongId)
+                : null;
+            final toSelect =
+                (liveSong != null &&
+                    _songEngine.songs.any((s) => s.id == liveSong.id))
                 ? liveSong
                 : _songEngine.songs.first;
             widget.onSelectSong(toSelect);
@@ -60,8 +64,11 @@ class _SongsViewState extends State<SongsView> {
       if (widget.selectedSong == null && _filteredSongs.isNotEmpty) {
         final activeSongId =
             DisplaySyncService.instance.state.activeSongSlide?.songId;
-        final liveSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
-        final toSelect = (liveSong != null && _filteredSongs.any((s) => s.id == liveSong.id))
+        final liveSong = activeSongId != null
+            ? _songEngine.getSongById(activeSongId)
+            : null;
+        final toSelect =
+            (liveSong != null && _filteredSongs.any((s) => s.id == liveSong.id))
             ? liveSong
             : _filteredSongs.first;
         widget.onSelectSong(toSelect);
@@ -81,10 +88,9 @@ class _SongsViewState extends State<SongsView> {
     }
 
     final seq = ++_filterSeq;
-    _songEngine.searchSongsAsync(
-      query,
-      filter: _selectedFilter,
-    ).then((results) {
+    _songEngine.searchSongsAsync(query, filter: _selectedFilter).then((
+      results,
+    ) {
       if (mounted && seq == _filterSeq) {
         setState(() {
           _filteredSongs = results;
@@ -166,7 +172,11 @@ class _SongsViewState extends State<SongsView> {
       builder: (ctx) => GlassModalShell(
         width: 420,
         maxHeight: 240,
-        icon: Icon(Icons.delete_outline, color: ctx.colors.roseDanger, size: 20),
+        icon: Icon(
+          Icons.delete_outline,
+          color: ctx.colors.roseDanger,
+          size: 20,
+        ),
         title: 'Delete Custom Song',
         subtitle: 'Are you sure you want to remove "${song.title}"?',
         actions: [
@@ -218,6 +228,33 @@ class _SongsViewState extends State<SongsView> {
     );
   }
 
+  void _projectSongLive(SongItem song) {
+    widget.onSelectSong(song);
+    if (song.sections.isEmpty) return;
+
+    final searchQuery = _searchController.text.trim();
+    final lyricMatch = searchQuery.isNotEmpty
+        ? SongSearchRanker.findBestLyricMatch(song, searchQuery)
+        : null;
+    final targetIndex = (lyricMatch != null &&
+            lyricMatch.sectionIndex < song.sections.length)
+        ? lyricMatch.sectionIndex
+        : 0;
+    final targetSection = song.sections[targetIndex];
+
+    DisplaySyncService.instance.setLiveSongSlide(
+      LiveSongSlidePayload(
+        songId: song.id,
+        songTitle: song.title,
+        songArtist: song.artist,
+        sectionName: targetSection.name,
+        lines: targetSection.lines,
+        slideIndex: targetIndex,
+        totalSlides: song.sections.length,
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -228,7 +265,6 @@ class _SongsViewState extends State<SongsView> {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
-    final searchQuery = _searchController.text.trim();
 
     return ListenableBuilder(
       listenable: displaySync,
@@ -250,46 +286,19 @@ class _SongsViewState extends State<SongsView> {
                           onDebouncedChanged: (_) => _filterSongs(),
                           onSubmitted: () {
                             if (_filteredSongs.isNotEmpty) {
-                              // Always target the top matching song from search
-                              final songToPush = _filteredSongs.first;
-                              widget.onSelectSong(songToPush);
-                              if (songToPush.sections.isNotEmpty) {
-                                final lyricMatch = searchQuery.isNotEmpty
-                                    ? SongSearchRanker.findBestLyricMatch(
-                                        songToPush,
-                                        searchQuery,
-                                      )
-                                    : null;
-                                final targetIndex = (lyricMatch != null &&
-                                        lyricMatch.sectionIndex <
-                                            songToPush.sections.length)
-                                    ? lyricMatch.sectionIndex
-                                    : 0;
-                                final targetSection =
-                                    songToPush.sections[targetIndex];
-
-                                DisplaySyncService.instance.setLiveSongSlide(
-                                  LiveSongSlidePayload(
-                                    songId: songToPush.id,
-                                    songTitle: songToPush.title,
-                                    songArtist: songToPush.artist,
-                                    sectionName: targetSection.name,
-                                    lines: targetSection.lines,
-                                    slideIndex: targetIndex,
-                                    totalSlides: songToPush.sections.length,
-                                  ),
-                                );
-                              }
+                              _projectSongLive(_filteredSongs.first);
                             }
                           },
                           debounceMs: 100,
-                          fontSize: 12,
+                          fontSize: 13,
                         ),
                       ),
                       const SizedBox(width: 8),
                       GlassIconButton(
                         icon: Icons.add,
                         tooltip: 'Add Custom Song',
+                        size: 34,
+                        iconSize: 18,
                         onPressed: () {
                           NewSongModal.show(
                             context,
@@ -338,12 +347,15 @@ class _SongsViewState extends State<SongsView> {
                             physics: const BouncingScrollPhysics(),
                             itemBuilder: (ctx, idx) {
                               final song = _filteredSongs[idx];
-                              final isCustom = _songEngine.isCustomSong(song.id);
+                              final isCustom = _songEngine.isCustomSong(
+                                song.id,
+                              );
                               return SongListTile(
                                 song: song,
                                 isSelected: widget.selectedSong?.id == song.id,
                                 searchQuery: _searchController.text,
                                 onTap: () => widget.onSelectSong(song),
+                                onDoubleTap: () => _projectSongLive(song),
                                 onEdit: isCustom
                                     ? () => _openEditSongModal(song)
                                     : null,
@@ -392,56 +404,80 @@ class _SongsViewState extends State<SongsView> {
                                       widget.selectedSong!.title,
                                       style: OutfitStyle.get(
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 14,
+                                        fontSize: 16,
                                         color: colors.foreground,
+                                        letterSpacing: -0.2,
                                       ),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    Text(
-                                      '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
-                                      style: OutfitStyle.get(
-                                        fontSize: 11,
-                                        color: colors.primary,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    const SizedBox(height: 3),
+                                    Row(
+                                      children: [
+                                        Tooltip(
+                                          message:
+                                              '${widget.selectedSong!.sections.length} ${widget.selectedSong!.sections.length == 1 ? "Section" : "Sections"}',
+                                          child: InfoPill(
+                                            label:
+                                                '${widget.selectedSong!.sections.length}',
+                                            color: colors.primary,
+                                            icon: Icons.layers_outlined,
+                                            fontSize: 10,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            '${widget.selectedSong!.artist} • Key of ${widget.selectedSong!.key}',
+                                            style: OutfitStyle.get(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w500,
+                                              color: colors.textSecondary,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ],
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (_songEngine.isCustomSong(
-                                      widget.selectedSong!.id)) ...[
+                              if (_songEngine.isCustomSong(
+                                widget.selectedSong!.id,
+                              )) ...[
+                                const SizedBox(width: 8),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
                                     GlassIconButton(
                                       icon: Icons.edit_outlined,
                                       tooltip: 'Edit this song',
                                       iconColor: colors.goldPrimary,
+                                      size: 34,
+                                      iconSize: 16,
                                       onPressed: () => _openEditSongModal(
-                                          widget.selectedSong!),
+                                        widget.selectedSong!,
+                                      ),
                                     ),
                                     const SizedBox(width: 6),
                                     GlassIconButton(
                                       icon: Icons.delete_outline,
                                       tooltip: 'Delete this song',
                                       iconColor: colors.roseDanger,
+                                      size: 34,
+                                      iconSize: 16,
                                       onPressed: () => _confirmDeleteSong(
-                                          widget.selectedSong!),
+                                        widget.selectedSong!,
+                                      ),
                                     ),
-                                    const SizedBox(width: 8),
                                   ],
-                                  Text(
-                                    'Click any slide to project live',
-                                    style: OutfitStyle.get(
-                                      fontSize: 10,
-                                      color: colors.textMuted,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -453,11 +489,14 @@ class _SongsViewState extends State<SongsView> {
                               itemBuilder: (ctx, idx) {
                                 final section =
                                     widget.selectedSong!.sections[idx];
-                                final isLive = displaySync.state.contentType ==
+                                final isLive =
+                                    displaySync.state.contentType ==
                                         ContentType.song &&
                                     displaySync.state.activeSongSlide?.songId ==
                                         widget.selectedSong!.id &&
-                                    displaySync.state.activeSongSlide
+                                    displaySync
+                                            .state
+                                            .activeSongSlide
                                             ?.slideIndex ==
                                         idx;
 
@@ -474,29 +513,31 @@ class _SongsViewState extends State<SongsView> {
                                         lines: section.lines,
                                         slideIndex: idx,
                                         totalSlides: widget
-                                            .selectedSong!.sections.length,
+                                            .selectedSong!
+                                            .sections
+                                            .length,
                                       ),
                                     );
                                   },
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
+                                    children: [                                       Text(
                                         section.name.toUpperCase(),
                                         style: OutfitStyle.get(
                                           color: colors.primary,
                                           fontWeight: FontWeight.w800,
-                                          fontSize: 11,
+                                          fontSize: 12,
+                                          letterSpacing: 0.5,
                                         ),
                                       ),
-                                      const SizedBox(height: 4),
+                                      const SizedBox(height: 6),
                                       ...section.lines.map((l) {
-                                        final parsed =
-                                            ParsedLyricLine.parse(l);
+                                        final parsed = ParsedLyricLine.parse(l);
                                         return Padding(
                                           padding: const EdgeInsets.symmetric(
-                                              vertical: 2.0),
+                                            vertical: 2.5,
+                                          ),
                                           child: Column(
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
@@ -507,23 +548,26 @@ class _SongsViewState extends State<SongsView> {
                                                     : l,
                                                 style: OutfitStyle.get(
                                                   color: colors.foreground,
-                                                  fontSize: 12,
+                                                  fontSize: 13,
                                                   fontWeight: FontWeight.w600,
+                                                  height: 1.35,
                                                 ),
                                               ),
                                               if (parsed.hasTranslation)
                                                 Padding(
                                                   padding:
                                                       const EdgeInsets.only(
-                                                          top: 1.5),
+                                                        top: 2.0,
+                                                      ),
                                                   child: Text(
                                                     parsed.translation!,
                                                     style: OutfitStyle.get(
                                                       color: colors.primary
                                                           .withAlpha(220),
-                                                      fontSize: 10.5,
+                                                      fontSize: 11.5,
                                                       fontStyle:
                                                           FontStyle.italic,
+                                                      height: 1.3,
                                                     ),
                                                   ),
                                                 ),

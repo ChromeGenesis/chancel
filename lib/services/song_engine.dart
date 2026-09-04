@@ -286,6 +286,7 @@ class SongEngine {
         artist: s.artist,
         sections: s.sections,
         queryLower: qPrep.queryLower,
+        rawTokens: qPrep.rawTokens,
         evalTokens: qPrep.evalTokens,
       );
       if (score > 0) {
@@ -333,6 +334,7 @@ class SongEngine {
           artist: s.artist,
           sections: s.sections,
           queryLower: qPrep.queryLower,
+          rawTokens: qPrep.rawTokens,
           evalTokens: qPrep.evalTokens,
         );
         if (score > 0) {
