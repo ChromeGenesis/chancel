@@ -266,6 +266,11 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setLiveSongSlide(LiveSongSlidePayload songSlide) {
+    // Count congregation usage once per song session, not per slide: only
+    // when a different song transitions onto the live output.
+    if (_target.activeSongSlide?.songId != songSlide.songId) {
+      SongEngine.instance.recordSongUsage(songSlide.songId);
+    }
     _commit(
       _target.copyWith(
         contentType: ContentType.song,

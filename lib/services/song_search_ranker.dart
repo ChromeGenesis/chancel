@@ -254,7 +254,17 @@ abstract final class SongSearchRanker {
   }
 
   /// Ranks an iterable of [SongItem]s according to relevance to [query].
-  static List<SongItem> rankSongs(Iterable<SongItem> songs, String query) {
+  ///
+  /// [usage] optionally supplies per-song congregation usage (count + last
+  /// used epoch ms). It only breaks ties between songs with identical
+  /// relevance scores — it can never promote a lyric-only match past a real
+  /// title/artist match, and capping it at the call site keeps popularity
+  /// from manufacturing relevance.
+  static List<SongItem> rankSongs(
+    Iterable<SongItem> songs,
+    String query, {
+    Map<String, ({int count, int lastUsed})>? usage,
+  }) {
     final qPrep = prepareQuery(query);
     if (qPrep.queryLower.isEmpty) return songs.toList();
 
@@ -272,7 +282,15 @@ abstract final class SongSearchRanker {
       }
     }
 
-    scored.sort((a, b) => b.score.compareTo(a.score));
+    scored.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      if (byScore != 0) return byScore;
+      final byCount = (usage?[b.song.id]?.count ?? 0)
+          .compareTo(usage?[a.song.id]?.count ?? 0);
+      if (byCount != 0) return byCount;
+      return (usage?[b.song.id]?.lastUsed ?? 0)
+          .compareTo(usage?[a.song.id]?.lastUsed ?? 0);
+    });
     return scored.map((item) => item.song).toList();
   }
 

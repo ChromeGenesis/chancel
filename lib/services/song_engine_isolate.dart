@@ -12,6 +12,14 @@ import 'song_search_ranker.dart';
 /// so exact title matches always survive the candidate window. The window is
 /// deliberately larger than what gets parsed (see kMaxParsedRows) so the
 /// boosts can pull true matches in from a wide BM25 pool.
+/// Popularity tuning for the usage boost in [kSongFtsSql]. The ceiling
+/// (50 uses x 30 points = 1,500) stays well below the title/artist tiers
+/// (25k+) so usage reorders lyric-level matches only, never manufactures
+/// relevance.
+const int kUsageBoostPerUse = 30;
+const int kUsageBoostMaxUses = 50;
+const int kMaxUsageBoost = kUsageBoostPerUse * kUsageBoostMaxUses;
+
 const String kSongFtsSql = '''
   SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
     bm25(songs_fts, 20.0, 10.0, 1.0)
@@ -27,12 +35,22 @@ const String kSongFtsSql = '''
         WHEN s.artist LIKE ?3 THEN 20000
         ELSE 0
       END
-    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 10000 ELSE 0 END AS score
+    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 10000 ELSE 0 END
+    - MIN(COALESCE(u.use_count, 0), $kUsageBoostMaxUses) * $kUsageBoostPerUse AS score
   FROM songs_fts f
   JOIN songs s ON f.id = s.id
+  LEFT JOIN song_usage u ON u.song_id = s.id
   WHERE songs_fts MATCH ?4
   ORDER BY score ASC
   LIMIT 250
+''';
+
+const String kEnsureSongUsageSql = '''
+  CREATE TABLE IF NOT EXISTS song_usage (
+    song_id      TEXT PRIMARY KEY,
+    use_count    INTEGER NOT NULL DEFAULT 0,
+    last_used_at INTEGER NOT NULL DEFAULT 0
+  );
 ''';
 
 /// Trigram twin of [kSongFtsSql], used only when the primary query returns
@@ -112,6 +130,12 @@ class SongSearchWorker {
     });
   }
 
+  /// Records one live usage of [songId] in the worker isolate (persisted to
+  /// the song_usage table and applied to future search rankings).
+  static void recordUsage(String songId) {
+    _worker.sendMessage({'type': 'record_usage', 'songId': songId});
+  }
+
   /// Performs async song search in background isolate.
   static Future<List<SongItem>?> searchSongs({
     required String query,
@@ -132,6 +156,7 @@ class SongSearchWorker {
     Database? db;
     SendPort? replyPort;
     List<SongItem> customSongs = [];
+    final Map<String, ({int count, int lastUsed})> usageCounts = {};
 
     commandPort.listen((dynamic message) {
       if (message is! Map) return;
@@ -150,6 +175,14 @@ class SongSearchWorker {
           db = sqlite3.open(dbPath);
           db!.execute('PRAGMA journal_mode = WAL;');
           db!.execute('PRAGMA synchronous = NORMAL;');
+          db!.execute(kEnsureSongUsageSql);
+          for (final r
+              in db!.select('SELECT song_id, use_count, last_used_at FROM song_usage;')) {
+            usageCounts[r['song_id'] as String] = (
+              count: r['use_count'] as int,
+              lastUsed: r['last_used_at'] as int,
+            );
+          }
           db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
           readyPort?.send('ready');
           // Built after 'ready' so the UI starts searching immediately; the
@@ -157,6 +190,24 @@ class SongSearchWorker {
           _ensureTrigramIndex(db!);
         } catch (e) {
           readyPort?.send('error: $e');
+        }
+      } else if (type == 'record_usage') {
+        final songId = message['songId'] as String? ?? '';
+        if (songId.isNotEmpty && db != null) {
+          try {
+            final now = DateTime.now().millisecondsSinceEpoch;
+            db!.execute(
+              "INSERT INTO song_usage (song_id, use_count, last_used_at) "
+              "VALUES (?, 1, ?) "
+              "ON CONFLICT(song_id) DO UPDATE SET "
+              "use_count = use_count + 1, last_used_at = excluded.last_used_at;",
+              [songId, now],
+            );
+            usageCounts[songId] = (
+              count: (usageCounts[songId]?.count ?? 0) + 1,
+              lastUsed: now,
+            );
+          } catch (_) {}
         }
       } else if (type == 'sync_custom_songs') {
         final rawCustom = message['customSongs'] as List<dynamic>? ?? [];
@@ -176,7 +227,8 @@ class SongSearchWorker {
                 'results': customSongs.map((s) => s.toJson()).toList(),
               });
             } else {
-              final ranked = SongSearchRanker.rankSongs(customSongs, query);
+              final ranked =
+                  SongSearchRanker.rankSongs(customSongs, query, usage: usageCounts);
               replyPort?.send({
                 'id': id,
                 'results': ranked.map((s) => s.toJson()).toList(),
@@ -241,7 +293,8 @@ class SongSearchWorker {
             }
           }
 
-          final ranked = SongSearchRanker.rankSongs(candidates, query);
+          final ranked =
+              SongSearchRanker.rankSongs(candidates, query, usage: usageCounts);
           replyPort?.send({
             'id': id,
             'results': ranked.map((s) => s.toJson()).toList(),

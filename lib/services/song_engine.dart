@@ -21,6 +21,7 @@ class SongEngine {
   final Map<String, SongItem> _songMap = {};
   bool _isLoaded = false;
   bool? _hasTrigram;
+  final Map<String, ({int count, int lastUsed})> _usageCounts = {};
 
   /// Cheap cached check that the worker isolate has built the trigram twin
   /// used by the fuzzy fallback search.
@@ -201,6 +202,14 @@ class SongEngine {
       try {
         _db = sqlite3.open(dbFile.path);
         _db!.execute("INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');");
+        _db!.execute(kEnsureSongUsageSql);
+        for (final r in _db!
+            .select('SELECT song_id, use_count, last_used_at FROM song_usage;')) {
+          _usageCounts[r['song_id'] as String] = (
+            count: r['use_count'] as int,
+            lastUsed: r['last_used_at'] as int,
+          );
+        }
       } catch (openErr) {
         Logger.error(
           'Corrupted songs database detected, restoring from asset: $openErr',
@@ -259,7 +268,7 @@ class SongEngine {
 
     if (filter == 'custom') {
       if (clean.isEmpty) return List.from(_customSongs);
-      return SongSearchRanker.rankSongs(_customSongs, clean);
+      return SongSearchRanker.rankSongs(_customSongs, clean, usage: _usageCounts);
     }
 
     if (clean.isEmpty) {
@@ -334,7 +343,7 @@ class SongEngine {
     }
 
     // 4. Rank all candidate matches with Title > Artist > Lyrics precedence
-    return SongSearchRanker.rankSongs(candidates, clean);
+    return SongSearchRanker.rankSongs(candidates, clean, usage: _usageCounts);
   }
 
   Future<List<SongItem>> _loadCustomSongs() async {
@@ -375,6 +384,18 @@ class SongEngine {
 
   bool isCustomSong(String songId) {
     return _customSongs.any((s) => s.id == songId) || songId.startsWith('song-custom-');
+  }
+
+  /// Records one live usage of [songId]. The worker isolate owns persistence
+  /// (single writer to song_usage); this only mirrors the count into the
+  /// main-isolate map used by the fallback search path.
+  void recordSongUsage(String songId) {
+    if (songId.isEmpty || songId.startsWith('song_synthetic_')) return;
+    _usageCounts[songId] = (
+      count: (_usageCounts[songId]?.count ?? 0) + 1,
+      lastUsed: DateTime.now().millisecondsSinceEpoch,
+    );
+    SongSearchWorker.recordUsage(songId);
   }
 
   SongItem addSong({

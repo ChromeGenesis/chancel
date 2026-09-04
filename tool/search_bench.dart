@@ -29,9 +29,11 @@ const kSongFtsSql = '''
         WHEN s.artist LIKE ?3 THEN 20000
         ELSE 0
       END
-    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 10000 ELSE 0 END AS score
+    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 10000 ELSE 0 END
+    - MIN(COALESCE(u.use_count, 0), 50) * 30 AS score
   FROM songs_fts f
   JOIN songs s ON f.id = s.id
+  LEFT JOIN song_usage u ON u.song_id = s.id
   WHERE songs_fts MATCH ?4
   ORDER BY score ASC
   LIMIT 250
@@ -91,6 +93,13 @@ double p90(List<double> xs) {
 void main(List<String> args) {
   final db = sqlite3.open('assets/data/worship_songs.db');
   db.execute('PRAGMA cache_size = -16000;');
+  db.execute('''
+    CREATE TABLE IF NOT EXISTS song_usage (
+      song_id      TEXT PRIMARY KEY,
+      use_count    INTEGER NOT NULL DEFAULT 0,
+      last_used_at INTEGER NOT NULL DEFAULT 0
+    );
+  ''');
 
   final queries = [
     'i no dey',
