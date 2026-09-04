@@ -40,7 +40,11 @@ CHAR_MAP = {
 }
 
 def normalize_diacritics(text: str) -> str:
-    """Strip tone marks, combining accents, and diacritics into base Latin characters."""
+    """Strip tone marks, combining accents, and diacritics into base Latin characters.
+
+    Kept for query-side normalization; no longer used to duplicate index text
+    (FTS5's unicode61 tokenizer already folds diacritics at match time).
+    """
     if not text:
         return ""
     res = [CHAR_MAP.get(ch, ch) for ch in text]
@@ -49,7 +53,11 @@ def normalize_diacritics(text: str) -> str:
     return ''.join(c for c in nfd if unicodedata.category(c) != 'Mn')
 
 def normalize_diacritics_n(text: str) -> str:
-    """Alternative normalization mapping 'ŋ' and 'ñ' to 'n' instead of 'ng'."""
+    """Alternative normalization mapping 'ŋ' and 'ñ' to 'n' instead of 'ng'.
+
+    Unused since FTS indexing moved to raw text only; kept in case the
+    search_songs diagnostic path needs it again.
+    """
     if not text:
         return ""
     m = dict(CHAR_MAP)
@@ -88,21 +96,14 @@ def sync_song(song_dict: dict, timestamp_ms: int = None) -> bool:
         raw_lines.extend(sec.get("lines", []))
     raw_lyrics = "\n".join(raw_lines)
 
-    norm_title = normalize_diacritics(song_dict["title"])
-    norm_title_n = normalize_diacritics_n(song_dict["title"])
-    norm_artist = normalize_diacritics(song_dict["artist"])
-    norm_lyrics = normalize_diacritics(raw_lyrics)
-    norm_lyrics_n = normalize_diacritics_n(raw_lyrics)
+    # FTS5's unicode61 tokenizer already folds diacritics (ọ→o, ṣ→s, ...), so
+    # indexing the raw text alone matches both accented and plain queries.
+    # Duplicating normalized copies into the index doubled term frequencies
+    # and skewed BM25 ranking without adding any matchable tokens.
+    fts_title = song_dict["title"]
+    fts_artist = song_dict["artist"]
     phonetics = song_dict.get("phonetics", "")
-
-    fts_title = f"{song_dict['title']} {norm_title} {song_dict['title'].replace('\'', '')}"
-    if norm_title_n != norm_title:
-        fts_title += f" {norm_title_n}"
-
-    fts_artist = f"{song_dict['artist']} {norm_artist}"
-    fts_lyrics = f"{raw_lyrics}\n{norm_lyrics}\n{phonetics}"
-    if norm_lyrics_n != norm_lyrics:
-        fts_lyrics += f"\n{norm_lyrics_n}"
+    fts_lyrics = f"{raw_lyrics}\n{phonetics}" if phonetics else raw_lyrics
 
     success = True
     for target in get_db_targets():

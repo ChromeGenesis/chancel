@@ -3,20 +3,82 @@ import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
 import 'isolate_worker.dart';
+import 'logger.dart';
 import 'song_search_ranker.dart';
 
-/// Shared BM25 query for the bundled song library. Used by both the worker
-/// isolate (fast path) and SongEngine's main-isolate fallback so the two
-/// search paths can never drift.
+/// Shared SQL-ranked song query (SSOT for the worker isolate fast path and
+/// SongEngine's main-isolate fallback). Ranking happens fully in SQLite:
+/// BM25 (negative, lower = better) minus title/artist/lyrics-phrase boosts,
+/// so exact title matches always survive the candidate window. The window is
+/// deliberately larger than what gets parsed (see kMaxParsedRows) so the
+/// boosts can pull true matches in from a wide BM25 pool.
 const String kSongFtsSql = '''
   SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
-         bm25(songs_fts, 20.0, 10.0, 1.0) as bm25_rank
+    bm25(songs_fts, 20.0, 10.0, 1.0)
+    - CASE
+        WHEN lower(s.title) = ?1 THEN 100000
+        WHEN lower(s.title) LIKE ?2 THEN 60000
+        WHEN s.title LIKE ?3 THEN 25000
+        ELSE 0
+      END
+    - CASE
+        WHEN lower(s.artist) = ?1 THEN 60000
+        WHEN lower(s.artist) LIKE ?2 THEN 35000
+        WHEN s.artist LIKE ?3 THEN 20000
+        ELSE 0
+      END
+    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 10000 ELSE 0 END AS score
   FROM songs_fts f
   JOIN songs s ON f.id = s.id
-  WHERE songs_fts MATCH ?
-  ORDER BY bm25_rank ASC
+  WHERE songs_fts MATCH ?4
+  ORDER BY score ASC
+  LIMIT 250
+''';
+
+/// Trigram twin of [kSongFtsSql], used only when the primary query returns
+/// nothing (typos, partial words). The trigram index must exist — see
+/// [_ensureTrigramIndex].
+const String kSongTrigramSql = '''
+  SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
+    bm25(songs_fts_tri) as score
+  FROM songs_fts_tri f
+  JOIN songs s ON f.id = s.id
+  WHERE songs_fts_tri MATCH ?1
+  ORDER BY score ASC
   LIMIT 100
 ''';
+
+/// Rows fully parsed (sections_json decode) out of the SQL-ordered candidate
+/// window. SQL has already applied the same title > artist > lyrics hierarchy
+/// the Dart ranker uses, so the tail of the window adds little beyond scroll
+/// depth while dominating parse cost.
+const int kMaxParsedRows = 50;
+
+/// Builds the lazy trigram FTS twin used for fuzzy/typo fallback searches.
+/// Runs once per database file inside the worker isolate so the UI never
+/// blocks on it.
+void _ensureTrigramIndex(Database db) {
+  final exists = db.select(
+    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='songs_fts_tri' LIMIT 1;",
+  );
+  if (exists.isNotEmpty) return;
+  db.execute(
+    "CREATE VIRTUAL TABLE songs_fts_tri USING fts5("
+    "id UNINDEXED, title, artist, lyrics_text, tokenize='trigram');",
+  );
+  db.execute(
+    'INSERT INTO songs_fts_tri(id, title, artist, lyrics_text) '
+    'SELECT id, title, artist, lyrics_text FROM songs_fts;',
+  );
+}
+
+/// FTS5 MATCH string for the trigram fallback: trigram substring matching
+/// needs tokens of at least 3 characters.
+String? trigramMatchFor(List<String> rawTokens) {
+  final tokens = rawTokens.where((t) => t.length >= 3).toList();
+  if (tokens.isEmpty) return null;
+  return tokens.map((t) => '"$t"').join(' ');
+}
 
 /// Persistent background worker isolate for SQLite FTS5 and custom song searches.
 ///
@@ -90,6 +152,9 @@ class SongSearchWorker {
           db!.execute('PRAGMA synchronous = NORMAL;');
           db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
           readyPort?.send('ready');
+          // Built after 'ready' so the UI starts searching immediately; the
+          // one-off index build only delays the worker's first few requests.
+          _ensureTrigramIndex(db!);
         } catch (e) {
           readyPort?.send('error: $e');
         }
@@ -144,11 +209,31 @@ class SongSearchWorker {
             }
           }
 
-          // 2. Query SQLite FTS5 with BM25 ranking
+          // 2. Query SQLite FTS5 — ranking happens in SQL; parse only the
+          // head of the ordered window.
           if (db != null && qPrep.ftsTokens.isNotEmpty) {
-            final ResultSet ftsRows = db!.select(kSongFtsSql, [qPrep.ftsTokens]);
+            ResultSet? ftsRows;
+            try {
+              ftsRows = db!.select(kSongFtsSql, [
+                qPrep.queryLower,
+                '${qPrep.queryLower}%',
+                '%${qPrep.queryLower}%',
+                qPrep.ftsTokens,
+              ]);
 
-            for (final row in ftsRows) {
+              // Fuzzy fallback: typos / partial words miss the token index;
+              // trigram substring matching gives them a second chance.
+              if (ftsRows.isEmpty) {
+                final triMatch = trigramMatchFor(qPrep.rawTokens);
+                if (triMatch != null) {
+                  ftsRows = db!.select(kSongTrigramSql, [triMatch]);
+                }
+              }
+            } catch (e) {
+              Logger.warning('Song FTS search failed: $e');
+            }
+
+            for (final row in (ftsRows ?? const []).take(kMaxParsedRows)) {
               final songId = row['id'] as String;
               if (matchedIds.contains(songId)) continue;
               matchedIds.add(songId);

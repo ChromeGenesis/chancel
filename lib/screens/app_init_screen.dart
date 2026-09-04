@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/bible_engine.dart';
 import '../services/database/app_database.dart';
+import '../services/display_service.dart';
 import '../services/media_engine.dart';
 import '../services/service_order_service.dart';
 import '../services/song_engine.dart';
@@ -72,12 +73,13 @@ class _AppInitScreenState extends State<AppInitScreen>
       });
       await BibleEngine.preWarmTranslations(priority: 'KJV');
 
-      // Step 4: Service Orders & Media Engine
+      // Step 4: Displays, Service Orders & Media Engine
       setState(() {
-        _statusText = 'Preparing Order of Service & Media Decks...';
+        _statusText = 'Preparing Displays, Order of Service & Media Decks...';
         _progress = 0.95;
       });
       await Future.wait([
+        DisplayService.instance.init(),
         ServiceOrderService.instance.init(),
         MediaEngine.instance.init(),
       ]);

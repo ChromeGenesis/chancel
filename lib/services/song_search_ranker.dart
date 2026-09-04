@@ -42,6 +42,35 @@ abstract final class SongSearchRanker {
     return buffer.toString();
   }
 
+  /// Curated Nigerian Pidgin / colloquial → standard-English expansions, tried
+  /// as per-position OR alternatives inside the AND tier so "no dey" also
+  /// matches "not"/"don't" + "is/are" without loosening the AND semantics.
+  static const Map<String, List<String>> _synonyms = {
+    'no': ['not', "don't"],
+    'dey': ['is', 'are', 'am'],
+    'na': ['is', 'it'],
+    'wetin': ['what'],
+    'abeg': ['please'],
+    'una': ['you'],
+    'sabi': ['know'],
+    'wey': ['that', 'which'],
+    'wan': ['want'],
+    'padi': ['friend'],
+    'vex': ['angry'],
+    'wahala': ['trouble'],
+    'imela': ['thanks'],
+  };
+
+  /// One FTS5 atom for a query token. Short tokens (1–2 chars) match the whole
+  /// token only — a prefix `*` on them ("no"* → Nothing/North/…) floods the
+  /// candidate set with irrelevant matches.
+  static String _ftsAtom(String token, {List<String>? synonyms}) {
+    final exact = token.length >= 3 ? '"$token"*' : '"$token"';
+    if (synonyms == null || synonyms.isEmpty) return exact;
+    final alts = synonyms.map((s) => _ftsAtom(s)).join(' OR ');
+    return '($exact OR $alts)';
+  }
+
   /// Tokenizes and prepares a query for ranking and SQLite FTS5 searches.
   static ({
     String queryLower,
@@ -62,9 +91,21 @@ abstract final class SongSearchRanker {
     final meaningfulTokens = rawTokens.where((t) => !_stopWords.contains(t)).toList();
     final evalTokens = meaningfulTokens.isNotEmpty ? meaningfulTokens : rawTokens;
 
-    final ftsTokens = evalTokens
-        .map((w) => '"$w"*')
-        .join(' ');
+    // Explicit AND: FTS5 rejects implicit AND between parenthesized groups,
+    // which synonym-expanded atoms produce.
+    final andTier = evalTokens
+        .map((w) => _ftsAtom(w, synonyms: _synonyms[w]))
+        .join(' AND ');
+
+    // Two-tier FTS query (same shape as the bible search):
+    //  '"all raw tokens"' — verbatim phrase with stop words kept, so exact-
+    //    lyric intent like "i love you lord" stays searchable;
+    //  OR ("sig"* AND "sig"*) — broad AND net over significant tokens.
+    // Phrase tier only added when stop words actually dropped tokens,
+    // otherwise the OR half selects an identical candidate set for nothing.
+    final ftsTokens = rawTokens.isEmpty || rawTokens.length == evalTokens.length
+        ? andTier
+        : '"${rawTokens.join(' ')}" OR ($andTier)';
 
     return (
       queryLower: queryLower,

@@ -20,6 +20,21 @@ class SongEngine {
   List<SongItem> _customSongs = [];
   final Map<String, SongItem> _songMap = {};
   bool _isLoaded = false;
+  bool? _hasTrigram;
+
+  /// Cheap cached check that the worker isolate has built the trigram twin
+  /// used by the fuzzy fallback search.
+  bool _hasTrigramIndex() {
+    if (_hasTrigram != null) return _hasTrigram!;
+    try {
+      _hasTrigram = _db!.select(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='songs_fts_tri' LIMIT 1;",
+      ).isNotEmpty;
+    } catch (_) {
+      _hasTrigram = false;
+    }
+    return _hasTrigram!;
+  }
 
   List<SongItem> get songs => _songs;
   List<SongItem> get customSongs => _customSongs;
@@ -270,12 +285,27 @@ class SongEngine {
       }
     }
 
-    // 2. Query SQLite FTS5 for bundled library with BM25 ranking
+    // 2. Query SQLite FTS5 — ranking happens in SQL; parse only the head of
+    // the ordered window.
     if (_db != null && qPrep.ftsTokens.isNotEmpty) {
       try {
-        final ResultSet ftsRows = _db!.select(kSongFtsSql, [qPrep.ftsTokens]);
+        ResultSet ftsRows = _db!.select(kSongFtsSql, [
+          qPrep.queryLower,
+          '${qPrep.queryLower}%',
+          '%${qPrep.queryLower}%',
+          qPrep.ftsTokens,
+        ]);
 
-        for (final row in ftsRows) {
+        // Fuzzy fallback via the trigram twin the search worker builds. Only
+        // read from it here — never built on the UI isolate.
+        if (ftsRows.isEmpty) {
+          final triMatch = trigramMatchFor(qPrep.rawTokens);
+          if (triMatch != null && _hasTrigramIndex()) {
+            ftsRows = _db!.select(kSongTrigramSql, [triMatch]);
+          }
+        }
+
+        for (final row in ftsRows.take(kMaxParsedRows)) {
           final id = row['id'] as String;
           if (matchedIds.contains(id)) continue;
           matchedIds.add(id);
