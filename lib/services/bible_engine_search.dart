@@ -178,7 +178,7 @@ class _BibleSearch {
 
     final code = translation.toUpperCase();
     await _BibleDataset.loadBibleDataset(code);
-    final indexedVerses = _BibleDataset._ensureIndexed(code);
+    final indexedVerses = await _BibleDataset._ensureIndexed(code);
     if (indexedVerses.isEmpty) return [];
 
     // ── Current utterance unit (never the whole rolling window) ──────────

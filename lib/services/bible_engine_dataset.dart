@@ -180,55 +180,19 @@ class _BibleDataset {
     }
   }
 
-  /// Lazily builds or loads full-text search index for a translation.
-  static List<IndexedVerse> _ensureIndexed(String code) {
-    if (_indexedByTranslation.containsKey(code)) {
-      return _indexedByTranslation[code]!;
-    }
+  /// Lazily builds or loads the full-text search index for a translation.
+  ///
+  /// The build ALWAYS runs in a background isolate via [preWarmIndex] — when
+  /// the prewarm hadn't finished (or failed) this used to fall back to
+  /// building all ~31k verses + ~620k postings synchronously on the calling
+  /// (UI) isolate, freezing the app 0.5–2 s. Awaiting the isolate result
+  /// keeps the worst case off the UI thread; returns [] if the build fails.
+  static Future<List<IndexedVerse>> _ensureIndexed(String code) async {
+    final existing = _indexedByTranslation[code];
+    if (existing != null) return existing;
 
-    if (_db != null) {
-      try {
-        final ResultSet rows = _db!.select(
-          'SELECT v.id, v.book_name, v.book_index, v.chapter, v.verse, tv.text '
-          'FROM verses v '
-          'JOIN translation_verses tv ON tv.verse_id = v.id AND tv.translation = ? '
-          'ORDER BY v.id ASC',
-          [code],
-        );
-        final List<IndexedVerse> list = [];
-        final Map<String, List<int>> inverted = {};
-
-        for (final row in rows) {
-          final bookName = row['book_name'] as String;
-          final bookIdx = row['book_index'] as int;
-          final ch = row['chapter'] as int;
-          final v = row['verse'] as int;
-          final raw = row['text'] as String;
-          final clean = BibleEngine.cleanVerseText(raw);
-          final idx = list.length;
-          final iv = IndexedVerse(
-            reference: '$bookName $ch:$v',
-            book: bookName,
-            bookIndex: bookIdx,
-            chapter: ch,
-            verse: v,
-            text: clean,
-            lowerText: clean.toLowerCase(),
-          );
-          list.add(iv);
-          for (final word in iv.words) {
-            (inverted[word] ??= []).add(idx);
-          }
-        }
-        _indexedByTranslation[code] = list;
-        _invertedIndexes[code] = inverted;
-        _rootPrefixMaps[code] = _buildRootPrefixMap(inverted);
-        return list;
-      } catch (e) {
-        Logger.error('Error indexing translation from SQLite ($code): $e');
-      }
-    }
-    return const [];
+    await preWarmIndex(code);
+    return _indexedByTranslation[code] ?? const [];
   }
 
   /// Returns the set of verse indices containing a given word or its common biblical stems.
