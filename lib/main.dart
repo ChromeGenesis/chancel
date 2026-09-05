@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 import 'screens/app_init_screen.dart';
@@ -15,6 +16,11 @@ import 'services/theme_service.dart';
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
+
+  // All six brand font families ship as bundled assets (assets/google_fonts/,
+  // see pubspec) — resolve them from the asset manifest and never over HTTP.
+  // Deterministic startup, and an offline church still gets the real fonts.
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   // 1. Multi-window detection via desktop_multi_window
   WindowController? windowController;
