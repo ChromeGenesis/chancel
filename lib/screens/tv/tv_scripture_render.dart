@@ -34,8 +34,7 @@ class TvScriptureRender extends StatelessWidget {
     if (scripture == null) return const SizedBox.shrink();
     final theme = state.theme;
     final words = state.interlinearWords ?? const <InterlinearWordData>[];
-    final showInline =
-        !isPreview && state.showInterlinear && words.isNotEmpty;
+    final showInline = !isPreview && state.showInterlinear && words.isNotEmpty;
     final activeStrongs = showInline && state.activeStrongsId.isNotEmpty
         ? state.activeStrongsId.toUpperCase()
         : null;
@@ -57,80 +56,76 @@ class TvScriptureRender extends StatelessWidget {
     final verseColumn = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      scripture.reference,
-                      textAlign: TextAlign.center,
-                      style: DisplayThemeRenderer.getTextStyle(
-                        fontSize: calculatedHeaderSize,
-                        fontWeight: FontWeight.bold,
-                        color: DisplayThemeRenderer.getHeaderColor(state),
-                        fontFamily: theme.fontFamily,
-                        lineHeight: 1.1,
-                        isPreview: isPreview,
-                      ),
-                    ),
-                    if (theme.showTranslation) ...[
-                      const SizedBox(width: 14),
-                      Text(
-                        scripture.translation.toUpperCase(),
-                        style: DisplayThemeRenderer.getTextStyle(
-                          fontSize: calculatedSubSize,
-                          fontWeight: FontWeight.bold,
-                          color: DisplayThemeRenderer.getHeaderColor(
-                            state,
-                          ).withAlpha(200),
-                          fontFamily: theme.fontFamily,
-                          isPreview: isPreview,
-                        ),
-                      ),
-                    ],
-                  ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.center,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text(
+                scripture.reference,
+                textAlign: TextAlign.center,
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: calculatedHeaderSize,
+                  fontWeight: FontWeight.bold,
+                  color: DisplayThemeRenderer.getHeaderColor(state),
+                  fontFamily: theme.fontFamily,
+                  lineHeight: 1.1,
+                  isPreview: isPreview,
                 ),
               ),
-              const SizedBox(height: 28),
-
-              // Verse text: normal or inline Strong's (shared renderer).
-              if (showInline)
-                StrongsInlineText(
-                  aligned: alignInterlinear(
-                    scripture.text,
-                    words,
-                    (w) => w.english,
-                  ),
-                  baseStyle: DisplayThemeRenderer.getTextStyle(
-                    fontSize: calculatedBodySize,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: theme.fontFamily,
-                    lineHeight: 1.45,
-                    isPreview: isPreview,
-                  ),
-                  strongsOf: (w) => w.strongs,
-                  strongsFontSize: calculatedBodySize * 0.38,
-                  activeStrongs: activeStrongs,
-                  textAlign: TextAlign.center,
-                )
-              else
+              if (theme.showTranslation) ...[
+                const SizedBox(width: 14),
                 Text(
-                  scripture.text,
-                  textAlign: TextAlign.center,
+                  scripture.translation.toUpperCase(),
                   style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: calculatedBodySize,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
+                    fontSize: calculatedSubSize,
+                    fontWeight: FontWeight.bold,
+                    color: DisplayThemeRenderer.getHeaderColor(
+                      state,
+                    ).withAlpha(200),
                     fontFamily: theme.fontFamily,
-                    lineHeight: 1.38,
                     isPreview: isPreview,
                   ),
                 ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 28),
+
+        // Verse text: normal or inline Strong's (shared renderer).
+        if (showInline)
+          StrongsInlineText(
+            aligned: _alignedFor(scripture.text, words),
+            baseStyle: DisplayThemeRenderer.getTextStyle(
+              fontSize: calculatedBodySize,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              fontFamily: theme.fontFamily,
+              lineHeight: 1.45,
+              isPreview: isPreview,
+            ),
+            strongsOf: (w) => w.strongs,
+            strongsFontSize: calculatedBodySize * 0.38,
+            activeStrongs: activeStrongs,
+            textAlign: TextAlign.center,
+          )
+        else
+          Text(
+            scripture.text,
+            textAlign: TextAlign.center,
+            style: DisplayThemeRenderer.getTextStyle(
+              fontSize: calculatedBodySize,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              fontFamily: theme.fontFamily,
+              lineHeight: 1.38,
+              isPreview: isPreview,
+            ),
+          ),
       ],
     );
 
@@ -152,6 +147,25 @@ class TvScriptureRender extends StatelessWidget {
         _buildSpotlightPanel(spotlight),
       ],
     );
+  }
+
+  // (#91) Memoized alignInterlinear: re-splitting/re-aligning the verse on
+  // every build is wasted work when the same scripture is re-rendered. The
+  // cache is keyed on input identity, so new payloads always recompute.
+  static String? _lastVerseText;
+  static List<InterlinearWordData>? _lastWords;
+  static List<AlignedInterlinearWord<InterlinearWordData>>? _lastAligned;
+
+  static List<AlignedInterlinearWord<InterlinearWordData>> _alignedFor(
+    String text,
+    List<InterlinearWordData> words,
+  ) {
+    if (!identical(text, _lastVerseText) || !identical(words, _lastWords)) {
+      _lastVerseText = text;
+      _lastWords = words;
+      _lastAligned = alignInterlinear(text, words, (w) => w.english);
+    }
+    return _lastAligned!;
   }
 
   /// Large side-panel lexicon card for the spotlighted Strong's word.

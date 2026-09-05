@@ -63,8 +63,12 @@ class HighlightedText extends StatelessWidget {
     TextStyle? highlightStyle,
   ) {
     if (source.isEmpty) return const [];
+    // (#96) Key on style *identity* (callers reuse cached OutfitStyle
+    // instances) instead of style.hashCode — avoids hash collisions between
+    // different styles collapsing onto the same cached spans.
     final cacheKey =
-        '$source|$query|${defaultStyle.hashCode}|${highlightStyle.hashCode}';
+        '$source|$query|${identityHashCode(defaultStyle)}|'
+        '${identityHashCode(highlightStyle)}';
     if (_spanCache.containsKey(cacheKey)) {
       final spans = _spanCache.remove(cacheKey)!;
       _spanCache[cacheKey] = spans;
@@ -200,7 +204,9 @@ class HighlightedText extends StatelessWidget {
   }
 
   static void _cacheSpans(String key, List<TextSpan> spans) {
-    if (_spanCache.length >= 2000) {
+    // (#96) Capped at 256 entries (was 2000) — enough for one search pass,
+    // several MB smaller in the worst case.
+    if (_spanCache.length >= 256) {
       final evictCount = _spanCache.length ~/ 2;
       final keys = _spanCache.keys.take(evictCount).toList();
       for (final k in keys) {

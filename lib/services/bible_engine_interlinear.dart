@@ -30,6 +30,11 @@ class BibleInterlinear {
   static final Map<String, List<InterlinearWord>> _verseCache = {};
   static const int _maxVerseCache = 250;
 
+  /// Insertion-order eviction (like [_maxVerseCache]): a full kjv_def lexicon
+  /// entry is large, so an unbounded Strong's cache retained every entry for
+  /// the whole session.
+  static const int _maxStrongsCache = 250;
+
   // ── Database lifecycle (mirrors _BibleDataset._initDatabase) ────────────
 
   static Future<void> _ensureDb() async {
@@ -142,9 +147,7 @@ class BibleInterlinear {
       }
       return results;
     } catch (e) {
-      Logger.error(
-        'Interlinear query error ($bookName $chapter:$verse): $e',
-      );
+      Logger.error('Interlinear query error ($bookName $chapter:$verse): $e');
       return const [];
     }
   }
@@ -183,6 +186,10 @@ class BibleInterlinear {
       );
 
       _strongsCache[cacheKey] = entry;
+      if (_strongsCache.length > _maxStrongsCache) {
+        final oldest = _strongsCache.keys.first;
+        _strongsCache.remove(oldest);
+      }
       return entry;
     } catch (e) {
       Logger.error('Strong\'s lookup error ($strongsId): $e');

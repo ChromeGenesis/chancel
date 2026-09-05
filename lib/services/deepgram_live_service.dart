@@ -34,9 +34,15 @@ class DeepgramLiveService {
   AudioRecorder? _audioRecorder;
   StreamSubscription<RecordState>? _recordSub;
   StreamSubscription<Uint8List>? _audioStreamSub;
+  StreamSubscription<dynamic>? _wsSub;
   WebSocketChannel? _channel;
   bool _isRunning = false;
   bool _recordingStarted = false;
+
+  /// The VU meter is a coarse visual indicator; the audio callback fires at
+  /// mic-frame rate (30–60 Hz). Throttle [onVolume] callbacks to ~10 Hz.
+  static const int _vuIntervalMs = 100;
+  int _lastVuSentMs = 0;
 
   /// Set by [stop] so a concurrent [start] (still awaiting a permission
   /// check / WebSocket handshake / mic stream) can notice it was cancelled
@@ -122,8 +128,7 @@ class DeepgramLiveService {
         headers: {'Authorization': 'Token ${apiKey.trim()}'},
       );
       _channel = channel;
-
-      channel.stream.listen(
+      _wsSub = channel.stream.listen(
         (dynamic message) {
           try {
             final dynamic decoded = json.decode(message.toString());
@@ -220,17 +225,22 @@ class DeepgramLiveService {
         if (_isRunning && _channel != null) {
           _channel!.sink.add(chunk);
 
-          // Calculate approximate VU volume level from PCM16 samples
+          // Calculate approximate VU volume level from PCM16 samples,
+          // throttled to ~10 Hz for the coarse meter UI.
           if (chunk.isNotEmpty) {
-            int sum = 0;
-            for (int i = 0; i < chunk.length - 1; i += 2) {
-              int sample = (chunk[i] | (chunk[i + 1] << 8));
-              if (sample > 32767) sample -= 65536;
-              sum += sample.abs();
+            final nowMs = DateTime.now().millisecondsSinceEpoch;
+            if (nowMs - _lastVuSentMs >= _vuIntervalMs) {
+              _lastVuSentMs = nowMs;
+              int sum = 0;
+              for (int i = 0; i < chunk.length - 1; i += 2) {
+                int sample = (chunk[i] | (chunk[i + 1] << 8));
+                if (sample > 32767) sample -= 65536;
+                sum += sample.abs();
+              }
+              final avg = sum / (chunk.length / 2);
+              final level = (avg / 32768.0) * 100.0;
+              onVolume(level.clamp(0.0, 100.0));
             }
-            final avg = sum / (chunk.length / 2);
-            final level = (avg / 32768.0) * 100.0;
-            onVolume(level.clamp(0.0, 100.0));
           }
         }
       });
@@ -280,6 +290,10 @@ class DeepgramLiveService {
     // isn't silently dropped.
     _commitUtterance();
     _isRunning = false;
+    // Cancel the WebSocket subscription first so no further frames are
+    // decoded while the sink close handshake is in flight.
+    await _wsSub?.cancel();
+    _wsSub = null;
     await _audioStreamSub?.cancel();
     _audioStreamSub = null;
 

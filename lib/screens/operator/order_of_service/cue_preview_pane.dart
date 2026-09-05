@@ -8,6 +8,8 @@ import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
 class CuePreviewPane extends StatelessWidget {
+  // (#99) Hoisted out of the build path.
+  static final RegExp _pathSeparators = RegExp(r'[/\\]');
   final ServiceCueItem cue;
   final String? loadedScriptureText;
   final bool isLoadingScripture;
@@ -62,7 +64,13 @@ class CuePreviewPane extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             for (int i = 0; i < song.sections.length; i++) ...[
-              _buildSongSectionTile(context, song, song.sections[i], i, displaySync),
+              _buildSongSectionTile(
+                context,
+                song,
+                song.sections[i],
+                i,
+                displaySync,
+              ),
               const SizedBox(height: 6),
             ],
           ],
@@ -88,7 +96,10 @@ class CuePreviewPane extends StatelessWidget {
                 ),
                 // Inline Translation Switcher
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: colors.primary.withAlpha(isDark ? 40 : 30),
                     borderRadius: BorderRadius.circular(6),
@@ -99,24 +110,43 @@ class CuePreviewPane extends StatelessWidget {
                       value: currentTrans,
                       isDense: true,
                       dropdownColor: colors.surface,
-                      icon: Icon(Icons.arrow_drop_down, size: 16, color: colors.primary),
+                      icon: Icon(
+                        Icons.arrow_drop_down,
+                        size: 16,
+                        color: colors.primary,
+                      ),
                       style: OutfitStyle.get(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: colors.primary,
                       ),
-                      items: translations.map((t) => DropdownMenuItem(
-                        value: t,
-                        child: Text(t, style: OutfitStyle.get(fontSize: 11, fontWeight: FontWeight.bold, color: colors.primary)),
-                      )).toList(),
+                      items: translations
+                          .map(
+                            (t) => DropdownMenuItem(
+                              value: t,
+                              child: Text(
+                                t,
+                                style: OutfitStyle.get(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
                       onChanged: (newTrans) {
                         if (newTrans != null && onUpdateCue != null) {
-                          final updatedPayload = Map<String, dynamic>.from(cue.payload);
+                          final updatedPayload = Map<String, dynamic>.from(
+                            cue.payload,
+                          );
                           updatedPayload['translation'] = newTrans;
-                          onUpdateCue!(cue.copyWith(
-                            subtitle: 'Congregational Reading ($newTrans)',
-                            payload: updatedPayload,
-                          ));
+                          onUpdateCue!(
+                            cue.copyWith(
+                              subtitle: 'Congregational Reading ($newTrans)',
+                              payload: updatedPayload,
+                            ),
+                          );
                         }
                       },
                     ),
@@ -199,17 +229,26 @@ class CuePreviewPane extends StatelessWidget {
                   for (final mins in [2, 3, 5, 10, 15])
                     InkWell(
                       borderRadius: BorderRadius.circular(6),
-                      onTap: onUpdateCue == null ? null : () {
-                        final payload = Map<String, dynamic>.from(cue.payload);
-                        payload['countdownSeconds'] = mins * 60;
-                        onUpdateCue!(cue.copyWith(
-                          title: 'Pre-Service Countdown (${mins}m)',
-                          durationMinutes: mins,
-                          payload: payload,
-                        ));
-                      },
+                      onTap: onUpdateCue == null
+                          ? null
+                          : () {
+                              final payload = Map<String, dynamic>.from(
+                                cue.payload,
+                              );
+                              payload['countdownSeconds'] = mins * 60;
+                              onUpdateCue!(
+                                cue.copyWith(
+                                  title: 'Pre-Service Countdown (${mins}m)',
+                                  durationMinutes: mins,
+                                  payload: payload,
+                                ),
+                              );
+                            },
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: (cue.durationMinutes == mins)
                               ? colors.goldPrimary.withAlpha(isDark ? 45 : 35)
@@ -256,7 +295,7 @@ class CuePreviewPane extends StatelessWidget {
               Icon(Icons.perm_media_outlined, size: 28, color: colors.primary),
               const SizedBox(height: 8),
               Text(
-                cue.mediaPath?.split(RegExp(r'[/\\]')).last ?? cue.title,
+                cue.mediaPath?.split(_pathSeparators).last ?? cue.title,
                 textAlign: TextAlign.center,
                 style: OutfitStyle.get(
                   fontSize: 12,
@@ -278,9 +317,7 @@ class CuePreviewPane extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.surface.withAlpha(isDark ? 120 : 160),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: colors.emeraldLive.withAlpha(80),
-            ),
+            border: Border.all(color: colors.emeraldLive.withAlpha(80)),
           ),
           child: Column(
             children: [
@@ -316,16 +353,25 @@ class CuePreviewPane extends StatelessWidget {
                   final isChosen = currentTplId == lt.id;
                   return InkWell(
                     borderRadius: BorderRadius.circular(6),
-                    onTap: onUpdateCue == null ? null : () {
-                      final payload = Map<String, dynamic>.from(cue.payload);
-                      payload['splashTemplateId'] = lt.id;
-                      onUpdateCue!(cue.copyWith(
-                        title: 'Sanctuary Church ${lt.label}',
-                        payload: payload,
-                      ));
-                    },
+                    onTap: onUpdateCue == null
+                        ? null
+                        : () {
+                            final payload = Map<String, dynamic>.from(
+                              cue.payload,
+                            );
+                            payload['splashTemplateId'] = lt.id;
+                            onUpdateCue!(
+                              cue.copyWith(
+                                title: 'Sanctuary Church ${lt.label}',
+                                payload: payload,
+                              ),
+                            );
+                          },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: isChosen
                             ? colors.emeraldLive.withAlpha(isDark ? 40 : 30)
@@ -341,8 +387,12 @@ class CuePreviewPane extends StatelessWidget {
                         lt.label,
                         style: OutfitStyle.get(
                           fontSize: 10.5,
-                          fontWeight: isChosen ? FontWeight.bold : FontWeight.w500,
-                          color: isChosen ? colors.emeraldLive : colors.textSecondary,
+                          fontWeight: isChosen
+                              ? FontWeight.bold
+                              : FontWeight.w500,
+                          color: isChosen
+                              ? colors.emeraldLive
+                              : colors.textSecondary,
                         ),
                       ),
                     ),
@@ -359,16 +409,18 @@ class CuePreviewPane extends StatelessWidget {
           decoration: BoxDecoration(
             color: colors.surface.withAlpha(isDark ? 120 : 160),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: colors.roseDanger.withAlpha(80),
-            ),
+            border: Border.all(color: colors.roseDanger.withAlpha(80)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Icon(Icons.campaign_outlined, size: 16, color: colors.roseDanger),
+                  Icon(
+                    Icons.campaign_outlined,
+                    size: 16,
+                    color: colors.roseDanger,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Ticker Notice',
@@ -383,10 +435,7 @@ class CuePreviewPane extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 cue.alertText ?? cue.title,
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  color: colors.foreground,
-                ),
+                style: OutfitStyle.get(fontSize: 12, color: colors.foreground),
               ),
             ],
           ),
@@ -463,7 +512,8 @@ class CuePreviewPane extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
 
-    final isSectionLive = displaySync.state.contentType == ContentType.song &&
+    final isSectionLive =
+        displaySync.state.contentType == ContentType.song &&
         displaySync.state.activeSongSlide?.songId == song.id &&
         displaySync.state.activeSongSlide?.sectionName == section.name;
 
@@ -496,15 +546,15 @@ class CuePreviewPane extends StatelessWidget {
                 color: isSectionLive
                     ? colors.goldPrimary.withAlpha(isDark ? 40 : 30)
                     : isHovered
-                        ? colors.surface.withAlpha(isDark ? 160 : 200)
-                        : colors.surface.withAlpha(isDark ? 100 : 140),
+                    ? colors.surface.withAlpha(isDark ? 160 : 200)
+                    : colors.surface.withAlpha(isDark ? 100 : 140),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: isSectionLive
                       ? colors.goldPrimary.withAlpha(180)
                       : isHovered
-                          ? colors.primary.withAlpha(120)
-                          : colors.border.withAlpha(isDark ? 40 : 30),
+                      ? colors.primary.withAlpha(120)
+                      : colors.border.withAlpha(isDark ? 40 : 30),
                   width: isSectionLive ? 1.4 : 1.0,
                 ),
               ),
@@ -515,7 +565,10 @@ class CuePreviewPane extends StatelessWidget {
                     color: isSectionLive ? colors.goldPrimary : colors.primary,
                     fontSize: 10.5,
                     borderRadius: 4,
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -525,8 +578,12 @@ class CuePreviewPane extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: OutfitStyle.get(
                         fontSize: 11.5,
-                        fontWeight: isSectionLive ? FontWeight.w600 : FontWeight.normal,
-                        color: isSectionLive ? colors.goldPrimary : colors.foreground,
+                        fontWeight: isSectionLive
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                        color: isSectionLive
+                            ? colors.goldPrimary
+                            : colors.foreground,
                       ),
                     ),
                   ),

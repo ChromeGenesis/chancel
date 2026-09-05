@@ -11,11 +11,14 @@ part of 'bible_engine.dart';
 class _BibleVectorSearch {
   // Semantic Vector Search Runtime
   static OrtSession? _ortSession;
-  static Map<String, int>? _vocab;
-  static List<String>? _verseRefs;
   static bool _isVectorEngineLoaded = false;
   static bool _isLoadingVectors = false;
   static bool get isLoaded => _isVectorEngineLoaded;
+
+  // Raw vocab/refs strings, loaded on the UI isolate but parsed inside the
+  // worker init (shipped via the init message below).
+  static String? _vocabRaw;
+  static String? _refsRaw;
 
   // Background worker isolate: owns copies of the vocab, verse vectors and
   // refs plus a handle to the shared native ONNX session (a process-wide
@@ -38,19 +41,12 @@ class _BibleVectorSearch {
         sessionOptions,
       );
 
-      // 3. Load Vocab
-      final vocabStr = await rootBundle.loadString(AppAssets.onnxVocab);
-      final lines = vocabStr.split('\n');
-      _vocab = {};
-      for (int i = 0; i < lines.length; i++) {
-        final line = lines[i].trim();
-        if (line.isNotEmpty) _vocab![line] = i;
-      }
-
-      // 4. Load Verse Reference Index
-      final refsStr = await rootBundle.loadString(AppAssets.bibleRefsJson);
-      final List<dynamic> refsRaw = json.decode(refsStr);
-      _verseRefs = refsRaw.map((e) => e.toString()).toList();
+      // 3-4. Load the vocab text and verse-reference JSON as raw strings.
+      //    Parsing the 30k-entry vocab map and the 512 KB refs JSON used to
+      //    run here on the UI isolate at mic start; the raw strings are now
+      //    shipped to the worker, which parses them during init.
+      _vocabRaw = await rootBundle.loadString(AppAssets.onnxVocab);
+      _refsRaw = await rootBundle.loadString(AppAssets.bibleRefsJson);
 
       // 5. Load Binary Vectors — kept as raw float16 bytes; the float16 →
       //    float32 expansion (~12M elements) runs inside the worker isolate
@@ -95,9 +91,9 @@ class _BibleVectorSearch {
       workerPort.send({
         'type': 'init',
         'session': _ortSession!.address,
-        'vocab': _vocab,
+        'vocabRaw': _vocabRaw,
         'vectorsRaw': vectorTransfer,
-        'refs': _verseRefs,
+        'refsRaw': _refsRaw,
         'dim': 384,
         'maxLen': 64,
       });
@@ -137,13 +133,23 @@ class _BibleVectorSearch {
         final type = message['type'];
         if (type == 'init') {
           session = OrtSession.fromAddress(message['session'] as int);
-          vocab = (message['vocab'] as Map).cast<String, int>();
+          // Parse the vocab + refs here in the worker — the main isolate no
+          // longer builds the 30k-entry map or decodes the 512 KB refs JSON.
+          final vocabRaw = message['vocabRaw'] as String;
+          vocab = {};
+          final lines = vocabRaw.split('\n');
+          for (int i = 0; i < lines.length; i++) {
+            final line = lines[i].trim();
+            if (line.isNotEmpty) vocab![line] = i;
+          }
           vectors = _expandHalfFloats(
             (message['vectorsRaw'] as TransferableTypedData)
                 .materialize()
                 .asUint8List(),
           );
-          refs = (message['refs'] as List).cast<String>();
+          refs = (json.decode(message['refsRaw'] as String) as List)
+              .map((e) => e.toString())
+              .toList();
           dim = message['dim'] as int;
           maxLen = message['maxLen'] as int;
           ready = true;
@@ -151,15 +157,12 @@ class _BibleVectorSearch {
         } else if (type == 'search' && ready) {
           final replyTo = message['replyTo'] as SendPort;
           replyTo.send(
-            _runSearchInWorker(
+            _runSearchFromQueryInWorker(
               session!,
               vocab!,
               vectors!,
               refs!,
-              message['inputIds'] as Int64List,
-              message['mask'] as Int64List,
-              message['typeIds'] as Int64List,
-              message['tokenCount'] as int,
+              message['query'] as String,
               message['topK'] as int,
               message['minScore'] as double,
               dim,
@@ -171,6 +174,87 @@ class _BibleVectorSearch {
         Logger.error('Vector worker error: $e');
       }
     });
+  }
+
+  /// Tokenizes [query] in the worker isolate (WordPiece + the '[UNK]'
+  /// significant-word guard) and runs inference + scoring. Returns top-K
+  /// matches as an insertion-ordered {reference → cosine} map; an empty map
+  /// means the query produced no trustworthy embedding (e.g. '[UNK]' guard).
+  static Map<String, double> _runSearchFromQueryInWorker(
+    OrtSession session,
+    Map<String, int> vocab,
+    Float32List vectors,
+    List<String> refs,
+    String query,
+    int topK,
+    double minScore,
+    int dim,
+    int maxLen,
+  ) {
+    final clean = query
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\p{P}]+', unicode: true), ' ')
+        .trim();
+    final words = clean
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+
+    // Guard: words that can't be split into known subwords collapse the
+    // query embedding to '[UNK]' noise, so the model can't tell "queen of
+    // Sheba" from any other royal person and ranks unrelated verses (e.g.
+    // the "king of X" list in Joshua 12) above real keyword matches. Only
+    // trust the embedding when every significant word tokenizes cleanly.
+    final significantWords = words.where(
+      (w) => w.length > 2 && !_kStopWords.contains(w),
+    );
+    if (significantWords.any(
+      (w) => _wordPieceTokens(w, vocab).contains('[UNK]'),
+    )) {
+      return {};
+    }
+
+    final tokens = ['[CLS]'];
+    for (final w in words) {
+      tokens.addAll(_wordPieceTokens(w, vocab));
+    }
+    tokens.add('[SEP]');
+    final tokenCount = math.min(tokens.length, maxLen);
+
+    final inputIds = Int64List(maxLen);
+    final attentionMask = Int64List(maxLen);
+    final tokenTypeIds = Int64List(maxLen);
+
+    for (int i = 0; i < maxLen; i++) {
+      if (i < tokens.length) {
+        inputIds[i] = vocab[tokens[i]] ?? 100;
+        attentionMask[i] = 1;
+      } else {
+        inputIds[i] = 0;
+        attentionMask[i] = 0;
+      }
+      tokenTypeIds[i] = 0;
+    }
+
+    final indexMatches = _runSearchInWorker(
+      session,
+      vocab,
+      vectors,
+      refs,
+      inputIds,
+      attentionMask,
+      tokenTypeIds,
+      tokenCount,
+      topK,
+      minScore,
+      dim,
+      maxLen,
+    );
+    final result = <String, double>{};
+    for (final e in indexMatches.entries) {
+      result[refs[e.key]] = e.value;
+    }
+    return result;
   }
 
   /// Runs inference + mean-pooling + normalization + full-corpus scoring in
@@ -350,18 +434,15 @@ class _BibleVectorSearch {
   /// Runs on-device embedding inference for a query and returns top matching
   /// verse references together with their cosine similarity scores.
   ///
-  /// Tokenization happens on the calling (UI) thread; inference and the
-  /// full-corpus scoring run in the background worker isolate when available.
+  /// Tokenization, inference and the full-corpus scoring all run in the
+  /// background worker isolate — the caller only ships the raw query text.
   static Future<List<({String reference, double score})>> searchSemanticVectors(
     String query, {
     int topK = 5,
     double minScore = 0.45,
   }) async {
     await ensureVectorEngineLoaded();
-    if (!_isVectorEngineLoaded ||
-        _ortSession == null ||
-        _vocab == null ||
-        _verseRefs == null) {
+    if (!_isVectorEngineLoaded || _ortSession == null) {
       return [];
     }
 
@@ -374,82 +455,27 @@ class _BibleVectorSearch {
     }
 
     try {
-      // 1. Tokenize query with WordPiece (the model's BERT-style vocab is
-      //    subword-based — the old word→id lookup collapsed every inflection
-      //    like "persecuting"/"baptizing" to '[UNK]' noise). gte-small needs
-      //    NO retrieval instruction — unlike bge-small it was trained without
-      //    one, and adding it measurably hurt ranking (A/B on 45 probes: no
-      //    prefix wins 28/45 vs 24/45 with prefix). Passages are embedded
-      //    without a prefix, matching the shipped bible_vectors.bin.
-      const maxLen = 64;
-      final clean = query
-          .toLowerCase()
-          .replaceAll(RegExp(r'[\p{P}]+', unicode: true), ' ')
-          .trim();
-      final words = clean
-          .split(RegExp(r'\s+'))
-          .where((w) => w.isNotEmpty)
-          .toList();
-
-      // Guard: words that can't be split into known subwords collapse the
-      // query embedding to '[UNK]' noise, so the model can't tell "queen of
-      // Sheba" from any other royal person and ranks unrelated verses (e.g.
-      // the "king of X" list in Joshua 12) above real keyword matches. Only
-      // trust the embedding when every significant word tokenizes cleanly.
-      final significantWords = words.where(
-        (w) => w.length > 2 && !_kStopWords.contains(w),
+      // gte-small needs NO retrieval instruction — unlike bge-small it was
+      // trained without one, and adding it measurably hurt ranking (A/B on
+      // 45 probes: no prefix wins 28/45 vs 24/45 with prefix). Passages are
+      // embedded without a prefix, matching the shipped bible_vectors.bin.
+      final replyPort = ReceivePort();
+      _workerPort!.send({
+        'type': 'search',
+        'query': query,
+        'topK': topK,
+        'minScore': minScore,
+        'replyTo': replyPort.sendPort,
+      });
+      final dynamic reply = await replyPort.first.timeout(
+        const Duration(seconds: 15),
       );
-      if (significantWords.any(
-        (w) => _wordPieceTokens(w, _vocab!).contains('[UNK]'),
-      )) {
-        return [];
-      }
-
-      final tokens = ['[CLS]'];
-      for (final w in words) {
-        tokens.addAll(_wordPieceTokens(w, _vocab!));
-      }
-      tokens.add('[SEP]');
-      final tokenCount = math.min(tokens.length, maxLen);
-
-      final inputIds = Int64List(maxLen);
-      final attentionMask = Int64List(maxLen);
-      final tokenTypeIds = Int64List(maxLen);
-
-      for (int i = 0; i < maxLen; i++) {
-        if (i < tokens.length) {
-          inputIds[i] = _vocab![tokens[i]] ?? 100;
-          attentionMask[i] = 1;
-        } else {
-          inputIds[i] = 0;
-          attentionMask[i] = 0;
-        }
-        tokenTypeIds[i] = 0;
-      }
-
-      // 2. Offload inference + scoring to the worker.
-      {
-        final replyPort = ReceivePort();
-        _workerPort!.send({
-          'type': 'search',
-          'inputIds': inputIds,
-          'mask': attentionMask,
-          'typeIds': tokenTypeIds,
-          'tokenCount': tokenCount,
-          'topK': topK,
-          'minScore': minScore,
-          'replyTo': replyPort.sendPort,
-        });
-        final dynamic reply = await replyPort.first.timeout(
-          const Duration(seconds: 15),
-        );
-        replyPort.close();
-        if (reply is Map) {
-          final matches = reply.cast<int, double>();
-          return matches.entries
-              .map((e) => (reference: _verseRefs![e.key], score: e.value))
-              .toList();
-        }
+      replyPort.close();
+      if (reply is Map) {
+        final matches = reply.cast<String, double>();
+        return matches.entries
+            .map((e) => (reference: e.key, score: e.value))
+            .toList();
       }
     } catch (e) {
       Logger.error('Semantic vector search runtime error: $e');

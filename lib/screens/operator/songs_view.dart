@@ -95,8 +95,9 @@ class SongsViewState extends State<SongsView> {
   /// keeping the newly selected tile scrolled into view.
   void moveSelection(int delta) {
     if (_filteredSongs.isEmpty) return;
-    final currentIndex =
-        _filteredSongs.indexWhere((s) => s.id == widget.selectedSong?.id);
+    final currentIndex = _filteredSongs.indexWhere(
+      (s) => s.id == widget.selectedSong?.id,
+    );
     final nextIndex = currentIndex == -1
         ? 0
         : (currentIndex + delta).clamp(0, _filteredSongs.length - 1);
@@ -311,8 +312,8 @@ class SongsViewState extends State<SongsView> {
     final lyricMatch = searchQuery.isNotEmpty
         ? SongSearchRanker.findBestLyricMatch(song, searchQuery)
         : null;
-    final targetIndex = (lyricMatch != null &&
-            lyricMatch.sectionIndex < song.sections.length)
+    final targetIndex =
+        (lyricMatch != null && lyricMatch.sectionIndex < song.sections.length)
         ? lyricMatch.sectionIndex
         : 0;
     final targetSection = song.sections[targetIndex];
@@ -342,6 +343,9 @@ class SongsViewState extends State<SongsView> {
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
+    // (#80) Build the custom-song lookup once per rebuild instead of running
+    // a linear scan for every visible tile.
+    final customSongIds = _songEngine.customSongs.map((s) => s.id).toSet();
 
     return ListenableBuilder(
       listenable: _songLiveSelector,
@@ -423,6 +427,7 @@ class SongsViewState extends State<SongsView> {
                   const SizedBox(height: 8),
 
                   // Optimized Smooth Scrolling Song List
+                  // (#80) Lookup built once per rebuild below — not per tile.
                   Expanded(
                     child: _filteredSongs.isEmpty
                         ? _buildSongListEmptyState(colors)
@@ -432,9 +437,9 @@ class SongsViewState extends State<SongsView> {
                             physics: const BouncingScrollPhysics(),
                             itemBuilder: (ctx, idx) {
                               final song = _filteredSongs[idx];
-                              final isCustom = _songEngine.isCustomSong(
-                                song.id,
-                              );
+                              final isCustom =
+                                  song.id.startsWith('song-custom-') ||
+                                  customSongIds.contains(song.id);
                               return SongListTile(
                                 key: _tileKeys.putIfAbsent(
                                   idx,
@@ -612,7 +617,8 @@ class SongsViewState extends State<SongsView> {
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    children: [                                       Text(
+                                    children: [
+                                      Text(
                                         section.name.toUpperCase(),
                                         style: OutfitStyle.get(
                                           color: colors.primary,

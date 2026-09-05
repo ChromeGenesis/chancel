@@ -79,7 +79,6 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
 
   late final AnimationController _pulseCtrl;
   late final Animation<double> _scaleAnim;
-  late final Animation<double> _glowAnim;
 
   @override
   void initState() {
@@ -107,10 +106,6 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
     _scaleAnim = Tween<double>(
       begin: 1.0,
       end: 1.22,
-    ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
-    _glowAnim = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
     ).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
 
     _slideCtrl.forward().then((_) => _progressCtrl.forward());
@@ -225,7 +220,6 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
                         icon: _icon,
                         accent: accent,
                         scaleAnim: _scaleAnim,
-                        glowAnim: _glowAnim,
                       ),
                     ),
                     const SizedBox(width: 13),
@@ -312,36 +306,27 @@ class _PulsingIcon extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.scaleAnim,
-    required this.glowAnim,
   });
 
   final IconData icon;
   final Color accent;
   final Animation<double> scaleAnim;
-  final Animation<double> glowAnim;
 
   @override
   Widget build(BuildContext context) {
+    // (#94) The icon and its glow shadow are static — only the Transform
+    // rebuilds per frame, so glyphs are not re-rasterized 60x/s for 2.5 s.
+    final iconWidget = Icon(
+      icon,
+      size: 24,
+      color: accent,
+      shadows: [Shadow(color: accent.withAlpha(108), blurRadius: 4.0)],
+    );
+
     return AnimatedBuilder(
       animation: scaleAnim,
       builder: (_, _) {
-        final glowAlpha = (glowAnim.value * 217).round();
-        final glowRadius = glowAnim.value * 8.0;
-
-        return Transform.scale(
-          scale: scaleAnim.value,
-          child: Icon(
-            icon,
-            size: 24,
-            color: accent,
-            shadows: [
-              Shadow(
-                color: accent.withAlpha(glowAlpha),
-                blurRadius: glowRadius,
-              ),
-            ],
-          ),
-        );
+        return Transform.scale(scale: scaleAnim.value, child: iconWidget);
       },
     );
   }

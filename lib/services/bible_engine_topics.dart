@@ -3,6 +3,9 @@ part of 'bible_engine.dart';
 /// Owns the curated topic/concept → verses index used by search and by the
 /// spoken-content citation pipeline.
 class _BibleTopics {
+  // (#99) Hoisted out of the query path (recompiled per call otherwise).
+  static final RegExp _whitespaceRun = RegExp(r'\s+');
+
   static Map<String, List<String>>? _topicIndex;
 
   static Future<void> _ensureTopicsLoaded() async {
@@ -38,7 +41,10 @@ class _BibleTopics {
   /// embedding model's guesses.
   static (List<String>, double) _findTopicVersesWithScore(String query) {
     if (_topicIndex == null || _topicIndex!.isEmpty) return (const [], 0.0);
-    final clean = query.toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+    final clean = query
+        .toLowerCase()
+        .replaceAll(_BibleTopics._whitespaceRun, ' ')
+        .trim();
     final List<String> results = [];
     var bestFraction = 0.0;
 

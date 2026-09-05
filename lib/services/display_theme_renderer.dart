@@ -227,6 +227,24 @@ class DisplayThemeRenderer {
     return 0.72;
   }
 
+  // (#92) Parse lyric lines once per slide payload: getSongScale and the TV
+  // song renderer both need the parsed lines, so share the result via an
+  // identity-keyed memo (new payloads always recompute).
+  static List<String>? _lastParsedLyricsInput;
+  static List<ParsedLyricLine>? _lastParsedLyrics;
+
+  static List<ParsedLyricLine> parseLyricLines(List<String> lines) {
+    if (!identical(lines, _lastParsedLyricsInput)) {
+      _lastParsedLyricsInput = lines;
+      _lastParsedLyrics = List.generate(
+        lines.length,
+        (i) => ParsedLyricLine.parse(lines[i]),
+        growable: false,
+      );
+    }
+    return _lastParsedLyrics!;
+  }
+
   /// Auto-shrink multiplier for song slides, based on line count and the
   /// longest primary line. Same preview/projector split as [getScriptureScale].
   static double getSongScale(
@@ -234,12 +252,12 @@ class DisplayThemeRenderer {
     bool isPreview = false,
     bool showTranslation = true,
   }) {
-    final count = lines.length;
+    final parsedLines = parseLyricLines(lines);
+    final count = parsedLines.length;
     var maxLen = 0;
     var hasTranslations = false;
 
-    for (final l in lines) {
-      final parsed = ParsedLyricLine.parse(l);
+    for (final parsed in parsedLines) {
       final len = (showTranslation && parsed.hasTranslation)
           ? (parsed.primary.length > (parsed.translation?.length ?? 0)
                     ? parsed.primary.length

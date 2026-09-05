@@ -35,9 +35,37 @@ class _SongLyricNorm {
 /// while still allowing full-phrase lyric searches to surface relevant songs.
 abstract final class SongSearchRanker {
   static const Set<String> _stopWords = {
-    'a', 'an', 'and', 'the', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
-    'by', 'from', 'is', 'it', 'i', 'my', 'me', 'you', 'your', 'we', 'our',
-    'he', 'his', 'she', 'her', 'they', 'their', 'when', 'so', 'that',
+    'a',
+    'an',
+    'and',
+    'the',
+    'in',
+    'on',
+    'at',
+    'to',
+    'for',
+    'of',
+    'with',
+    'by',
+    'from',
+    'is',
+    'it',
+    'i',
+    'my',
+    'me',
+    'you',
+    'your',
+    'we',
+    'our',
+    'he',
+    'his',
+    'she',
+    'her',
+    'they',
+    'their',
+    'when',
+    'so',
+    'that',
   };
 
   static const Map<String, String> _diacriticMap = {
@@ -51,7 +79,14 @@ abstract final class SongSearchRanker {
     'ń': 'n', 'Ń': 'N', 'ǹ': 'n', 'Ǹ': 'N',
     'ṅ': 'n', 'Ṅ': 'N', 'ŋ': 'n', 'Ŋ': 'N', 'ñ': 'n', 'Ñ': 'N',
     // Hausa Hooked Characters
-    'ɓ': 'b', 'Ɓ': 'B', 'ɗ': 'd', 'Ɗ': 'D', 'ƙ': 'k', 'Ƙ': 'K', 'ƴ': 'y', 'Ƴ': 'Y',
+    'ɓ': 'b',
+    'Ɓ': 'B',
+    'ɗ': 'd',
+    'Ɗ': 'D',
+    'ƙ': 'k',
+    'Ƙ': 'K',
+    'ƴ': 'y',
+    'Ƴ': 'Y',
     // Latin / Romance / Germanic Vowels & Accents
     'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a',
     'Á': 'A', 'À': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A',
@@ -71,10 +106,13 @@ abstract final class SongSearchRanker {
   /// Returns whether [code] is a Unicode combining diacritical mark.
   static bool isCombiningDiacritic(int code) =>
       (code >= 0x0300 && code <= 0x036F) || // Combining Diacritical Marks
-      (code >= 0x1AB0 && code <= 0x1AFF) || // Combining Diacritical Marks Extended
-      (code >= 0x1DC0 && code <= 0x1DFF) || // Combining Diacritical Marks Supplement
-      (code >= 0x20D0 && code <= 0x20FF) || // Combining Diacritical Marks for Symbols
-      (code >= 0xFE20 && code <= 0xFE2F);   // Combining Half Marks
+      (code >= 0x1AB0 &&
+          code <= 0x1AFF) || // Combining Diacritical Marks Extended
+      (code >= 0x1DC0 &&
+          code <= 0x1DFF) || // Combining Diacritical Marks Supplement
+      (code >= 0x20D0 &&
+          code <= 0x20FF) || // Combining Diacritical Marks for Symbols
+      (code >= 0xFE20 && code <= 0xFE2F); // Combining Half Marks
 
   /// Normalizes tone marks and diacritics (Yoruba, Igbo, Efik, Latin) to their base characters,
   /// stripping both precomposed characters and decomposed combining marks.
@@ -125,7 +163,7 @@ abstract final class SongSearchRanker {
   static bool _isWordCode(int code) =>
       (code >= 48 && code <= 57) || // 0-9
       (code >= 65 && code <= 90) || // A-Z
-      (code >= 97 && code <= 122);  // a-z
+      (code >= 97 && code <= 122); // a-z
 
   // Hot-path regexes, hoisted so searches don't recompile them per field per
   // song per keystroke.
@@ -174,7 +212,11 @@ abstract final class SongSearchRanker {
   /// 2 = Exact word-boundary match (e.g. "full of your" in "the earth is full of your glory")
   /// 1 = Prefix phrase match (e.g. "full of you" in "full of your glory")
   /// 0 = No phrase match
-  static int phraseMatchQuality(String text, String queryLower, List<String> rawTokens) {
+  static int phraseMatchQuality(
+    String text,
+    String queryLower,
+    List<String> rawTokens,
+  ) {
     if (text.isEmpty || queryLower.isEmpty) return 0;
     int start = 0;
     int bestQuality = 0;
@@ -206,7 +248,10 @@ abstract final class SongSearchRanker {
   static PreparedSongQuery prepareQuery(String query) {
     final clean = query.trim();
     final normalized = normalizeDiacritics(clean);
-    final queryLower = normalized.toLowerCase().replaceAll(_kWhitespaceRun, ' ');
+    final queryLower = normalized.toLowerCase().replaceAll(
+      _kWhitespaceRun,
+      ' ',
+    );
     final rawTokens = normalized
         .replaceAll(_kNonWordChars, ' ')
         .split(_kWhitespaceRun)
@@ -214,8 +259,12 @@ abstract final class SongSearchRanker {
         .map((w) => w.toLowerCase())
         .toList();
 
-    final meaningfulTokens = rawTokens.where((t) => !_stopWords.contains(t)).toList();
-    final evalTokens = meaningfulTokens.isNotEmpty ? meaningfulTokens : rawTokens;
+    final meaningfulTokens = rawTokens
+        .where((t) => !_stopWords.contains(t))
+        .toList();
+    final evalTokens = meaningfulTokens.isNotEmpty
+        ? meaningfulTokens
+        : rawTokens;
 
     // Explicit AND: FTS5 rejects implicit AND between parenthesized groups,
     // which synonym-expanded atoms produce.
@@ -361,8 +410,13 @@ abstract final class SongSearchRanker {
     }
 
     // Cross-field match: Artist + Title (e.g. "Sinach Way Maker")
-    final combinedMeta = tokens.where((t) => tWords.contains(t) || aWords.contains(t)).length;
-    if (isMultiWord && combinedMeta == totalTokens && titleMatched > 0 && artistMatched > 0) {
+    final combinedMeta = tokens
+        .where((t) => tWords.contains(t) || aWords.contains(t))
+        .length;
+    if (isMultiWord &&
+        combinedMeta == totalTokens &&
+        titleMatched > 0 &&
+        artistMatched > 0) {
       score += 95000.0;
     }
 
@@ -432,7 +486,9 @@ abstract final class SongSearchRanker {
       tail = const [];
     }
 
-    final scored = <({SongItem song, double score})>[];
+    // Pre-resolve usage counts so the comparator does zero map lookups per
+    // comparison (4 lookups per pair used to mean ~2,700 probes per keystroke).
+    final scored = <({SongItem song, double score, int count, int lastUsed})>[];
     for (final song in head) {
       final score = scoreSong(
         title: song.title,
@@ -443,23 +499,28 @@ abstract final class SongSearchRanker {
         evalTokens: prep.evalTokens,
       );
       if (score > 0) {
-        scored.add((song: song, score: score));
+        final u = usage?[song.id];
+        scored.add((
+          song: song,
+          score: score,
+          count: u?.count ?? 0,
+          lastUsed: u?.lastUsed ?? 0,
+        ));
       }
     }
 
     scored.sort((a, b) {
       final byScore = b.score.compareTo(a.score);
       if (byScore != 0) return byScore;
-      final byCount = (usage?[b.song.id]?.count ?? 0)
-          .compareTo(usage?[a.song.id]?.count ?? 0);
+      final byCount = b.count.compareTo(a.count);
       if (byCount != 0) return byCount;
-      return (usage?[b.song.id]?.lastUsed ?? 0)
-          .compareTo(usage?[a.song.id]?.lastUsed ?? 0);
+      return b.lastUsed.compareTo(a.lastUsed);
     });
     return [...scored.map((item) => item.song), ...tail];
   }
 
-  static final LinkedHashMap<String, LyricMatchResult?> _lyricMatchCache = LinkedHashMap();
+  static final LinkedHashMap<String, LyricMatchResult?> _lyricMatchCache =
+      LinkedHashMap();
 
   /// Finds the single best matching lyric line across all sections of a [song] for a given [query].
   static LyricMatchResult? findBestLyricMatch(SongItem song, String query) {
@@ -479,8 +540,12 @@ abstract final class SongSearchRanker {
     LyricMatchResult? bestResult;
     double bestScore = 0.0;
 
-    final totalTokens = qPrep.rawTokens.isNotEmpty ? qPrep.rawTokens.length : qPrep.evalTokens.length;
-    final tokensToMatch = qPrep.rawTokens.isNotEmpty ? qPrep.rawTokens : qPrep.evalTokens;
+    final totalTokens = qPrep.rawTokens.isNotEmpty
+        ? qPrep.rawTokens.length
+        : qPrep.evalTokens.length;
+    final tokensToMatch = qPrep.rawTokens.isNotEmpty
+        ? qPrep.rawTokens
+        : qPrep.evalTokens;
 
     for (int secIdx = 0; secIdx < song.sections.length; secIdx++) {
       final sec = song.sections[secIdx];
@@ -495,7 +560,11 @@ abstract final class SongSearchRanker {
         double lineScore = 0.0;
         bool isFull = false;
 
-        final phraseQ = phraseMatchQuality(pLower, qPrep.queryLower, qPrep.rawTokens);
+        final phraseQ = phraseMatchQuality(
+          pLower,
+          qPrep.queryLower,
+          qPrep.rawTokens,
+        );
         if (phraseQ == 2) {
           lineScore += 2000.0;
           isFull = true;
@@ -525,7 +594,11 @@ abstract final class SongSearchRanker {
         // Evaluate translation if present
         if (parsed.hasTranslation) {
           final tLower = normalizeDiacritics(parsed.translation!).toLowerCase();
-          final tPhraseQ = phraseMatchQuality(tLower, qPrep.queryLower, qPrep.rawTokens);
+          final tPhraseQ = phraseMatchQuality(
+            tLower,
+            qPrep.queryLower,
+            qPrep.rawTokens,
+          );
           if (tPhraseQ == 2) {
             lineScore += 1600.0;
             isFull = true;
@@ -548,7 +621,10 @@ abstract final class SongSearchRanker {
           }
         }
 
-        if (lineScore > bestScore && (isFull || matchedCount >= 1 || (totalTokens <= 1 && matchedCount == totalTokens))) {
+        if (lineScore > bestScore &&
+            (isFull ||
+                matchedCount >= 1 ||
+                (totalTokens <= 1 && matchedCount == totalTokens))) {
           bestScore = lineScore;
           bestResult = LyricMatchResult(
             sectionIndex: secIdx,

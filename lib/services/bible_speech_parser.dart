@@ -196,6 +196,34 @@ class BibleSpeechParser {
     return false;
   }
 
+  /// Small insertion-order memo caches for the pure string→string passes.
+  /// The same transcript is corrected/normalized 3–5× per utterance (window
+  /// join, detectCitations, normalizeSpokenWords, correctLines); results are
+  /// deterministic, so a bounded LRU (oldest key evicted) is safe.
+  static const int _normalizeCacheCap = 64;
+  static final Map<String, String> _correctCache = {};
+  static final Map<String, String> _normalizeCache = {};
+
+  static String _memoized(
+    Map<String, String> cache,
+    String input,
+    String Function(String) compute,
+  ) {
+    final cached = cache[input];
+    if (cached != null) {
+      // Move-to-back for LRU ordering.
+      cache.remove(input);
+      cache[input] = cached;
+      return cached;
+    }
+    final result = compute(input);
+    if (cache.length >= _normalizeCacheCap) {
+      cache.remove(cache.keys.first);
+    }
+    cache[input] = result;
+    return result;
+  }
+
   /// Corrects common speech-to-text acoustic misrecognitions of biblical
   /// words (e.g. Deepgram hearing "farmer mint" for "firmament").
   ///
@@ -203,6 +231,10 @@ class BibleSpeechParser {
   /// engines (all tiers) — never to the verbatim transcript the operator
   /// sees, which must stay faithful to what was actually said.
   static String correctMisrecognitions(String text) {
+    return _memoized(_correctCache, text, _correctMisrecognitionsUncached);
+  }
+
+  static String _correctMisrecognitionsUncached(String text) {
     String s = text.toLowerCase();
     for (final (pattern, replacement) in _misrecognitions) {
       s = s.replaceAll(pattern, replacement);
@@ -211,6 +243,10 @@ class BibleSpeechParser {
   }
 
   static String normalizeSpokenWords(String text) {
+    return _memoized(_normalizeCache, text, _normalizeSpokenWordsUncached);
+  }
+
+  static String _normalizeSpokenWordsUncached(String text) {
     String s = correctMisrecognitions(text);
 
     // 1. Separate joined letters and numbers (e.g. "malachi310" -> "malachi 310", "john3:16" -> "john 3:16")

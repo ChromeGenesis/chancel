@@ -14,6 +14,9 @@ const Color kStrongsLinkBlue = Color(0xFF42A5F5);
 /// Accent color for the currently-selected (spotlighted) Strong's number.
 const Color kStrongsActiveGold = Color(0xFFFFD54F);
 
+/// (#99) Hoisted: recompiled on every alignInterlinear call otherwise.
+final RegExp _whitespaceRunRegExp = RegExp(r'\s+');
+
 /// Greedily aligns the words of [verseText] with interlinear [words] entries.
 ///
 /// The interlinear stream can hold more entries than the KJV text has words
@@ -24,7 +27,7 @@ List<AlignedInterlinearWord<T>> alignInterlinear<T>(
   List<T> words,
   String Function(T) englishOf,
 ) {
-  final kjvWords = verseText.split(RegExp(r'\s+'));
+  final kjvWords = verseText.split(_whitespaceRunRegExp);
   final aligned = <AlignedInterlinearWord<T>>[];
   var iw = 0;
   for (final kw in kjvWords) {

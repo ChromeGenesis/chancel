@@ -384,9 +384,7 @@ class DisplayState {
     final scripture = contentType == ContentType.scripture
         ? activeScripture
         : null;
-    final songSlide = contentType == ContentType.song
-        ? activeSongSlide
-        : null;
+    final songSlide = contentType == ContentType.song ? activeSongSlide : null;
     final media = contentType == ContentType.media ? activeMedia : null;
     final liveCountdown = contentType == ContentType.countdown
         ? countdown
@@ -429,7 +427,8 @@ class DisplayState {
       'interlinearWords': interlinear?.map((w) => w.toJson()).toList(),
       'activeStrongsId': activeStrongsId,
       'churchSplash': churchSplash.toJson(),
-      'churchLogo': churchSplash.toJson(),
+      // (#97) Serialized once — fromJson still accepts the legacy
+      // 'churchLogo' key for read-compat with older payloads.
       'theme': theme.toJson(),
     };
   }

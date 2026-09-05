@@ -21,8 +21,24 @@ class SongMetadataForm extends StatelessWidget {
   });
 
   static const List<String> _musicalKeys = [
-    'C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B',
+    'C',
+    'Db',
+    'D',
+    'Eb',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'Ab',
+    'A',
+    'Bb',
+    'B',
   ];
+
+  // (#82) Built once instead of rebuilding the item list on every build.
+  static final List<GlassSelectItem<String>> _musicalKeyItems = _musicalKeys
+      .map((k) => GlassSelectItem<String>(value: k, label: k))
+      .toList();
 
   @override
   Widget build(BuildContext context) {
@@ -85,9 +101,7 @@ class SongMetadataForm extends StatelessWidget {
               const SizedBox(height: 4),
               GlassSelect<String>(
                 value: selectedKey,
-                items: _musicalKeys
-                    .map((k) => GlassSelectItem(value: k, label: k))
-                    .toList(),
+                items: _musicalKeyItems,
                 onChanged: (v) {
                   if (v != null) onKeyChanged(v);
                 },

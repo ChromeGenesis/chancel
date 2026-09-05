@@ -181,10 +181,25 @@ class SplashTemplateStore extends ChangeNotifier {
           return true; // Keep user-created custom templates
         }).toList();
 
-        // Delete obsolete built-ins from SQLite
-        for (final t in dbTemplates) {
-          if (t.id.startsWith('tpl-') && !validPresetIds.contains(t.template)) {
-            db.deleteSplashTemplate(t.id);
+        // Delete obsolete built-ins from SQLite (in a single transaction)
+        final obsoleteIds = dbTemplates
+            .where(
+              (t) =>
+                  t.id.startsWith('tpl-') &&
+                  !validPresetIds.contains(t.template),
+            )
+            .map((t) => t.id)
+            .toList();
+        if (obsoleteIds.isNotEmpty) {
+          db.db.execute('BEGIN TRANSACTION;');
+          try {
+            for (final id in obsoleteIds) {
+              db.deleteSplashTemplate(id);
+            }
+            db.db.execute('COMMIT;');
+          } catch (_) {
+            db.db.execute('ROLLBACK;');
+            rethrow;
           }
         }
 

@@ -178,6 +178,13 @@ class TranscriptCorrector {
     'hither',
   ];
 
+  /// Precompiled word-boundary matchers for [_archaicInjectionWords]. The old
+  /// path compiled a fresh RegExp per archaic word per line — up to 84
+  /// compiles for a 6-line batch on the UI isolate.
+  static final List<RegExp> _archaicPatterns = List.unmodifiable(
+    _archaicInjectionWords.map((word) => RegExp('(^|\\W)$word(\\W|\$)')),
+  );
+
   /// Returns [corrected] unless it introduced an archaic word absent from
   /// [original] (the dictionary-cleaned input the LLM saw), in which case the
   /// original is trusted.
@@ -185,9 +192,11 @@ class TranscriptCorrector {
     if (original == corrected) return corrected;
     final origWords = original.toLowerCase().split(RegExp('[^a-z]+')).toSet();
     final lowerCorrected = ' ${corrected.toLowerCase()} ';
-    for (final word in _archaicInjectionWords) {
-      if (origWords.contains(word)) continue; // already present → legitimate
-      if (RegExp('(^|\\W)$word(\\W|\$)').hasMatch(lowerCorrected)) {
+    for (var i = 0; i < _archaicInjectionWords.length; i++) {
+      if (origWords.contains(_archaicInjectionWords[i])) {
+        continue; // already present → legitimate
+      }
+      if (_archaicPatterns[i].hasMatch(lowerCorrected)) {
         return original;
       }
     }

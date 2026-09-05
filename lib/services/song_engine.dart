@@ -34,6 +34,21 @@ class SongEngine {
   final Map<String, List<SongItem>> _titleIndex = {};
   List<SongItem>? _titleIndexSource;
 
+  /// Cached unmodifiable view of [_songs] for the empty-query path, rebuilt
+  /// only when the library instance changes (identity-based, like the title
+  /// index above) so clearing the search box no longer copies ~35 KB of
+  /// song references per keystroke.
+  List<SongItem>? _songsViewSource;
+  List<SongItem>? _songsView;
+
+  List<SongItem> _unmodifiableSongsView() {
+    if (!identical(_songsViewSource, _songs)) {
+      _songsView = List.unmodifiable(_songs);
+      _songsViewSource = _songs;
+    }
+    return _songsView!;
+  }
+
   void _ensureTitleIndex() {
     if (identical(_titleIndexSource, _songs)) return;
     _titleIndex.clear();
@@ -384,7 +399,7 @@ class SongEngine {
     }
 
     if (clean.isEmpty) {
-      return List.from(_songs);
+      return _unmodifiableSongsView();
     }
 
     final qPrep = SongSearchRanker.prepareQuery(clean);

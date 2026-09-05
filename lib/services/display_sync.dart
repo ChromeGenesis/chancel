@@ -570,16 +570,28 @@ class DisplaySyncService extends ChangeNotifier {
   // ── Video Playback Controls ─────────────────────────────────────────────
 
   /// Sends a video IPC command to all sub-windows (projectors).
+  ///
+  /// (#98) Sent concurrently (like [_broadcastToSubWindows]) — one stalled
+  /// projector window must not add its 1.5s timeout to every other window.
   Future<void> sendVideoCommand(
     String method, [
     Map<String, dynamic>? args,
   ]) async {
-    for (final wc in await otherWindows()) {
-      try {
-        await wc
-            .invokeMethod(method, args)
-            .timeout(const Duration(milliseconds: 1500));
-      } catch (_) {}
+    try {
+      await Future.wait(
+        (await otherWindows()).map(
+          (wc) => wc
+              .invokeMethod(method, args)
+              .timeout(const Duration(milliseconds: 1500))
+              .then(
+                (_) {},
+                onError: (Object e) =>
+                    Logger.error('Video command to ${wc.windowId} failed: $e'),
+              ),
+        ),
+      );
+    } catch (e) {
+      Logger.warning('Video command "$method" broadcast failed: $e');
     }
   }
 

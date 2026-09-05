@@ -60,10 +60,17 @@ class TvSongRender extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        ...songSlide.lines.map((line) {
-          final parsed = ParsedLyricLine.parse(line);
+        // (#92) Parse lyric lines once per slide payload — shared with
+        // getSongScale via DisplayThemeRenderer.parseLyricLines.
+        ...DisplayThemeRenderer.parseLyricLines(
+          songSlide.lines,
+        ).asMap().entries.map((entry) {
+          final line = songSlide.lines[entry.key];
+          final parsed = entry.value;
           final showSub = theme.showTranslation && parsed.hasTranslation;
-          final primaryText = theme.showTranslation ? (parsed.hasTranslation ? parsed.primary : line) : parsed.primary;
+          final primaryText = theme.showTranslation
+              ? (parsed.hasTranslation ? parsed.primary : line)
+              : parsed.primary;
 
           return Padding(
             padding: EdgeInsets.symmetric(vertical: showSub ? 3.0 : 4.0),
@@ -89,7 +96,9 @@ class TvSongRender extends StatelessWidget {
                     style: DisplayThemeRenderer.getTextStyle(
                       fontSize: (calculatedBodySize * 0.58).clamp(16.0, 50.0),
                       fontWeight: FontWeight.w500,
-                      color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(220),
+                      color: DisplayThemeRenderer.getHeaderColor(
+                        state,
+                      ).withAlpha(220),
                       fontFamily: theme.fontFamily,
                       lineHeight: 1.2,
                     ).copyWith(fontStyle: FontStyle.italic),

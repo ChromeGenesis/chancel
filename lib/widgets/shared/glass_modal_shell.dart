@@ -145,27 +145,25 @@ class GlassModalShell extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(20),
         clipBehavior: Clip.antiAlias,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            width: width,
-            constraints: BoxConstraints(maxHeight: effectiveMaxHeight),
-            padding: padding,
-            decoration: BoxDecoration(
-              color: colors.surface.withAlpha(245),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: colors.borderGlass, width: 1.0),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(120),
-                  blurRadius: 32,
-                  offset: const Offset(0, 12),
-                ),
-              ],
-            ),
-            child: content,
+        // (#93) The Material above already applies the identical anti-aliased
+        // rounded-rect clip — a second ClipRRect would clip twice per open.
+        child: Container(
+          width: width,
+          constraints: BoxConstraints(maxHeight: effectiveMaxHeight),
+          padding: padding,
+          decoration: BoxDecoration(
+            color: colors.surface.withAlpha(245),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: colors.borderGlass, width: 1.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(120),
+                blurRadius: 32,
+                offset: const Offset(0, 12),
+              ),
+            ],
           ),
+          child: content,
         ),
       ),
     );

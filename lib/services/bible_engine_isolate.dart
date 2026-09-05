@@ -30,15 +30,17 @@ class _BibleSearchWorker {
     required BibleTestamentFilter testament,
     required int limit,
   }) async {
-    return _worker.sendRequest(message: {
-      'type': 'search_fts',
-      'query': query,
-      'ftsQuery': ftsQuery,
-      'searchCode': searchCode,
-      'displayCode': displayCode,
-      'testament': testament.name,
-      'limit': limit,
-    });
+    return _worker.sendRequest(
+      message: {
+        'type': 'search_fts',
+        'query': query,
+        'ftsQuery': ftsQuery,
+        'searchCode': searchCode,
+        'displayCode': displayCode,
+        'testament': testament.name,
+        'limit': limit,
+      },
+    );
   }
 
   /// Background isolate entry point.
@@ -104,18 +106,25 @@ class _BibleSearchWorker {
             seenRefs.add(ref);
 
             final rawText = row['text'] as String;
-            items.add(VerseItem(
-              reference: ref,
-              book: bookName,
-              chapter: ch,
-              verse: v,
-              text: BibleEngine.cleanVerseText(rawText),
-              translation: displayCode,
-            ));
+            items.add(
+              VerseItem(
+                reference: ref,
+                book: bookName,
+                chapter: ch,
+                verse: v,
+                text: BibleEngine.cleanVerseText(rawText),
+                translation: displayCode,
+              ),
+            );
           }
 
           final ranked = _BibleSearch._rankVerses(items, query);
-          final results = ranked.take(limit).map((v) => v.toJson()).toList();
+          // Apply the fetch limit BEFORE encoding — the old path JSON-encoded
+          // up to 100 verse rows even when only 50 were requested.
+          final results = ranked
+              .take(limit)
+              .map((v) => v.toJson())
+              .toList(growable: false);
 
           replyPort?.send({'id': id, 'results': results});
         } catch (e) {

@@ -49,8 +49,21 @@ class _OperatorHeaderState extends State<OperatorHeader> {
     super.dispose();
   }
 
+  // (#100) The header only renders a couple of display-sync values (splash
+  // visibility flags + preview mode). Skip setState when nothing it renders
+  // changed — the sync service notifies at ~4 Hz for unrelated updates.
+  String _renderSignature(DisplayState state, bool previewMode) =>
+      '${state.isLive}|${state.contentType == ContentType.splash}'
+      '|${state.isBlack}|${state.isClear}|$previewMode';
+
+  String? _lastSignature;
+
   void _onStateChange() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    final sig = _renderSignature(_displaySync.state, _displaySync.previewMode);
+    if (sig == _lastSignature) return;
+    _lastSignature = sig;
+    setState(() {});
   }
 
   void _toggleSplash() => _displaySync.toggleSplash();

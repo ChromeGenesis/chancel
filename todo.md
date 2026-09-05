@@ -119,28 +119,28 @@
 - [x] **#76 `lib/services/schedule_tray_service.dart:61-69` — Full JSON re-encode + prefs rewrite per mutation, no debounce.** (DisplaySync already debounces 800 ms.) **Fix:** debounce ~500 ms + flush on close. **Gain:** write amplification ↓.
 - [x] **#77 `lib/services/settings_service.dart:181-190` — 7 parallel prefs writes.** Each triggers a full prefs-file rewrite on Windows. **Fix:** sequential / single pass. **Gain:** I/O on save ↓.
 - [x] **#78 `lib/services/database/app_database.dart:231-269` — Statements prepared+closed per call.** `savePlan` runs per cue edit. **Fix:** cache prepared statements. **Gain:** per-write overhead ↓.
-- [ ] **#79 `lib/services/splash_templates.dart:170-175` — Obsolete-template DELETEs without transaction.** **Fix:** wrap in `BEGIN/COMMIT`. **Gain:** startup write cost ↓.
-- [ ] **#80 `lib/screens/operator/songs_view.dart:350` — `_customSongs.any(...)` linear scan per visible tile per rebuild.** **Fix:** prefix/Set check. **Gain:** O(custom) → O(1).
-- [ ] **#81 `lib/services/song_engine.dart:302,307` — Empty-query path copies the full 4,346-song list per call.** ~35 KB per keystroke-clear. **Fix:** return unmodifiable view. **Gain:** alloc per clear.
-- [ ] **#82 `lib/widgets/songs/song_metadata_form.dart:88` — GlassSelect item list rebuilt per build.** **Fix:** `static final`. **Gain:** trivial alloc.
-- [ ] **#83 `lib/services/song_search_ranker.dart:376` — Sort comparator: 4 usage-map lookups per comparison.** ~2,700 probes per keystroke. **Fix:** pre-resolve usage into scored records. **Gain:** sort cost ↓.
-- [ ] **#84 `lib/services/bible_engine_vectors.dart:52` — 512 KB refs JSON + 30k vocab map parsed on UI isolate at mic start.** **Fix:** move to worker init. **Gain:** 10–30 ms off mic start.
-- [ ] **#85 `lib/services/bible_engine_isolate.dart:118` — Worker JSON-encodes 100 verse rows when 50 requested.** Map-based payload. **Fix:** fetch limit; positional arrays. **Gain:** ~½ copy per search.
-- [ ] **#86 `lib/services/bible_engine_interlinear.dart:151` — `_strongsCache` unbounded.** Full `kjv_def` text retained forever. **Fix:** evict at ~250 entries. **Gain:** bounded memory.
-- [ ] **#87 `lib/services/transcript_corrector.dart:190` — Fresh RegExp per archaic word per line.** ≤84 compiles per 6-line batch on UI isolate. **Fix:** precompile static list. **Gain:** UI isolate allocs ↓.
-- [ ] **#88 `lib/services/bible_speech_parser.dart:203` — Same transcript corrected/normalized 3–5× per utterance.** Across AC scan, `detectCitations`, `normalizeSpokenWords`, `correctLines`. **Fix:** normalize once on entry, pass through. **Gain:** redundant regex passes ↓.
-- [ ] **#89 `lib/services/deepgram_live_service.dart:233` — VU callback 30–60 Hz into UI for a coarse meter.** **Fix:** throttle to ~10 Hz. **Gain:** callback stream ↓.
-- [ ] **#90 `lib/services/deepgram_live_service.dart:126` — WebSocket subscription never cancelled in `stop()`.** Frames decoded until FIN. **Fix:** store + `sub.cancel()`. **Gain:** clean teardown.
-- [ ] **#91 `lib/screens/tv/tv_scripture_render.dart:103` — `alignInterlinear` re-splits/re-aligns per build.** **Fix:** memoize by text identity. **Gain:** per-rebuild parse ↓.
-- [ ] **#92 `lib/screens/tv/tv_song_render.dart:64` + `lib/services/display_theme_renderer.dart:241-249` — Lyric lines parsed twice per build.** `getSongScale` + render both call `ParsedLyricLine.parse`. **Fix:** parse once per slide payload, share. **Gain:** per-rebuild parse ↓.
-- [ ] **#93 `lib/widgets/shared/glass_modal_shell.dart:147-150` — Identical rounded-rect clip applied twice per modal open.** **Fix:** keep one. **Gain:** clip ops ↓.
-- [ ] **#94 `lib/widgets/glass_snackbar.dart:105,325` — Infinite pulse re-creates Icon/TextStyle per frame.** Glyph re-rasterization for 2.5 s. **Fix:** `Transform.scale` + static shadow. **Gain:** animation cost ↓.
-- [ ] **#95 `lib/widgets/first_bank_giving_template.dart:256` — `SelectableText` on the projector.** Drags EditableText machinery into TV render for static text. **Fix:** plain `Text`. **Gain:** TV render cost ↓.
-- [ ] **#96 `lib/widgets/shared/highlighted_text.dart:60,192-201` — Span LRU keyed by `style.hashCode`, 2000 entries.** Several MB + hash-collision risk. **Fix:** ~256 entries, identity key. **Gain:** memory + correctness.
-- [ ] **#97 `lib/models/display_models.dart:386-387` — `churchSplash` serialized twice per payload.** Duplicate `churchLogo` key on every commit + poll. **Fix:** emit once, read-compat in `fromJson`. **Gain:** bytes per commit ↓.
-- [ ] **#98 `lib/services/display_sync.dart:560-566` — Video commands await each window sequentially with 1.5 s timeout.** Broadcast path is concurrent. **Fix:** concurrent pattern. **Gain:** command latency ↓.
-- [ ] **#99 `lib/widgets/shared/interlinear_text.dart:27` + `lib/screens/operator/order_of_service/cue_preview_pane.dart:259` + `lib/services/bible_engine_topics.dart:41` — Inline RegExp/splits in build paths.** **Fix:** hoist static finals. **Gain:** micro.
-- [ ] **#100 `lib/screens/operator/operator_header.dart:49` — Header rebuilds at 4 Hz though only 2 booleans matter.** **Fix:** compare before `setState`. **Gain:** micro.
+- [x] **#79 `lib/services/splash_templates.dart:170-175` — Obsolete-template DELETEs without transaction.** **Fix:** wrap in `BEGIN/COMMIT`. **Gain:** startup write cost ↓.
+- [x] **#80 `lib/screens/operator/songs_view.dart:350` — `_customSongs.any(...)` linear scan per visible tile per rebuild.** **Fix:** prefix/Set check. **Gain:** O(custom) → O(1).
+- [x] **#81 `lib/services/song_engine.dart:302,307` — Empty-query path copies the full 4,346-song list per call.** ~35 KB per keystroke-clear. **Fix:** return unmodifiable view. **Gain:** alloc per clear.
+- [x] **#82 `lib/widgets/songs/song_metadata_form.dart:88` — GlassSelect item list rebuilt per build.** **Fix:** `static final`. **Gain:** trivial alloc.
+- [x] **#83 `lib/services/song_search_ranker.dart:376` — Sort comparator: 4 usage-map lookups per comparison.** ~2,700 probes per keystroke. **Fix:** pre-resolve usage into scored records. **Gain:** sort cost ↓.
+- [x] **#84 `lib/services/bible_engine_vectors.dart:52` — 512 KB refs JSON + 30k vocab map parsed on UI isolate at mic start.** **Fix:** move to worker init. **Gain:** 10–30 ms off mic start.
+- [x] **#85 `lib/services/bible_engine_isolate.dart:118` — Worker JSON-encodes 100 verse rows when 50 requested.** Map-based payload. **Fix:** fetch limit; positional arrays. **Gain:** ~½ copy per search.
+- [x] **#86 `lib/services/bible_engine_interlinear.dart:151` — `_strongsCache` unbounded.** Full `kjv_def` text retained forever. **Fix:** evict at ~250 entries. **Gain:** bounded memory.
+- [x] **#87 `lib/services/transcript_corrector.dart:190` — Fresh RegExp per archaic word per line.** ≤84 compiles per 6-line batch on UI isolate. **Fix:** precompile static list. **Gain:** UI isolate allocs ↓.
+- [x] **#88 `lib/services/bible_speech_parser.dart:203` — Same transcript corrected/normalized 3–5× per utterance.** Across AC scan, `detectCitations`, `normalizeSpokenWords`, `correctLines`. **Fix:** normalize once on entry, pass through. **Gain:** redundant regex passes ↓.
+- [x] **#89 `lib/services/deepgram_live_service.dart:233` — VU callback 30–60 Hz into UI for a coarse meter.** **Fix:** throttle to ~10 Hz. **Gain:** callback stream ↓.
+- [x] **#90 `lib/services/deepgram_live_service.dart:126` — WebSocket subscription never cancelled in `stop()`.** Frames decoded until FIN. **Fix:** store + `sub.cancel()`. **Gain:** clean teardown.
+- [x] **#91 `lib/screens/tv/tv_scripture_render.dart:103` — `alignInterlinear` re-splits/re-aligns per build.** **Fix:** memoize by text identity. **Gain:** per-rebuild parse ↓.
+- [x] **#92 `lib/screens/tv/tv_song_render.dart:64` + `lib/services/display_theme_renderer.dart:241-249` — Lyric lines parsed twice per build.** `getSongScale` + render both call `ParsedLyricLine.parse`. **Fix:** parse once per slide payload, share. **Gain:** per-rebuild parse ↓.
+- [x] **#93 `lib/widgets/shared/glass_modal_shell.dart:147-150` — Identical rounded-rect clip applied twice per modal open.** **Fix:** keep one. **Gain:** clip ops ↓.
+- [x] **#94 `lib/widgets/glass_snackbar.dart:105,325` — Infinite pulse re-creates Icon/TextStyle per frame.** Glyph re-rasterization for 2.5 s. **Fix:** `Transform.scale` + static shadow. **Gain:** animation cost ↓.
+- [x] **#95 `lib/widgets/first_bank_giving_template.dart:256` — `SelectableText` on the projector.** Drags EditableText machinery into TV render for static text. **Fix:** plain `Text`. **Gain:** TV render cost ↓.
+- [x] **#96 `lib/widgets/shared/highlighted_text.dart:60,192-201` — Span LRU keyed by `style.hashCode`, 2000 entries.** Several MB + hash-collision risk. **Fix:** ~256 entries, identity key. **Gain:** memory + correctness.
+- [x] **#97 `lib/models/display_models.dart:386-387` — `churchSplash` serialized twice per payload.** Duplicate `churchLogo` key on every commit + poll. **Fix:** emit once, read-compat in `fromJson`. **Gain:** bytes per commit ↓.
+- [x] **#98 `lib/services/display_sync.dart:560-566` — Video commands await each window sequentially with 1.5 s timeout.** Broadcast path is concurrent. **Fix:** concurrent pattern. **Gain:** command latency ↓.
+- [x] **#99 `lib/widgets/shared/interlinear_text.dart:27` + `lib/screens/operator/order_of_service/cue_preview_pane.dart:259` + `lib/services/bible_engine_topics.dart:41` — Inline RegExp/splits in build paths.** **Fix:** hoist static finals. **Gain:** micro.
+- [x] **#100 `lib/screens/operator/operator_header.dart:49` — Header rebuilds at 4 Hz though only 2 booleans matter.** **Fix:** compare before `setState`. **Gain:** micro.
 
 ---
 

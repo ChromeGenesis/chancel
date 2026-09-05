@@ -52,10 +52,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                   height: 3,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        Colors.transparent,
-                        goldPrimary.withAlpha(220),
-                      ],
+                      colors: [Colors.transparent, goldPrimary.withAlpha(220)],
                     ),
                   ),
                 ),
@@ -89,10 +86,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                   height: 3,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        goldPrimary.withAlpha(220),
-                        Colors.transparent,
-                      ],
+                      colors: [goldPrimary.withAlpha(220), Colors.transparent],
                     ),
                   ),
                 ),
@@ -147,10 +141,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
               ),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    navyCard.withAlpha(245),
-                    navyDeep.withAlpha(255),
-                  ],
+                  colors: [navyCard.withAlpha(245), navyDeep.withAlpha(255)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -316,10 +307,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.black.withAlpha(130),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: Colors.white.withAlpha(18),
-                  width: 1,
-                ),
+                border: Border.all(color: Colors.white.withAlpha(18), width: 1),
               ),
               child: RichText(
                 textAlign: TextAlign.center,
@@ -378,10 +366,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF071428).withAlpha(240),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: accentColor.withAlpha(85),
-          width: 1.6,
-        ),
+        border: Border.all(color: accentColor.withAlpha(85), width: 1.6),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(160),
@@ -404,11 +389,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
               color: accentColor.withAlpha(38),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              icon,
-              size: valueSize * 0.9,
-              color: accentColor,
-            ),
+            child: Icon(icon, size: valueSize * 0.9, color: accentColor),
           ),
           SizedBox(width: valueSize * 0.5),
           Column(
@@ -441,5 +422,3 @@ class FirstBankGivingTemplate extends StatelessWidget {
     );
   }
 }
-
-
