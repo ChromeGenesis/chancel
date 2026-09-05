@@ -199,7 +199,12 @@ class ScripturesViewState extends State<ScripturesView> {
     if (idx == -1) {
       return; // chapter load still in flight; retried on didUpdateWidget
     }
-    _pendingScrollRef = null;
+    void consumeKey() {
+      _pendingScrollRef = null;
+      // The key entry is consumed; drop it so only the pending target card
+      // ever carries a GlobalKey (#73).
+      _cardKeys.remove(ref);
+    }
 
     void reveal(BuildContext? ctx) {
       if (ctx == null || !mounted) return;
@@ -213,24 +218,30 @@ class ScripturesViewState extends State<ScripturesView> {
 
     if (idx == 0) {
       _scrollController.jumpTo(0);
+      _pendingScrollRef = null;
       return;
     }
     final ctx = _cardKeys[ref]?.currentContext;
     if (ctx != null) {
       reveal(ctx);
+      consumeKey();
       return;
     }
     final count = widget.browseVerses.length;
     if (idx >= count - 1) {
       _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      _pendingScrollRef = null;
       return;
     }
     // Far off-screen: coarse proportional estimate lands near the target,
-    // then the next frame corrects precisely once the card is built.
+    // then the next frame corrects precisely once the card is built. The
+    // pending ref stays set through that frame so the rebuilt card is keyed
+    // and therefore findable by the refine pass.
     final max = _scrollController.position.maxScrollExtent;
     _scrollController.jumpTo(max * idx / (count - 1));
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) reveal(_cardKeys[ref]?.currentContext);
+      consumeKey();
     });
   }
 
@@ -636,21 +647,29 @@ class ScripturesViewState extends State<ScripturesView> {
                                 final isLive =
                                     activeScripture?.reference ==
                                     item.reference;
+                                final card = VerseCard(
+                                  verse: item,
+                                  isLive: isLive,
+                                  onTap: () => _onVerseChosen(item),
+                                  onCopy: () => widget.onCopyVerse(item),
+                                  leading: VerseCardLeading.number,
+                                  interlinearWords: _interlinearFor(item),
+                                  onTapStrongs: (id) =>
+                                      _handleStrongsTap(item, id),
+                                );
+                                // Only the pending scroll target carries a
+                                // GlobalKey (#73) — one per verse card made
+                                // every rebuild expensive and defeated
+                                // element reuse.
+                                if (item.reference != _pendingScrollRef) {
+                                  return card;
+                                }
                                 return KeyedSubtree(
                                   key: _cardKeys.putIfAbsent(
                                     item.reference,
                                     () => GlobalKey(),
                                   ),
-                                  child: VerseCard(
-                                    verse: item,
-                                    isLive: isLive,
-                                    onTap: () => _onVerseChosen(item),
-                                    onCopy: () => widget.onCopyVerse(item),
-                                    leading: VerseCardLeading.number,
-                                    interlinearWords: _interlinearFor(item),
-                                    onTapStrongs: (id) =>
-                                        _handleStrongsTap(item, id),
-                                  ),
+                                  child: card,
                                 );
                               },
                             ),

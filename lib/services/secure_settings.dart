@@ -20,8 +20,12 @@ class SecureSettings {
     final legacyDeepgram = prefs.getString(deepgramKey);
     final legacyCorrection = prefs.getString(correctionKey);
 
-    final secureDeepgram = await _read(deepgramKey);
-    final secureCorrection = await _read(correctionKey);
+    // The two DPAPI reads are independent — run them concurrently instead of
+    // paying two serial round-trips on the pre-first-frame path (#70).
+    final (secureDeepgram, secureCorrection) = await (
+      _read(deepgramKey),
+      _read(correctionKey),
+    ).wait;
 
     // Prefer secure storage; fall back to any legacy plaintext value and
     // migrate it into secure storage on the first run after upgrading.

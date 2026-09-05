@@ -39,6 +39,10 @@ class AppDatabase {
       _db = sqlite3.open(dbFile.path);
       _db!.execute('PRAGMA foreign_keys = ON;');
       _db!.execute('PRAGMA journal_mode = WAL;');
+      // WAL + FULL fsync per write is overkill for this app; NORMAL keeps the
+      // crash safety of WAL for application crashes while dropping the fsync
+      // per commit (only on OS/power loss can the last commits roll back).
+      _db!.execute('PRAGMA synchronous = NORMAL;');
 
       _checkAndMigrateSchema();
       _isInitialized = true;
@@ -53,16 +57,24 @@ class AppDatabase {
     final versionResult = _db!.select('PRAGMA user_version;');
     final currentVersion = versionResult.first.values.first as int;
 
+    if (currentVersion >= _currentSchemaVersion) {
+      // Schema is current — skip re-parsing the 13 CREATE ... IF NOT EXISTS
+      // statements on every warm launch.
+      return;
+    }
+
     if (currentVersion == 0) {
       Logger.info(
         'AppDatabase: Fresh database detected. Creating schema and seeding templates...',
       );
       _createTables();
       DatabaseSeeder.seedAll(_db!);
-      _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
     } else {
+      // Older version: the IF NOT EXISTS DDL is idempotent, so re-running it
+      // upgrades in place without touching existing data.
       _createTables();
     }
+    _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
   }
 
   void _createTables() {
@@ -243,12 +255,20 @@ class AppDatabase {
     }
   }
 
+  // Cached prepared statements for savePlan (#78): it runs per cue edit, so
+  // preparing + closing the upserts on every call wasted work. The statements
+  // are immutable SQL reused with fresh bindings each call. Note: AppDatabase
+  // has no close method (the connection lives for the process lifetime), so
+  // there is no finalize-on-close hook; the statements die with the DB.
+  PreparedStatement? _planUpsertStmt;
+  PreparedStatement? _cueUpsertStmt;
+
   void savePlan(ServicePlan plan) {
     if (_db == null) return;
 
     _db!.execute('BEGIN TRANSACTION;');
     try {
-      final planStmt = _db!.prepare('''
+      final planStmt = _planUpsertStmt ??= _db!.prepare('''
         INSERT OR REPLACE INTO service_plans (id, title, theme, leader, date, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?);
       ''');
@@ -262,7 +282,6 @@ class AppDatabase {
         plan.createdAtEpochMs,
         plan.updatedAtEpochMs,
       ]);
-      planStmt.close();
 
       // Diff against the stored cue rows and write only what changed. Cue
       // mutations used to DELETE + re-INSERT every row of the plan, so even
@@ -277,7 +296,7 @@ class AppDatabase {
         for (final row in existing) row['id'] as String: row,
       };
 
-      final upsertStmt = _db!.prepare('''
+      final upsertStmt = _cueUpsertStmt ??= _db!.prepare('''
         INSERT OR REPLACE INTO service_cues (id, plan_id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json, sort_order)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
       ''');
@@ -312,7 +331,6 @@ class AppDatabase {
           i,
         ]);
       }
-      upsertStmt.close();
 
       for (final row in existing) {
         final id = row['id'] as String;

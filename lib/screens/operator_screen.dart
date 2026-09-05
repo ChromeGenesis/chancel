@@ -9,6 +9,7 @@ import '../services/deepgram_live_service.dart';
 import '../services/display_service.dart';
 import '../services/display_sync.dart';
 import '../services/logger.dart';
+import '../services/schedule_tray_service.dart';
 import '../services/settings_service.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
@@ -195,6 +196,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   @override
   void onWindowClose() async {
     _displaySync.flushPendingSave();
+    ScheduleTrayService.instance.flushPendingSave();
 
     // Hide immediately so UI feels instantaneous to user
     try {
@@ -636,23 +638,15 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     // Check if input/editable field is currently focused across any workspace
     final primaryFocus = FocusManager.instance.primaryFocus;
+    final focusContext = primaryFocus?.context;
+    final focusWidget = focusContext?.widget;
     final isInputFocused =
-        (primaryFocus != null &&
-            (primaryFocus.context?.widget is EditableText ||
-                primaryFocus.context
-                        ?.findAncestorWidgetOfExactType<EditableText>() !=
-                    null ||
-                primaryFocus.context
-                        ?.findAncestorStateOfType<EditableTextState>() !=
-                    null ||
-                primaryFocus.context?.widget.runtimeType.toString().contains(
-                      'Editable',
-                    ) ==
-                    true ||
-                primaryFocus.context?.widget.runtimeType.toString().contains(
-                      'TextField',
-                    ) ==
-                    true)) ||
+        (focusWidget is EditableText ||
+            focusWidget is TextField ||
+            focusContext?.findAncestorWidgetOfExactType<EditableText>() !=
+                null ||
+            focusContext?.findAncestorStateOfType<EditableTextState>() !=
+                null) ||
         _scripturesSearchFocusNode.hasFocus ||
         _songsSearchFocusNode.hasFocus ||
         _serviceDeckSearchFocusNode.hasFocus ||

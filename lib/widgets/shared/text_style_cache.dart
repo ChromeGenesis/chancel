@@ -102,7 +102,8 @@ class FontStyleCache {
     final cached = _cache[key];
     if (cached != null) return cached;
 
-    final base = _baseStyles[fontWeight] ?? _fontBuilder(fontWeight: fontWeight);
+    final base =
+        _baseStyles[fontWeight] ?? _fontBuilder(fontWeight: fontWeight);
     final style = base.copyWith(
       fontSize: fontSize,
       fontStyle: fontStyle,
@@ -113,6 +114,11 @@ class FontStyleCache {
       decoration: decoration,
       shadows: shadows,
     );
+    // Simple insertion-order eviction: dynamic font sizes / colors previously
+    // grew this map without bound over long services.
+    if (_cache.length >= 512) {
+      _cache.remove(_cache.keys.first);
+    }
     _cache[key] = style;
     return style;
   }
@@ -161,7 +167,12 @@ class MerriweatherStyle {
   static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.merriweather(fontWeight: fontWeight),
-    weights: [FontWeight.w300, FontWeight.w400, FontWeight.w700, FontWeight.w900],
+    weights: [
+      FontWeight.w300,
+      FontWeight.w400,
+      FontWeight.w700,
+      FontWeight.w900,
+    ],
   );
 
   static TextStyle get({
@@ -196,7 +207,12 @@ class FiraCodeStyle {
   static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.firaCode(fontWeight: fontWeight),
-    weights: [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700],
+    weights: [
+      FontWeight.w400,
+      FontWeight.w500,
+      FontWeight.w600,
+      FontWeight.w700,
+    ],
   );
 
   static TextStyle get({
@@ -265,7 +281,13 @@ class RobotoStyle {
   static final cache = FontStyleCache(
     fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
         GoogleFonts.roboto(fontWeight: fontWeight),
-    weights: [FontWeight.w300, FontWeight.w400, FontWeight.w500, FontWeight.w700, FontWeight.w900],
+    weights: [
+      FontWeight.w300,
+      FontWeight.w400,
+      FontWeight.w500,
+      FontWeight.w700,
+      FontWeight.w900,
+    ],
   );
 
   static TextStyle get({

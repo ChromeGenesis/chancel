@@ -11,10 +11,39 @@ import 'logger.dart';
 /// when called from a projector). Shared by [DisplayService] and
 /// DisplaySyncService so the operator↔projector window plumbing — the most
 /// concurrency-sensitive code in the app — lives in exactly one place.
+///
+/// Results are cached for a short TTL because this runs on every sync
+/// broadcast/commit and each uncached call costs two platform-channel round
+/// trips. The cache is invalidated explicitly on window create/close in
+/// [DisplayService]; the TTL bounds staleness for close events that are not
+/// observable from this layer (e.g. the projector closing itself).
+List<WindowController>? _cachedOtherWindows;
+DateTime? _cachedOtherWindowsAt;
+String? _cachedSelfWindowId;
+const Duration _kOtherWindowsCacheTtl = Duration(milliseconds: 1500);
+
+void invalidateOtherWindowsCache() {
+  _cachedOtherWindows = null;
+  _cachedOtherWindowsAt = null;
+}
+
 Future<List<WindowController>> otherWindows() async {
-  final current = await WindowController.fromCurrentEngine();
+  final now = DateTime.now();
+  final cached = _cachedOtherWindows;
+  final cachedAt = _cachedOtherWindowsAt;
+  if (cached != null &&
+      cachedAt != null &&
+      now.difference(cachedAt) < _kOtherWindowsCacheTtl) {
+    return cached;
+  }
+  // The caller's own window id is stable for the lifetime of the isolate.
+  _cachedSelfWindowId ??= (await WindowController.fromCurrentEngine()).windowId;
+  final selfId = _cachedSelfWindowId!;
   final windows = await WindowController.getAll();
-  return windows.where((wc) => wc.windowId != current.windowId).toList();
+  final result = windows.where((wc) => wc.windowId != selfId).toList();
+  _cachedOtherWindows = result;
+  _cachedOtherWindowsAt = now;
+  return result;
 }
 
 /// Single Source of Truth (SSOT) service for dynamic display detection,
@@ -45,7 +74,9 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     try {
       screenRetriever.addListener(this);
     } catch (e) {
-      Logger.error('DisplayService: Failed to add screenRetriever listener: $e');
+      Logger.error(
+        'DisplayService: Failed to add screenRetriever listener: $e',
+      );
     }
     await refreshDisplays();
   }
@@ -97,7 +128,9 @@ class DisplayService extends ChangeNotifier with ScreenListener {
           _selectedDisplay = secondary;
 
           // If projector was actively running on the disconnected display, close it
-          if (_isProjectorOpen && _displays.length <= 1 && !hasCustomCoordinates) {
+          if (_isProjectorOpen &&
+              _displays.length <= 1 &&
+              !hasCustomCoordinates) {
             await closeProjector();
           }
         }
@@ -130,8 +163,8 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   /// coordinates when set, else the target display's visible geometry
   /// (1920×1080 fallback when no display is known).
   ({double x, double y, double w, double h}) get _targetBounds {
-    final target = _selectedDisplay ??
-        (_displays.isNotEmpty ? _displays.first : null);
+    final target =
+        _selectedDisplay ?? (_displays.isNotEmpty ? _displays.first : null);
     return (
       x: _customCoordinates?.left ?? (target?.visiblePosition?.dx ?? 0.0),
       y: _customCoordinates?.top ?? (target?.visiblePosition?.dy ?? 0.0),
@@ -196,7 +229,8 @@ class DisplayService extends ChangeNotifier with ScreenListener {
               context,
               type: SnackType.success,
               title: 'Projector Window Restored',
-              message: 'Live output active on ${_selectedDisplay?.name ?? "external display"}.',
+              message:
+                  'Live output active on ${_selectedDisplay?.name ?? "external display"}.',
             );
           }
           return true;
@@ -209,7 +243,8 @@ class DisplayService extends ChangeNotifier with ScreenListener {
         return false;
       }
 
-      final target = _selectedDisplay ?? (_displays.isNotEmpty ? _displays.first : null);
+      final target =
+          _selectedDisplay ?? (_displays.isNotEmpty ? _displays.first : null);
       final bounds = _targetBounds;
 
       final window = await WindowController.create(
@@ -228,6 +263,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
       );
 
       await window.show();
+      invalidateOtherWindowsCache(); // window topology changed
       _isProjectorOpen = true;
       notifyListeners();
 
@@ -272,6 +308,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
       for (final wc in await otherWindows()) {
         await wc.hide();
       }
+      invalidateOtherWindowsCache(); // window visibility changed
       _isProjectorOpen = false;
       notifyListeners();
     } catch (e) {

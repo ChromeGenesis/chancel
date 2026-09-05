@@ -21,7 +21,8 @@ const int kUsageBoostPerUse = 30;
 const int kUsageBoostMaxUses = 50;
 const int kMaxUsageBoost = kUsageBoostPerUse * kUsageBoostMaxUses;
 
-const String kSongFtsSql = '''
+const String kSongFtsSql =
+    '''
   SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
     bm25(songs_fts, 2.0, 1.5, 1.0)
     - CASE
@@ -36,7 +37,7 @@ const String kSongFtsSql = '''
         WHEN s.artist LIKE ?3 THEN 20000
         ELSE 0
       END
-    - CASE WHEN lower(s.sections_json) LIKE ?3 THEN 50000 ELSE 0 END
+    - CASE WHEN s.lyrics_text_lower LIKE ?3 THEN 50000 ELSE 0 END
     - MIN(COALESCE(u.use_count, 0), $kUsageBoostMaxUses) * $kUsageBoostPerUse AS score
   FROM songs_fts f
   JOIN songs s ON f.id = s.id
@@ -53,6 +54,21 @@ const String kEnsureSongUsageSql = '''
     last_used_at INTEGER NOT NULL DEFAULT 0
   );
 ''';
+
+/// Ensures the precomputed `lyrics_text_lower` column exists on `songs`.
+/// [kSongFtsSql] boosts lyric-phrase matches via this column; lowercasing
+/// `sections_json` (megabytes) per keystroke inside SQL was measurable UI
+/// cost. Idempotent one-off migration — the bundled asset does not ship the
+/// column, so existing installs gain it on the first launch after this change
+/// (no asset regeneration or [_kWorshipSongsDbVersion] bump required, which
+/// would needlessly re-copy the 21 MB asset and wipe usage/trigram data).
+void ensureLyricsLowerColumn(Database db) {
+  final cols = db.select('PRAGMA table_info(songs);');
+  final has = cols.any((r) => (r['name'] as String?) == 'lyrics_text_lower');
+  if (has) return;
+  db.execute('ALTER TABLE songs ADD COLUMN lyrics_text_lower TEXT;');
+  db.execute('UPDATE songs SET lyrics_text_lower = lower(sections_json);');
+}
 
 /// Trigram twin of [kSongFtsSql], used only when the primary query returns
 /// nothing (typos, partial words). The trigram index must exist — see
@@ -137,11 +153,16 @@ class SongSearchWorker {
     name: 'SongSearchWorker',
     workerEntry: _workerEntry,
     parseResults: (rawList) => rawList
-        .map((e) => SongItem.fromSearchWire(Map<String, dynamic>.from(e as Map)))
+        .map(
+          (e) => SongItem.fromSearchWire(Map<String, dynamic>.from(e as Map)),
+        )
         .toList(),
   );
 
   static bool get isReady => _worker.isReady;
+
+  /// Completes once the worker's init attempt has finished (ready or failed).
+  static Future<void> get ready => _worker.readiness;
 
   /// Spawns the persistent background isolate.
   static Future<void> init(String dbPath, List<SongItem> customSongs) async {
@@ -151,12 +172,25 @@ class SongSearchWorker {
     });
   }
 
-  /// Synchronizes custom songs to the worker isolate.
+  /// Synchronizes custom songs to the worker isolate (full library; only used
+  /// at init — per-mutation updates should use [upsertCustomSong] /
+  /// [deleteCustomSong] deltas).
   static void syncCustomSongs(List<SongItem> customSongs) {
     _worker.sendMessage({
       'type': 'sync_custom_songs',
       'customSongs': customSongs.map((s) => s.toJson()).toList(),
     });
+  }
+
+  /// Applies a single-song delta to the worker isolate's custom library
+  /// instead of reserializing the whole library per mutation.
+  static void upsertCustomSong(SongItem song) {
+    _worker.sendMessage({'type': 'upsert_custom_song', 'song': song.toJson()});
+  }
+
+  /// Removes a single song from the worker isolate's custom library.
+  static void deleteCustomSongById(String songId) {
+    _worker.sendMessage({'type': 'delete_custom_song', 'songId': songId});
   }
 
   /// Records one live usage of [songId] in the worker isolate (persisted to
@@ -170,11 +204,9 @@ class SongSearchWorker {
     required String query,
     required String filter,
   }) async {
-    return _worker.sendRequest(message: {
-      'type': 'search_songs',
-      'query': query,
-      'filter': filter,
-    });
+    return _worker.sendRequest(
+      message: {'type': 'search_songs', 'query': query, 'filter': filter},
+    );
   }
 
   /// Worker isolate entry point.
@@ -205,8 +237,10 @@ class SongSearchWorker {
           db!.execute('PRAGMA journal_mode = WAL;');
           db!.execute('PRAGMA synchronous = NORMAL;');
           db!.execute(kEnsureSongUsageSql);
-          for (final r
-              in db!.select('SELECT song_id, use_count, last_used_at FROM song_usage;')) {
+          ensureLyricsLowerColumn(db!);
+          for (final r in db!.select(
+            'SELECT song_id, use_count, last_used_at FROM song_usage;',
+          )) {
             usageCounts[r['song_id'] as String] = (
               count: r['use_count'] as int,
               lastUsed: r['last_used_at'] as int,
@@ -243,6 +277,22 @@ class SongSearchWorker {
         customSongs = rawCustom
             .map((e) => SongItem.fromJson(Map<String, dynamic>.from(e as Map)))
             .toList();
+      } else if (type == 'upsert_custom_song') {
+        final raw = message['song'] as Map<dynamic, dynamic>?;
+        if (raw != null) {
+          final song = SongItem.fromJson(Map<String, dynamic>.from(raw));
+          final idx = customSongs.indexWhere((s) => s.id == song.id);
+          if (idx != -1) {
+            customSongs[idx] = song;
+          } else {
+            customSongs.insert(0, song);
+          }
+        }
+      } else if (type == 'delete_custom_song') {
+        final songId = message['songId'] as String? ?? '';
+        if (songId.isNotEmpty) {
+          customSongs.removeWhere((s) => s.id == songId);
+        }
       } else if (type == 'search_songs') {
         final id = message['id'] as int;
         final query = (message['query'] as String? ?? '').trim();
@@ -256,8 +306,11 @@ class SongSearchWorker {
                 'results': customSongs.map(songToWire).toList(),
               });
             } else {
-              final ranked =
-                  SongSearchRanker.rankSongs(customSongs, query, usage: usageCounts);
+              final ranked = SongSearchRanker.rankSongs(
+                customSongs,
+                query,
+                usage: usageCounts,
+              );
               replyPort?.send({
                 'id': id,
                 'results': ranked.map(songToWire).toList(),

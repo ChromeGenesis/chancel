@@ -39,7 +39,19 @@ class ServiceOrderService extends ChangeNotifier {
   Future<void> init() => _loadFuture ??= _loadPlans();
 
   bool get isLoaded => _isLoaded;
-  List<ServicePlan> get plans => List.unmodifiable(_plans);
+
+  // Cached defensive view (#75): List.unmodifiable allocated a fresh wrapper
+  // on every read, and the getter runs inside builds. Rebuilt only when the
+  // list may have changed (every mutation path calls notifyListeners).
+  List<ServicePlan>? _plansView;
+
+  @override
+  void notifyListeners() {
+    _plansView = null;
+    super.notifyListeners();
+  }
+
+  List<ServicePlan> get plans => _plansView ??= List.unmodifiable(_plans);
   int get activeCueIndex => _activeCueIndex;
 
   ServicePlan? get activePlan {
@@ -54,36 +66,55 @@ class ServiceOrderService extends ChangeNotifier {
   ServiceCueItem? get currentCue {
     final plan = activePlan;
     if (plan == null || plan.items.isEmpty) return null;
-    if (_activeCueIndex < 0 || _activeCueIndex >= plan.items.length) return null;
+    if (_activeCueIndex < 0 || _activeCueIndex >= plan.items.length) {
+      return null;
+    }
     return plan.items[_activeCueIndex];
   }
 
   /// Single Source of Truth: returns true if this cue is actively being projected on air.
   bool isCueLive(ServiceCueItem cue, DisplayState displayState) {
-    if (!displayState.isLive || displayState.isBlack || displayState.isClear) return false;
+    if (!displayState.isLive || displayState.isBlack || displayState.isClear) {
+      return false;
+    }
 
     switch (cue.type) {
       case ServiceCueType.song:
-        if (displayState.contentType != ContentType.song || displayState.activeSongSlide == null) return false;
+        if (displayState.contentType != ContentType.song ||
+            displayState.activeSongSlide == null) {
+          return false;
+        }
         final activeSlide = displayState.activeSongSlide!;
         if (cue.songId != null && cue.songId!.isNotEmpty) {
           return activeSlide.songId == cue.songId;
         }
-        return activeSlide.songTitle.toLowerCase().contains(cue.title.toLowerCase()) ||
-               cue.title.toLowerCase().contains(activeSlide.songTitle.toLowerCase());
+        return activeSlide.songTitle.toLowerCase().contains(
+              cue.title.toLowerCase(),
+            ) ||
+            cue.title.toLowerCase().contains(
+              activeSlide.songTitle.toLowerCase(),
+            );
 
       case ServiceCueType.scripture:
-        if (displayState.contentType != ContentType.scripture || displayState.activeScripture == null) return false;
+        if (displayState.contentType != ContentType.scripture ||
+            displayState.activeScripture == null) {
+          return false;
+        }
         final activeVerse = displayState.activeScripture!;
         final ref = cue.scriptureRef ?? cue.title;
-        return activeVerse.reference.toLowerCase().contains(ref.toLowerCase()) ||
-               ref.toLowerCase().contains(activeVerse.reference.toLowerCase());
+        return activeVerse.reference.toLowerCase().contains(
+              ref.toLowerCase(),
+            ) ||
+            ref.toLowerCase().contains(activeVerse.reference.toLowerCase());
 
       case ServiceCueType.countdown:
-        if (displayState.contentType != ContentType.countdown || displayState.activeCountdown == null) return false;
+        if (displayState.contentType != ContentType.countdown ||
+            displayState.activeCountdown == null) {
+          return false;
+        }
         final activeCd = displayState.activeCountdown!;
         return activeCd.id == (cue.countdownId ?? 'cue_countdown_${cue.id}') ||
-               activeCd.title == cue.title;
+            activeCd.title == cue.title;
 
       case ServiceCueType.media:
         if (displayState.contentType == ContentType.video) {
@@ -92,9 +123,10 @@ class ServiceOrderService extends ChangeNotifier {
         if (displayState.contentType == ContentType.photo) {
           return cue.mediaPath == displayState.activePhotoPath;
         }
-        if (displayState.contentType == ContentType.media && displayState.activeMedia != null) {
+        if (displayState.contentType == ContentType.media &&
+            displayState.activeMedia != null) {
           return displayState.activeMedia!.id == cue.mediaId ||
-                 displayState.activeMedia!.title == cue.title;
+              displayState.activeMedia!.title == cue.title;
         }
         return false;
 
@@ -103,19 +135,19 @@ class ServiceOrderService extends ChangeNotifier {
         final tplId = cue.logoTemplateId;
         if (tplId != null) {
           return displayState.churchLogo.template.contains(tplId) ||
-                 tplId.contains(displayState.churchLogo.template) ||
-                 displayState.churchLogo.id.contains(cue.id);
+              tplId.contains(displayState.churchLogo.template) ||
+              displayState.churchLogo.id.contains(cue.id);
         }
         return true;
 
       case ServiceCueType.alert:
         return displayState.activeAlert != null &&
-               displayState.activeAlert!.text == (cue.alertText ?? cue.title);
+            displayState.activeAlert!.text == (cue.alertText ?? cue.title);
 
       case ServiceCueType.header:
         return displayState.contentType == ContentType.media &&
-               displayState.activeMedia != null &&
-               displayState.activeMedia!.id == 'cue_stage_${cue.id}';
+            displayState.activeMedia != null &&
+            displayState.activeMedia!.id == 'cue_stage_${cue.id}';
     }
   }
 
@@ -185,7 +217,10 @@ class ServiceOrderService extends ChangeNotifier {
   }
 
   Future<void> duplicatePlan(String planId) async {
-    final existing = _plans.firstWhere((p) => p.id == planId, orElse: () => _plans.first);
+    final existing = _plans.firstWhere(
+      (p) => p.id == planId,
+      orElse: () => _plans.first,
+    );
     final now = DateTime.now();
     final newId = 'plan_${now.millisecondsSinceEpoch}';
     final duplicated = existing.copyWith(
@@ -245,7 +280,9 @@ class ServiceOrderService extends ChangeNotifier {
   Future<void> updateCue(ServiceCueItem updated) async {
     final plan = activePlan;
     if (plan == null) return;
-    final updatedItems = plan.items.map((i) => i.id == updated.id ? updated : i).toList();
+    final updatedItems = plan.items
+        .map((i) => i.id == updated.id ? updated : i)
+        .toList();
     await updatePlan(plan.copyWith(items: updatedItems));
 
     // If this cue is currently active and broadcasting live, immediately hot-sync changes to the live monitor
@@ -373,7 +410,11 @@ class ServiceOrderService extends ChangeNotifier {
   }
 
   /// Broadcasts or previews the given cue item to the projector display.
-  Future<void> fireCue(ServiceCueItem cue, {bool preview = false, bool rehearsal = false}) async {
+  Future<void> fireCue(
+    ServiceCueItem cue, {
+    bool preview = false,
+    bool rehearsal = false,
+  }) async {
     final displaySync = DisplaySyncService.instance;
     final songEngine = SongEngine.instance;
     final mediaEngine = MediaEngine.instance;
@@ -405,7 +446,10 @@ class ServiceOrderService extends ChangeNotifier {
             sectionName: firstSec.name,
             lines: firstSec.lines,
             slideIndex: 0,
-            totalSlides: song.sections.fold(0, (acc, s) => acc + s.lines.length),
+            totalSlides: song.sections.fold(
+              0,
+              (acc, s) => acc + s.lines.length,
+            ),
           );
           displaySync.setLiveSongSlide(slide);
         }
@@ -434,13 +478,16 @@ class ServiceOrderService extends ChangeNotifier {
             currentLive.totalSeconds == seconds) {
           targetEpoch = currentLive.targetEpochMs;
         } else {
-          targetEpoch = DateTime.now().millisecondsSinceEpoch +
+          targetEpoch =
+              DateTime.now().millisecondsSinceEpoch +
               ((seconds > 0 ? seconds : 300) * 1000);
         }
         final countdown = CountdownItem(
           id: cue.countdownId ?? 'cue_countdown_${cue.id}',
           title: cue.title,
-          subtitle: cue.subtitle.isNotEmpty ? cue.subtitle : 'Service Starting Soon',
+          subtitle: cue.subtitle.isNotEmpty
+              ? cue.subtitle
+              : 'Service Starting Soon',
           totalSeconds: seconds > 0 ? seconds : 300,
           isRunning: true,
           targetEpochMs: targetEpoch,
@@ -451,7 +498,10 @@ class ServiceOrderService extends ChangeNotifier {
       case ServiceCueType.media:
         if (cue.mediaPath != null && cue.mediaPath!.isNotEmpty) {
           final path = cue.mediaPath!;
-          final isVideo = path.endsWith('.mp4') || path.endsWith('.mov') || path.endsWith('.avi');
+          final isVideo =
+              path.endsWith('.mp4') ||
+              path.endsWith('.mov') ||
+              path.endsWith('.avi');
           if (isVideo) {
             displaySync.setLiveVideo(path);
           } else {
@@ -502,7 +552,9 @@ class ServiceOrderService extends ChangeNotifier {
           titleText: cue.title,
           subtitleText: cue.subtitle.isNotEmpty
               ? cue.subtitle
-              : (cue.notes.isNotEmpty ? cue.notes : (plan?.theme ?? 'Order of Service')),
+              : (cue.notes.isNotEmpty
+                    ? cue.notes
+                    : (plan?.theme ?? 'Order of Service')),
         );
         displaySync.setLiveMedia(stageMedia);
         break;

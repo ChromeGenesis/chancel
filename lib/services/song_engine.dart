@@ -274,6 +274,7 @@ class SongEngine {
           _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
         }
         _db!.execute(kEnsureSongUsageSql);
+        ensureLyricsLowerColumn(_db!);
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {
@@ -349,6 +350,16 @@ class SongEngine {
     String filter = 'all',
   }) async {
     final clean = query.trim();
+    if (!SongSearchWorker.isReady) {
+      // The worker isolate is still booting (first ~second after launch).
+      // Wait for it instead of running FTS + trigram + 100-row decode on the
+      // UI isolate; keystrokes during this window return a bounded wait
+      // rather than a main-thread search stall.
+      await SongSearchWorker.ready.timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
+    }
     if (SongSearchWorker.isReady) {
       final workerResults = await SongSearchWorker.searchSongs(
         query: clean,
@@ -546,8 +557,9 @@ class SongEngine {
       }
     }
 
-    AppDatabase.instance.saveCustomSong(newSong);
-    SongSearchWorker.syncCustomSongs(_customSongs);
+    // Single SSOT write (worship_songs.db above); the worker gets a one-song
+    // delta instead of a full custom-library reserialize.
+    SongSearchWorker.upsertCustomSong(newSong);
     return newSong;
   }
 
@@ -609,8 +621,8 @@ class SongEngine {
       }
     }
 
-    AppDatabase.instance.saveCustomSong(updated);
-    SongSearchWorker.syncCustomSongs(_customSongs);
+    // Single SSOT write (worship_songs.db above); one-song delta to worker.
+    SongSearchWorker.upsertCustomSong(updated);
     return updated;
   }
 
@@ -629,8 +641,8 @@ class SongEngine {
       }
     }
 
-    AppDatabase.instance.deleteCustomSong(songId);
-    SongSearchWorker.syncCustomSongs(_customSongs);
+    // Single SSOT delete (worship_songs.db above); one-song delta to worker.
+    SongSearchWorker.deleteCustomSongById(songId);
   }
 
   static final RegExp _headerPattern = RegExp(

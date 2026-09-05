@@ -59,8 +59,13 @@ class SettingsService extends ChangeNotifier {
   Future<void> init() async {
     if (_isLoaded) return;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final secrets = await SecureSettings.load();
+      // Prefs load and the DPAPI secret reads are independent — run them
+      // concurrently so the pre-first-frame path pays one latency instead of
+      // two (#70).
+      final (prefs, secrets) = await (
+        SharedPreferences.getInstance(),
+        SecureSettings.load(),
+      ).wait;
 
       _deepgramApiKey = secrets.deepgramKey;
       _correctionApiKey = secrets.correctionKey;
@@ -179,15 +184,28 @@ class SettingsService extends ChangeNotifier {
     );
 
     final prefs = await SharedPreferences.getInstance();
-    await Future.wait([
-      prefs.setBool(_keyAutoPush, _autoPush),
-      prefs.setString(_keyDefaultTranslation, _defaultTranslation),
-      prefs.setString(_keySearchTranslation, _searchTranslation),
-      prefs.setString(_keyCorrectionBaseUrl, _correctionBaseUrl),
-      prefs.setString(_keyCorrectionModel, _correctionModel),
-      prefs.setBool(_keyCorrectionEnabled, _correctionEnabled),
-      prefs.setDouble(_keyHypothesisThreshold, _hypothesisThreshold),
-    ]);
+    // Each prefs write rewrites the whole backing file on Windows, so only
+    // write the keys whose value actually changed (#77) — the common case is
+    // saving after editing one field.
+    final writes = <Future<void>>[
+      if (prefs.getBool(_keyAutoPush) != _autoPush)
+        prefs.setBool(_keyAutoPush, _autoPush),
+      if (prefs.getString(_keyDefaultTranslation) != _defaultTranslation)
+        prefs.setString(_keyDefaultTranslation, _defaultTranslation),
+      if (prefs.getString(_keySearchTranslation) != _searchTranslation)
+        prefs.setString(_keySearchTranslation, _searchTranslation),
+      if (prefs.getString(_keyCorrectionBaseUrl) != _correctionBaseUrl)
+        prefs.setString(_keyCorrectionBaseUrl, _correctionBaseUrl),
+      if (prefs.getString(_keyCorrectionModel) != _correctionModel)
+        prefs.setString(_keyCorrectionModel, _correctionModel),
+      if (prefs.getBool(_keyCorrectionEnabled) != _correctionEnabled)
+        prefs.setBool(_keyCorrectionEnabled, _correctionEnabled),
+      if (prefs.getDouble(_keyHypothesisThreshold) != _hypothesisThreshold)
+        prefs.setDouble(_keyHypothesisThreshold, _hypothesisThreshold),
+    ];
+    if (writes.isNotEmpty) {
+      await Future.wait(writes);
+    }
   }
 
   Future<void> _saveBool(String key, bool value) async {

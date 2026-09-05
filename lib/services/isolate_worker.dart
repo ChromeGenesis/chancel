@@ -17,10 +17,17 @@ class IsolateWorker<T> {
   ReceivePort? _responsePort;
   bool _isReady = false;
   bool _isSpawning = false;
+  Completer<void>? _readyCompleter;
   int _seq = 0;
   final Map<int, Completer<List<T>?>> _pending = {};
 
   bool get isReady => _isReady;
+  bool get isSpawning => _isSpawning;
+
+  /// Completes when the current [init] attempt finishes (successfully or not).
+  /// Callers on the UI thread can await this instead of falling back to a
+  /// synchronous main-isolate implementation while the worker boots.
+  Future<void> get readiness => _readyCompleter?.future ?? Future<void>.value();
 
   /// The isolate entry point. Must send its [SendPort] on [mainSendPort],
   /// then listen for messages and send responses.
@@ -43,6 +50,7 @@ class IsolateWorker<T> {
   Future<void> init(Map<String, dynamic> initMessage) async {
     if (_isReady || _isSpawning) return;
     _isSpawning = true;
+    final readyCompleter = _readyCompleter ??= Completer<void>();
 
     try {
       final initPort = ReceivePort();
@@ -83,6 +91,7 @@ class IsolateWorker<T> {
       Logger.warning('$name init error: $e');
     } finally {
       _isSpawning = false;
+      if (!readyCompleter.isCompleted) readyCompleter.complete();
     }
   }
 
@@ -121,10 +130,7 @@ class IsolateWorker<T> {
     final completer = Completer<List<T>?>();
     _pending[id] = completer;
 
-    _workerPort!.send({
-      'id': id,
-      ...message,
-    });
+    _workerPort!.send({'id': id, ...message});
 
     try {
       return await completer.future.timeout(timeout);

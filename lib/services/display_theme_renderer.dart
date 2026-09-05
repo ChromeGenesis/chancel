@@ -242,15 +242,18 @@ class DisplayThemeRenderer {
       final parsed = ParsedLyricLine.parse(l);
       final len = (showTranslation && parsed.hasTranslation)
           ? (parsed.primary.length > (parsed.translation?.length ?? 0)
-              ? parsed.primary.length
-              : (parsed.translation?.length ?? 0) * 0.75).round()
+                    ? parsed.primary.length
+                    : (parsed.translation?.length ?? 0) * 0.75)
+                .round()
           : parsed.primary.length;
       if (len > maxLen) maxLen = len;
       if (parsed.hasTranslation) hasTranslations = true;
     }
 
     // If translations are present and shown, effectively double line density
-    final effectiveCount = (showTranslation && hasTranslations) ? count * 1.5 : count.toDouble();
+    final effectiveCount = (showTranslation && hasTranslations)
+        ? count * 1.5
+        : count.toDouble();
 
     if (isPreview) {
       if (effectiveCount <= 3 && maxLen <= 40) return 1.0;
@@ -306,12 +309,16 @@ class DisplayThemeRenderer {
     final normalizedFamily = fontFamily.toLowerCase();
 
     if (normalizedFamily == 'georgia' || normalizedFamily == 'serif') {
+      // Shadows are part of the cache key (see FontStyleCache.get) — the old
+      // .copyWith(shadows:) here rebuilt a TextStyle per Text per build and
+      // defeated the cache entirely.
       return MerriweatherStyle.get(
         fontSize: fontSize,
         fontWeight: fontWeight,
         color: color,
         height: lineHeight,
-      ).copyWith(shadows: shadows);
+        shadows: shadows,
+      );
     }
 
     if (normalizedFamily == 'inter') {
@@ -320,7 +327,8 @@ class DisplayThemeRenderer {
         fontWeight: fontWeight,
         color: color,
         height: lineHeight,
-      ).copyWith(shadows: shadows);
+        shadows: shadows,
+      );
     }
 
     if (normalizedFamily == 'roboto') {
@@ -329,7 +337,8 @@ class DisplayThemeRenderer {
         fontWeight: fontWeight,
         color: color,
         height: lineHeight,
-      ).copyWith(shadows: shadows);
+        shadows: shadows,
+      );
     }
 
     if (normalizedFamily == 'montserrat') {
@@ -338,7 +347,8 @@ class DisplayThemeRenderer {
         fontWeight: fontWeight,
         color: color,
         height: lineHeight,
-      ).copyWith(shadows: shadows);
+        shadows: shadows,
+      );
     }
 
     return OutfitStyle.get(
@@ -346,7 +356,8 @@ class DisplayThemeRenderer {
       fontWeight: fontWeight,
       color: color,
       height: lineHeight,
-    ).copyWith(shadows: shadows);
+      shadows: shadows,
+    );
   }
 
   /// Builds the animated transition based on the configured transition type.
@@ -364,12 +375,10 @@ class DisplayThemeRenderer {
         // Preview needs a bigger push to be visible at thumbnail scale.
         final dx = isPreview ? 0.18 : 0.06;
         return SlideTransition(
-          position: Tween<Offset>(
-            begin: Offset(dx, 0),
-            end: Offset.zero,
-          ).animate(
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-          ),
+          position: Tween<Offset>(begin: Offset(dx, 0), end: Offset.zero)
+              .animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              ),
           child: FadeTransition(opacity: animation, child: child),
         );
       case 'zoom':
@@ -386,12 +395,10 @@ class DisplayThemeRenderer {
         // Smooth upward glide from bottom
         final dy = isPreview ? 0.22 : 0.08;
         return SlideTransition(
-          position: Tween<Offset>(
-            begin: Offset(0, dy),
-            end: Offset.zero,
-          ).animate(
-            CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-          ),
+          position: Tween<Offset>(begin: Offset(0, dy), end: Offset.zero)
+              .animate(
+                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+              ),
           child: FadeTransition(opacity: animation, child: child),
         );
       case 'zoom_out':

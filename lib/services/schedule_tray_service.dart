@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,13 +20,32 @@ class ScheduleTrayService extends ChangeNotifier {
   bool _isLoaded = false;
   final List<List<ServiceCueItem>> _undoStack = [];
 
+  // Persistence coalesces through a debounce (#76): rapid tray mutations used
+  // to re-encode the whole list and rewrite the prefs file per mutation.
+  // Mirrors DisplaySyncService's pattern (debounced write, flushed on window
+  // close via [flushPendingSave]).
+  static const Duration _persistDelay = Duration(milliseconds: 500);
+  Timer? _persistTimer;
+
   ScheduleTrayService._() {
     _loadItems();
   }
 
   bool get isLoaded => _isLoaded;
   bool get canUndo => _undoStack.isNotEmpty;
-  List<ServiceCueItem> get items => List.unmodifiable(_items);
+
+  // Cached defensive view (#75): List.unmodifiable allocated a fresh wrapper
+  // on every read, and the getter runs inside builds. Rebuilt only when the
+  // list may have changed (every mutation path calls notifyListeners).
+  List<ServiceCueItem>? _itemsView;
+
+  @override
+  void notifyListeners() {
+    _itemsView = null;
+    super.notifyListeners();
+  }
+
+  List<ServiceCueItem> get items => _itemsView ??= List.unmodifiable(_items);
 
   void _pushUndo() {
     _undoStack.add(List.of(_items));
@@ -47,7 +67,9 @@ class ScheduleTrayService extends ChangeNotifier {
       if (raw != null && raw.isNotEmpty) {
         final List decoded = jsonDecode(raw);
         _items = decoded
-            .map((item) => ServiceCueItem.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) => ServiceCueItem.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
       }
     } catch (e) {
@@ -59,6 +81,20 @@ class ScheduleTrayService extends ChangeNotifier {
   }
 
   Future<void> _save() async {
+    _persistTimer?.cancel();
+    _persistTimer = Timer(_persistDelay, _persistNow);
+  }
+
+  /// Writes any pending debounced save to disk immediately. Called on app
+  /// exit so the last mutation inside the debounce window is not lost.
+  void flushPendingSave() {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    _persistNow();
+  }
+
+  Future<void> _persistNow() async {
+    _persistTimer = null;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = jsonEncode(_items.map((i) => i.toJson()).toList());

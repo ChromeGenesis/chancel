@@ -43,9 +43,7 @@ void showTranscriptSheet(
               if (interim.trim().isNotEmpty) {
                 buffer.writeln('[live] $interim');
               }
-              Clipboard.setData(
-                ClipboardData(text: buffer.toString().trim()),
-              );
+              Clipboard.setData(ClipboardData(text: buffer.toString().trim()));
               if (ctx.mounted) Navigator.of(ctx).pop();
             },
           ),
@@ -63,34 +61,14 @@ void showTranscriptSheet(
                     ),
                   ),
                 )
-              : ListView(
-                  children: [
-                    for (final item in history)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3),
-                        child: RichText(
-                          text: TextSpan(
-                            children: [
-                              TextSpan(
-                                text: '[${item.time}] ',
-                                style: FiraCodeStyle.get(
-                                  color: colors.textMuted,
-                                  fontSize: 11,
-                                ),
-                              ),
-                              TextSpan(
-                                text: item.text,
-                                style: OutfitStyle.get(
-                                  color: colors.textSecondary,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    if (interim.trim().isNotEmpty)
-                      Padding(
+              : ListView.builder(
+                  // builder (not children:) so a long session doesn't
+                  // materialize every transcript row at open time (#72).
+                  itemCount:
+                      history.length + (interim.trim().isNotEmpty ? 1 : 0),
+                  itemBuilder: (ctx, idx) {
+                    if (idx == history.length) {
+                      return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 3),
                         child: Text(
                           '● [live] $interim',
@@ -100,8 +78,33 @@ void showTranscriptSheet(
                             fontSize: 12,
                           ),
                         ),
+                      );
+                    }
+                    final item = history[idx];
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: '[${item.time}] ',
+                              style: FiraCodeStyle.get(
+                                color: colors.textMuted,
+                                fontSize: 11,
+                              ),
+                            ),
+                            TextSpan(
+                              text: item.text,
+                              style: OutfitStyle.get(
+                                color: colors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                  ],
+                    );
+                  },
                 ),
         ),
       );
@@ -126,135 +129,135 @@ void showStrongsSheet(BuildContext context, String strongsId) {
           return ScriptureSheetShell(
             icon: Icons.book,
             iconColor: entry?.isHebrew == true
-                ? const Color(0xFF4FC3F7)  // blue for Hebrew
-                : const Color(0xFFEF5350),  // red for Greek
+                ? const Color(0xFF4FC3F7) // blue for Hebrew
+                : const Color(0xFFEF5350), // red for Greek
             title: entry != null
                 ? '${entry.language} ${entry.id}'
                 : 'Strong\'s $strongsId',
             child: snap.connectionState == ConnectionState.waiting
                 ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
                 : entry == null
-                    ? Center(
+                ? Center(
+                    child: Text(
+                      'No entry found for $strongsId',
+                      style: OutfitStyle.get(
+                        color: colors.textMuted,
+                        fontSize: 13,
+                      ),
+                    ),
+                  )
+                : ListView(
+                    children: [
+                      // ── Original text (large) ──
+                      Center(
                         child: Text(
-                          'No entry found for $strongsId',
-                          style: OutfitStyle.get(
-                            color: colors.textMuted,
-                            fontSize: 13,
+                          entry.lemma,
+                          style: GoogleFonts.notoSans(
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: entry.isHebrew
+                                ? const Color(0xFF4FC3F7)
+                                : const Color(0xFFEF5350),
                           ),
                         ),
-                      )
-                    : ListView(
-                        children: [
-                          // ── Original text (large) ──
-                          Center(
-                            child: Text(
-                              entry.lemma,
-                              style: GoogleFonts.notoSans(
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                                color: entry.isHebrew
-                                    ? const Color(0xFF4FC3F7)
-                                    : const Color(0xFFEF5350),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-
-                          // ── Transliteration + pronunciation ──
-                          _StrongsInfoRow(
-                            label: 'Transliteration',
-                            value: entry.transliteration.isNotEmpty
-                                ? entry.transliteration
-                                : '—',
-                          ),
-                          if (entry.pronunciation != null &&
-                              entry.pronunciation!.isNotEmpty)
-                            _StrongsInfoRow(
-                              label: 'Pronunciation',
-                              value: entry.pronunciation!,
-                            ),
-
-                          const SizedBox(height: 12),
-                          Divider(color: colors.borderSubtle, height: 1),
-                          const SizedBox(height: 12),
-
-                          // ── KJV renderings ──
-                          if (entry.kjvDef.isNotEmpty) ...[
-                            Text(
-                              'KJV Renderings',
-                              style: OutfitStyle.get(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: colors.surfaceVariant.withAlpha(30),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  color: colors.borderSubtle.withAlpha(60),
-                                ),
-                              ),
-                              child: Text(
-                                entry.kjvDef,
-                                style: OutfitStyle.get(
-                                  fontSize: 12,
-                                  color: colors.textPrimary,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-
-                          // ── Definition ──
-                          if (entry.strongsDef.isNotEmpty) ...[
-                            Text(
-                              'Definition',
-                              style: OutfitStyle.get(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              entry.strongsDef,
-                              style: OutfitStyle.get(
-                                fontSize: 12,
-                                color: colors.foreground,
-                                height: 1.45,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-
-                          // ── Derivation ──
-                          if (entry.derivation.isNotEmpty) ...[
-                            Text(
-                              'Derivation',
-                              style: OutfitStyle.get(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              entry.derivation,
-                              style: OutfitStyle.get(
-                                fontSize: 12,
-                                color: colors.textSecondary,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ],
                       ),
+                      const SizedBox(height: 8),
+
+                      // ── Transliteration + pronunciation ──
+                      _StrongsInfoRow(
+                        label: 'Transliteration',
+                        value: entry.transliteration.isNotEmpty
+                            ? entry.transliteration
+                            : '—',
+                      ),
+                      if (entry.pronunciation != null &&
+                          entry.pronunciation!.isNotEmpty)
+                        _StrongsInfoRow(
+                          label: 'Pronunciation',
+                          value: entry.pronunciation!,
+                        ),
+
+                      const SizedBox(height: 12),
+                      Divider(color: colors.borderSubtle, height: 1),
+                      const SizedBox(height: 12),
+
+                      // ── KJV renderings ──
+                      if (entry.kjvDef.isNotEmpty) ...[
+                        Text(
+                          'KJV Renderings',
+                          style: OutfitStyle.get(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceVariant.withAlpha(30),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: colors.borderSubtle.withAlpha(60),
+                            ),
+                          ),
+                          child: Text(
+                            entry.kjvDef,
+                            style: OutfitStyle.get(
+                              fontSize: 12,
+                              color: colors.textPrimary,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+
+                      // ── Definition ──
+                      if (entry.strongsDef.isNotEmpty) ...[
+                        Text(
+                          'Definition',
+                          style: OutfitStyle.get(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          entry.strongsDef,
+                          style: OutfitStyle.get(
+                            fontSize: 12,
+                            color: colors.foreground,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+
+                      // ── Derivation ──
+                      if (entry.derivation.isNotEmpty) ...[
+                        Text(
+                          'Derivation',
+                          style: OutfitStyle.get(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11,
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          entry.derivation,
+                          style: OutfitStyle.get(
+                            fontSize: 12,
+                            color: colors.textSecondary,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
           );
         },
       );
@@ -288,10 +291,7 @@ class _StrongsInfoRow extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: OutfitStyle.get(
-                fontSize: 11,
-                color: colors.textPrimary,
-              ),
+              style: OutfitStyle.get(fontSize: 11, color: colors.textPrimary),
             ),
           ),
         ],
@@ -352,9 +352,7 @@ void showSpokenReferencesSheet(
                     decoration: BoxDecoration(
                       color: colors.primary.withAlpha(40),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: colors.primary.withAlpha(90),
-                      ),
+                      border: Border.all(color: colors.primary.withAlpha(90)),
                     ),
                     child: Text(
                       item.reference,

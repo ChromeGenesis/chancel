@@ -31,18 +31,41 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
   void initState() {
     super.initState();
     _displaySync.addListener(_onSyncChanged);
-    _store.addListener(_onSyncChanged);
+    _store.addListener(_onStoreChanged);
   }
 
   @override
   void dispose() {
     _displaySync.removeListener(_onSyncChanged);
-    _store.removeListener(_onSyncChanged);
+    _store.removeListener(_onStoreChanged);
     _focusNode.dispose();
     super.dispose();
   }
 
+  // Only the fields this deck actually renders. Sync state ticks at up to
+  // 4 Hz (video progress) while this deck sits hidden in an IndexedStack;
+  // without this gate every tick rebuilt all splash previews.
+  String? _lastSyncSplashId;
+  bool _lastSyncSplashLive = false;
+  String? _lastSyncFontFamily;
+
   void _onSyncChanged() {
+    if (!mounted) return;
+    final state = _displaySync.state;
+    final live = _isSplashLive;
+    final fontFamily = state.theme.fontFamily;
+    if (state.churchSplash.id == _lastSyncSplashId &&
+        live == _lastSyncSplashLive &&
+        fontFamily == _lastSyncFontFamily) {
+      return;
+    }
+    _lastSyncSplashId = state.churchSplash.id;
+    _lastSyncSplashLive = live;
+    _lastSyncFontFamily = fontFamily;
+    setState(() {});
+  }
+
+  void _onStoreChanged() {
     if (mounted) setState(() {});
   }
 
@@ -208,8 +231,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
             final tpl = templates[idx];
             final isSelected = state.churchSplash.id == tpl.id;
             final isBuiltIn = tpl.id.startsWith('tpl-');
-            final isFocused =
-                _focusNode.hasFocus && idx == clampedFocus;
+            final isFocused = _focusNode.hasFocus && idx == clampedFocus;
             final card = SplashTemplateCard(
               isSelected: isSelected,
               isLive: isSelected && isSplashLive,

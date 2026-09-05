@@ -48,7 +48,13 @@ class HighlightedText extends StatelessWidget {
     );
   }
 
-  static final LinkedHashMap<String, List<TextSpan>> _spanCache = LinkedHashMap();
+  static final LinkedHashMap<String, List<TextSpan>> _spanCache =
+      LinkedHashMap();
+
+  // Hoisted out of _buildSpans: they were recompiled on every cache miss
+  // (once per keystroke, per highlighted text widget).
+  static final RegExp _nonWordChars = RegExp(r'[^a-zA-Z0-9\s]');
+  static final RegExp _whitespaceRun = RegExp(r'\s+');
 
   static List<TextSpan> _buildSpans(
     String source,
@@ -57,15 +63,20 @@ class HighlightedText extends StatelessWidget {
     TextStyle? highlightStyle,
   ) {
     if (source.isEmpty) return const [];
-    final cacheKey = '$source|$query|${defaultStyle.hashCode}|${highlightStyle.hashCode}';
+    final cacheKey =
+        '$source|$query|${defaultStyle.hashCode}|${highlightStyle.hashCode}';
     if (_spanCache.containsKey(cacheKey)) {
       final spans = _spanCache.remove(cacheKey)!;
       _spanCache[cacheKey] = spans;
       return spans;
     }
 
-    final lowerSource = SongSearchRanker.normalizeDiacritics(source).toLowerCase();
-    final lowerQuery = SongSearchRanker.normalizeDiacritics(query).toLowerCase();
+    final lowerSource = SongSearchRanker.normalizeDiacritics(
+      source,
+    ).toLowerCase();
+    final lowerQuery = SongSearchRanker.normalizeDiacritics(
+      query,
+    ).toLowerCase();
 
     // Extract query terms (full query + individual words of length >= 2)
     final terms = <String>{};
@@ -73,8 +84,8 @@ class HighlightedText extends StatelessWidget {
       terms.add(lowerQuery);
     }
     final words = lowerQuery
-        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-        .split(RegExp(r'\s+'))
+        .replaceAll(_nonWordChars, ' ')
+        .split(_whitespaceRun)
         .where((w) => w.length >= 2);
     terms.addAll(words);
 
@@ -158,31 +169,30 @@ class HighlightedText extends StatelessWidget {
       final start = range.start.clamp(0, srcLen);
       final end = range.end.clamp(0, srcLen);
       if (start > cursor) {
-        spans.add(TextSpan(
-          text: source.substring(cursor, start),
-          style: defaultStyle,
-        ));
+        spans.add(
+          TextSpan(text: source.substring(cursor, start), style: defaultStyle),
+        );
       }
 
       if (end > start) {
-        spans.add(TextSpan(
-          text: source.substring(start, end),
-          style: highlightStyle ??
-              (defaultStyle?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    decoration: TextDecoration.underline,
-                  ) ??
-                  const TextStyle(fontWeight: FontWeight.bold)),
-        ));
+        spans.add(
+          TextSpan(
+            text: source.substring(start, end),
+            style:
+                highlightStyle ??
+                (defaultStyle?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      decoration: TextDecoration.underline,
+                    ) ??
+                    const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        );
         cursor = end;
       }
     }
 
     if (cursor < srcLen) {
-      spans.add(TextSpan(
-        text: source.substring(cursor),
-        style: defaultStyle,
-      ));
+      spans.add(TextSpan(text: source.substring(cursor), style: defaultStyle));
     }
 
     _cacheSpans(cacheKey, spans);

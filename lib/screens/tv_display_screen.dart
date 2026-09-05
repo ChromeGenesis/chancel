@@ -176,28 +176,27 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       // round-trip (encode on the main window + decode here) when the state
       // actually changed. Idle seconds now cost an int IPC, not a full
       // DisplayState serialization.
-      final generation = await _sendToMainWindow<int>(
-        'get_display_generation',
-      );
+      final generation = await _sendToMainWindow<int>('get_display_generation');
       if (generation != null) {
         if (generation == _lastKnownGeneration) return;
         _lastKnownGeneration = generation;
       }
-      final responseJson = await _sendToMainWindow<String>(
-        'get_display_state',
-      );
+      final responseJson = await _sendToMainWindow<String>('get_display_state');
       if (responseJson != null && responseJson.isNotEmpty) {
         final response = json.decode(responseJson) as Map<String, dynamic>;
         final fullGeneration =
-            response['generation'] as int? ?? generation ?? _lastKnownGeneration;
+            response['generation'] as int? ??
+            generation ??
+            _lastKnownGeneration;
         if (fullGeneration != _lastKnownGeneration) {
           _lastKnownGeneration = fullGeneration;
         }
         final stateJson = response['state'] as Map<String, dynamic>?;
         if (stateJson != null) {
           final parsed = DisplayState.fromJson(stateJson);
+          // updateFromBroadcast notifies listeners; _onStateChange already
+          // setState()s — an explicit one here doubled every rebuild.
           _displaySync.updateFromBroadcast(parsed);
-          if (mounted) setState(() {});
         }
       }
     } catch (_) {
@@ -245,8 +244,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
             final jsonMap =
                 json.decode(call.arguments.toString()) as Map<String, dynamic>;
             final newState = DisplayState.fromJson(jsonMap);
+            // Listener (_onStateChange) rebuilds via updateFromBroadcast's
+            // notifyListeners — no second setState needed.
             _displaySync.updateFromBroadcast(newState);
-            if (mounted) setState(() {});
             break;
           case 'video_play':
             await _player.play();

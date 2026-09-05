@@ -244,21 +244,31 @@ class AppThemeService extends ChangeNotifier {
 
   AppThemeService._() {
     _loadTheme();
-    WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged = () {
-      if (_themeMode == ThemeMode.system) {
-        _syncWindowTheme();
-        notifyListeners();
-      }
-    };
+    WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
+        () {
+          if (_themeMode == ThemeMode.system) {
+            _syncWindowTheme();
+            notifyListeners();
+          }
+        };
   }
+
+  /// Memoized: the constructor and [init] both trigger the load, and each
+  /// duplicate run notified listeners twice → extra MaterialApp rebuilds
+  /// before the first frame.
+  Future<void>? _loadThemeFuture;
 
   /// Explicitly initialize and load saved theme before first frame render
   Future<void> init() => _loadTheme();
 
-  Future<void> _loadTheme() async {
+  Future<void> _loadTheme() => _loadThemeFuture ??= _doLoadTheme();
+
+  Future<void> _doLoadTheme() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_storageKey);
+      final savedAccent = prefs.getString(_accentKey);
+      var changed = false;
       if (saved != null) {
         if (saved == 'light') {
           _themeMode = ThemeMode.light;
@@ -268,13 +278,14 @@ class AppThemeService extends ChangeNotifier {
           _themeMode = ThemeMode.dark;
         }
         _syncWindowTheme();
-        notifyListeners();
+        changed = true;
       }
-      final savedAccent = prefs.getString(_accentKey);
       if (savedAccent != null) {
         _accent = AccentPreset.fromId(savedAccent);
-        notifyListeners();
+        changed = true;
       }
+      // Single notification for both restored values.
+      if (changed) notifyListeners();
     } catch (e) {
       Logger.error('Error loading theme mode: $e');
     }

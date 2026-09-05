@@ -35,7 +35,8 @@ const List<SplashTemplate> kSplashTemplates = [
   SplashTemplate(
     id: 'horizon',
     label: 'Horizon Beam',
-    description: 'Dual-wing gradient accent rules framing a central diamond pip',
+    description:
+        'Dual-wing gradient accent rules framing a central diamond pip',
     icon: Icons.horizontal_rule_rounded,
   ),
   SplashTemplate(
@@ -81,8 +82,20 @@ class SplashTemplateStore extends ChangeNotifier {
   List<ChurchSplashInfo> _templates = [];
   bool _loaded = false;
 
+  // Cached defensive view (#75): List.unmodifiable allocated a fresh wrapper
+  // on every read, and the getter runs inside builds. Rebuilt only when the
+  // list may have changed (every mutation path calls notifyListeners).
+  List<ChurchSplashInfo>? _templatesView;
+
+  @override
+  void notifyListeners() {
+    _templatesView = null;
+    super.notifyListeners();
+  }
+
   /// All templates (built-ins first, then user-created), in deck order.
-  List<ChurchSplashInfo> get templates => List.unmodifiable(_templates);
+  List<ChurchSplashInfo> get templates =>
+      _templatesView ??= List.unmodifiable(_templates);
 
   /// True once SQLite has been consulted (deck can render then).
   bool get isLoaded => _loaded;
@@ -118,8 +131,9 @@ class SplashTemplateStore extends ChangeNotifier {
         ChurchSplashInfo(
           id: id != null && id.isNotEmpty ? 'tpl-$id' : current.id,
           name: fallbackTitle.isNotEmpty ? fallbackTitle : current.name,
-          tagline:
-              fallbackSubtitle.isNotEmpty ? fallbackSubtitle : current.tagline,
+          tagline: fallbackSubtitle.isNotEmpty
+              ? fallbackSubtitle
+              : current.tagline,
           template: style,
         );
   }
