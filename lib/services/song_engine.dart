@@ -15,6 +15,12 @@ import 'song_search_ranker.dart';
 class SongEngine {
   static final SongEngine instance = SongEngine._();
 
+  /// Bump whenever assets/data/worship_songs.db is regenerated so existing
+  /// installs re-copy the bundled database. Without a bump, launches keep the
+  /// existing local copy — which is what keeps startup fast (no 21 MB asset
+  /// decompression) and preserves locally-written song_usage / trigram data.
+  static const int _kWorshipSongsDbVersion = 1;
+
   Database? _db;
   List<SongItem> _songs = [];
   List<SongItem> _customSongs = [];
@@ -127,10 +133,10 @@ class SongEngine {
   Future<void> loadSongsAsync() async {
     if (_isLoaded) return;
     try {
+      await _initDatabase();
+
       final customLoaded = await _loadCustomSongs();
       _customSongs = customLoaded;
-
-      await _initDatabase();
 
       _songMap.clear();
 
@@ -173,35 +179,53 @@ class SongEngine {
     try {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/worship_songs.db');
+      final stampFile = File('${dbFile.path}.stamp');
 
-      final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
-      final bytes = assetByteData.buffer.asUint8List(
-        assetByteData.offsetInBytes,
-        assetByteData.lengthInBytes,
-      );
-
-      bool needsCopy = !dbFile.existsSync() || dbFile.lengthSync() != bytes.lengthInBytes;
+      // Fast path: a stamp written by a previous launch proves the local copy
+      // came from the current asset version, so the bundled asset is never
+      // loaded or compared. Byte-comparing against the asset (the old
+      // approach) re-copied the whole DB every launch once the app had
+      // written to its own copy (usage counts, trigram index) — and wiped
+      // that data with the pristine asset each time.
+      bool needsCopy = !dbFile.existsSync();
       if (!needsCopy) {
         try {
-          final existingBytes = await dbFile.readAsBytes();
-          if (existingBytes.length != bytes.length ||
-              existingBytes[24] != bytes[24] ||
-              existingBytes[28] != bytes[28] ||
-              existingBytes[32] != bytes[32]) {
-            needsCopy = true;
-          }
+          needsCopy =
+              int.parse(stampFile.readAsStringSync().trim()) !=
+              _kWorshipSongsDbVersion;
         } catch (_) {
           needsCopy = true;
         }
       }
 
+      Uint8List? assetBytes;
       if (needsCopy) {
-        await dbFile.writeAsBytes(bytes, flush: true);
+        final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
+        assetBytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
+        await dbFile.writeAsBytes(assetBytes, flush: true);
+      }
+
+      void writeStamp() {
+        try {
+          stampFile.writeAsStringSync('$_kWorshipSongsDbVersion', flush: true);
+        } catch (_) {}
       }
 
       try {
         _db = sqlite3.open(dbFile.path);
-        _db!.execute("INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');");
+        // Verify a fresh copy end-to-end; on warm launches just touch the
+        // FTS root pages (a full integrity-check over 4,346 songs with
+        // complete lyrics is far too expensive to run on the UI isolate
+        // every startup).
+        if (needsCopy) {
+          _db!.execute("INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');");
+          writeStamp();
+        } else {
+          _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
+        }
         _db!.execute(kEnsureSongUsageSql);
         for (final r in _db!
             .select('SELECT song_id, use_count, last_used_at FROM song_usage;')) {
@@ -223,8 +247,16 @@ class SongEngine {
             dbFile.deleteSync();
           }
         } catch (_) {}
-        await dbFile.writeAsBytes(bytes, flush: true);
+        if (assetBytes == null) {
+          final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
+          assetBytes = assetByteData.buffer.asUint8List(
+            assetByteData.offsetInBytes,
+            assetByteData.lengthInBytes,
+          );
+        }
+        await dbFile.writeAsBytes(assetBytes, flush: true);
         _db = sqlite3.open(dbFile.path);
+        writeStamp();
       }
 
       // Initialize persistent background search worker isolate

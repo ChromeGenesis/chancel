@@ -52,33 +52,23 @@ class _AppInitScreenState extends State<AppInitScreen>
 
   Future<void> _runStartupSequence() async {
     try {
-      // Step 1: SQLite AppDatabase
+      // Step 1: SQLite AppDatabase (other engines read from it)
       setState(() {
         _statusText = 'Mounting SQLite Application Database...';
         _progress = 0.25;
       });
       await AppDatabase.instance.init();
 
-      // Step 2: Song Library & Custom Songs
+      // Steps 2-4 run concurrently: the song library, scripture engine, and
+      // display/service/media decks are independent of each other, so the
+      // wall-clock startup cost is the slowest engine, not their sum.
       setState(() {
-        _statusText = 'Loading Worship Songs & Hymns...';
-        _progress = 0.50;
-      });
-      await SongEngine.instance.init();
-
-      // Step 3: Bible Scripture Engine
-      setState(() {
-        _statusText = 'Indexing Scripture Translations...';
-        _progress = 0.75;
-      });
-      await BibleEngine.preWarmTranslations(priority: 'KJV');
-
-      // Step 4: Displays, Service Orders & Media Engine
-      setState(() {
-        _statusText = 'Preparing Displays, Order of Service & Media Decks...';
-        _progress = 0.95;
+        _statusText = 'Loading Worship Songs, Scriptures & Decks...';
+        _progress = 0.55;
       });
       await Future.wait([
+        SongEngine.instance.init(),
+        BibleEngine.preWarmTranslations(priority: 'KJV'),
         DisplayService.instance.init(),
         ServiceOrderService.instance.init(),
         MediaEngine.instance.init(),
@@ -89,8 +79,8 @@ class _AppInitScreenState extends State<AppInitScreen>
         _progress = 1.0;
       });
 
-      // Smooth brief pause before revealing workspace
-      await Future.delayed(const Duration(milliseconds: 200));
+      // Let the ready state paint a frame before revealing the workspace.
+      await Future.delayed(const Duration(milliseconds: 50));
       if (mounted) {
         widget.onReady();
       }

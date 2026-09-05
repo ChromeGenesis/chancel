@@ -1,9 +1,16 @@
 part of 'bible_engine.dart';
 
+/// Bump whenever assets/data/bible_translations.db is regenerated so existing
+/// installs re-copy the bundled database. Without a bump, launches keep the
+/// existing local copy — which is what keeps startup fast (no ~98 MB asset
+/// decompression on every launch).
+const int _kBibleTranslationsDbVersion = 1;
+
 /// Owns loading, indexing, and verse/chapter retrieval for the offline
 /// translation datasets (KJV, NIV, BSB, … plus the network fallback) using SQLite.
 class _BibleDataset {
   static Database? _db;
+  static String? _dbPath;
   static bool _isDbInitializing = false;
   static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
   static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
@@ -33,29 +40,63 @@ class _BibleDataset {
     try {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/bible_translations.db');
-      final assetByteData =
-          await rootBundle.load(AppAssets.bibleTranslationsDb);
-      final bytes = assetByteData.buffer.asUint8List(
-        assetByteData.offsetInBytes,
-        assetByteData.lengthInBytes,
-      );
+      final stampFile = File('${dbFile.path}.stamp');
 
-      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.lengthInBytes) {
+      // Fast path: a stamp written by a previous launch proves the local copy
+      // came from the current asset version, so the ~98 MB bundled asset is
+      // never loaded or compared on warm launches.
+      bool needsCopy = !dbFile.existsSync();
+      if (!needsCopy) {
+        try {
+          needsCopy =
+              int.parse(stampFile.readAsStringSync().trim()) !=
+              _kBibleTranslationsDbVersion;
+        } catch (_) {
+          needsCopy = true;
+        }
+      }
+
+      if (needsCopy) {
+        final assetByteData =
+            await rootBundle.load(AppAssets.bibleTranslationsDb);
+        final bytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
         await dbFile.writeAsBytes(bytes, flush: true);
+      }
+
+      void writeStamp() {
+        try {
+          stampFile.writeAsStringSync(
+            '$_kBibleTranslationsDbVersion',
+            flush: true,
+          );
+        } catch (_) {}
       }
 
       try {
         _db = sqlite3.open(dbFile.path);
+        _dbPath = dbFile.path;
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
         // Warm up FTS5 root pages into OS cache
         _db!.select('SELECT rowid FROM verses_fts LIMIT 1;');
+        if (needsCopy) writeStamp();
       } catch (openErr) {
         Logger.error('Corrupted bible database detected, restoring: $openErr');
+        final assetByteData =
+            await rootBundle.load(AppAssets.bibleTranslationsDb);
+        final bytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
         await dbFile.writeAsBytes(bytes, flush: true);
         _db = sqlite3.open(dbFile.path);
+        _dbPath = dbFile.path;
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
+        writeStamp();
       }
 
       // Initialize persistent background search worker isolate
@@ -71,12 +112,72 @@ class _BibleDataset {
     await _initDatabase();
   }
 
-  /// Pre-builds the inverted index for [code] so the first spoken-content
-  /// detection or ranked search doesn't pay the ~31k-verse index build on the
-  /// UI isolate mid-service. Called from [BibleEngine.preWarmTranslations]
-  /// while the app is still initializing.
-  static void preWarmIndex(String code) {
-    _ensureIndexed(code);
+  /// Pre-builds the inverted index for [code] in a background isolate so the
+  /// first spoken-content detection or ranked search doesn't pay the
+  /// ~31k-verse index build on the UI isolate mid-service. Called from
+  /// [BibleEngine.preWarmTranslations] while the app is still initializing.
+  static Future<void> preWarmIndex(String code) async {
+    if (_indexedByTranslation.containsKey(code)) return;
+    final dbPath = _dbPath;
+    if (dbPath == null) return;
+    try {
+      final result = await Isolate.run(() => _buildIndexInIsolate(dbPath, code));
+      if (!_indexedByTranslation.containsKey(code)) {
+        _indexedByTranslation[code] = result.$1;
+        _invertedIndexes[code] = result.$2;
+        _rootPrefixMaps[code] = result.$3;
+      }
+    } catch (e) {
+      Logger.error('Background index build failed ($code): $e');
+    }
+  }
+
+  /// Builds the [code] inverted index off the UI isolate. Opens its own
+  /// read-only connection to [dbPath]; returns (verses, inverted index,
+  /// root-prefix map).
+  static (
+    List<IndexedVerse>,
+    Map<String, List<int>>,
+    Map<String, List<String>>,
+  ) _buildIndexInIsolate(String dbPath, String code) {
+    final db = sqlite3.open(dbPath);
+    try {
+      final ResultSet rows = db.select(
+        'SELECT v.id, v.book_name, v.book_index, v.chapter, v.verse, tv.text '
+        'FROM verses v '
+        'JOIN translation_verses tv ON tv.verse_id = v.id AND tv.translation = ? '
+        'ORDER BY v.id ASC',
+        [code],
+      );
+      final List<IndexedVerse> list = [];
+      final Map<String, List<int>> inverted = {};
+
+      for (final row in rows) {
+        final bookName = row['book_name'] as String;
+        final bookIdx = row['book_index'] as int;
+        final ch = row['chapter'] as int;
+        final v = row['verse'] as int;
+        final raw = row['text'] as String;
+        final clean = BibleEngine.cleanVerseText(raw);
+        final idx = list.length;
+        final iv = IndexedVerse(
+          reference: '$bookName $ch:$v',
+          book: bookName,
+          bookIndex: bookIdx,
+          chapter: ch,
+          verse: v,
+          text: clean,
+          lowerText: clean.toLowerCase(),
+        );
+        list.add(iv);
+        for (final word in iv.words) {
+          (inverted[word] ??= []).add(idx);
+        }
+      }
+      return (list, inverted, _buildRootPrefixMap(inverted));
+    } finally {
+      db.close();
+    }
   }
 
   /// Lazily builds or loads full-text search index for a translation.
