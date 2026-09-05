@@ -15,7 +15,12 @@
 //   - Display-state poll probe (generation int vs jsonDecode)#18
 //   - Strong's DB launch read avoided by the stamp check     (#4)
 //   - IndexedVerse construction (eager tokenization removed) #35
+//   - Ref-window detection sweep count (N+2 vs joined-once)  #39
+//   - 24MB vector index handoff (send copy vs transferable)  #40
+//   - ONNX output mean-pool (boxed nested vs flat Float32)   #41
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -265,5 +270,130 @@ void main() {
       // ignore: avoid_print
       print('BENCH|IndexedVerse sanity|${verses.length}');
     }
+
+    // ── Ref-window detection (#39): the old path ran the full normalization
+    // + ~280-alias regex sweep on every segment, every adjacent pair, AND the
+    // joined window (N+2 sweeps/utterance); the new path runs it once on the
+    // joined window (which contains every segment and pair as a substring).
+    {
+      final segments = [
+        'we are going to start in first samuel chapter sixteen',
+        'and then the lord said to samuel arise and anoint',
+        'john three sixteen says for god so loved the world',
+        'remember also revelation chapter twenty one verse four',
+      ];
+      List<String> detectAll(List<String> parts) {
+        final refs = <String>[];
+        for (final part in parts) {
+          for (final d in BibleSpeechParser.detectBibleReferences(part)) {
+            refs.add(d.reference);
+          }
+        }
+        return refs;
+      }
+
+      final oldParts = <String>[...segments];
+      for (var i = 0; i < segments.length - 1; i++) {
+        oldParts.add('${segments[i]} ${segments[i + 1]}');
+      }
+      final window = segments.join(' ');
+      _bench('OLD ref-window: N+2 detect sweeps per utterance', () {
+        detectAll(oldParts);
+        BibleSpeechParser.detectBibleReferences(window);
+      });
+      _bench('NEW ref-window: single joined-window sweep', () {
+        BibleSpeechParser.detectBibleReferences(window);
+      });
+      // Sanity: the single sweep must find every reference the old multi-
+      // sweep found (each old text is a substring of the join).
+      final oldRefs = detectAll(oldParts).toSet();
+      oldRefs.addAll(
+        BibleSpeechParser.detectBibleReferences(window).map((d) => d.reference),
+      );
+      final newRefs = BibleSpeechParser.detectBibleReferences(window)
+          .map((d) => d.reference)
+          .toSet();
+      // ignore: avoid_print
+      print('BENCH|ref-window sanity|old=${oldRefs.length} new=${newRefs.length} '
+          'superset=${newRefs.containsAll(oldRefs)}');
+    }
+
+    // ── 24MB vector index handoff (#40): SendPort.send deep-copies typed
+    // data (24MB → ~48MB transient); TransferableTypedData moves the buffer.
+    // One-shot: a fresh transferable is built per run, so the NEW number
+    // includes its fromList construction copy — it measures the whole
+    // handoff cost on the sending isolate, same as the OLD number does.
+    {
+      final ready = ReceivePort();
+      await Isolate.spawn(_drainIsolateEntry, ready.sendPort);
+      final drain = await ready.first as SendPort;
+      final raw = Uint8List(24 * 1024 * 1024);
+      Future<void> time(String label, int runs, Future<void> Function() body) async {
+        await body(); // warmup
+        final sw = Stopwatch()..start();
+        for (var i = 0; i < runs; i++) {
+          await body();
+        }
+        sw.stop();
+        // ignore: avoid_print
+        print('BENCH|$label|${(sw.elapsedMicroseconds / runs).toStringAsFixed(0)}us');
+      }
+
+      await time('vector handoff: SendPort.send 24MB (copy)', 5, () async {
+        drain.send(raw);
+        await Future<void>.delayed(Duration.zero);
+      });
+      await time('vector handoff: TransferableTypedData.fromList 24MB', 5,
+          () async {
+        drain.send(TransferableTypedData.fromList([raw]));
+        await Future<void>.delayed(Duration.zero);
+      });
+    }
+
+    // ── ONNX output mean-pooling (#41): the plugin's `value` getter boxes
+    // all 24,576 elements into nested growable List<num>s per inference; the
+    // new path pools from a flat Float32List view of the raw tensor buffer.
+    {
+      const dim = 384;
+      const maxLen = 64;
+      // Typed <dynamic> to mirror the plugin's `value` getter, which returns
+      // List<dynamic> — the dynamic dispatch is part of what's being measured.
+      final boxed = <dynamic>[
+        List.generate(
+          maxLen,
+          (t) => List<num>.generate(dim, (d) => (t * dim + d) * 0.5),
+        ),
+      ];
+      final flat = Float32List(maxLen * dim);
+      for (var i = 0; i < flat.length; i++) {
+        flat[i] = i * 0.5;
+      }
+      _bench('OLD vector mean-pool: boxed nested lists', () {
+        final qVec = Float32List(dim);
+        for (int t = 0; t < maxLen; t++) {
+          final tokenEmbeds = (boxed[0] as List)[t] as List<num>;
+          for (int d = 0; d < dim; d++) {
+            qVec[d] += tokenEmbeds[d].toDouble();
+          }
+        }
+      });
+      _bench('NEW vector mean-pool: flat Float32List', () {
+        final qVec = Float32List(dim);
+        for (int t = 0; t < maxLen; t++) {
+          final tokenOffset = t * dim;
+          for (int d = 0; d < dim; d++) {
+            qVec[d] += flat[tokenOffset + d];
+          }
+        }
+      });
+    }
   });
+}
+
+/// Drains messages in a background isolate so handoff benchmarks measure the
+/// sending isolate's serialize/copy cost without an unbounded message queue.
+void _drainIsolateEntry(SendPort initial) {
+  final port = ReceivePort();
+  initial.send(port.sendPort);
+  port.listen((_) {});
 }
