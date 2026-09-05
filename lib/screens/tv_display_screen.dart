@@ -172,13 +172,27 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     if (_polling) return;
     _polling = true;
     try {
-      final responseJson = await _sendToMainWindow<String>('get_display_state');
-      if (responseJson != null && responseJson.isNotEmpty) {
-        final response = json.decode(responseJson) as Map<String, dynamic>;
-        final generation = response['generation'] as int? ?? -1;
-        // Skip full state deserialization when nothing has changed.
+      // Cheap integer probe first — only pay for the full-state JSON
+      // round-trip (encode on the main window + decode here) when the state
+      // actually changed. Idle seconds now cost an int IPC, not a full
+      // DisplayState serialization.
+      final generation = await _sendToMainWindow<int>(
+        'get_display_generation',
+      );
+      if (generation != null) {
         if (generation == _lastKnownGeneration) return;
         _lastKnownGeneration = generation;
+      }
+      final responseJson = await _sendToMainWindow<String>(
+        'get_display_state',
+      );
+      if (responseJson != null && responseJson.isNotEmpty) {
+        final response = json.decode(responseJson) as Map<String, dynamic>;
+        final fullGeneration =
+            response['generation'] as int? ?? generation ?? _lastKnownGeneration;
+        if (fullGeneration != _lastKnownGeneration) {
+          _lastKnownGeneration = fullGeneration;
+        }
         final stateJson = response['state'] as Map<String, dynamic>?;
         if (stateJson != null) {
           final parsed = DisplayState.fromJson(stateJson);

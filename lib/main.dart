@@ -81,6 +81,10 @@ void main(List<String> args) async {
     try {
       await windowController.setWindowMethodHandler((call) async {
         switch (call.method) {
+          case 'get_display_generation':
+            // Cheap integer probe so sub-windows can skip the full-state
+            // JSON round-trip entirely when nothing changed.
+            return DisplaySyncService.instance.stateGeneration;
           case 'get_display_state':
             // liveState — never the rehearsal preview.
             // Return generation counter alongside state so sub-windows can
