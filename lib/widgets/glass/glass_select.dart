@@ -1,8 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../services/theme_service.dart';
 import '../shared/text_style_cache.dart';
+
+/// Gap between the select field and its dropdown menu.
+const double _kMenuGap = 4.0;
 
 /// Glass segmented selector for Theme Switcher (Dark / Light / System) & multi-choice toggles.
 class GlassSegmentedControl<T> extends StatelessWidget {
@@ -165,6 +170,26 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
     if (renderBox == null) return;
     final size = renderBox.size;
 
+    // Fit the menu to the window viewport: flip upward when there is more room
+    // above the field than below, and clamp the height so it never renders
+    // past the window edge.
+    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
+    final overlayHeight = overlayBox?.size.height ?? 0;
+    final targetTop = renderBox.localToGlobal(Offset.zero).dy;
+    final spaceBelow = overlayHeight - targetTop - size.height - _kMenuGap;
+    final spaceAbove = targetTop - _kMenuGap;
+    final hasSubtitles = widget.items.any((it) => it.subtitle != null);
+    final estimatedItemHeight = hasSubtitles ? 46.0 : 36.0;
+    final desiredHeight = math.min(
+      widget.menuMaxHeight ?? 280,
+      widget.items.isEmpty
+          ? 0.0
+          : widget.items.length * estimatedItemHeight + 10,
+    );
+    final openUpward = spaceBelow < desiredHeight && spaceAbove > spaceBelow;
+    final available = math.max(120.0, openUpward ? spaceAbove : spaceBelow);
+    final effectiveMaxHeight = math.min(widget.menuMaxHeight ?? 280, available);
+
     _overlayNotifier = ValueNotifier<int>(0);
 
     _overlayEntry = OverlayEntry(
@@ -175,7 +200,8 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
         selectedValue: widget.value,
         initialIndex: startIndex,
         customWidth: widget.menuWidth,
-        maxHeight: widget.menuMaxHeight ?? 280,
+        maxHeight: effectiveMaxHeight,
+        openUpward: openUpward,
         notifier: _overlayNotifier!,
         onSelect: (val) {
           _removeOverlay();
@@ -309,6 +335,7 @@ class _GlassSelectDropdownOverlay<T> extends StatefulWidget {
   final int initialIndex;
   final double? customWidth;
   final double maxHeight;
+  final bool openUpward;
   final ValueNotifier<int> notifier;
   final ValueChanged<T> onSelect;
   final VoidCallback onDismiss;
@@ -321,6 +348,7 @@ class _GlassSelectDropdownOverlay<T> extends StatefulWidget {
     required this.initialIndex,
     required this.customWidth,
     required this.maxHeight,
+    required this.openUpward,
     required this.notifier,
     required this.onSelect,
     required this.onDismiss,
@@ -463,7 +491,10 @@ class _GlassSelectDropdownOverlayState<T>
           child: CompositedTransformFollower(
             link: widget.layerLink,
             showWhenUnlinked: false,
-            offset: Offset(0, widget.targetSize.height + 4),
+            targetAnchor: widget.openUpward ? Alignment.topLeft : Alignment.bottomLeft,
+            followerAnchor:
+                widget.openUpward ? Alignment.bottomLeft : Alignment.topLeft,
+            offset: Offset(0, widget.openUpward ? -_kMenuGap : _kMenuGap),
             child: Focus(
               focusNode: _focusNode,
               onKeyEvent: _handleKeyEvent,
