@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +22,12 @@ class ServiceOrderService extends ChangeNotifier {
   String? _activePlanId;
   int _activeCueIndex = 0;
   bool _isLoaded = false;
+
+  // Inspector notes edits arrive per keystroke; persistence and the live
+  // projector hot-sync are coalesced to once per typing pause.
+  static const Duration _notesDebounce = Duration(milliseconds: 500);
+  Timer? _notesPersistDebounce;
+  Timer? _notesLiveSyncDebounce;
 
   ServiceOrderService._() {
     _loadPlans();
@@ -246,6 +254,47 @@ class ServiceOrderService extends ChangeNotifier {
     if (displaySync.state.isLive && currentCue?.id == updated.id) {
       await fireCue(updated);
     }
+  }
+
+  /// Notes-only edit path for the inspector's per-keystroke text field.
+  /// Updates memory immediately so anything rendering notes stays truthful,
+  /// but the SQLite write and the live-projector hot-sync are debounced:
+  /// this used to run the full [updateCue] (whole-plan persistence + cue
+  /// re-fire) on every character typed.
+  void updateCueNotes(String cueId, String notes) {
+    final plan = activePlan;
+    if (plan == null) return;
+    final idx = plan.items.indexWhere((i) => i.id == cueId);
+    if (idx == -1 || plan.items[idx].notes == notes) return;
+
+    final updated = plan.items[idx].copyWith(notes: notes);
+    final updatedItems = List<ServiceCueItem>.from(plan.items);
+    updatedItems[idx] = updated;
+    final planIdx = _plans.indexWhere((p) => p.id == plan.id);
+    if (planIdx == -1) return;
+    _plans[planIdx] = plan.copyWith(
+      items: updatedItems,
+      updatedAtEpochMs: DateTime.now().millisecondsSinceEpoch,
+    );
+    notifyListeners();
+
+    _notesPersistDebounce?.cancel();
+    _notesPersistDebounce = Timer(_notesDebounce, () {
+      final p = activePlan;
+      if (p != null) AppDatabase.instance.savePlan(p);
+    });
+
+    // Only stage-header cues project the notes (as their subtitle fallback) —
+    // re-firing any other live cue type just spams (or restarts!) the
+    // projector without changing what's displayed.
+    if (updated.type != ServiceCueType.header) return;
+    _notesLiveSyncDebounce?.cancel();
+    _notesLiveSyncDebounce = Timer(_notesDebounce, () {
+      final displaySync = DisplaySyncService.instance;
+      if (displaySync.state.isLive && currentCue?.id == updated.id) {
+        fireCue(updated);
+      }
+    });
   }
 
   Future<void> removeCue(String cueId) async {

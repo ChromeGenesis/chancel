@@ -244,16 +244,42 @@ class AppDatabase {
       ]);
       planStmt.close();
 
-      _db!.execute('DELETE FROM service_cues WHERE plan_id = ?;', [plan.id]);
+      // Diff against the stored cue rows and write only what changed. Cue
+      // mutations used to DELETE + re-INSERT every row of the plan, so even
+      // a single notes edit cost O(plan size) — this keeps writes
+      // proportional to the actual change (reorders still rewrite most rows'
+      // sort_order, but those are rare drag actions).
+      final existing = _db!.select(
+        'SELECT id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json, sort_order FROM service_cues WHERE plan_id = ?;',
+        [plan.id],
+      );
+      final existingById = {
+        for (final row in existing) row['id'] as String: row,
+      };
 
-      final cueStmt = _db!.prepare('''
-        INSERT INTO service_cues (id, plan_id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json, sort_order)
+      final upsertStmt = _db!.prepare('''
+        INSERT OR REPLACE INTO service_cues (id, plan_id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json, sort_order)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
       ''');
 
+      final keptIds = <String>{};
       for (int i = 0; i < plan.items.length; i++) {
         final cue = plan.items[i];
-        cueStmt.execute([
+        keptIds.add(cue.id);
+        final payloadJson = json.encode(cue.payload);
+        final row = existingById[cue.id];
+        final unchanged =
+            row != null &&
+            row['type'] == cue.type.name &&
+            row['title'] == cue.title &&
+            row['subtitle'] == cue.subtitle &&
+            row['duration_minutes'] == cue.durationMinutes &&
+            row['notes'] == cue.notes &&
+            (row['is_completed'] as int? ?? 0) == (cue.isCompleted ? 1 : 0) &&
+            row['payload_json'] == payloadJson &&
+            row['sort_order'] == i;
+        if (unchanged) continue;
+        upsertStmt.execute([
           cue.id,
           plan.id,
           cue.type.name,
@@ -262,11 +288,18 @@ class AppDatabase {
           cue.durationMinutes,
           cue.notes,
           cue.isCompleted ? 1 : 0,
-          json.encode(cue.payload),
+          payloadJson,
           i,
         ]);
       }
-      cueStmt.close();
+      upsertStmt.close();
+
+      for (final row in existing) {
+        final id = row['id'] as String;
+        if (!keptIds.contains(id)) {
+          _db!.execute('DELETE FROM service_cues WHERE id = ?;', [id]);
+        }
+      }
 
       _db!.execute('COMMIT;');
     } catch (e) {

@@ -525,7 +525,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                       },
                       onUpdateNotes: (notes) {
                         if (selectedCue != null) {
-                          _service.updateCue(selectedCue.copyWith(notes: notes));
+                          _service.updateCueNotes(selectedCue.id, notes);
                         }
                       },
                       onUpdateCue: (updated) {
