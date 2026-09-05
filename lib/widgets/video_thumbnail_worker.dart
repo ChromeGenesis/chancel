@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
@@ -6,6 +7,10 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../services/logger.dart';
 import '../services/video_thumbnail_manager.dart';
+
+/// Width thumbnails are persisted at. Cards render ≤ ~300 px; 640 px covers
+/// high-DPI without keeping 1080p/4K captures (8–33 MB decoded) on disk.
+const int _thumbCaptureWidth = 640;
 
 /// Background worker widget that extracts video thumbnails via media_kit.
 ///
@@ -63,10 +68,30 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
       Uint8List? bytes = await _player.screenshot(format: 'image/jpeg');
       bytes ??= await _player.screenshot(format: 'image/png');
       bytes ??= await _player.screenshot();
-      return bytes;
+      if (bytes == null) return null;
+      return await _downscale(bytes);
     } catch (e) {
       Logger.warning('Worker captureFrame failed for $videoPath: $e');
       return null;
+    }
+  }
+
+  /// Captures land at the video's native decode size; re-decode downscaled
+  /// before persisting so the cache holds ~640 px files, not 4K frames.
+  Future<Uint8List?> _downscale(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: _thumbCaptureWidth,
+      );
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      frame.image.dispose();
+      codec.dispose();
+      return data?.buffer.asUint8List();
+    } catch (e) {
+      Logger.warning('Thumbnail downscale failed: $e');
+      return bytes; // fall back to the native-res capture
     }
   }
 
@@ -95,9 +120,7 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
     return SizedBox(
       width: 1,
       height: 1,
-      child: Offstage(
-        child: Video(controller: _controller),
-      ),
+      child: Offstage(child: Video(controller: _controller)),
     );
   }
 }

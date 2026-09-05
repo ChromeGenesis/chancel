@@ -203,12 +203,17 @@ class _PhotoCardItem extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Ambient blurred backdrop so the container always matches the image tones
+                  // Ambient blurred backdrop so the container always matches the
+                  // image tones. Decoded at 200 px — blurred past recognition,
+                  // a thumbnail decode is visually identical to the 48 MB
+                  // camera original but costs ~0.1% of the memory.
                   ImageFiltered(
                     imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                     child: Image.file(
                       File(path),
                       fit: BoxFit.cover,
+                      cacheWidth: 200,
+                      gaplessPlayback: true,
                       color: Colors.black.withAlpha(context.isDark ? 90 : 40),
                       colorBlendMode: BlendMode.darken,
                       errorBuilder: (_, _, _) => const SizedBox.shrink(),
@@ -219,6 +224,8 @@ class _PhotoCardItem extends StatelessWidget {
                     child: Image.file(
                       File(path),
                       fit: BoxFit.contain,
+                      cacheWidth: 800,
+                      gaplessPlayback: true,
                       errorBuilder: (_, e, s) => Container(
                         color: colors.surface,
                         child: Icon(
@@ -229,11 +236,7 @@ class _PhotoCardItem extends StatelessWidget {
                     ),
                   ),
                   if (isLive)
-                    const Positioned(
-                      top: 6,
-                      right: 6,
-                      child: LiveBadge.live(),
-                    )
+                    const Positioned(top: 6, right: 6, child: LiveBadge.live())
                   else if (isHovered)
                     Positioned(
                       top: 6,

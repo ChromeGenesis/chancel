@@ -90,6 +90,7 @@ class VideoCardItem extends StatelessWidget {
                     Image.file(
                       File(thumbPath!),
                       fit: BoxFit.cover,
+                      cacheWidth: 480,
                       errorBuilder: (_, e, s) => _buildFallbackBg(),
                     ),
                     Positioned.fill(
@@ -104,6 +105,7 @@ class VideoCardItem extends StatelessWidget {
                       child: Image.file(
                         File(thumbPath!),
                         fit: BoxFit.contain,
+                        cacheWidth: 480,
                         errorBuilder: (_, e, s) => const SizedBox.shrink(),
                       ),
                     ),
@@ -310,111 +312,111 @@ class VideoCardItem extends StatelessWidget {
                           ),
                   ),
 
-                    // 5. Bottom Row: Progress Scrubber or Duration / Status
-                    Positioned(
-                      bottom: 6,
-                      left: 8,
-                      right: 8,
-                      child: isLive && durMs > 0
-                          ? Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(2),
-                                  child: LinearProgressIndicator(
-                                    value: progress,
-                                    minHeight: 2.5,
-                                    backgroundColor: Colors.white24,
-                                    valueColor:
-                                        const AlwaysStoppedAnimation<Color>(
-                                          Color(0xFF10B981),
-                                        ),
+                  // 5. Bottom Row: Progress Scrubber or Duration / Status
+                  Positioned(
+                    bottom: 6,
+                    left: 8,
+                    right: 8,
+                    child: isLive && durMs > 0
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(2),
+                                child: LinearProgressIndicator(
+                                  value: progress,
+                                  minHeight: 2.5,
+                                  backgroundColor: Colors.white24,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF10B981),
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    formatDurationMs(posMs),
+                                    style: FiraCodeStyle.get(
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFF10B981),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 3),
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      formatDurationMs(posMs),
-                                      style: FiraCodeStyle.get(
-                                        fontSize: 8,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF10B981),
-                                      ),
+                                  Text(
+                                    formatDurationMs(durMs),
+                                    style: FiraCodeStyle.get(
+                                      fontSize: 8,
+                                      color: Colors.white70,
                                     ),
-                                    Text(
-                                      formatDurationMs(durMs),
-                                      style: FiraCodeStyle.get(
-                                        fontSize: 8,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            )
-                          : Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.ondemand_video,
-                                      size: 10,
+                                  ),
+                                ],
+                              ),
+                            ],
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.ondemand_video,
+                                    size: 10,
+                                    color: Colors.white54,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Video Deck',
+                                    style: OutfitStyle.get(
+                                      fontSize: 8.5,
                                       color: Colors.white54,
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Video Deck',
-                                      style: OutfitStyle.get(
-                                        fontSize: 8.5,
-                                        color: Colors.white54,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                if (probedDurMs > 0)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withAlpha(120),
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                    child: Text(
-                                      formatDurationMs(probedDurMs),
-                                      style: FiraCodeStyle.get(
-                                        fontSize: 8,
-                                        color: Colors.white60,
-                                      ),
-                                    ),
-                                  )
-                                else if (hasThumb)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 1,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.black.withAlpha(120),
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                    child: Text(
-                                      'READY',
-                                      style: OutfitStyle.get(
-                                        fontSize: 7.5,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white60,
-                                      ),
+                                  ),
+                                ],
+                              ),
+                              if (probedDurMs > 0)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withAlpha(120),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Text(
+                                    formatDurationMs(probedDurMs),
+                                    style: FiraCodeStyle.get(
+                                      fontSize: 8,
+                                      color: Colors.white60,
                                     ),
                                   ),
-                              ],
-                            ),
-                    ),
+                                )
+                              else if (hasThumb)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withAlpha(120),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Text(
+                                    'READY',
+                                    style: OutfitStyle.get(
+                                      fontSize: 7.5,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.white60,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
                 ],
               ),
             ),

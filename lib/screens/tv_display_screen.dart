@@ -439,18 +439,16 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         },
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendToMainWindow(
-              'projector_video_seek_relative',
-              {'deltaMs': -5000},
-            );
+            _sendToMainWindow('projector_video_seek_relative', {
+              'deltaMs': -5000,
+            });
           }
         },
         const SingleActivator(LogicalKeyboardKey.arrowRight): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendToMainWindow(
-              'projector_video_seek_relative',
-              {'deltaMs': 5000},
-            );
+            _sendToMainWindow('projector_video_seek_relative', {
+              'deltaMs': 5000,
+            });
           }
         },
         const SingleActivator(LogicalKeyboardKey.keyR): () {
@@ -531,6 +529,12 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               child: Image.file(
                                 File(state.activePhotoPath),
                                 fit: BoxFit.contain,
+                                // Camera originals are 12–24 MP (48–96 MB
+                                // decoded); cap the decode at 1080p-class
+                                // output, and keep the previous frame alive
+                                // during switches so cross-fades don't hitch.
+                                cacheWidth: 1920,
+                                gaplessPlayback: true,
                                 errorBuilder: (_, e, s) => const Center(
                                   child: Icon(
                                     Icons.broken_image,
@@ -572,7 +576,11 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               alignment: Alignment.center,
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(
-                                  maxWidth: theme.fontScaleEnum == DisplayFontScale.max ? 1680 : 1480,
+                                  maxWidth:
+                                      theme.fontScaleEnum ==
+                                          DisplayFontScale.max
+                                      ? 1680
+                                      : 1480,
                                 ),
                                 child: AnimatedSwitcher(
                                   duration:

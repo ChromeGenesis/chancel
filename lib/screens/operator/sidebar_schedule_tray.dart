@@ -23,9 +23,7 @@ abstract final class ScheduleItemConverter {
         title: data.title,
         subtitle: '${data.items.length} cues (${data.totalDurationMinutes}m)',
         durationMinutes: data.totalDurationMinutes,
-        payload: {
-          'planId': data.id,
-        },
+        payload: {'planId': data.id},
       );
     }
 
@@ -110,7 +108,8 @@ abstract final class ScheduleItemConverter {
     }
 
     if (data is MediaItem) {
-      final isVideo = data.type == 'video' ||
+      final isVideo =
+          data.type == 'video' ||
           (data.imagePath != null &&
               (data.imagePath!.endsWith('.mp4') ||
                   data.imagePath!.endsWith('.mov') ||
@@ -137,7 +136,8 @@ abstract final class ScheduleItemConverter {
 
     if (data is String && (data.contains('/') || data.contains('\\'))) {
       final fileName = data.split(Platform.pathSeparator).last;
-      final isVideo = data.endsWith('.mp4') ||
+      final isVideo =
+          data.endsWith('.mp4') ||
           data.endsWith('.mov') ||
           data.endsWith('.avi') ||
           data.endsWith('.mkv') ||
@@ -150,10 +150,7 @@ abstract final class ScheduleItemConverter {
         title: fileName,
         subtitle: subtitle,
         durationMinutes: isVideo ? 4 : 2,
-        payload: {
-          'mediaPath': data,
-          'mediaType': isVideo ? 'video' : 'photo',
-        },
+        payload: {'mediaPath': data, 'mediaType': isVideo ? 'video' : 'photo'},
       );
     }
 
@@ -162,7 +159,9 @@ abstract final class ScheduleItemConverter {
 
   static String _mediaSubtitle(String? path, bool isVideo, String category) {
     if (path == null || path.isEmpty) {
-      return isVideo ? 'Video Clip' : (category.isNotEmpty ? category : 'Photo Image');
+      return isVideo
+          ? 'Video Clip'
+          : (category.isNotEmpty ? category : 'Photo Image');
     }
     final ext = path.split('.').last.toUpperCase();
     final file = File(path);
@@ -172,8 +171,8 @@ abstract final class ScheduleItemConverter {
       sizeStr = bytes >= 1048576
           ? ' ${(bytes / 1048576).toStringAsFixed(1)}MB'
           : bytes >= 1024
-              ? ' ${(bytes / 1024).toStringAsFixed(0)}KB'
-              : '';
+          ? ' ${(bytes / 1024).toStringAsFixed(0)}KB'
+          : '';
     }
     return '$ext$sizeStr';
   }
@@ -316,10 +315,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             border: _isDragHovering
-                ? Border.all(
-                    color: colors.primary.withAlpha(160),
-                    width: 1.5,
-                  )
+                ? Border.all(color: colors.primary.withAlpha(160), width: 1.5)
                 : null,
           ),
           child: Column(
@@ -336,7 +332,10 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
                       label: '${cues.length}',
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
                     ),
                     const Spacer(),
                     if (_service.canUndo)
@@ -349,24 +348,32 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
                               borderRadius: BorderRadius.circular(6),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 140),
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isHovered
-                                      ? colors.primary.withAlpha(isDark ? 35 : 25)
+                                      ? colors.primary.withAlpha(
+                                          isDark ? 35 : 25,
+                                        )
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Icon(
                                   Icons.undo_rounded,
                                   size: 13,
-                                  color: isHovered ? colors.primary : colors.textSecondary,
+                                  color: isHovered
+                                      ? colors.primary
+                                      : colors.textSecondary,
                                 ),
                               ),
                             );
                           },
                         ),
                       ),
-                    if (_service.canUndo && cues.isNotEmpty) const SizedBox(width: 2),
+                    if (_service.canUndo && cues.isNotEmpty)
+                      const SizedBox(width: 2),
                     if (cues.isNotEmpty)
                       Tooltip(
                         message: 'Clear All Scheduled Items',
@@ -377,22 +384,31 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
                               borderRadius: BorderRadius.circular(6),
                               child: AnimatedContainer(
                                 duration: const Duration(milliseconds: 140),
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isHovered
-                                      ? colors.roseDanger.withAlpha(isDark ? 35 : 25)
+                                      ? colors.roseDanger.withAlpha(
+                                          isDark ? 35 : 25,
+                                        )
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(6),
                                   border: Border.all(
                                     color: isHovered
-                                        ? colors.roseDanger.withAlpha(isDark ? 80 : 50)
+                                        ? colors.roseDanger.withAlpha(
+                                            isDark ? 80 : 50,
+                                          )
                                         : Colors.transparent,
                                   ),
                                 ),
                                 child: Icon(
                                   Icons.delete_sweep_outlined,
                                   size: 14,
-                                  color: isHovered ? colors.roseDanger : colors.textSecondary,
+                                  color: isHovered
+                                      ? colors.roseDanger
+                                      : colors.textSecondary,
                                 ),
                               ),
                             );
@@ -450,10 +466,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
           Text(
             'Drag verses, songs & media from workspace',
             textAlign: TextAlign.center,
-            style: OutfitStyle.get(
-              fontSize: 9.5,
-              color: colors.textSecondary,
-            ),
+            style: OutfitStyle.get(fontSize: 9.5, color: colors.textSecondary),
           ),
         ],
       ),
@@ -474,10 +487,14 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
       child: ReorderableListView.builder(
         buildDefaultDragHandles: false,
         itemCount: cues.length,
-        onReorderItem: (oldIndex, newIndex) => _service.reorderCues(oldIndex, newIndex),
+        onReorderItem: (oldIndex, newIndex) =>
+            _service.reorderCues(oldIndex, newIndex),
         itemBuilder: (context, index) {
           final cue = cues[index];
-          final isLive = ServiceOrderService.instance.isCueLive(cue, displayState);
+          final isLive = ServiceOrderService.instance.isCueLive(
+            cue,
+            displayState,
+          );
 
           return ReorderableDelayedDragStartListener(
             key: ValueKey(cue.id),
@@ -532,15 +549,15 @@ class _SidebarCueItemTile extends StatelessWidget {
                   color: isLive
                       ? colors.goldPrimary.withAlpha(isDark ? 35 : 28)
                       : isHovered
-                          ? colors.surface.withAlpha(isDark ? 100 : 130)
-                          : colors.surface.withAlpha(isDark ? 40 : 60),
+                      ? colors.surface.withAlpha(isDark ? 100 : 130)
+                      : colors.surface.withAlpha(isDark ? 40 : 60),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: isLive
                         ? colors.goldPrimary.withAlpha(180)
                         : isHovered
-                            ? colors.border.withAlpha(isDark ? 50 : 35)
-                            : colors.border.withAlpha(isDark ? 20 : 15),
+                        ? colors.border.withAlpha(isDark ? 50 : 35)
+                        : colors.border.withAlpha(isDark ? 20 : 15),
                     width: isLive ? 1.2 : 0.8,
                   ),
                 ),
@@ -632,14 +649,19 @@ class _SidebarCueItemTile extends StatelessWidget {
       final mediaType = cue.payload['mediaType'] as String?;
       final isVideo = mediaType == 'video';
 
-      if (mediaPath != null && mediaPath.isNotEmpty && File(mediaPath).existsSync()) {
+      if (mediaPath != null &&
+          mediaPath.isNotEmpty &&
+          File(mediaPath).existsSync()) {
         if (isVideo) {
-          final thumbPath = VideoThumbnailManager.instance.getCachedThumbnail(mediaPath);
+          final thumbPath = VideoThumbnailManager.instance.getCachedThumbnail(
+            mediaPath,
+          );
           if (thumbPath != null && File(thumbPath).existsSync()) {
             return _buildThumbnail(
               child: Image.file(
                 File(thumbPath),
                 fit: BoxFit.cover,
+                cacheWidth: 64,
                 errorBuilder: (_, _, _) => _buildMediaFallback(colors, isVideo),
               ),
               colors: colors,
@@ -653,9 +675,11 @@ class _SidebarCueItemTile extends StatelessWidget {
           );
         }
         return _buildThumbnail(
+          // Full camera original — decode at tile size, not 48+ MB native.
           child: Image.file(
             File(mediaPath),
             fit: BoxFit.cover,
+            cacheWidth: 64,
             errorBuilder: (_, _, _) => _buildMediaFallback(colors, false),
           ),
           colors: colors,
@@ -672,15 +696,15 @@ class _SidebarCueItemTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(4),
       ),
       alignment: Alignment.center,
-      child: Icon(
-        cue.type.icon,
-        size: 12,
-        color: cue.type.color,
-      ),
+      child: Icon(cue.type.icon, size: 12, color: cue.type.color),
     );
   }
 
-  Widget _buildThumbnail({required Widget child, required RhemaColors colors, required bool isDark}) {
+  Widget _buildThumbnail({
+    required Widget child,
+    required RhemaColors colors,
+    required bool isDark,
+  }) {
     return Container(
       width: 28,
       height: 28,

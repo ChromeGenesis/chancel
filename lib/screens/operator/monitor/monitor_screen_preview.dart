@@ -263,72 +263,74 @@ class MonitorScreenPreview extends StatelessWidget {
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
       final songContent = Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  state.activeSongSlide!.sectionName.toUpperCase(),
-                  style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: calculatedHeaderSize,
-                    fontWeight: FontWeight.w800,
-                    color: DisplayThemeRenderer.getHeaderColor(state),
-                    fontFamily: theme.fontFamily,
-                    isPreview: isPreview,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                ...state.activeSongSlide!.lines.map((l) {
-                  final parsed = ParsedLyricLine.parse(l);
-                  final showSub = theme.showTranslation && parsed.hasTranslation;
-                  final primaryText = theme.showTranslation
-                      ? (parsed.hasTranslation ? parsed.primary : l)
-                      : parsed.primary;
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            state.activeSongSlide!.sectionName.toUpperCase(),
+            style: DisplayThemeRenderer.getTextStyle(
+              fontSize: calculatedHeaderSize,
+              fontWeight: FontWeight.w800,
+              color: DisplayThemeRenderer.getHeaderColor(state),
+              fontFamily: theme.fontFamily,
+              isPreview: isPreview,
+            ),
+          ),
+          const SizedBox(height: 4),
+          ...state.activeSongSlide!.lines.map((l) {
+            final parsed = ParsedLyricLine.parse(l);
+            final showSub = theme.showTranslation && parsed.hasTranslation;
+            final primaryText = theme.showTranslation
+                ? (parsed.hasTranslation ? parsed.primary : l)
+                : parsed.primary;
 
-                  return Padding(
-                    padding: EdgeInsets.symmetric(vertical: showSub ? 1.0 : 1.5),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          primaryText,
-                          textAlign: TextAlign.center,
-                          style: DisplayThemeRenderer.getTextStyle(
-                            fontSize: calculatedBodySize,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            fontFamily: theme.fontFamily,
-                            lineHeight: 1.2,
-                            isPreview: isPreview,
-                          ),
-                        ),
-                        if (showSub) ...[
-                          const SizedBox(height: 1),
-                          Text(
-                            parsed.translation!,
-                            textAlign: TextAlign.center,
-                            style: DisplayThemeRenderer.getTextStyle(
-                              fontSize: (calculatedBodySize * 0.58).clamp(6.0, 20.0),
-                              fontWeight: FontWeight.w500,
-                              color: DisplayThemeRenderer.getHeaderColor(state).withAlpha(220),
-                              fontFamily: theme.fontFamily,
-                              lineHeight: 1.15,
-                              isPreview: isPreview,
-                            ).copyWith(fontStyle: FontStyle.italic),
-                          ),
-                        ],
-                      ],
+            return Padding(
+              padding: EdgeInsets.symmetric(vertical: showSub ? 1.0 : 1.5),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    primaryText,
+                    textAlign: TextAlign.center,
+                    style: DisplayThemeRenderer.getTextStyle(
+                      fontSize: calculatedBodySize,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      fontFamily: theme.fontFamily,
+                      lineHeight: 1.2,
+                      isPreview: isPreview,
                     ),
-                  );
-                }),
-                const SizedBox(height: 4),
-                Text(
-                  '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
-                  style: OutfitStyle.get(
-                    fontSize: 9,
-                    letterSpacing: 1,
-                    color: Colors.white38,
                   ),
-                ),
-              ],
+                  if (showSub) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      parsed.translation!,
+                      textAlign: TextAlign.center,
+                      style: DisplayThemeRenderer.getTextStyle(
+                        fontSize: (calculatedBodySize * 0.58).clamp(6.0, 20.0),
+                        fontWeight: FontWeight.w500,
+                        color: DisplayThemeRenderer.getHeaderColor(
+                          state,
+                        ).withAlpha(220),
+                        fontFamily: theme.fontFamily,
+                        lineHeight: 1.15,
+                        isPreview: isPreview,
+                      ).copyWith(fontStyle: FontStyle.italic),
+                    ),
+                  ],
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 4),
+          Text(
+            '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
+            style: OutfitStyle.get(
+              fontSize: 9,
+              letterSpacing: 1,
+              color: Colors.white38,
+            ),
+          ),
+        ],
       );
       return Center(
         key: ValueKey(
@@ -339,37 +341,37 @@ class MonitorScreenPreview extends StatelessWidget {
     } else if (state.contentType == ContentType.media &&
         state.activeMedia != null) {
       final mediaContent = Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (state.activeMedia!.titleText != null &&
-                    state.activeMedia!.titleText!.isNotEmpty)
-                  Text(
-                    state.activeMedia!.titleText!,
-                    textAlign: TextAlign.center,
-                    style: DisplayThemeRenderer.getTextStyle(
-                      fontSize: tvHeaderFont * 1.1,
-                      fontWeight: FontWeight.w900,
-                      color: DisplayThemeRenderer.getHeaderColor(state),
-                      fontFamily: theme.fontFamily,
-                      isPreview: isPreview,
-                    ),
-                  ),
-                if (state.activeMedia!.subtitleText != null &&
-                    state.activeMedia!.subtitleText!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    state.activeMedia!.subtitleText!,
-                    textAlign: TextAlign.center,
-                    style: DisplayThemeRenderer.getTextStyle(
-                      fontSize: tvBaseFont,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                      fontFamily: theme.fontFamily,
-                      isPreview: isPreview,
-                    ),
-                  ),
-                ],
-              ],
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (state.activeMedia!.titleText != null &&
+              state.activeMedia!.titleText!.isNotEmpty)
+            Text(
+              state.activeMedia!.titleText!,
+              textAlign: TextAlign.center,
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: tvHeaderFont * 1.1,
+                fontWeight: FontWeight.w900,
+                color: DisplayThemeRenderer.getHeaderColor(state),
+                fontFamily: theme.fontFamily,
+                isPreview: isPreview,
+              ),
+            ),
+          if (state.activeMedia!.subtitleText != null &&
+              state.activeMedia!.subtitleText!.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              state.activeMedia!.subtitleText!,
+              textAlign: TextAlign.center,
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: tvBaseFont,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                fontFamily: theme.fontFamily,
+                isPreview: isPreview,
+              ),
+            ),
+          ],
+        ],
       );
       return Center(
         key: ValueKey('prev_media_${state.activeMedia!.id}'),
@@ -404,6 +406,9 @@ class MonitorScreenPreview extends StatelessWidget {
               child: Image.file(
                 File(state.activePhotoPath),
                 fit: BoxFit.contain,
+                // Confidence-monitor pane renders ~700 px wide — never decode
+                // the full camera original for it.
+                cacheWidth: 700,
                 errorBuilder: (_, e, s) => const Center(
                   child: Icon(Icons.broken_image, color: Colors.white38),
                 ),
