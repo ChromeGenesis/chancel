@@ -33,6 +33,13 @@ class ParsedLyricLine {
 
   bool get hasTranslation => translation != null && translation!.isNotEmpty;
 
+  // Compiled once — parse() runs per lyric line in search tiles, preview
+  // grids, and the editor (hundreds of times per frame).
+  static final RegExp _trailingParen =
+      RegExp(r'^(.*?)\s*\(([^)]+)\)\s*$');
+  static final RegExp _trailingBracket =
+      RegExp(r'^(.*?)\s*\[([^\]]+)\]\s*$');
+
   static ParsedLyricLine parse(String line) {
     final trimmed = line.trim();
     if (trimmed.isEmpty) {
@@ -50,7 +57,7 @@ class ParsedLyricLine {
     }
 
     // Pattern 2: Trailing parentheses: "Obata obie okwu m (When God arrives...)"
-    final parenMatch = RegExp(r'^(.*?)\s*\(([^)]+)\)\s*$').firstMatch(trimmed);
+    final parenMatch = _trailingParen.firstMatch(trimmed);
     if (parenMatch != null) {
       final p = (parenMatch.group(1) ?? '').trim();
       final t = (parenMatch.group(2) ?? '').trim();
@@ -60,7 +67,7 @@ class ParsedLyricLine {
     }
 
     // Pattern 3: Trailing square brackets (not a header): "Obata obie okwu m [When God arrives...]"
-    final bracketMatch = RegExp(r'^(.*?)\s*\[([^\]]+)\]\s*$').firstMatch(trimmed);
+    final bracketMatch = _trailingBracket.firstMatch(trimmed);
     if (bracketMatch != null) {
       final p = (bracketMatch.group(1) ?? '').trim();
       final t = (bracketMatch.group(2) ?? '').trim();
