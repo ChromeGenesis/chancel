@@ -179,43 +179,48 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                     });
                   }
 
-                  return ClipRect(
-                    child: AnimatedBuilder(
-                      animation: _controller,
-                      builder: (context, child) {
-                        final totalDistance =
-                            _lastContainerWidth + _measuredTextWidth + 40;
-                        final currentX =
-                            _lastContainerWidth -
-                            (_controller.value * totalDistance);
+                  // RepaintBoundary contains the 60 fps marquee repaint to
+                  // this band's layer — without it every frame repaints the
+                  // entire (4K) screen: background, content, watermark.
+                  return RepaintBoundary(
+                    child: ClipRect(
+                      child: AnimatedBuilder(
+                        animation: _controller,
+                        builder: (context, child) {
+                          final totalDistance =
+                              _lastContainerWidth + _measuredTextWidth + 40;
+                          final currentX =
+                              _lastContainerWidth -
+                              (_controller.value * totalDistance);
 
-                        return Transform.translate(
-                          offset: Offset(currentX, 0),
-                          child: child,
-                        );
-                      },
-                      child: OverflowBox(
-                        alignment: Alignment.centerLeft,
-                        minWidth: 0.0,
-                        maxWidth: double.infinity,
-                        minHeight: 0.0,
-                        maxHeight: double.infinity,
-                        child: Text(
-                          widget.alert.text,
-                          maxLines: 1,
-                          softWrap: false,
-                          style: OutfitStyle.get(
-                            fontSize: textFontSize,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
-                            color: colors.textColor,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withAlpha(220),
-                                blurRadius: isPreview ? 3 : 6,
-                                offset: const Offset(0, 1.5),
-                              ),
-                            ],
+                          return Transform.translate(
+                            offset: Offset(currentX, 0),
+                            child: child,
+                          );
+                        },
+                        child: OverflowBox(
+                          alignment: Alignment.centerLeft,
+                          minWidth: 0.0,
+                          maxWidth: double.infinity,
+                          minHeight: 0.0,
+                          maxHeight: double.infinity,
+                          child: Text(
+                            widget.alert.text,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: OutfitStyle.get(
+                              fontSize: textFontSize,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                              color: colors.textColor,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black.withAlpha(220),
+                                  blurRadius: isPreview ? 3 : 6,
+                                  offset: const Offset(0, 1.5),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
