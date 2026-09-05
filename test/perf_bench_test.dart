@@ -82,7 +82,9 @@ List<SongItem> _syntheticLibrary(int count) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('perf benchmark (results on BENCH| lines)', () async {
+  test(
+    'perf benchmark (results on BENCH| lines)',
+    () async {
     final library = _syntheticLibrary(1000);
     final queries = [
       'joy',
@@ -387,7 +389,7 @@ void main() {
         }
       });
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 /// Drains messages in a background isolate so handoff benchmarks measure the
