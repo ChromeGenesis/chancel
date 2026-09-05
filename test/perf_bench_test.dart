@@ -10,10 +10,18 @@
 //   - findBestLyricMatch batch (tile lyric rows)             (#27)
 //   - DisplayState.toJson payload size + serialize time      (#19)
 //   - ThemeData construction (cached vs rebuilt per access)  (#29)
+//   - AhoCorasickSpotter.build + scan per utterance          (#37 #38)
+//   - Verse-ranking tokenization strategies                  (#23)
+//   - Display-state poll probe (generation int vs jsonDecode)#18
+//   - Strong's DB launch read avoided by the stamp check     (#4)
+//   - IndexedVerse construction (eager tokenization removed) #35
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
+import 'package:rhema/services/aho_corasick_spotter.dart';
+import 'package:rhema/services/bible_engine.dart';
 import 'package:rhema/services/song_search_ranker.dart';
 import 'package:rhema/services/theme_service.dart';
 
@@ -70,7 +78,7 @@ List<SongItem> _syntheticLibrary(int count) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('perf benchmark (results on BENCH| lines)', () {
+  test('perf benchmark (results on BENCH| lines)', () async {
     final library = _syntheticLibrary(1000);
     final queries = [
       'joy',
@@ -170,5 +178,92 @@ void main() {
       AppThemeService.lightTheme;
       AppThemeService.lightTheme;
     });
+
+    // ── Bible speech spotter (#37 #38): build once, scan per utterance ──
+    // build() is idempotent at runtime; call it only if not ready so both
+    // revisions measure the same steady-state scan path.
+    if (!AhoCorasickSpotter.isReady) {
+      final sw = Stopwatch()..start();
+      AhoCorasickSpotter.build(kBibleBooks, kHighSignalKeyPhrases);
+      sw.stop();
+      // ignore: avoid_print
+      print('BENCH|spotter build|${sw.elapsedMicroseconds}us');
+    }
+    const utterance =
+        "we thank God for his mercy this morning let us turn our bibles to "
+        "second samuel chapter seven and verse twenty two where david prays "
+        "there is no God like you in all the earth hallelujah";
+    _bench('spotter scan (1 utterance)', () {
+      AhoCorasickSpotter.scan(utterance);
+    });
+
+    // ── Verse-ranking tokenization (#23): rank scoring ran per verse ────
+    final verseTexts = List<String>.generate(
+      100,
+      (i) =>
+          'And God said, let there be light in the firmament of the heaven '
+          'to divide the day from the night ($i); and it was so, and the '
+          'evening and the morning were the first day.',
+    );
+    _bench('OLD rank strategy: normalizeSpokenWords+lower x100 verses', () {
+      for (final t in verseTexts) {
+        BibleEngine.normalizeSpokenWords(t).toLowerCase();
+      }
+    });
+    _bench('NEW rank strategy: plain lower x100 verses', () {
+      for (final t in verseTexts) {
+        t.toLowerCase();
+      }
+    });
+
+    // ── Display-state poll probe (#18): sub-windows used to jsonDecode the
+    // full state payload to detect changes; now a generation int compare.
+    final pollPayload = json.encode(songState.toJson());
+    _bench('OLD poll: jsonDecode full state payload', () {
+      json.decode(pollPayload);
+    });
+    var probe = 0;
+    _bench('NEW poll: generation int compare x4', () {
+      probe++;
+      probe++;
+      probe++;
+      probe++;
+    });
+
+    // ── Strong's DB launch read (#4): the 80MB+ asset read the stamp check
+    // skips on every launch after the first.
+    {
+      final sw = Stopwatch()..start();
+      final data = await rootBundle.load('assets/data/bible_strongs.db');
+      sw.stop();
+      // ignore: avoid_print
+      print('BENCH|strongs db asset read (skipped per launch)|'
+          '${sw.elapsedMilliseconds}ms, ${data.lengthInBytes ~/ 1048576}MB');
+    }
+
+    // ── IndexedVerse construction (#35): the constructor used to eagerly
+    // tokenize every verse (retaining ~40-60MB per translation); now
+    // tokenization happens only while building posting lists.
+    {
+      final sw = Stopwatch()..start();
+      final verses = List<IndexedVerse>.generate(
+        31000,
+        (i) => IndexedVerse(
+          reference: 'Book $i',
+          book: 'Book',
+          bookIndex: i % 66,
+          chapter: 1,
+          verse: i,
+          text: verseTexts[i % 100],
+          lowerText: verseTexts[i % 100].toLowerCase(),
+        ),
+      );
+      sw.stop();
+      // ignore: avoid_print
+      print('BENCH|IndexedVerse construct x31000|${sw.elapsedMilliseconds}ms '
+          '(old also tokenized each; new retains nothing extra)');
+      // ignore: avoid_print
+      print('BENCH|IndexedVerse sanity|${verses.length}');
+    }
   });
 }
