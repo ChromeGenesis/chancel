@@ -152,21 +152,28 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
             // Live Ticker Preview
             const SectionLabel('LIVE MARQUEE PREVIEW'),
             const SizedBox(height: 8),
-            Container(
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: colors.border.withAlpha(isDark ? 40 : 25),
+            // Live Ticker Preview — rebuilds only this subtree per keystroke
+            // (the ticker State re-measures via didUpdateWidget on text
+            // changes; the key stays stable so the marquee controller is
+            // never torn down mid-typing).
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _textController,
+              builder: (context, _, _) => Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: Colors.black,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: colors.border.withAlpha(isDark ? 40 : 25),
+                  ),
                 ),
-              ),
-              child: TvAlertTicker(
-                key: ValueKey(
-                  'preview_${_selectedCategory}_${_selectedStyle}_${_selectedSpeed}_${_textController.text}',
+                child: TvAlertTicker(
+                  key: ValueKey(
+                    'preview_${_selectedCategory}_${_selectedStyle}_$_selectedSpeed',
+                  ),
+                  alert: _buildCurrentItem(),
+                  isPreview: true,
                 ),
-                alert: _buildCurrentItem(),
-                isPreview: true,
               ),
             ),
             const SizedBox(height: 18),
@@ -177,11 +184,7 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
             TextField(
               controller: _textController,
               maxLines: 2,
-              onChanged: (_) => setState(() {}),
-              style: OutfitStyle.get(
-                fontSize: 13,
-                color: colors.foreground,
-              ),
+              style: OutfitStyle.get(fontSize: 13, color: colors.foreground),
               decoration: InputDecoration(
                 hintText:
                     'Type alert text (e.g. Parent of Child #302 to Nursery, License Plate ABC-123...)',
@@ -194,16 +197,11 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                 contentPadding: const EdgeInsets.all(12),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(
-                    color: colors.border.withAlpha(60),
-                  ),
+                  borderSide: BorderSide(color: colors.border.withAlpha(60)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(
-                    color: colors.primary,
-                    width: 1.5,
-                  ),
+                  borderSide: BorderSide(color: colors.primary, width: 1.5),
                 ),
               ),
             ),
@@ -336,19 +334,38 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                       const SizedBox(height: 8),
                       GlassSegmentedControl<String>(
                         selectedValue: _selectedSpeed,
-                        onValueChanged: (val) => setState(() => _selectedSpeed = val),
+                        onValueChanged: (val) =>
+                            setState(() => _selectedSpeed = val),
                         children: {
                           'slow': Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('SLOW', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              'SLOW',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                           'normal': Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('NORMAL', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              'NORMAL',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                           'fast': Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('FAST', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              'FAST',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                         },
                       ),
@@ -366,23 +383,48 @@ class _AlertEditorModalState extends State<AlertEditorModal> {
                       const SizedBox(height: 8),
                       GlassSegmentedControl<int>(
                         selectedValue: _selectedLoopCount,
-                        onValueChanged: (val) => setState(() => _selectedLoopCount = val),
+                        onValueChanged: (val) =>
+                            setState(() => _selectedLoopCount = val),
                         children: {
                           1: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('1x', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              '1x',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                           2: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('2x', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              '2x',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                           3: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('3x', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              '3x',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                           0: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                            child: Text('∞', style: OutfitStyle.get(fontSize: 10.5)),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 2,
+                            ),
+                            child: Text(
+                              '∞',
+                              style: OutfitStyle.get(fontSize: 10.5),
+                            ),
                           ),
                         },
                       ),

@@ -21,23 +21,48 @@ class VideoDurationCache extends ChangeNotifier {
   final Map<String, int> _cache = {};
   final Set<String> _probing = {};
 
+  // Startup probes at most [_maxConcurrentProbes] mpv players at once; one
+  // full Player per video, all simultaneously, spiked CPU/RAM at launch.
+  static const int _maxConcurrentProbes = 2;
+  final List<String> _probeQueue = [];
+  int _activeProbes = 0;
+  Timer? _persistDebounce;
+
   Map<String, int> get cache => Map.unmodifiable(_cache);
 
   Future<void> init(List<String> videoPaths) async {
     await _loadPersisted();
     for (final path in videoPaths) {
-      if (path.isNotEmpty && !_cache.containsKey(path)) {
-        probeDuration(path);
-      }
+      probeDuration(path);
     }
   }
 
   int? getDurationMs(String videoPath) => _cache[videoPath];
 
+  /// Enqueues a probe; at most [_maxConcurrentProbes] run concurrently.
   Future<void> probeDuration(String videoPath) async {
-    if (videoPath.isEmpty || _cache.containsKey(videoPath) || _probing.contains(videoPath)) return;
+    if (videoPath.isEmpty ||
+        _cache.containsKey(videoPath) ||
+        _probing.contains(videoPath)) {
+      return;
+    }
     _probing.add(videoPath);
+    _probeQueue.add(videoPath);
+    _pumpQueue();
+  }
 
+  void _pumpQueue() {
+    while (_activeProbes < _maxConcurrentProbes && _probeQueue.isNotEmpty) {
+      final path = _probeQueue.removeAt(0);
+      _activeProbes++;
+      _probe(path).whenComplete(() {
+        _activeProbes--;
+        _pumpQueue();
+      });
+    }
+  }
+
+  Future<void> _probe(String videoPath) async {
     Player? player;
     try {
       player = Player(
@@ -66,7 +91,7 @@ class VideoDurationCache extends ChangeNotifier {
       if (duration != null && duration > 0) {
         _cache[videoPath] = duration;
         notifyListeners();
-        _persist();
+        _persistSoon();
       }
     } catch (e) {
       Logger.warning('Duration probe failed for $videoPath: $e');
@@ -83,8 +108,9 @@ class VideoDurationCache extends ChangeNotifier {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_storageKey);
       if (raw != null && raw.isNotEmpty) {
-        final Map<String, dynamic> decoded =
-            Map<String, dynamic>.from(_decode(raw));
+        final Map<String, dynamic> decoded = Map<String, dynamic>.from(
+          _decode(raw),
+        );
         for (final e in decoded.entries) {
           final val = e.value;
           if (val is int && val > 0) {
@@ -99,6 +125,13 @@ class VideoDurationCache extends ChangeNotifier {
 
   Map<String, dynamic> _decode(String raw) {
     return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+  }
+
+  /// Persists are debounced so a batch of fresh probes writes prefs once,
+  /// not once per probe.
+  void _persistSoon() {
+    _persistDebounce?.cancel();
+    _persistDebounce = Timer(const Duration(seconds: 2), _persist);
   }
 
   Future<void> _persist() async {

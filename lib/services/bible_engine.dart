@@ -1,12 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' as ffi;
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:onnxruntime/onnxruntime.dart';
+// Deliberate implementation import: the plugin has no public flat-tensor
+// accessor — its `value` getter boxes every element into List<num>, which is
+// exactly what #41 removes. We call GetTensorMutableData directly instead.
+// ignore: implementation_imports
+import 'package:onnxruntime/src/bindings/onnxruntime_bindings_generated.dart'
+    as bg;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import '../constants/app_assets.dart';
@@ -230,9 +238,8 @@ class BibleEngine {
 
   // ── Dataset & retrieval ────────────────────────────────────────────────
 
-  static Future<void> loadBibleDataset([
-    String translation = 'KJV',
-  ]) => _BibleDataset.loadBibleDataset(translation);
+  static Future<void> loadBibleDataset([String translation = 'KJV']) =>
+      _BibleDataset.loadBibleDataset(translation);
 
   static Future<String> getVerseText(
     String reference, {

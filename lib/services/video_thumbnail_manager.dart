@@ -16,8 +16,22 @@ class VideoThumbnailManager extends ChangeNotifier {
 
   final Map<String, String> _cache = {};
   final List<String> _queue = [];
+  // Thumbnail paths already stat-verified on disk this session. Card builds
+  // consult this set instead of a fresh existsSync per rebuild — N cards ×
+  // rebuilds × 4 Hz was hammering the disk with synchronous stats.
+  final Set<String> _verifiedPaths = {};
   ThumbnailWorkerCallback? _worker;
   bool _isProcessing = false;
+
+  /// True when [thumbPath] is known to exist on disk (verified at init,
+  /// write, or queue time). A stale true is safe: Image.file's errorBuilder
+  /// covers a file that vanished mid-session.
+  bool isThumbnailVerified(String? thumbPath) =>
+      thumbPath != null && _verifiedPaths.contains(thumbPath);
+
+  void _markVerified(String? thumbPath) {
+    if (thumbPath != null) _verifiedPaths.add(thumbPath);
+  }
 
   void registerWorker(ThumbnailWorkerCallback? worker) {
     _worker = worker;
@@ -35,6 +49,7 @@ class VideoThumbnailManager extends ChangeNotifier {
         if (videoPath.isEmpty) continue;
         final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
         if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+          _markVerified(thumbFile.path);
           if (_cache[videoPath] != thumbFile.path) {
             _cache[videoPath] = thumbFile.path;
             changed = true;
@@ -64,6 +79,7 @@ class VideoThumbnailManager extends ChangeNotifier {
       final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
       await thumbFile.writeAsBytes(bytes);
       _cache[videoPath] = thumbFile.path;
+      _markVerified(thumbFile.path);
       notifyListeners();
     } catch (e) {
       Logger.warning('Error saving thumbnail bytes: $e');
@@ -81,6 +97,7 @@ class VideoThumbnailManager extends ChangeNotifier {
 
     if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
       _cache[videoPath] = thumbFile.path;
+      _markVerified(thumbFile.path);
       notifyListeners();
       return thumbFile.path;
     }
@@ -96,7 +113,8 @@ class VideoThumbnailManager extends ChangeNotifier {
   }
 
   Future<void> deleteThumbnail(String videoPath) async {
-    _cache.remove(videoPath);
+    final removed = _cache.remove(videoPath);
+    if (removed != null) _verifiedPaths.remove(removed);
     _queue.remove(videoPath);
     try {
       final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
@@ -118,6 +136,7 @@ class VideoThumbnailManager extends ChangeNotifier {
 
         if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
           _cache[videoPath] = thumbFile.path;
+          _markVerified(thumbFile.path);
           _queue.removeAt(0);
           notifyListeners();
           continue;
@@ -127,6 +146,7 @@ class VideoThumbnailManager extends ChangeNotifier {
         if (bytes != null && bytes.isNotEmpty) {
           await thumbFile.writeAsBytes(bytes);
           _cache[videoPath] = thumbFile.path;
+          _markVerified(thumbFile.path);
           notifyListeners();
         }
       } catch (e) {

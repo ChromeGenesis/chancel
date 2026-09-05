@@ -20,7 +20,8 @@ part of 'bible_engine.dart';
 
   if (searchCode == displayCode) {
     return (
-      sql: '''
+      sql:
+          '''
               SELECT v.book_name, v.book_index, v.chapter, v.verse, f.text
               FROM verses_fts f
               JOIN verses v ON v.id = f.verse_id
@@ -31,7 +32,8 @@ part of 'bible_engine.dart';
     );
   }
   return (
-    sql: '''
+    sql:
+        '''
               SELECT v.book_name, v.book_index, v.chapter, v.verse, tv.text
               FROM verses_fts f
               JOIN verses v ON v.id = f.verse_id
@@ -72,13 +74,11 @@ enum SearchIntentTier {
   ),
   semanticParaphrase(
     baseScore: 3000.0,
-    description: 'ONNX semantic vector similarity for paraphrases and conceptual questions',
+    description:
+        'ONNX semantic vector similarity for paraphrases and conceptual questions',
   );
 
-  const SearchIntentTier({
-    required this.baseScore,
-    required this.description,
-  });
+  const SearchIntentTier({required this.baseScore, required this.description});
 
   final double baseScore;
   final String description;
@@ -154,11 +154,10 @@ abstract final class SearchConfidenceScorer {
   }
 
   /// Scores a semantic vector paraphrase match (Tier 5: 3,000 – 6,000).
-  static double scoreSemanticVector({
-    required double cosineSimilarity,
-  }) {
+  static double scoreSemanticVector({required double cosineSimilarity}) {
     final clampedCosine = cosineSimilarity.clamp(0.0, 1.0);
-    return SearchIntentTier.semanticParaphrase.baseScore + (clampedCosine * 3000.0);
+    return SearchIntentTier.semanticParaphrase.baseScore +
+        (clampedCosine * 3000.0);
   }
 }
 
@@ -193,6 +192,7 @@ class _BibleSearch {
     _phraseRegex = regex;
     return regex;
   }
+
   /// Searches verse *content* against spoken transcript segments using
   /// the intent-ranked confidence tiers.
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
@@ -231,11 +231,13 @@ class _BibleSearch {
     final timeStr = formatClock(now);
 
     // Map reference -> best scored citation
-    final Map<String, ({DetectedCitation citation, double score})> candidateMatches = {};
+    final Map<String, ({DetectedCitation citation, double score})>
+    candidateMatches = {};
 
     void addMatch(String ref, String phrase, double score) {
       final parsed = BibleEngine.parseReferenceString(ref);
-      if (parsed == null || !testament.matchesBookIndex(parsed.bookMeta.index)) {
+      if (parsed == null ||
+          !testament.matchesBookIndex(parsed.bookMeta.index)) {
         return;
       }
       final existing = candidateMatches[ref];
@@ -332,7 +334,10 @@ class _BibleSearch {
 
           double density = 0.0;
           if (iv.lowerText.isNotEmpty) {
-            density = (normalizedPhrase.length / iv.lowerText.length).clamp(0.0, 1.0);
+            density = (normalizedPhrase.length / iv.lowerText.length).clamp(
+              0.0,
+              1.0,
+            );
           }
 
           final score = SearchConfidenceScorer.scoreKeywordMatch(
@@ -515,12 +520,17 @@ class _BibleSearch {
 
     // If single word and it is a pure stop word (e.g. 'for', 'the', 'and'),
     // skip massive whole-dictionary posting scans while typing
-    if (allWords.length == 1 && _kStopWords.contains(allWords.first.toLowerCase())) {
+    if (allWords.length == 1 &&
+        _kStopWords.contains(allWords.first.toLowerCase())) {
       return '';
     }
 
     final filtered = allWords.length > 1
-        ? allWords.where((w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase())).toList()
+        ? allWords
+              .where(
+                (w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase()),
+              )
+              .toList()
         : allWords;
 
     final searchWords = filtered.isNotEmpty ? filtered : allWords;
@@ -531,14 +541,18 @@ class _BibleSearch {
     }
 
     final verbatimPhrase = '"${allWords.join(' ')}"';
-    final andKeywords = searchWords.map((w) => w.length <= 2 ? w : '$w*').join(' AND ');
+    final andKeywords = searchWords
+        .map((w) => w.length <= 2 ? w : '$w*')
+        .join(' AND ');
     return '$verbatimPhrase OR ($andKeywords)';
   }
 
   /// Ranks search candidate verses so exact verbatim matches strictly outrank fuzzy keyword hits.
   static List<VerseItem> _rankVerses(List<VerseItem> verses, String query) {
     if (verses.length <= 1) return verses;
-    final normalizedQuery = BibleEngine.normalizeSpokenWords(query).trim().toLowerCase();
+    final normalizedQuery = BibleEngine.normalizeSpokenWords(
+      query,
+    ).trim().toLowerCase();
     if (normalizedQuery.isEmpty) return verses;
 
     final words = normalizedQuery
@@ -550,7 +564,9 @@ class _BibleSearch {
     final significantKeywords = words
         .where((w) => w.length > 2 && !_kStopWords.contains(w))
         .toList();
-    final evalKeywords = significantKeywords.isNotEmpty ? significantKeywords : words;
+    final evalKeywords = significantKeywords.isNotEmpty
+        ? significantKeywords
+        : words;
 
     final exactPhraseRegex = _exactPhraseRegex(normalizedQuery);
 
@@ -748,24 +764,37 @@ class _BibleSearch {
       if (results.isEmpty && trimmed.length >= 3) {
         await _BibleTopics._ensureTopicsLoaded();
         final topicVerses = _BibleTopics._findTopicVerses(trimmed);
+        // Parse + filter synchronously first, then fetch all verse texts in
+        // one parallel batch — awaiting getVerseText one-by-one inside the
+        // loop made a 15-ref topic cost 15 serial DB round-trips.
+        final pending = <(String, ParsedReference)>[];
         for (final ref in topicVerses) {
           if (seenRefs.contains(ref)) continue;
           final p = BibleEngine.parseReferenceString(ref);
           if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
-            final text = await _BibleDataset.getVerseText(ref, translation: displayCode);
-            if (text.isNotEmpty && text != ref) {
-              results.add(
-                VerseItem(
-                  reference: ref,
-                  book: p.book,
-                  chapter: p.chapter,
-                  verse: p.verseStart,
-                  text: text,
-                  translation: displayCode,
-                ),
-              );
-              seenRefs.add(ref);
-            }
+            pending.add((ref, p));
+          }
+        }
+        final texts = await Future.wait(
+          pending.map(
+            (r) => _BibleDataset.getVerseText(r.$1, translation: displayCode),
+          ),
+        );
+        for (var i = 0; i < pending.length; i++) {
+          final (ref, p) = pending[i];
+          final text = texts[i];
+          if (text.isNotEmpty && text != ref) {
+            results.add(
+              VerseItem(
+                reference: ref,
+                book: p.book,
+                chapter: p.chapter,
+                verse: p.verseStart,
+                text: text,
+                translation: displayCode,
+              ),
+            );
+            seenRefs.add(ref);
           }
         }
       }
@@ -786,29 +815,38 @@ class _BibleSearch {
           minScore: 0.48,
         );
         if (seq != _typingSearchSeq) return results;
+        final pendingVector = <(String, ParsedReference)>[];
         for (final m in vectorMatches) {
           final ref = m.reference;
           if (!seenRefs.contains(ref)) {
             final p = BibleEngine.parseReferenceString(ref);
             if (p != null && testament.matchesBookIndex(p.bookMeta.index)) {
-              final text = await _BibleDataset.getVerseText(
-                ref,
-                translation: displayCode,
-              );
-              if (text.isNotEmpty && text != ref) {
-                results.add(
-                  VerseItem(
-                    reference: ref,
-                    book: p.book,
-                    chapter: p.chapter,
-                    verse: p.verseStart,
-                    text: text,
-                    translation: displayCode,
-                  ),
-                );
-                seenRefs.add(ref);
-              }
+              pendingVector.add((ref, p));
             }
+          }
+        }
+        // Batch the fetches (keeps ranked order) instead of one serial DB
+        // round-trip per matched verse.
+        final vectorTexts = await Future.wait(
+          pendingVector.map(
+            (r) => _BibleDataset.getVerseText(r.$1, translation: displayCode),
+          ),
+        );
+        for (var i = 0; i < pendingVector.length; i++) {
+          final (ref, p) = pendingVector[i];
+          final text = vectorTexts[i];
+          if (text.isNotEmpty && text != ref) {
+            results.add(
+              VerseItem(
+                reference: ref,
+                book: p.book,
+                chapter: p.chapter,
+                verse: p.verseStart,
+                text: text,
+                translation: displayCode,
+              ),
+            );
+            seenRefs.add(ref);
           }
         }
       }

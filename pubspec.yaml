@@ -27,6 +27,7 @@ dependencies:
   google_fonts: ^8.2.1
   intl: ^0.20.3
   onnxruntime: ^1.4.1
+  ffi: ^2.2.0
   flutter_secure_storage: ^11.0.0
   file_selector: ^1.1.0
   # Resolved to packages/media_kit via dependency_overrides below.

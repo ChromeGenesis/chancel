@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
+import '../../../services/video_thumbnail_manager.dart';
 import '../../../widgets/glass_widgets.dart';
 
 /// Individual video item card in the operator media library with preview & controls.
@@ -54,7 +55,11 @@ class VideoCardItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final hasThumb = thumbPath != null && File(thumbPath!).existsSync();
+    // Verified at init/write time by the manager — a fresh existsSync here
+    // ran per card per rebuild.
+    final hasThumb = VideoThumbnailManager.instance.isThumbnailVerified(
+      thumbPath,
+    );
 
     return HoverBuilder(
       builder: (context, isHovered) {

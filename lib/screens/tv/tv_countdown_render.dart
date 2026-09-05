@@ -25,6 +25,7 @@ class TvCountdownRender extends StatefulWidget {
 
 class _TvCountdownRenderState extends State<TvCountdownRender> {
   Timer? _ticker;
+  String _lastTimeString = '';
 
   @override
   void initState() {
@@ -47,10 +48,45 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
     _ticker?.cancel();
     final cd = widget.state.activeCountdown;
     if (cd != null && cd.isRunning) {
-      _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
-        if (mounted) setState(() {});
-      });
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     }
+  }
+
+  void _onTick() {
+    if (!mounted) return;
+    final cd = widget.state.activeCountdown;
+    if (cd == null || !cd.isRunning) {
+      _ticker?.cancel();
+      return;
+    }
+    final remaining = cd.calculateRemainingSeconds();
+    // Done and not counting up: the frame can never change again — stop the
+    // timer entirely. (A restart arrives via didUpdateWidget → _startTicker.)
+    if (remaining <= 0 && !cd.countUpWhenFinished) {
+      _ticker?.cancel();
+      if (remaining < 0 || _lastTimeString != _displayString(cd)) {
+        setState(() => _lastTimeString = _displayString(cd));
+      }
+      return;
+    }
+    // Early-out: only rebuild when the rendered string actually changes —
+    // identical seconds (or a paused-but-running display) re-layout nothing.
+    final timeStr = _displayString(cd);
+    if (timeStr != _lastTimeString) {
+      setState(() => _lastTimeString = timeStr);
+    }
+  }
+
+  /// The exact string [build] renders for [cd] right now, so the tick can
+  /// compare against the last painted frame without re-running the tree.
+  String _displayString(CountdownItem cd) {
+    final remaining = cd.calculateRemainingSeconds();
+    final isFinished = remaining <= 0;
+    final isOvertime = isFinished && cd.countUpWhenFinished && remaining < 0;
+    final displaySec = isOvertime
+        ? remaining.abs()
+        : (remaining < 0 ? 0 : remaining);
+    return _formatTime(displaySec, isOvertime: isOvertime);
   }
 
   @override
@@ -76,6 +112,7 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
         ? remaining.abs()
         : (remaining < 0 ? 0 : remaining);
     final timeStr = _formatTime(displaySec, isOvertime: isOvertime);
+    _lastTimeString = timeStr;
 
     final total = cd.totalSeconds > 0 ? cd.totalSeconds : 1;
     final progress = (remaining.clamp(0, total) / total).clamp(0.0, 1.0);
@@ -199,7 +236,9 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               cd.title.toUpperCase(),
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
-              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
+              overflow: isPreview
+                  ? TextOverflow.ellipsis
+                  : TextOverflow.visible,
               style: OutfitStyle.get(
                 fontSize: titleSize * 0.85,
                 fontWeight: FontWeight.w800,
@@ -278,7 +317,9 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               cd.title.toUpperCase(),
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
-              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
+              overflow: isPreview
+                  ? TextOverflow.ellipsis
+                  : TextOverflow.visible,
               style: MerriweatherStyle.get(
                 fontSize: titleSize * 0.9,
                 fontWeight: FontWeight.bold,
@@ -365,7 +406,9 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               cd.title,
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
-              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
+              overflow: isPreview
+                  ? TextOverflow.ellipsis
+                  : TextOverflow.visible,
               style: OutfitStyle.get(
                 fontSize: titleSize * 0.75,
                 fontWeight: FontWeight.w600,
@@ -416,7 +459,9 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
               cd.title.toUpperCase(),
               textAlign: TextAlign.center,
               maxLines: isPreview ? 1 : null,
-              overflow: isPreview ? TextOverflow.ellipsis : TextOverflow.visible,
+              overflow: isPreview
+                  ? TextOverflow.ellipsis
+                  : TextOverflow.visible,
               style: OutfitStyle.get(
                 fontSize: titleSize * 0.8,
                 fontWeight: FontWeight.w800,

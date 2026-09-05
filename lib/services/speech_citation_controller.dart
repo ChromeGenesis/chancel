@@ -82,6 +82,15 @@ class SpeechCitationController {
   Timer? _correctionFlushTimer;
   static const int _correctionBatchSize = 6;
 
+  // Single-flight guard for [detectCitations]: utterance ticks fire it
+  // unawaited while [flushCorrection] can start overlapping runs — two runs
+  // would race on _detectedVerses and duplicate the heavy content-detection
+  // pipeline. A call arriving mid-run just marks the dirty bit; the runner
+  // re-runs once with the latest window instead of stacking parallel runs.
+  bool _detecting = false;
+  bool _detectRerunDirty = false;
+  List<String>? _detectRerunWindow;
+
   // Auto-push anti-flip guards: the last reference we pushed and when, so
   // residual audio / echoed speech / the async correction re-pass can't
   // replace a correct live verse with a worse detection within the cooldown.
@@ -99,8 +108,7 @@ class SpeechCitationController {
   bool _lastCallWasFastPath = false;
   bool get lastCallWasFastPath => _lastCallWasFastPath;
 
-  double get _threshold =>
-      getHypothesisThreshold?.call() ?? 0.85;
+  double get _threshold => getHypothesisThreshold?.call() ?? 0.85;
 
   /// Feeds one settled transcript line into the pipeline: updates the rolling
   /// window, then either detects citations immediately on the raw text (LLM
@@ -208,7 +216,30 @@ class SpeechCitationController {
 
   /// Runs reference + content detection over [window] (raw or corrected) and
   /// merges the results into the detected-verses queue, deduped by reference.
+  /// Single-flight: overlapping calls (raw tick + correction flush) collapse
+  /// into one run plus at most one re-run on the newest window.
   Future<void> detectCitations(List<String> window) async {
+    if (_detecting) {
+      _detectRerunDirty = true;
+      _detectRerunWindow = window;
+      return;
+    }
+    _detecting = true;
+    try {
+      await _runDetection(window);
+    } finally {
+      _detecting = false;
+    }
+    if (_disposed) return;
+    if (_detectRerunDirty) {
+      _detectRerunDirty = false;
+      await detectCitations(
+        List<String>.unmodifiable(_detectRerunWindow ?? const <String>[]),
+      );
+    }
+  }
+
+  Future<void> _runDetection(List<String> window) async {
     // 1. Reference-name detection (e.g. "John 3:16", "Genesis chapter 1").
     //    Structural refs legitimately split across lines ("Mark" / "3 22"),
     //    so we allow a tight window of the last 3 lines — old talk stays out.

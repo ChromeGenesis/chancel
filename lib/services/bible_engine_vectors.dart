@@ -66,7 +66,7 @@ class _BibleVectorSearch {
       //    UI thread. A failure here only disables the semantic tier (topic +
       //    keyword tiers still answer the query), so it must never surface to
       //    the caller.
-      unawaited(_spawnWorker(rawVectors));
+      unawaited(_spawnWorker(TransferableTypedData.fromList([rawVectors])));
     } catch (e) {
       Logger.info('Vector Engine loading info/fallback: $e');
     } finally {
@@ -75,10 +75,11 @@ class _BibleVectorSearch {
   }
 
   /// Spawns the worker isolate and ships it the model handle + index data.
-  /// [rawVectors] is the float16 vector index; the worker expands it to
-  /// float32 so the heavy loop and the resulting buffer stay off the UI
-  /// thread entirely.
-  static Future<void> _spawnWorker(Uint8List rawVectors) async {
+  /// [vectorTransfer] wraps the float16 vector index; a transferable moves its
+  /// underlying buffer to the worker without the deep copy a normal
+  /// SendPort.send would make, and the worker expands it to float32 so the
+  /// heavy loop and the resulting buffer stay off the UI thread entirely.
+  static Future<void> _spawnWorker(TransferableTypedData vectorTransfer) async {
     try {
       final receivePort = ReceivePort();
       await Isolate.spawn(_vectorSearchWorkerEntry, receivePort.sendPort);
@@ -95,15 +96,14 @@ class _BibleVectorSearch {
         'type': 'init',
         'session': _ortSession!.address,
         'vocab': _vocab,
-        'vectorsRaw': rawVectors,
+        'vectorsRaw': vectorTransfer,
         'refs': _verseRefs,
         'dim': 384,
         'maxLen': 64,
       });
-      // SendPort.send eagerly copies the message, so the main isolate's
-      // raw-bytes copy is now dead weight and goes out of scope here. (There
-      // is no sync fallback: an unready worker just skips the semantic tier,
-      // so nothing else reads this buffer.)
+      // The transferable is consumed on materialize, so the main isolate has
+      // no copy to hold and nothing else reads this buffer. (There is no sync
+      // fallback: an unready worker just skips the semantic tier.)
       _workerReady =
           await receivePort.first.timeout(const Duration(seconds: 15)) ==
           'ready';
@@ -138,7 +138,11 @@ class _BibleVectorSearch {
         if (type == 'init') {
           session = OrtSession.fromAddress(message['session'] as int);
           vocab = (message['vocab'] as Map).cast<String, int>();
-          vectors = _expandHalfFloats(message['vectorsRaw'] as Uint8List);
+          vectors = _expandHalfFloats(
+            (message['vectorsRaw'] as TransferableTypedData)
+                .materialize()
+                .asUint8List(),
+          );
           refs = (message['refs'] as List).cast<String>();
           dim = message['dim'] as int;
           maxLen = message['maxLen'] as int;
@@ -213,15 +217,35 @@ class _BibleVectorSearch {
 
     if (outputs.isEmpty) return {};
 
-    final tensor = outputs[0]?.value as List<dynamic>?;
-    if (tensor == null) return {};
+    final output = outputs[0];
+    if (output is! OrtValueTensor) return {};
+
+    // Read the [1, maxLen, dim] float tensor as a flat buffer via
+    // GetTensorMutableData. The plugin's `value` getter boxes all ~25k
+    // elements into growable nested List<num>s per inference — the flat view
+    // allocates nothing beyond the qVec we already need.
+    final dataPtrPtr = calloc<ffi.Pointer<ffi.Void>>();
+    Float32List floats;
+    try {
+      final statusPtr = OrtEnv.instance.ortApiPtr.ref.GetTensorMutableData
+          .asFunction<
+            bg.OrtStatusPtr Function(
+              ffi.Pointer<bg.OrtValue>,
+              ffi.Pointer<ffi.Pointer<ffi.Void>>,
+            )
+          >()(output.ptr, dataPtrPtr);
+      OrtStatus.checkOrtStatus(statusPtr);
+      floats = dataPtrPtr.value.cast<ffi.Float>().asTypedList(maxLen * dim);
+    } finally {
+      calloc.free(dataPtrPtr);
+    }
 
     // Mean Pooling over non-padded tokens
     final qVec = Float32List(dim);
     for (int t = 0; t < tokenCount && t < maxLen; t++) {
-      final tokenEmbeds = tensor[0][t] as List<dynamic>;
+      final tokenOffset = t * dim;
       for (int d = 0; d < dim; d++) {
-        qVec[d] += (tokenEmbeds[d] as num).toDouble();
+        qVec[d] += floats[tokenOffset + d];
       }
     }
     if (tokenCount > 0) {

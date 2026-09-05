@@ -37,6 +37,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     _durationCache.addListener(_onThumbnailLoaded);
     _thumbnailManager.initCache(_mediaEngine.videoList);
     _durationCache.init(_mediaEngine.videoList);
+    _lastRenderSignature = _renderSignature();
     final activePath = _displaySync.state.activeVideoPath;
     if (activePath.isNotEmpty) {
       _mediaEngine.addVideo(activePath);
@@ -52,12 +53,28 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     super.dispose();
   }
 
+  // Signature of the DisplayState fields this grid actually renders. The
+  // display sync notifies far more often (state reloads, broadcast cycles)
+  // than these change, and the live card's 4 Hz progress arrives via the
+  // videoProgress notifier — so anything else skips the setState entirely.
+  String _lastRenderSignature = '';
+
+  String _renderSignature() {
+    final s = _displaySync.state;
+    return '${s.activeVideoPath}|${s.isLive}|${s.isClear}|'
+        '${s.contentType}|${s.isVideoPlaying}';
+  }
+
   void _onStateChanged() {
     final path = _displaySync.state.activeVideoPath;
     if (path.isNotEmpty && !_mediaEngine.videoList.contains(path)) {
       _mediaEngine.addVideo(path);
     }
-    if (mounted) setState(() {});
+    final sig = _renderSignature();
+    if (sig != _lastRenderSignature) {
+      _lastRenderSignature = sig;
+      if (mounted) setState(() {});
+    }
   }
 
   void _onThumbnailLoaded() {

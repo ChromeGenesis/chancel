@@ -19,7 +19,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
 import 'package:rhema/services/aho_corasick_spotter.dart';
 import 'package:rhema/services/bible_engine.dart';
 import 'package:rhema/services/song_search_ranker.dart';
@@ -222,6 +221,7 @@ void main() {
     _bench('OLD poll: jsonDecode full state payload', () {
       json.decode(pollPayload);
     });
+    // ignore: unused_local_variable
     var probe = 0;
     _bench('NEW poll: generation int compare x4', () {
       probe++;

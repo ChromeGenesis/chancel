@@ -12,10 +12,7 @@ class BibleSpeechParser {
     r'”)]*\s*$',
   );
 
-  static final RegExp _digitTail = RegExp(
-    r'\d{1,3}\s*$',
-    caseSensitive: false,
-  );
+  static final RegExp _digitTail = RegExp(r'\d{1,3}\s*$', caseSensitive: false);
 
   static final RegExp _joinedLetterDigits = RegExp(r'([a-z]{3,})(\d+)');
 
@@ -116,19 +113,25 @@ class BibleSpeechParser {
   /// detectBibleReferences runs on every finalized transcript line and used
   /// to recompile 2–3 regexes per alias (~66 books × several aliases) per
   /// call — the hottest waste in the speech pipeline. Built once, lazily.
-  static List<({
-    BibleBookMeta book,
-    RegExp standard,
-    RegExp undelimited,
-    RegExp chapterOnly,
-  })>? _aliasPatterns;
+  static List<
+    ({
+      BibleBookMeta book,
+      RegExp standard,
+      RegExp undelimited,
+      RegExp chapterOnly,
+    })
+  >?
+  _aliasPatterns;
 
-  static List<({
-    BibleBookMeta book,
-    RegExp standard,
-    RegExp undelimited,
-    RegExp chapterOnly,
-  })> get _refPatterns {
+  static List<
+    ({
+      BibleBookMeta book,
+      RegExp standard,
+      RegExp undelimited,
+      RegExp chapterOnly,
+    })
+  >
+  get _refPatterns {
     var patterns = _aliasPatterns;
     if (patterns == null) {
       patterns = [
@@ -460,37 +463,20 @@ class BibleSpeechParser {
   ///
   /// [recentSegments] should be the last N raw transcript strings (oldest
   /// first). A window of 3–5 segments is recommended.
+  ///
+  /// Runs the full detection exactly once, on the joined window: every
+  /// per-segment and adjacent-pair text is a contiguous substring of that
+  /// join, so re-running the ~20 normalizations + ~280 alias regexes per
+  /// segment/pair only re-scanned text already covered (N+2 full sweeps per
+  /// utterance). Callers dedupe references downstream, so the collapsed
+  /// passes cost nothing but CPU.
   static List<DetectedCitation> detectBibleReferencesFromWindow(
     List<String> recentSegments, {
     BibleTestamentFilter testament = BibleTestamentFilter.all,
   }) {
     if (recentSegments.isEmpty) return [];
 
-    final Set<String> seen = {};
-    final List<DetectedCitation> results = [];
-
-    // 1. Try each individual segment first (normal case).
-    for (final seg in recentSegments) {
-      for (final d in detectBibleReferences(seg, testament: testament)) {
-        if (seen.add(d.reference)) results.add(d);
-      }
-    }
-
-    // 2. Try the concatenated window to catch cross-line citations.
     final window = recentSegments.join(' ');
-    for (final d in detectBibleReferences(window, testament: testament)) {
-      if (seen.add(d.reference)) results.add(d);
-    }
-
-    // 3. Also try pairs of adjacent segments (book on one line, numbers on
-    //    next) for extra robustness.
-    for (int i = 0; i < recentSegments.length - 1; i++) {
-      final pair = '${recentSegments[i]} ${recentSegments[i + 1]}';
-      for (final d in detectBibleReferences(pair, testament: testament)) {
-        if (seen.add(d.reference)) results.add(d);
-      }
-    }
-
-    return results;
+    return detectBibleReferences(window, testament: testament);
   }
 }
