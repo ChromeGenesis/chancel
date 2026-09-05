@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
@@ -72,6 +73,11 @@ const String kSongTrigramSql = '''
 /// depth while dominating parse cost.
 const int kMaxParsedRows = 100;
 
+/// Rows re-scored in Dart out of the SQL-ordered window. SQL has already
+/// applied the relevance hierarchy, so only the head benefits from the
+/// Dart ranker's finer scoring; the rest ships as-is.
+const int kMaxReRankedRows = 30;
+
 /// Builds the lazy trigram FTS twin used for fuzzy/typo fallback searches.
 /// Runs once per database file inside the worker isolate so the UI never
 /// blocks on it.
@@ -98,6 +104,29 @@ String? trigramMatchFor(List<String> rawTokens) {
   return tokens.map((t) => '"$t"').join(' ');
 }
 
+/// Wire format for search results crossing back to the main isolate: the raw
+/// sections JSON string travels instead of parsed section lists, roughly
+/// halving the per-keystroke copy volume through the SendPort.
+Map<String, dynamic> songToWire(SongItem s) => {
+  'id': s.id,
+  'title': s.title,
+  'artist': s.artist,
+  'key': s.key,
+  'ccli': s.ccli,
+  'category': s.category,
+  'sections_json': json.encode(s.sections.map((x) => x.toJson()).toList()),
+};
+
+Map<String, dynamic> _dbRowToWire(Map<dynamic, dynamic> row) => {
+  'id': row['id'] as String,
+  'title': row['title'] as String,
+  'artist': row['artist'] as String? ?? '',
+  'key': row['key'] as String? ?? 'C',
+  'ccli': row['ccli'] as String? ?? '',
+  'category': row['category'] as String? ?? 'Worship',
+  'sections_json': row['sections_json'] as String,
+};
+
 /// Persistent background worker isolate for SQLite FTS5 and custom song searches.
 ///
 /// Spun up once when [SongEngine] initializes.
@@ -108,7 +137,7 @@ class SongSearchWorker {
     name: 'SongSearchWorker',
     workerEntry: _workerEntry,
     parseResults: (rawList) => rawList
-        .map((e) => SongItem.fromJson(Map<String, dynamic>.from(e as Map)))
+        .map((e) => SongItem.fromSearchWire(Map<String, dynamic>.from(e as Map)))
         .toList(),
   );
 
@@ -224,14 +253,14 @@ class SongSearchWorker {
             if (query.isEmpty) {
               replyPort?.send({
                 'id': id,
-                'results': customSongs.map((s) => s.toJson()).toList(),
+                'results': customSongs.map(songToWire).toList(),
               });
             } else {
               final ranked =
                   SongSearchRanker.rankSongs(customSongs, query, usage: usageCounts);
               replyPort?.send({
                 'id': id,
-                'results': ranked.map((s) => s.toJson()).toList(),
+                'results': ranked.map(songToWire).toList(),
               });
             }
             return;
@@ -243,10 +272,11 @@ class SongSearchWorker {
           }
 
           final qPrep = SongSearchRanker.prepareQuery(query);
-          final candidates = <SongItem>[];
+          // Custom songs matching the query are pre-scored here and join the
+          // head of the re-rank window.
+          final headItems = <SongItem>[];
           final matchedIds = <String>{};
 
-          // 1. Gather custom songs matching query
           for (final s in customSongs) {
             final score = SongSearchRanker.scoreSong(
               title: s.title,
@@ -257,13 +287,14 @@ class SongSearchWorker {
               evalTokens: qPrep.evalTokens,
             );
             if (score > 0) {
-              candidates.add(s);
+              headItems.add(s);
               matchedIds.add(s.id);
             }
           }
 
-          // 2. Query SQLite FTS5 — ranking happens in SQL; parse only the
-          // head of the ordered window.
+          // SQL rows: sections are decoded only for the Dart re-rank head;
+          // the tail crosses back as raw sections_json with no parsing.
+          final tailWire = <Map<String, dynamic>>[];
           if (db != null && qPrep.ftsTokens.isNotEmpty) {
             ResultSet? ftsRows;
             try {
@@ -286,19 +317,28 @@ class SongSearchWorker {
               Logger.warning('Song FTS search failed: $e');
             }
 
-            for (final row in (ftsRows ?? const []).take(kMaxParsedRows)) {
+            for (final row in (ftsRows ?? const [])) {
               final songId = row['id'] as String;
               if (matchedIds.contains(songId)) continue;
               matchedIds.add(songId);
-              candidates.add(SongItem.fromDbRow(row));
+              if (headItems.length < kMaxReRankedRows) {
+                headItems.add(SongItem.fromDbRow(row));
+              } else {
+                tailWire.add(_dbRowToWire(row));
+              }
             }
           }
 
-          final ranked =
-              SongSearchRanker.rankSongs(candidates, query, usage: usageCounts);
+          final ranked = SongSearchRanker.rankSongs(
+            headItems,
+            query,
+            usage: usageCounts,
+            qPrep: qPrep,
+            cap: kMaxReRankedRows,
+          );
           replyPort?.send({
             'id': id,
-            'results': ranked.map((s) => s.toJson()).toList(),
+            'results': [...ranked.map(songToWire), ...tailWire],
           });
         } catch (e) {
           replyPort?.send({'id': id, 'error': '$e'});

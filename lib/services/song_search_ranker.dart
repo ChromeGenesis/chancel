@@ -1,6 +1,16 @@
 import 'dart:collection';
 import '../models/models.dart';
 
+/// Prepared query tokens produced by [SongSearchRanker.prepareQuery]; pass it
+/// back into [SongSearchRanker.rankSongs] to avoid preparing the same query
+/// twice per search.
+typedef PreparedSongQuery = ({
+  String queryLower,
+  List<String> rawTokens,
+  List<String> evalTokens,
+  String ftsTokens,
+});
+
 /// Single Source of Truth (SSOT) for song relevance ranking across Rhema.
 ///
 /// Ensures Title and Artist/Writer matches take strict priority over verse/chorus lyrics,
@@ -132,12 +142,7 @@ abstract final class SongSearchRanker {
   }
 
   /// Tokenizes and prepares a query for ranking and SQLite FTS5 searches.
-  static ({
-    String queryLower,
-    List<String> rawTokens,
-    List<String> evalTokens,
-    String ftsTokens,
-  }) prepareQuery(String query) {
+  static PreparedSongQuery prepareQuery(String query) {
     final clean = query.trim();
     final normalized = normalizeDiacritics(clean);
     final queryLower = normalized.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -354,19 +359,35 @@ abstract final class SongSearchRanker {
     Iterable<SongItem> songs,
     String query, {
     Map<String, ({int count, int lastUsed})>? usage,
+    PreparedSongQuery? qPrep,
+    int cap = 0,
   }) {
-    final qPrep = prepareQuery(query);
-    if (qPrep.queryLower.isEmpty) return songs.toList();
+    final prep = qPrep ?? prepareQuery(query);
+    if (prep.queryLower.isEmpty) return songs.toList();
+
+    // With [cap] > 0 only the head of an already SQL-ordered candidate window
+    // is re-scored in Dart; the tail keeps its SQL order untouched. SQL has
+    // applied the same relevance hierarchy, so re-scoring the whole window
+    // just duplicates work per keystroke.
+    final List<SongItem> head;
+    final List<SongItem> tail;
+    if (cap > 0) {
+      head = songs.take(cap).toList();
+      tail = songs.skip(cap).toList();
+    } else {
+      head = songs.toList();
+      tail = const [];
+    }
 
     final scored = <({SongItem song, double score})>[];
-    for (final song in songs) {
+    for (final song in head) {
       final score = scoreSong(
         title: song.title,
         artist: song.artist,
         sections: song.sections,
-        queryLower: qPrep.queryLower,
-        rawTokens: qPrep.rawTokens,
-        evalTokens: qPrep.evalTokens,
+        queryLower: prep.queryLower,
+        rawTokens: prep.rawTokens,
+        evalTokens: prep.evalTokens,
       );
       if (score > 0) {
         scored.add((song: song, score: score));
@@ -382,7 +403,7 @@ abstract final class SongSearchRanker {
       return (usage?[b.song.id]?.lastUsed ?? 0)
           .compareTo(usage?[a.song.id]?.lastUsed ?? 0);
     });
-    return scored.map((item) => item.song).toList();
+    return [...scored.map((item) => item.song), ...tail];
   }
 
   static final LinkedHashMap<String, LyricMatchResult?> _lyricMatchCache = LinkedHashMap();

@@ -33,6 +33,18 @@ class SongsViewState extends State<SongsView> {
   final ScrollController _listController = ScrollController();
   final Map<int, GlobalKey> _tileKeys = {};
 
+  // Precomputed lyric-match rows per search batch (#27): each visible tile
+  // reads its match from here instead of walking every section/line per
+  // rebuild on the UI thread.
+  final Map<String, LyricMatchResult?> _lyricMatches = {};
+
+  // Narrow sync listener (#26): the view only renders the live song slide,
+  // so it rebuilds when that signature changes — not on every 4 Hz
+  // DisplaySyncService notification (video progress, transport, etc.).
+  late final _SongLiveSelector _songLiveSelector = _SongLiveSelector(
+    DisplaySyncService.instance,
+  );
+
   String _selectedFilter = 'all'; // 'all' | 'custom'
   List<SongItem> _filteredSongs = [];
   int _filterSeq = 0;
@@ -137,6 +149,7 @@ class SongsViewState extends State<SongsView> {
     if (query.isEmpty) {
       setState(() {
         _tileKeys.clear();
+        _lyricMatches.clear();
         _filteredSongs = _selectedFilter == 'custom'
             ? List.from(_songEngine.customSongs)
             : List.from(_songEngine.songs);
@@ -152,6 +165,10 @@ class SongsViewState extends State<SongsView> {
         setState(() {
           _tileKeys.clear();
           _filteredSongs = results;
+          _lyricMatches.clear();
+          for (final s in results) {
+            _lyricMatches[s.id] = SongSearchRanker.findBestLyricMatch(s, query);
+          }
         });
         if (results.isNotEmpty &&
             (widget.selectedSong == null ||
@@ -317,6 +334,7 @@ class SongsViewState extends State<SongsView> {
   void dispose() {
     _searchController.dispose();
     _listController.dispose();
+    _songLiveSelector.dispose();
     super.dispose();
   }
 
@@ -326,7 +344,7 @@ class SongsViewState extends State<SongsView> {
     final colors = context.colors;
 
     return ListenableBuilder(
-      listenable: displaySync,
+      listenable: _songLiveSelector,
       builder: (context, _) {
         return Row(
           children: [
@@ -425,6 +443,7 @@ class SongsViewState extends State<SongsView> {
                                 song: song,
                                 isSelected: widget.selectedSong?.id == song.id,
                                 searchQuery: _searchController.text,
+                                lyricMatch: _lyricMatches[song.id],
                                 onTap: () => widget.onSelectSong(song),
                                 onDoubleTap: () => _projectSongLive(song),
                                 onEdit: isCustom
@@ -660,5 +679,35 @@ class SongsViewState extends State<SongsView> {
         );
       },
     );
+  }
+}
+
+/// ChangeNotifier that forwards only the DisplaySyncService notifications
+/// that change what SongsView renders — the live content type or the active
+/// song slide (songId / slideIndex). Everything else (video progress ticks,
+/// transport flags, theme payloads) is swallowed.
+class _SongLiveSelector extends ChangeNotifier {
+  final DisplaySyncService _sync;
+  String _signature = '';
+
+  _SongLiveSelector(this._sync) {
+    _sync.addListener(_onSyncChanged);
+  }
+
+  void _onSyncChanged() {
+    final state = _sync.state;
+    final slide = state.activeSongSlide;
+    final signature =
+        '${state.contentType.name}|${state.isLive}|${slide?.songId}|${slide?.slideIndex}';
+    if (signature != _signature) {
+      _signature = signature;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sync.removeListener(_onSyncChanged);
+    super.dispose();
   }
 }

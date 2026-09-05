@@ -13,6 +13,11 @@ class SongListTile extends StatefulWidget {
   final SongItem song;
   final bool isSelected;
   final String? searchQuery;
+
+  /// Precomputed lyric-match row, supplied by the caller per search batch.
+  /// When null and a [searchQuery] is present, the tile falls back to
+  /// computing it on demand.
+  final LyricMatchResult? lyricMatch;
   final VoidCallback onTap;
   final VoidCallback? onDoubleTap;
   final VoidCallback? onEdit;
@@ -23,6 +28,7 @@ class SongListTile extends StatefulWidget {
     required this.song,
     required this.isSelected,
     this.searchQuery,
+    this.lyricMatch,
     required this.onTap,
     this.onDoubleTap,
     this.onEdit,
@@ -92,9 +98,11 @@ class _SongListTileState extends State<SongListTile> {
 
     final border = widget.isSelected ? colors.goldPrimary : colors.borderSubtle;
 
-    final lyricMatch = (widget.searchQuery != null && widget.searchQuery!.trim().isNotEmpty)
-        ? SongSearchRanker.findBestLyricMatch(widget.song, widget.searchQuery!)
-        : null;
+    final lyricMatch =
+        widget.lyricMatch ??
+        ((widget.searchQuery != null && widget.searchQuery!.trim().isNotEmpty)
+            ? SongSearchRanker.findBestLyricMatch(widget.song, widget.searchQuery!)
+            : null);
 
     final tile = Padding(
       padding: const EdgeInsets.only(bottom: 5),

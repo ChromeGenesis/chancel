@@ -165,6 +165,9 @@ abstract final class SearchConfidenceScorer {
 /// Owns verse *content* search: the inverted-index keyword search, the
 /// speech→citation detection pipeline, and the spoken-utterance heuristics.
 class _BibleSearch {
+  /// Monotonic sequence for typing-path searches; a newer search supersedes
+  /// any older one still waiting on the serial vector worker (#22).
+  static int _typingSearchSeq = 0;
   /// Searches verse *content* against spoken transcript segments using
   /// the intent-ranked confidence tiers.
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
@@ -352,11 +355,13 @@ class _BibleSearch {
 
     // ── 3. SEMANTIC ONNX VECTOR SEARCH (Tier 5: 3,000 – 6,000) ───────────
     // Fills in natural language paraphrases and conceptual stories.
-    for (final rawPhrase in candidatePhrases) {
-      final phrase = rawPhrase.trim();
-      if (phrase.length < minPhraseLength) continue;
+    // One full-corpus vector scan per utterance unit (the joined text),
+    // not one per candidate phrase — each scan is a serialized
+    // 11.9M-MAC inference over the whole corpus (~100–450 ms).
+    final semanticQuery = unit.join(' ').trim();
+    if (semanticQuery.length >= minPhraseLength) {
       final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
-        phrase,
+        semanticQuery,
         topK: 5,
         minScore: 0.52,
       );
@@ -364,7 +369,7 @@ class _BibleSearch {
         final score = SearchConfidenceScorer.scoreSemanticVector(
           cosineSimilarity: m.score,
         );
-        addMatch(m.reference, phrase, score);
+        addMatch(m.reference, semanticQuery, score);
       }
     }
 
@@ -542,7 +547,9 @@ class _BibleSearch {
 
     for (int i = 0; i < verses.length; i++) {
       final verse = verses[i];
-      final lowerText = BibleEngine.normalizeSpokenWords(verse.text).toLowerCase();
+      // Rank on the raw lowercased text: normalizeSpokenWords per verse
+      // (~25 regex passes) is far too costly at up to 100 verses per search.
+      final lowerText = verse.text.toLowerCase();
       double score = 0.0;
 
       // 1. Verbatim exact phrase check (Tier 2: 8,500 – 9,500)
@@ -753,12 +760,21 @@ class _BibleSearch {
       }
 
       // 5. Semantic Vector Fallback (Tier 5: 3,000 – 6,000)
-      if (results.length < 5 && _BibleVectorSearch.isLoaded && trimmed.length >= 10 && trimmed.contains(' ')) {
+      // Seq-guard: fast typing queues searches serially in the worker;
+      // a newer query supersedes this one, so skip the expensive
+      // full-corpus inference and drop results if superseded mid-flight.
+      final seq = ++_typingSearchSeq;
+      if (results.length < 5 &&
+          _BibleVectorSearch.isLoaded &&
+          trimmed.length >= 10 &&
+          trimmed.contains(' ') &&
+          seq == _typingSearchSeq) {
         final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
           trimmed,
           topK: 10,
           minScore: 0.48,
         );
+        if (seq != _typingSearchSeq) return results;
         for (final m in vectorMatches) {
           final ref = m.reference;
           if (!seenRefs.contains(ref)) {

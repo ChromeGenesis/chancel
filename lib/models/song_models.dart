@@ -148,6 +148,29 @@ class SongItem {
             .toList() ??
         [],
   );
+
+  /// Wire format used by the search worker isolate: the raw sections JSON
+  /// string crosses the SendPort instead of parsed section lists (roughly
+  /// half the copy volume per keystroke), decoded once on receipt.
+  factory SongItem.fromSearchWire(Map<String, dynamic> json) {
+    final rawSections = json['sections_json'] as String?;
+    return SongItem(
+      id: json['id'] ?? '',
+      title: json['title'] ?? '',
+      artist: json['artist'] ?? '',
+      key: json['key'] ?? 'C',
+      ccli: json['ccli'] ?? '',
+      category: json['category'] ?? 'Worship',
+      sections: rawSections != null
+          ? (jsonDecode(rawSections) as List<dynamic>)
+                .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+                .toList()
+          : ((json['sections'] as List<dynamic>?)
+                    ?.map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+                    .toList() ??
+                const []),
+    );
+  }
 }
 
 class LiveSongSlidePayload {
