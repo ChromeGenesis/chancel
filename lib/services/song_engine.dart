@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -22,6 +23,7 @@ class SongEngine {
   static const int _kWorshipSongsDbVersion = 1;
 
   Database? _db;
+  String? _dbPath;
   List<SongItem> _songs = [];
   List<SongItem> _customSongs = [];
   final Map<String, SongItem> _songMap = {};
@@ -151,10 +153,26 @@ class SongEngine {
       }
 
       if (_db != null) {
-        final bundled = _queryInitialBundledSongs();
-        // 3. Add bundled songs from SQLite SSOT
-        for (final s in bundled) {
-          _songMap[s.id] = s;
+        // 3. Add bundled songs from SQLite SSOT. Row + lyric-JSON decoding
+        // runs in a one-shot background isolate — parsing 500 full lyric
+        // sets on the UI isolate stalled startup. SongItem is primitives +
+        // lists, so results deep-copy back (a few MB, once).
+        final dbPath = _dbPath;
+        if (dbPath == null) return;
+        try {
+          final bundled = await Isolate.run(
+            () => _queryBundledSongsInIsolate(dbPath),
+          );
+          for (final s in bundled) {
+            _songMap[s.id] = s;
+          }
+        } catch (e) {
+          // Isolate path failed (shouldn't happen) — correctness over perf:
+          // still load the library, just back on the UI thread.
+          Logger.error('Background bundled-song decode failed: $e');
+          for (final s in _queryBundledSongsOnConnection()) {
+            _songMap[s.id] = s;
+          }
         }
       }
 
@@ -179,6 +197,7 @@ class SongEngine {
     try {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/worship_songs.db');
+      _dbPath = dbFile.path;
       final stampFile = File('${dbFile.path}.stamp');
 
       // Fast path: a stamp written by a previous launch proves the local copy
@@ -266,14 +285,28 @@ class SongEngine {
     }
   }
 
-  List<SongItem> _queryInitialBundledSongs({int limit = 500}) {
+  /// Decodes bundled song rows (full lyric JSON) off the UI isolate. Opens
+  /// its own read-only connection, mirroring the bible engine's index build.
+  static List<SongItem> _queryBundledSongsInIsolate(String dbPath) {
+    final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
+    try {
+      final ResultSet result = db.select(
+        'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+      );
+      return result.map((row) => SongItem.fromDbRow(row)).toList();
+    } finally {
+      db.close();
+    }
+  }
+
+  /// UI-thread fallback for the isolate decode (rare failure path only).
+  List<SongItem> _queryBundledSongsOnConnection() {
     if (_db == null) return [];
     try {
       final ResultSet result = _db!.select(
-        'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT ?',
-        [limit],
+        'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+        [],
       );
-
       return result.map((row) => SongItem.fromDbRow(row)).toList();
     } catch (e) {
       Logger.error('Error querying bundled songs: $e');
