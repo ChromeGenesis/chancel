@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
@@ -10,7 +11,10 @@ import '../../widgets/splash_editor_modal.dart';
 
 class OperatorHeader extends StatefulWidget {
   final bool isListening;
-  final double audioLevel;
+
+  /// Live mic input level (0..1). A ValueListenable so the 10–30 Hz PCM
+  /// volume ticks rebuild only the equalizer bars, never the whole header.
+  final ValueListenable<double> audioLevel;
   final VoidCallback onToggleListening;
   final VoidCallback onLaunchProjector;
   final bool isProjectorActive;
@@ -56,7 +60,9 @@ class _OperatorHeaderState extends State<OperatorHeader> {
     final churchSplash = _displaySync.state.churchSplash;
     final active =
         store.byId(churchSplash.id) ??
-        (store.templates.isNotEmpty ? store.templates.first : ChurchSplashInfo());
+        (store.templates.isNotEmpty
+            ? store.templates.first
+            : ChurchSplashInfo());
     SplashEditorModal.show(
       context,
       initialSplash: active,
@@ -183,10 +189,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
             children: [
               // Splash Screen Toggle (F4) & Secondary Tap to Configure
               GlassButton(
-                icon: const Icon(
-                  Icons.water_drop,
-                  size: 14,
-                ),
+                icon: const Icon(Icons.water_drop, size: 14),
                 label: isSplashActive ? 'SPLASH ON' : 'SPLASH (F4)',
                 isPrimary: isSplashActive,
                 tooltip: isSplashActive
@@ -212,10 +215,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
 
               // Preview Mode Toggle (F6) — preview locally without broadcasting to projector
               GlassButton(
-                icon: const Icon(
-                  Icons.tv_off_rounded,
-                  size: 14,
-                ),
+                icon: const Icon(Icons.tv_off_rounded, size: 14),
                 label: _displaySync.previewMode
                     ? 'PREVIEWING (F6)'
                     : 'PREVIEW (F6)',
@@ -246,7 +246,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
 /// and breathe gently while connected-but-silent (e.g. during handshake).
 class _MicControl extends StatefulWidget {
   final bool isListening;
-  final double audioLevel;
+  final ValueListenable<double> audioLevel;
   final VoidCallback onPressed;
 
   const _MicControl({
@@ -289,7 +289,6 @@ class _MicControlState extends State<_MicControl>
   Widget build(BuildContext context) {
     final colors = context.colors;
     final listening = widget.isListening;
-    final level = widget.audioLevel.clamp(0.0, 1.0);
 
     return Row(
       children: [
@@ -382,48 +381,57 @@ class _MicControlState extends State<_MicControl>
           SizedBox(
             width: 64,
             height: 26,
-            child: AnimatedBuilder(
-              animation: _pulse,
-              builder: (ctx, _) {
-                final t = _pulse.value; // 0..1, looping while listening
-                final isIdle = level <= 0.001;
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (var i = 0; i < _barScales.length; i++)
-                      Container(
-                        width: 5,
-                        height: isIdle
-                            ? 3.5 +
-                                  6.5 *
-                                      (0.5 +
-                                          0.5 *
-                                              math.sin(
-                                                2 * math.pi * t + i * 1.15,
-                                              ))
-                            : (3 + 19 * level * _barScales[i]).clamp(3.0, 24.0),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [
-                              colors.goldPrimary.withAlpha(170),
-                              colors.roseDanger,
+            // Level updates arrive at 10–30 Hz; ValueListenableBuilder keeps
+            // them scoped to the bars (the pulse loop rebuilds them anyway).
+            child: ValueListenableBuilder<double>(
+              valueListenable: widget.audioLevel,
+              builder: (ctx, rawLevel, _) => AnimatedBuilder(
+                animation: _pulse,
+                builder: (ctx, _) {
+                  final t = _pulse.value; // 0..1, looping while listening
+                  final level = rawLevel.clamp(0.0, 1.0);
+                  final isIdle = level <= 0.001;
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (var i = 0; i < _barScales.length; i++)
+                        Container(
+                          width: 5,
+                          height: isIdle
+                              ? 3.5 +
+                                    6.5 *
+                                        (0.5 +
+                                            0.5 *
+                                                math.sin(
+                                                  2 * math.pi * t + i * 1.15,
+                                                ))
+                              : (3 + 19 * level * _barScales[i]).clamp(
+                                  3.0,
+                                  24.0,
+                                ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [
+                                colors.goldPrimary.withAlpha(170),
+                                colors.roseDanger,
+                              ],
+                            ),
+                            borderRadius: BorderRadius.circular(3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: colors.roseDanger.withAlpha(70),
+                                blurRadius: 4,
+                              ),
                             ],
                           ),
-                          borderRadius: BorderRadius.circular(3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.roseDanger.withAlpha(70),
-                              blurRadius: 4,
-                            ),
-                          ],
                         ),
-                      ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ],

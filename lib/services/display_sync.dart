@@ -31,6 +31,15 @@ class DisplaySyncService extends ChangeNotifier {
   int _stateGeneration = 0;
   int get stateGeneration => _stateGeneration;
 
+  /// Live video transport position (~4 Hz from the projector). Kept OUT of
+  /// [DisplayState] on purpose: routing progress ticks through a commit would
+  /// copyWith + bump the generation + notifyListeners + broadcast JSON 4×/s,
+  /// rebuilding the entire operator window to move a scrubber. Transport
+  /// widgets listen to this notifier directly instead.
+  final ValueNotifier<VideoProgress> videoProgress = ValueNotifier(
+    const VideoProgress(),
+  );
+
   bool get previewMode => _previewMode;
 
   /// The real, projector-facing state — unaffected by preview mode. Used by
@@ -132,8 +141,9 @@ class DisplaySyncService extends ChangeNotifier {
               .timeout(const Duration(milliseconds: 1500))
               .then(
                 (_) {},
-                onError: (Object e) =>
-                    Logger.error('Display broadcast to ${wc.windowId} failed: $e'),
+                onError: (Object e) => Logger.error(
+                  'Display broadcast to ${wc.windowId} failed: $e',
+                ),
               ),
         );
       }
@@ -166,7 +176,10 @@ class DisplaySyncService extends ChangeNotifier {
 
   /// Updates the cached active scripture payload without switching the live
   /// content type if another presentation (e.g. splash, song, countdown) is currently on air.
-  void updateActiveScripture(VerseItem verse, {List<InterlinearWordData>? words}) {
+  void updateActiveScripture(
+    VerseItem verse, {
+    List<InterlinearWordData>? words,
+  }) {
     if (_target.contentType == ContentType.scripture) {
       if (words != null && words.isNotEmpty) {
         setLiveVerseWithInterlinear(verse, showInterlinear: true, words: words);
@@ -175,10 +188,7 @@ class DisplaySyncService extends ChangeNotifier {
       }
     } else {
       _commit(
-        _target.copyWith(
-          activeScripture: verse,
-          interlinearWords: words,
-        ),
+        _target.copyWith(activeScripture: verse, interlinearWords: words),
       );
     }
   }
@@ -256,12 +266,7 @@ class DisplaySyncService extends ChangeNotifier {
       await setLiveVerseWithInterlinear(verse, showInterlinear: true);
     } else {
       // Turning OFF — clear interlinear data
-      _commit(
-        _target.copyWith(
-          showInterlinear: false,
-          clearInterlinear: true,
-        ),
-      );
+      _commit(_target.copyWith(showInterlinear: false, clearInterlinear: true));
     }
   }
 
@@ -297,7 +302,10 @@ class DisplaySyncService extends ChangeNotifier {
       ),
     );
     if (song.sections.isEmpty) return;
-    final nextIdx = (current.slideIndex + delta).clamp(0, song.sections.length - 1);
+    final nextIdx = (current.slideIndex + delta).clamp(
+      0,
+      song.sections.length - 1,
+    );
     if (nextIdx == current.slideIndex) return;
     final nextSection = song.sections[nextIdx];
     setLiveSongSlide(
@@ -347,6 +355,7 @@ class DisplaySyncService extends ChangeNotifier {
   /// Plays a video full-screen on the projector.
   void setLiveVideo(String path) {
     MediaEngine.instance.addVideo(path);
+    videoProgress.value = const VideoProgress(isPlaying: true);
     _commit(
       _target.copyWith(
         contentType: ContentType.video,
@@ -462,7 +471,11 @@ class DisplaySyncService extends ChangeNotifier {
         !_target.isClear) {
       if (_preSplashState != null) {
         _commit(
-          _preSplashState!.copyWith(isLive: true, isBlack: false, isClear: false),
+          _preSplashState!.copyWith(
+            isLive: true,
+            isBlack: false,
+            isClear: false,
+          ),
         );
         if (_preSplashState!.contentType == ContentType.video) {
           sendVideoCommand('video_play');
@@ -508,7 +521,9 @@ class DisplaySyncService extends ChangeNotifier {
     final currentId = _target.churchSplash.id;
     int idx = templates.indexWhere((t) => t.id == currentId);
     if (idx == -1) {
-      idx = templates.indexWhere((t) => t.template == _target.churchSplash.template);
+      idx = templates.indexWhere(
+        (t) => t.template == _target.churchSplash.template,
+      );
     }
     final nextIdx = idx == -1 ? 0 : (idx + 1) % templates.length;
     updateChurchSplash(templates[nextIdx]);
@@ -525,7 +540,9 @@ class DisplaySyncService extends ChangeNotifier {
     final currentId = _target.churchSplash.id;
     int idx = templates.indexWhere((t) => t.id == currentId);
     if (idx == -1) {
-      idx = templates.indexWhere((t) => t.template == _target.churchSplash.template);
+      idx = templates.indexWhere(
+        (t) => t.template == _target.churchSplash.template,
+      );
     }
     final prevIdx = idx <= 0 ? templates.length - 1 : idx - 1;
     updateChurchSplash(templates[prevIdx]);
@@ -568,27 +585,32 @@ class DisplaySyncService extends ChangeNotifier {
 
   void playVideo() {
     _commit(_target.copyWith(isVideoPlaying: true));
+    _syncProgressNotifier(isPlaying: true);
     sendVideoCommand('video_play');
   }
 
   void pauseVideo() {
     _commit(_target.copyWith(isVideoPlaying: false));
+    _syncProgressNotifier(isPlaying: false);
     sendVideoCommand('video_pause');
   }
 
   void toggleVideoPlay() {
     final next = !_target.isVideoPlaying;
     _commit(_target.copyWith(isVideoPlaying: next));
+    _syncProgressNotifier(isPlaying: next);
     sendVideoCommand('video_toggle');
   }
 
   void seekVideo(Duration position) {
     _commit(_target.copyWith(videoPositionMs: position.inMilliseconds));
+    _syncProgressNotifier(positionMs: position.inMilliseconds);
     sendVideoCommand('video_seek', {'positionMs': position.inMilliseconds});
   }
 
   void restartVideo() {
     _commit(_target.copyWith(videoPositionMs: 0, isVideoPlaying: true));
+    _syncProgressNotifier(positionMs: 0, isPlaying: true);
     sendVideoCommand('video_restart');
   }
 
@@ -612,6 +634,7 @@ class DisplaySyncService extends ChangeNotifier {
 
   void stopVideo() {
     sendVideoCommand('video_stop');
+    _syncProgressNotifier(positionMs: 0, isPlaying: false);
     _commit(
       _target.copyWith(
         isVideoPlaying: false,
@@ -622,22 +645,32 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
-  /// Called when the projector reports playback position / duration back to
-  /// the main window over IPC.
-  void updateVideoProgress(int positionMs, int durationMs, {bool? isPlaying}) {
-    final cur = _target;
-    if (cur.contentType != ContentType.video) return;
-    final updated = cur.copyWith(
-      videoPositionMs: positionMs,
-      videoDurationMs: durationMs,
-      isVideoPlaying: isPlaying ?? cur.isVideoPlaying,
+  /// Patches the [videoProgress] notifier after a transport command so the
+  /// UI reflects the command immediately instead of waiting for the
+  /// projector's next 4 Hz report.
+  void _syncProgressNotifier({int? positionMs, bool? isPlaying}) {
+    final prev = videoProgress.value;
+    videoProgress.value = VideoProgress(
+      positionMs: positionMs ?? prev.positionMs,
+      durationMs: prev.durationMs,
+      isPlaying: isPlaying ?? prev.isPlaying,
     );
-    if (_previewMode) {
-      _previewState = updated;
-      notifyListeners();
-    } else {
-      _state = updated;
-      _stateGeneration++; notifyListeners();
+  }
+
+  /// Called when the projector reports playback position / duration back to
+  /// the main window over IPC (or the in-monitor preview player reports).
+  /// Updates only the [videoProgress] notifier — a play/pause flip is the one
+  /// piece that is real state, so it still commits (rare).
+  void updateVideoProgress(int positionMs, int durationMs, {bool? isPlaying}) {
+    if (_target.contentType != ContentType.video) return;
+    videoProgress.value = VideoProgress(
+      positionMs: positionMs,
+      durationMs: durationMs,
+      isPlaying: isPlaying ?? videoProgress.value.isPlaying,
+    );
+    final playing = isPlaying;
+    if (playing != null && playing != _target.isVideoPlaying) {
+      _commit(_target.copyWith(isVideoPlaying: playing));
     }
   }
 

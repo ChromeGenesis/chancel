@@ -109,7 +109,8 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
               ? const MediaEmptyState(
                   icon: Icons.videocam_outlined,
                   title: 'No videos in library',
-                  subtitle: 'Click "Import Video" above to add videos to your deck',
+                  subtitle:
+                      'Click "Import Video" above to add videos to your deck',
                 )
               : GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -130,11 +131,9 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                     final extension = path.contains('.')
                         ? path.split('.').last.toUpperCase()
                         : 'VIDEO';
-                    final posMs = isLive ? state.videoPositionMs : 0;
-                    final durMs = isLive ? state.videoDurationMs : 0;
-                    final progress = durMs > 0 ? (posMs / durMs).clamp(0.0, 1.0) : 0.0;
-
-                    final thumbPath = _thumbnailManager.getCachedThumbnail(path);
+                    final thumbPath = _thumbnailManager.getCachedThumbnail(
+                      path,
+                    );
                     if (thumbPath == null) {
                       _thumbnailManager.getOrGenerateThumbnail(path);
                     }
@@ -149,17 +148,15 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       imagePath: path,
                     );
 
-                    return Draggable<MediaItem>(
-                      data: mediaItem,
-                      feedback: Material(
-                        color: Colors.transparent,
-                        child: ScheduleDragFeedback(
-                          icon: Icons.videocam_outlined,
-                          title: fileName,
-                          color: colors.primary,
-                        ),
-                      ),
-                      child: VideoCardItem(
+                    // The live card's position/progress ticks at 4 Hz — listen
+                    // to the progress notifier instead of rebuilding the grid.
+                    Widget buildCard(VideoProgress vp) {
+                      final posMs = isLive ? vp.positionMs : 0;
+                      final durMs = isLive ? vp.durationMs : 0;
+                      final progress = durMs > 0
+                          ? (posMs / durMs).clamp(0.0, 1.0)
+                          : 0.0;
+                      return VideoCardItem(
                         path: path,
                         fileName: fileName,
                         extension: extension,
@@ -188,7 +185,25 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                             _mediaEngine.removeVideo(path);
                           });
                         },
+                      );
+                    }
+
+                    return Draggable<MediaItem>(
+                      data: mediaItem,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: ScheduleDragFeedback(
+                          icon: Icons.videocam_outlined,
+                          title: fileName,
+                          color: colors.primary,
+                        ),
                       ),
+                      child: isLive
+                          ? ValueListenableBuilder<VideoProgress>(
+                              valueListenable: _displaySync.videoProgress,
+                              builder: (context, vp, _) => buildCard(vp),
+                            )
+                          : buildCard(const VideoProgress()),
                     );
                   },
                 ),

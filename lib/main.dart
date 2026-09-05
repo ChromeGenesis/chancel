@@ -119,9 +119,13 @@ void main(List<String> args) async {
           case 'projector_video_seek_relative':
             final args = call.arguments as Map<dynamic, dynamic>? ?? const {};
             final deltaMs = (args['deltaMs'] as num?)?.toInt() ?? 0;
-            final curPos = DisplaySyncService.instance.state.videoPositionMs;
-            final dur = DisplaySyncService.instance.state.videoDurationMs;
-            final target = (curPos + deltaMs).clamp(0, dur > 0 ? dur : 9999999);
+            // Read from the progress notifier — DisplayState.videoPositionMs
+            // only moves on explicit seeks now, not on 4 Hz ticks.
+            final progress = DisplaySyncService.instance.videoProgress.value;
+            final target = (progress.positionMs + deltaMs).clamp(
+              0,
+              progress.durationMs > 0 ? progress.durationMs : 9999999,
+            );
             DisplaySyncService.instance.seekVideo(
               Duration(milliseconds: target),
             );
@@ -153,7 +157,9 @@ void main(List<String> args) async {
 
     windowManager.waitUntilReadyToShow(windowOptions, () async {
       try {
-        await windowManager.setBrightness(AppThemeService.instance.resolvedBrightness);
+        await windowManager.setBrightness(
+          AppThemeService.instance.resolvedBrightness,
+        );
       } catch (_) {}
       await windowManager.show();
       // Intercept the close event so onWindowClose() runs DisplayService teardown before exit

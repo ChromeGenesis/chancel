@@ -53,9 +53,12 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // AI Speech State
   bool _isListening = false;
   int _snackTestIndex = 0;
-  double _audioLevel = 0.0;
+  // Mic meter + interim transcript tick at 10–30 Hz while listening — kept in
+  // ValueNotifiers so only the meter / speech-strip widgets rebuild, never the
+  // whole console (root setState here would rebuild all 5 IndexedStack tabs).
+  final ValueNotifier<double> _micLevel = ValueNotifier(0.0);
   final List<TranscriptItem> _transcriptHistory = [];
-  String _currentInterim = '';
+  final ValueNotifier<String> _currentInterim = ValueNotifier('');
   BibleTestamentFilter _aiTestamentFilter = BibleTestamentFilter.all;
   DeepgramLiveService? _liveService;
   // Owns the citation-detection pipeline (rolling window, LLM correction
@@ -103,8 +106,11 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     windowManager.addListener(this);
     _activeTranslation = _settings.defaultTranslation;
     final activeSongId = _displaySync.state.activeSongSlide?.songId;
-    final activeSong = activeSongId != null ? _songEngine.getSongById(activeSongId) : null;
-    _selectedSong = activeSong ??
+    final activeSong = activeSongId != null
+        ? _songEngine.getSongById(activeSongId)
+        : null;
+    _selectedSong =
+        activeSong ??
         (_songEngine.songs.isNotEmpty ? _songEngine.songs.first : null);
     _settings.addListener(_onSettingsUpdate);
     _displayService.addListener(_onDisplayUpdate);
@@ -202,6 +208,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _songsSearchFocusNode.dispose();
     _serviceDeckSearchFocusNode.dispose();
     _mediaSearchFocusNode.dispose();
+    _micLevel.dispose();
+    _currentInterim.dispose();
     super.dispose();
   }
 
@@ -271,13 +279,22 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     );
     if (isStrongs) {
       final words = await BibleInterlinear.getVerseInterlinear(
-        updatedVerse.book, updatedVerse.chapter, updatedVerse.verse,
+        updatedVerse.book,
+        updatedVerse.chapter,
+        updatedVerse.verse,
       );
-      final data = words.map((w) => InterlinearWordData(
-        original: w.original, strongs: w.strongs,
-        english: w.english, definition: w.definition,
-        parsing: w.parsing, isHebrew: w.isHebrew,
-      )).toList();
+      final data = words
+          .map(
+            (w) => InterlinearWordData(
+              original: w.original,
+              strongs: w.strongs,
+              english: w.english,
+              definition: w.definition,
+              parsing: w.parsing,
+              isHebrew: w.isHebrew,
+            ),
+          )
+          .toList();
       _displaySync.updateActiveScripture(updatedVerse, words: data);
     } else {
       _displaySync.updateActiveScripture(updatedVerse);
@@ -304,23 +321,38 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (_isStrongs) {
       // Tag with KJV S for display decisions.
       verseToPush = VerseItem(
-        reference: verseToPush.reference, book: verseToPush.book,
-        chapter: verseToPush.chapter, verse: verseToPush.verse,
-        text: verseToPush.text, translation: 'KJV S',
+        reference: verseToPush.reference,
+        book: verseToPush.book,
+        chapter: verseToPush.chapter,
+        verse: verseToPush.verse,
+        text: verseToPush.text,
+        translation: 'KJV S',
       );
       final words = await BibleInterlinear.getVerseInterlinear(
-        verseToPush.book, verseToPush.chapter, verseToPush.verse,
+        verseToPush.book,
+        verseToPush.chapter,
+        verseToPush.verse,
       );
-      final key = '${verseToPush.book}|${verseToPush.chapter}|${verseToPush.verse}';
+      final key =
+          '${verseToPush.book}|${verseToPush.chapter}|${verseToPush.verse}';
       _interlinearCache[key] = words;
       if (mounted) setState(() {});
-      final data = words.map((w) => InterlinearWordData(
-        original: w.original, strongs: w.strongs,
-        english: w.english, definition: w.definition,
-        parsing: w.parsing, isHebrew: w.isHebrew,
-      )).toList();
+      final data = words
+          .map(
+            (w) => InterlinearWordData(
+              original: w.original,
+              strongs: w.strongs,
+              english: w.english,
+              definition: w.definition,
+              parsing: w.parsing,
+              isHebrew: w.isHebrew,
+            ),
+          )
+          .toList();
       await _displaySync.setLiveVerseWithInterlinear(
-        verseToPush, showInterlinear: true, words: data,
+        verseToPush,
+        showInterlinear: true,
+        words: data,
       );
     } else {
       _displaySync.setLiveVerse(verseToPush);
@@ -387,8 +419,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       if (mounted) {
         setState(() {
           _isListening = false;
-          _audioLevel = 0.0;
         });
+        _micLevel.value = 0.0;
+        _currentInterim.value = '';
       }
       await _liveService?.stop();
     } else {
@@ -425,18 +458,19 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         },
         onInterim: (interim) {
           if (!mounted) return;
-          setState(() => _currentInterim = interim);
+          _currentInterim.value = interim;
         },
         onVolume: (lvl) {
-          if (mounted) setState(() => _audioLevel = lvl);
+          if (mounted) _micLevel.value = lvl;
         },
         onStatus: (st) => Logger.info('Deepgram Status: $st'),
         onError: (err) {
           if (!mounted) return;
           setState(() {
             _isListening = false;
-            _audioLevel = 0.0;
           });
+          _micLevel.value = 0.0;
+          _currentInterim.value = '';
           GlassSnackbar.show(
             context,
             type: SnackType.error,
@@ -448,8 +482,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           if (mounted) {
             setState(() {
               _isListening = false;
-              _audioLevel = 0.0;
             });
+            _micLevel.value = 0.0;
+            _currentInterim.value = '';
           }
         },
       );
@@ -575,7 +610,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     // Check if input/editable field is currently focused across any workspace
     final primaryFocus = FocusManager.instance.primaryFocus;
-    final isInputFocused = (primaryFocus != null &&
+    final isInputFocused =
+        (primaryFocus != null &&
             (primaryFocus.context?.widget is EditableText ||
                 primaryFocus.context
                         ?.findAncestorWidgetOfExactType<EditableText>() !=
@@ -583,13 +619,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
                 primaryFocus.context
                         ?.findAncestorStateOfType<EditableTextState>() !=
                     null ||
-                primaryFocus.context?.widget.runtimeType
-                        .toString()
-                        .contains('Editable') ==
+                primaryFocus.context?.widget.runtimeType.toString().contains(
+                      'Editable',
+                    ) ==
                     true ||
-                primaryFocus.context?.widget.runtimeType
-                        .toString()
-                        .contains('TextField') ==
+                primaryFocus.context?.widget.runtimeType.toString().contains(
+                      'TextField',
+                    ) ==
                     true)) ||
         _scripturesSearchFocusNode.hasFocus ||
         _songsSearchFocusNode.hasFocus ||
@@ -706,10 +742,11 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           final isCurrentSongLive =
               _displaySync.state.contentType == ContentType.song &&
               activeSlide?.songId == song.id;
-          final slideIndex =
-              isCurrentSongLive ? (activeSlide?.slideIndex ?? 0) : 0;
-          final section = song.sections[
-              slideIndex < song.sections.length ? slideIndex : 0];
+          final slideIndex = isCurrentSongLive
+              ? (activeSlide?.slideIndex ?? 0)
+              : 0;
+          final section =
+              song.sections[slideIndex < song.sections.length ? slideIndex : 0];
           _displaySync.setLiveSongSlide(
             LiveSongSlidePayload(
               songId: song.id,
@@ -723,7 +760,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           );
           return true;
         }
-      } else if (_activeTab == OperatorWorkspace.scriptures && _chapterVerses.isNotEmpty) {
+      } else if (_activeTab == OperatorWorkspace.scriptures &&
+          _chapterVerses.isNotEmpty) {
         final live = _displaySync.state.activeScripture;
         if (live == null) {
           _selectVerse(_chapterVerses.first);
@@ -734,8 +772,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
       if (_activeTab == OperatorWorkspace.scriptures) {
         final dropdownOpen =
-            _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
-            false;
+            _scripturesViewKey.currentState?.isTranslationDropdownOpen ?? false;
         if (!dropdownOpen) {
           _scripturesViewKey.currentState?.openTranslationDropdown(
             selectNext: true,
@@ -746,8 +783,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       if (_activeTab == OperatorWorkspace.scriptures) {
         final dropdownOpen =
-            _scripturesViewKey.currentState?.isTranslationDropdownOpen ??
-            false;
+            _scripturesViewKey.currentState?.isTranslationDropdownOpen ?? false;
         if (!dropdownOpen) {
           _scripturesViewKey.currentState?.openTranslationDropdown(
             selectPrev: true,
@@ -878,55 +914,57 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
                 // 1. Top Master Broadcast Bar (Glassmorphic Header)
                 OperatorHeader(
                   isListening: _isListening,
-                  audioLevel: _audioLevel,
+                  audioLevel: _micLevel,
                   onToggleListening: _toggleListening,
                   onLaunchProjector: _launchProjectorWindow,
                   isProjectorActive: _displayService.isProjectorActive,
                   onOpenSettings: _openSettingsDialog,
                 ),
 
-                  // 2. Main Studio Content Area (3-Column Layout)
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Left Navigation Sidebar
-                        OperatorSidebar(
-                          activeTab: _activeTab,
-                          onSelectTab: _selectWorkspaceTab,
-                          isMultiScreen: _displayService.isMultiScreen,
-                          availableDisplays: _displayService.displays,
-                          selectedDisplay: _displayService.selectedDisplay,
-                          onSelectDisplay: (d) => _displayService.selectDisplay(d),
-                          onRescanDisplays: () => _displayService.refreshDisplays(),
-                        ),
+                // 2. Main Studio Content Area (3-Column Layout)
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Left Navigation Sidebar
+                      OperatorSidebar(
+                        activeTab: _activeTab,
+                        onSelectTab: _selectWorkspaceTab,
+                        isMultiScreen: _displayService.isMultiScreen,
+                        availableDisplays: _displayService.displays,
+                        selectedDisplay: _displayService.selectedDisplay,
+                        onSelectDisplay: (d) =>
+                            _displayService.selectDisplay(d),
+                        onRescanDisplays: () =>
+                            _displayService.refreshDisplays(),
+                      ),
 
-                        // Center Active Workspace Tab
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(14.0),
-                            child: _buildCenterWorkspace(),
-                          ),
+                      // Center Active Workspace Tab
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14.0),
+                          child: _buildCenterWorkspace(),
                         ),
+                      ),
 
-                        // Right Live Confidence Monitor & Styling Panel
-                        LiveMonitorPane(
-                          onPrevVerse: _prevVerse,
-                          onNextVerse: _nextVerse,
-                        ),
-                      ],
-                    ),
+                      // Right Live Confidence Monitor & Styling Panel
+                      LiveMonitorPane(
+                        onPrevVerse: _prevVerse,
+                        onNextVerse: _nextVerse,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const Positioned(
-                bottom: 0,
-                right: 0,
-                child: VideoThumbnailWorker(),
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+            const Positioned(
+              bottom: 0,
+              right: 0,
+              child: VideoThumbnailWorker(),
+            ),
+          ],
         ),
-      );
+      ),
+    );
   }
 }

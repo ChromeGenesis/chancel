@@ -19,9 +19,7 @@ class MonitorVideoDeck extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final posMs = state.videoPositionMs;
-    final durMs = state.videoDurationMs;
-    final progress = durMs > 0 ? (posMs / durMs).clamp(0.0, 1.0) : 0.0;
+    final playing = state.isVideoPlaying;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -44,37 +42,52 @@ class MonitorVideoDeck extends StatelessWidget {
                 ),
               ],
             ),
-            Text(
-              '${formatDurationMs(posMs)} / ${formatDurationMs(durMs)}',
-              style: FiraCodeStyle.get(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: colors.textPrimary,
+            // Position/duration move at 4 Hz — listen to the progress
+            // notifier instead of rebuilding the whole monitor state tree.
+            ValueListenableBuilder<VideoProgress>(
+              valueListenable: displaySync.videoProgress,
+              builder: (context, vp, _) => Text(
+                '${formatDurationMs(vp.positionMs)} / ${formatDurationMs(vp.durationMs)}',
+                style: FiraCodeStyle.get(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
+                ),
               ),
             ),
           ],
         ),
 
         // Interactive Scrubber Bar
-        SliderTheme(
-          data: SliderThemeData(
-            trackHeight: 3.0,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5.0),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
-            activeTrackColor: colors.primary,
-            inactiveTrackColor: colors.border.withAlpha(70),
-            thumbColor: colors.primary,
-            overlayColor: colors.primary.withAlpha(40),
-          ),
-          child: Slider(
-            value: progress,
-            onChanged: durMs > 0
-                ? (val) {
-                    final targetMs = (val * durMs).round();
-                    displaySync.seekVideo(Duration(milliseconds: targetMs));
-                  }
-                : null,
-          ),
+        ValueListenableBuilder<VideoProgress>(
+          valueListenable: displaySync.videoProgress,
+          builder: (context, vp, _) {
+            final posMs = vp.positionMs;
+            final durMs = vp.durationMs;
+            final progress = durMs > 0 ? (posMs / durMs).clamp(0.0, 1.0) : 0.0;
+            return SliderTheme(
+              data: SliderThemeData(
+                trackHeight: 3.0,
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 5.0,
+                ),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 8),
+                activeTrackColor: colors.primary,
+                inactiveTrackColor: colors.border.withAlpha(70),
+                thumbColor: colors.primary,
+                overlayColor: colors.primary.withAlpha(40),
+              ),
+              child: Slider(
+                value: progress,
+                onChanged: durMs > 0
+                    ? (val) {
+                        final targetMs = (val * durMs).round();
+                        displaySync.seekVideo(Duration(milliseconds: targetMs));
+                      }
+                    : null,
+              ),
+            );
+          },
         ),
 
         // Action Buttons
@@ -98,9 +111,10 @@ class MonitorVideoDeck extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
               onPressed: () {
-                final target = (posMs - 5000).clamp(
+                final vp = displaySync.videoProgress.value;
+                final target = (vp.positionMs - 5000).clamp(
                   0,
-                  durMs > 0 ? durMs : 9999999,
+                  vp.durationMs > 0 ? vp.durationMs : 9999999,
                 );
                 displaySync.seekVideo(Duration(milliseconds: target));
               },
@@ -113,7 +127,7 @@ class MonitorVideoDeck extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colors.primary,
                   shape: BoxShape.circle,
-                  boxShadow: state.isVideoPlaying
+                  boxShadow: playing
                       ? [
                           BoxShadow(
                             color: colors.primary.withAlpha(120),
@@ -124,7 +138,7 @@ class MonitorVideoDeck extends StatelessWidget {
                       : null,
                 ),
                 child: Icon(
-                  state.isVideoPlaying ? Icons.pause : Icons.play_arrow,
+                  playing ? Icons.pause : Icons.play_arrow,
                   size: 15,
                   color: Colors.black,
                 ),
@@ -138,9 +152,10 @@ class MonitorVideoDeck extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
               onPressed: () {
-                final target = (posMs + 5000).clamp(
+                final vp = displaySync.videoProgress.value;
+                final target = (vp.positionMs + 5000).clamp(
                   0,
-                  durMs > 0 ? durMs : 9999999,
+                  vp.durationMs > 0 ? vp.durationMs : 9999999,
                 );
                 displaySync.seekVideo(Duration(milliseconds: target));
               },

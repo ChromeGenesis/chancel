@@ -32,9 +32,12 @@ class DisplayThemeConfig {
   });
 
   DisplayFontScale get fontScaleEnum => DisplayFontScale.fromString(fontSize);
-  DisplayHeaderSize get headerSizeEnum => DisplayHeaderSize.fromString(headerSize);
-  DisplayFontFamily get fontFamilyEnum => DisplayFontFamily.fromString(fontFamily);
-  DisplayTransitionType get transitionTypeEnum => DisplayTransitionType.fromString(transitionType);
+  DisplayHeaderSize get headerSizeEnum =>
+      DisplayHeaderSize.fromString(headerSize);
+  DisplayFontFamily get fontFamilyEnum =>
+      DisplayFontFamily.fromString(fontFamily);
+  DisplayTransitionType get transitionTypeEnum =>
+      DisplayTransitionType.fromString(transitionType);
 
   DisplayThemeConfig copyWith({
     String? layout,
@@ -59,7 +62,8 @@ class DisplayThemeConfig {
       fontFamily: fontFamilyEnum?.id ?? fontFamily ?? this.fontFamily,
       customBg: customBg ?? this.customBg,
       showTranslation: showTranslation ?? this.showTranslation,
-      transitionType: transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
+      transitionType:
+          transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
       transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
     );
   }
@@ -174,10 +178,11 @@ typedef ChurchLogoInfo = ChurchSplashInfo;
 /// Distinct from [InterlinearWord] in bible_models.dart — this is a
 /// lightweight DTO that travels through DisplayState JSON over IPC.
 class InterlinearWordData {
-  final String original;   // Hebrew/Greek text
-  final String strongs;    // e.g. "H430", "G2316"
-  final String english;    // English gloss
-  final String definition; // Short Strong's definition (for projector spotlight)
+  final String original; // Hebrew/Greek text
+  final String strongs; // e.g. "H430", "G2316"
+  final String english; // English gloss
+  final String
+  definition; // Short Strong's definition (for projector spotlight)
   final String parsing;
   final bool isHebrew;
 
@@ -208,6 +213,22 @@ class InterlinearWordData {
         parsing: json['parsing'] ?? '',
         isHebrew: json['isHebrew'] ?? true,
       );
+}
+
+/// Lightweight video transport snapshot (position/duration/playing) reported
+/// by the projector at ~4 Hz. Lives in its own [ValueNotifier] on
+/// DisplaySyncService instead of DisplayState so progress ticks never
+/// re-serialize state, bump the generation, or notify the whole app.
+class VideoProgress {
+  final int positionMs;
+  final int durationMs;
+  final bool isPlaying;
+
+  const VideoProgress({
+    this.positionMs = 0,
+    this.durationMs = 0,
+    this.isPlaying = false,
+  });
 }
 
 class DisplayState {
@@ -343,8 +364,12 @@ class DisplayState {
       videoPositionMs: videoPositionMs ?? this.videoPositionMs,
       videoDurationMs: videoDurationMs ?? this.videoDurationMs,
       showInterlinear: showInterlinear ?? this.showInterlinear,
-      interlinearWords: clearInterlinear ? null : (interlinearWords ?? this.interlinearWords),
-      activeStrongsId: clearStrongs ? '' : (activeStrongsId ?? this.activeStrongsId),
+      interlinearWords: clearInterlinear
+          ? null
+          : (interlinearWords ?? this.interlinearWords),
+      activeStrongsId: clearStrongs
+          ? ''
+          : (activeStrongsId ?? this.activeStrongsId),
       churchSplash: churchSplash ?? churchLogo ?? this.churchSplash,
       theme: theme ?? this.theme,
     );
@@ -354,38 +379,42 @@ class DisplayState {
     // Local for null-promotion inside the map literal below.
     final countdown = activeCountdown;
     return {
-    'isLive': isLive,
-    'isBlack': isBlack,
-    'isClear': isClear,
-    'contentType': contentType.name,
-    'activeScripture': activeScripture?.toJson(),
-    'activeSongSlide': activeSongSlide?.toJson(),
-    'activeMedia': activeMedia?.toJson(),
-    'activeCountdown': countdown == null
-        ? null
-        : (countdown.isRunning
-            ? countdown.copyWith(
-                isRunning: false,
-                remainingSeconds: countdown.calculateRemainingSeconds().clamp(0, countdown.totalSeconds),
-                targetEpochMs: 0,
-              ).toJson()
-            : countdown.toJson()),
-    'activeAlert': activeAlert?.toJson(),
-    'imageZoom': imageZoom,
-    'activePhotoPath': activePhotoPath,
-    'activeVideoPath': activeVideoPath,
-    'isVideoPlaying': isVideoPlaying,
-    'isVideoLooping': isVideoLooping,
-    'videoVolume': videoVolume,
-    'isVideoMuted': isVideoMuted,
-    'videoPositionMs': videoPositionMs,
-    'videoDurationMs': videoDurationMs,
-    'showInterlinear': showInterlinear,
-    'interlinearWords': interlinearWords?.map((w) => w.toJson()).toList(),
-    'activeStrongsId': activeStrongsId,
-    'churchSplash': churchSplash.toJson(),
-    'churchLogo': churchSplash.toJson(),
-    'theme': theme.toJson(),
+      'isLive': isLive,
+      'isBlack': isBlack,
+      'isClear': isClear,
+      'contentType': contentType.name,
+      'activeScripture': activeScripture?.toJson(),
+      'activeSongSlide': activeSongSlide?.toJson(),
+      'activeMedia': activeMedia?.toJson(),
+      'activeCountdown': countdown == null
+          ? null
+          : (countdown.isRunning
+                ? countdown
+                      .copyWith(
+                        isRunning: false,
+                        remainingSeconds: countdown
+                            .calculateRemainingSeconds()
+                            .clamp(0, countdown.totalSeconds),
+                        targetEpochMs: 0,
+                      )
+                      .toJson()
+                : countdown.toJson()),
+      'activeAlert': activeAlert?.toJson(),
+      'imageZoom': imageZoom,
+      'activePhotoPath': activePhotoPath,
+      'activeVideoPath': activeVideoPath,
+      'isVideoPlaying': isVideoPlaying,
+      'isVideoLooping': isVideoLooping,
+      'videoVolume': videoVolume,
+      'isVideoMuted': isVideoMuted,
+      'videoPositionMs': videoPositionMs,
+      'videoDurationMs': videoDurationMs,
+      'showInterlinear': showInterlinear,
+      'interlinearWords': interlinearWords?.map((w) => w.toJson()).toList(),
+      'activeStrongsId': activeStrongsId,
+      'churchSplash': churchSplash.toJson(),
+      'churchLogo': churchSplash.toJson(),
+      'theme': theme.toJson(),
     };
   }
 
@@ -398,13 +427,17 @@ class DisplayState {
         ? VerseItem.fromJson(json['activeScripture'] as Map<String, dynamic>)
         : null,
     activeSongSlide: json['activeSongSlide'] != null
-        ? LiveSongSlidePayload.fromJson(json['activeSongSlide'] as Map<String, dynamic>)
+        ? LiveSongSlidePayload.fromJson(
+            json['activeSongSlide'] as Map<String, dynamic>,
+          )
         : null,
     activeMedia: json['activeMedia'] != null
         ? MediaItem.fromJson(json['activeMedia'] as Map<String, dynamic>)
         : null,
     activeCountdown: json['activeCountdown'] != null
-        ? CountdownItem.fromJson(json['activeCountdown'] as Map<String, dynamic>)
+        ? CountdownItem.fromJson(
+            json['activeCountdown'] as Map<String, dynamic>,
+          )
         : null,
     activeAlert: json['activeAlert'] != null
         ? AlertItem.fromJson(json['activeAlert'] as Map<String, dynamic>)

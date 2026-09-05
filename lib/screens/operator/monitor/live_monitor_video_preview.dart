@@ -64,7 +64,8 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
         isPlaying: _player.state.playing,
       );
       if (_loadedPath.isNotEmpty &&
-          VideoThumbnailManager.instance.getCachedThumbnail(_loadedPath) == null) {
+          VideoThumbnailManager.instance.getCachedThumbnail(_loadedPath) ==
+              null) {
         _captureAndSaveLiveThumbnail(_loadedPath);
       }
     });
@@ -118,8 +119,10 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
       await _player.setPlaylistMode(targetLoop);
     }
 
-    // Seek synchronization if position drift is significant
-    final stateMs = widget.state.videoPositionMs;
+    // Seek synchronization if position drift is significant. Reads the
+    // progress notifier (fed by this player's own position reports), not
+    // DisplayState — state only moves on explicit seeks now.
+    final stateMs = _displaySync.videoProgress.value.positionMs;
     final curPlayerMs = _player.state.position.inMilliseconds;
     if ((stateMs - curPlayerMs).abs() > 2000) {
       await _player.seek(Duration(milliseconds: stateMs));
@@ -162,8 +165,6 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
     final fileName = widget.state.activeVideoPath
         .split(Platform.pathSeparator)
         .last;
-    final posMs = widget.state.videoPositionMs;
-    final durMs = widget.state.videoDurationMs;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
@@ -225,7 +226,9 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   LiveBadge(
-                    label: widget.state.isVideoPlaying ? 'LIVE VIDEO' : 'PAUSED',
+                    label: widget.state.isVideoPlaying
+                        ? 'LIVE VIDEO'
+                        : 'PAUSED',
                     color: widget.state.isVideoPlaying
                         ? colors.roseDanger.withAlpha(220)
                         : Colors.amber.withAlpha(220),
@@ -277,15 +280,18 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Text(
-                    '${formatDurationMs(posMs)} / ${formatDurationMs(durMs)}',
-                    style: FiraCodeStyle.get(
-                      fontSize: 8.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                      shadows: const [
-                        Shadow(color: Colors.black, blurRadius: 4),
-                      ],
+                  ValueListenableBuilder<VideoProgress>(
+                    valueListenable: _displaySync.videoProgress,
+                    builder: (context, vp, _) => Text(
+                      '${formatDurationMs(vp.positionMs)} / ${formatDurationMs(vp.durationMs)}',
+                      style: FiraCodeStyle.get(
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                        shadows: const [
+                          Shadow(color: Colors.black, blurRadius: 4),
+                        ],
+                      ),
                     ),
                   ),
                 ],

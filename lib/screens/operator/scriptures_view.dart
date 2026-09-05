@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui' show PointerDeviceKind;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
@@ -33,7 +34,10 @@ class ScripturesView extends StatefulWidget {
   final bool autoPush;
   final ValueChanged<bool> onAutoPushChanged;
   final List<TranscriptItem> transcriptHistory;
-  final String currentInterim;
+
+  /// Live Deepgram interim hypothesis. A ValueListenable so the 5–15 Hz
+  /// interim ticks rebuild only the speech strip, not the whole workspace.
+  final ValueListenable<String> currentInterim;
   final List<DetectedCitation> detectedVerses;
   final BibleTestamentFilter testamentFilter;
   final ValueChanged<BibleTestamentFilter> onTestamentFilterChanged;
@@ -68,7 +72,7 @@ class ScripturesView extends StatefulWidget {
     this.autoPush = false,
     required this.onAutoPushChanged,
     this.transcriptHistory = const [],
-    this.currentInterim = '',
+    required this.currentInterim,
     this.detectedVerses = const [],
     this.testamentFilter = BibleTestamentFilter.all,
     required this.onTestamentFilterChanged,
@@ -106,18 +110,21 @@ class ScripturesViewState extends State<ScripturesView> {
   // Render-object keys per browse card (reference → key) so the viewport can
   // reveal the live verse precisely when it is already built.
   final Map<String, GlobalKey> _cardKeys = {};
+
   /// Verse awaiting a viewport reveal (chapter load still in flight).
   String? _pendingScrollRef;
+
   /// Last live reference we auto-scrolled to — guards against re-scrolling
   /// on unrelated displaySync notifications.
   String _lastAutoScrolledRef = '';
 
-
-
   bool get isTranslationDropdownOpen =>
       translationSelectKey.currentState?.isOpen ?? false;
 
-  void openTranslationDropdown({bool selectNext = false, bool selectPrev = false}) {
+  void openTranslationDropdown({
+    bool selectNext = false,
+    bool selectPrev = false,
+  }) {
     translationSelectKey.currentState?.openDropdown(
       selectNext: selectNext,
       selectPrev: selectPrev,
@@ -143,7 +150,8 @@ class ScripturesViewState extends State<ScripturesView> {
       }
     }
     if (!identical(oldWidget.chapterVerses, widget.chapterVerses)) {
-      final liveRef = DisplaySyncService.instance.state.activeScripture?.reference ?? '';
+      final liveRef =
+          DisplaySyncService.instance.state.activeScripture?.reference ?? '';
       if (liveRef.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => _scrollToActiveStepperVerse(liveRef),
@@ -154,13 +162,16 @@ class ScripturesViewState extends State<ScripturesView> {
 
   void _pruneCardKeys() {
     _cardKeys.removeWhere(
-      (ref, _) => widget.browseVerses.indexWhere((v) => v.reference == ref) == -1,
+      (ref, _) =>
+          widget.browseVerses.indexWhere((v) => v.reference == ref) == -1,
     );
   }
 
   /// Automatically scrolls the horizontal verse stepper to center the active verse.
   void _scrollToActiveStepperVerse(String liveRef) {
-    if (!_stepperScrollController.hasClients || widget.chapterVerses.isEmpty) return;
+    if (!_stepperScrollController.hasClients || widget.chapterVerses.isEmpty) {
+      return;
+    }
     final idx = widget.chapterVerses.indexWhere((v) => v.reference == liveRef);
     if (idx == -1) return;
 
@@ -185,7 +196,9 @@ class ScripturesViewState extends State<ScripturesView> {
     final ref = _pendingScrollRef;
     if (ref == null || !mounted || !_scrollController.hasClients) return;
     final idx = widget.browseVerses.indexWhere((v) => v.reference == ref);
-    if (idx == -1) return; // chapter load still in flight; retried on didUpdateWidget
+    if (idx == -1) {
+      return; // chapter load still in flight; retried on didUpdateWidget
+    }
     _pendingScrollRef = null;
 
     void reveal(BuildContext? ctx) {
@@ -404,7 +417,8 @@ class ScripturesViewState extends State<ScripturesView> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isSearchMode = _isSearchMode && _searchController.text.trim().isNotEmpty;
+    final isSearchMode =
+        _isSearchMode && _searchController.text.trim().isNotEmpty;
     final displaySync = DisplaySyncService.instance;
 
     // The top controls (search, filters, dropdown) and speech strips do not
@@ -422,7 +436,8 @@ class ScripturesViewState extends State<ScripturesView> {
               child: GlassSearchField(
                 controller: _searchController,
                 focusNode: widget.searchFocusNode,
-                hintText: "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
+                hintText:
+                    "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
                 onChanged: _onSearchChanged,
                 onSubmitted: _onSearchSubmitted,
                 isLoading: _isSearching,
@@ -529,21 +544,25 @@ class ScripturesViewState extends State<ScripturesView> {
         ),
         const SizedBox(height: 6),
 
-        // Live speech strip (only while the AI mic is listening)
+        // Live speech strip (only while the AI mic is listening). Scoped to
+        // the interim notifier so per-word ticks don't rebuild the view.
         if (widget.isListening) ...[
-          LiveSpeechStrip(
-            isListening: widget.isListening,
-            finalLine: _latestFinal,
-            interim: widget.currentInterim.trim(),
-            history: widget.transcriptHistory,
-            correctionBusy: widget.correctionBusy,
-            correctionText: widget.correctionText,
-            correctionRaw: widget.correctionRaw,
-            autoPush: widget.autoPush,
-            onAutoPushChanged: widget.onAutoPushChanged,
-            correctionEnabled: widget.correctionEnabled,
-            onCorrectionChanged: widget.onCorrectionChanged,
-            correctionKeyConfigured: widget.correctionKeyConfigured,
+          ValueListenableBuilder<String>(
+            valueListenable: widget.currentInterim,
+            builder: (context, interim, _) => LiveSpeechStrip(
+              isListening: widget.isListening,
+              finalLine: _latestFinal,
+              interim: interim.trim(),
+              history: widget.transcriptHistory,
+              correctionBusy: widget.correctionBusy,
+              correctionText: widget.correctionText,
+              correctionRaw: widget.correctionRaw,
+              autoPush: widget.autoPush,
+              onAutoPushChanged: widget.onAutoPushChanged,
+              correctionEnabled: widget.correctionEnabled,
+              onCorrectionChanged: widget.onCorrectionChanged,
+              correctionKeyConfigured: widget.correctionKeyConfigured,
+            ),
           ),
           const SizedBox(height: 8),
         ],
@@ -580,11 +599,13 @@ class ScripturesViewState extends State<ScripturesView> {
                                 : ListView.separated(
                                     controller: _scrollController,
                                     itemCount: _searchResults.length,
-                                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 8),
                                     itemBuilder: (ctx, idx) {
                                       final item = _searchResults[idx];
                                       final isLive =
-                                          activeScripture?.reference == item.reference;
+                                          activeScripture?.reference ==
+                                          item.reference;
                                       return VerseCard(
                                         verse: item,
                                         isLive: isLive,
@@ -599,11 +620,13 @@ class ScripturesViewState extends State<ScripturesView> {
                           : ListView.separated(
                               controller: _scrollController,
                               itemCount: widget.browseVerses.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 8),
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 8),
                               itemBuilder: (ctx, idx) {
                                 final item = widget.browseVerses[idx];
                                 final isLive =
-                                    activeScripture?.reference == item.reference;
+                                    activeScripture?.reference ==
+                                    item.reference;
                                 return KeyedSubtree(
                                   key: _cardKeys.putIfAbsent(
                                     item.reference,
@@ -632,7 +655,10 @@ class ScripturesViewState extends State<ScripturesView> {
                     const SizedBox(height: 8),
                     GlassMorphicCard(
                       borderRadius: 12,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
                       style: const GlassCardStyle(
                         backgroundAlpha: 40,
                         borderAlpha: 45,
@@ -654,17 +680,24 @@ class ScripturesViewState extends State<ScripturesView> {
                               HoverBuilder(
                                 builder: (context, isHovered) {
                                   return GestureDetector(
-                                    onTap: () => widget.onCopyVerse(activeScripture),
+                                    onTap: () =>
+                                        widget.onCopyVerse(activeScripture),
                                     child: AnimatedContainer(
-                                      duration: const Duration(milliseconds: 140),
+                                      duration: const Duration(
+                                        milliseconds: 140,
+                                      ),
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
                                         vertical: 5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: colors.primary.withAlpha(isHovered ? 65 : 45),
+                                        color: colors.primary.withAlpha(
+                                          isHovered ? 65 : 45,
+                                        ),
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: colors.primary),
+                                        border: Border.all(
+                                          color: colors.primary,
+                                        ),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -711,27 +744,36 @@ class ScripturesViewState extends State<ScripturesView> {
                                     onPointerSignal: (pointerSignal) {
                                       if (pointerSignal is PointerScrollEvent &&
                                           _stepperScrollController.hasClients) {
-                                        final delta = pointerSignal.scrollDelta.dy != 0
+                                        final delta =
+                                            pointerSignal.scrollDelta.dy != 0
                                             ? pointerSignal.scrollDelta.dy
                                             : pointerSignal.scrollDelta.dx;
                                         if (delta != 0) {
-                                          final newOffset = (_stepperScrollController.offset + delta).clamp(
-                                            0.0,
-                                            _stepperScrollController.position.maxScrollExtent,
+                                          final newOffset =
+                                              (_stepperScrollController.offset +
+                                                      delta)
+                                                  .clamp(
+                                                    0.0,
+                                                    _stepperScrollController
+                                                        .position
+                                                        .maxScrollExtent,
+                                                  );
+                                          _stepperScrollController.jumpTo(
+                                            newOffset,
                                           );
-                                          _stepperScrollController.jumpTo(newOffset);
                                         }
                                       }
                                     },
                                     child: ScrollConfiguration(
-                                      behavior: ScrollConfiguration.of(context).copyWith(
-                                        dragDevices: {
-                                          PointerDeviceKind.touch,
-                                          PointerDeviceKind.mouse,
-                                          PointerDeviceKind.trackpad,
-                                          PointerDeviceKind.stylus,
-                                        },
-                                      ),
+                                      behavior: ScrollConfiguration.of(context)
+                                          .copyWith(
+                                            dragDevices: {
+                                              PointerDeviceKind.touch,
+                                              PointerDeviceKind.mouse,
+                                              PointerDeviceKind.trackpad,
+                                              PointerDeviceKind.stylus,
+                                            },
+                                          ),
                                       child: ListView.separated(
                                         controller: _stepperScrollController,
                                         scrollDirection: Axis.horizontal,
@@ -742,7 +784,8 @@ class ScripturesViewState extends State<ScripturesView> {
                                         itemBuilder: (ctx, idx) {
                                           final v = widget.chapterVerses[idx];
                                           final isLive =
-                                              activeScripture.reference == v.reference;
+                                              activeScripture.reference ==
+                                              v.reference;
                                           return HoverBuilder(
                                             builder: (context, isHovered) {
                                               return GestureDetector(
@@ -753,29 +796,44 @@ class ScripturesViewState extends State<ScripturesView> {
                                                   ),
                                                   padding:
                                                       const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
+                                                        horizontal: 8,
+                                                        vertical: 4,
+                                                      ),
                                                   decoration: BoxDecoration(
                                                     color: isLive
                                                         ? colors.primary
                                                         : isHovered
-                                                            ? colors.border.withAlpha(
-                                                                context.isDark ? 30 : 22,
+                                                        ? colors.border
+                                                              .withAlpha(
+                                                                context.isDark
+                                                                    ? 30
+                                                                    : 22,
                                                               )
-                                                            : colors.border.withAlpha(
-                                                                context.isDark ? 15 : 10,
+                                                        : colors.border
+                                                              .withAlpha(
+                                                                context.isDark
+                                                                    ? 15
+                                                                    : 10,
                                                               ),
-                                                    borderRadius: BorderRadius.circular(6),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          6,
+                                                        ),
                                                     border: Border.all(
                                                       color: isLive
                                                           ? colors.primary
                                                           : isHovered
-                                                              ? colors.border.withAlpha(
-                                                                  context.isDark ? 50 : 40,
+                                                          ? colors.border
+                                                                .withAlpha(
+                                                                  context.isDark
+                                                                      ? 50
+                                                                      : 40,
                                                                 )
-                                                              : colors.border.withAlpha(
-                                                                  context.isDark ? 20 : 15,
+                                                          : colors.border
+                                                                .withAlpha(
+                                                                  context.isDark
+                                                                      ? 20
+                                                                      : 15,
                                                                 ),
                                                     ),
                                                   ),
@@ -787,8 +845,10 @@ class ScripturesViewState extends State<ScripturesView> {
                                                           ? FontWeight.bold
                                                           : FontWeight.w500,
                                                       color: isLive
-                                                          ? colors.scaffoldBackground
-                                                          : colors.textSecondary,
+                                                          ? colors
+                                                                .scaffoldBackground
+                                                          : colors
+                                                                .textSecondary,
                                                     ),
                                                   ),
                                                 ),
