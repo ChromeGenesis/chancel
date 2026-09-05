@@ -11,6 +11,24 @@ typedef PreparedSongQuery = ({
   String ftsTokens,
 });
 
+/// Normalized, tokenized lyric data for one song's sections. Cached per
+/// `SongItem.sections` list identity (the list is final on SongItem, and a
+/// song edit produces a new list), so each song's lyrics are normalized once
+/// instead of on every keystroke that rescores it.
+class _SongLyricNorm {
+  final List<String> lineLowers; // flattened (section, line) normalized text
+  final List<bool> isChorus; // one flag per line, flattened
+  final Set<String> allWords;
+  final Set<String> chorusWords;
+
+  _SongLyricNorm({
+    required this.lineLowers,
+    required this.isChorus,
+    required this.allWords,
+    required this.chorusWords,
+  });
+}
+
 /// Single Source of Truth (SSOT) for song relevance ranking across Rhema.
 ///
 /// Ensures Title and Artist/Writer matches take strict priority over verse/chorus lyrics,
@@ -109,6 +127,49 @@ abstract final class SongSearchRanker {
       (code >= 65 && code <= 90) || // A-Z
       (code >= 97 && code <= 122);  // a-z
 
+  // Hot-path regexes, hoisted so searches don't recompile them per field per
+  // song per keystroke.
+  static final RegExp _kNonWordChars = RegExp(r'[^a-zA-Z0-9\s]');
+  static final RegExp _kWhitespaceRun = RegExp(r'\s+');
+
+  static final Expando<_SongLyricNorm> _lyricNormCache = Expando();
+
+  /// Returns the cached normalized lyric data for [sections], computing it on
+  /// first sight of that list. Keyed by identity — song edits build a new
+  /// sections list, so stale entries are never reused and Expando entries
+  /// die with their song (no leak).
+  static _SongLyricNorm _lyricNormFor(List<SongSection> sections) {
+    final cached = _lyricNormCache[sections];
+    if (cached != null) return cached;
+
+    final lineLowers = <String>[];
+    final lineChorus = <bool>[];
+    final allWords = <String>{};
+    final chorusWords = <String>{};
+    for (final sec in sections) {
+      final isChorus = sec.name.toLowerCase().contains('chorus');
+      for (final line in sec.lines) {
+        final lLower = normalizeDiacritics(line).toLowerCase();
+        lineLowers.add(lLower);
+        lineChorus.add(isChorus);
+        final words = lLower
+            .replaceAll(_kNonWordChars, ' ')
+            .split(_kWhitespaceRun)
+            .where((w) => w.isNotEmpty);
+        allWords.addAll(words);
+        if (isChorus) chorusWords.addAll(words);
+      }
+    }
+    final norm = _SongLyricNorm(
+      lineLowers: lineLowers,
+      isChorus: lineChorus,
+      allWords: allWords,
+      chorusWords: chorusWords,
+    );
+    _lyricNormCache[sections] = norm;
+    return norm;
+  }
+
   /// Evaluates phrase match quality:
   /// 2 = Exact word-boundary match (e.g. "full of your" in "the earth is full of your glory")
   /// 1 = Prefix phrase match (e.g. "full of you" in "full of your glory")
@@ -145,10 +206,10 @@ abstract final class SongSearchRanker {
   static PreparedSongQuery prepareQuery(String query) {
     final clean = query.trim();
     final normalized = normalizeDiacritics(clean);
-    final queryLower = normalized.toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    final queryLower = normalized.toLowerCase().replaceAll(_kWhitespaceRun, ' ');
     final rawTokens = normalized
-        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-        .split(RegExp(r'\s+'))
+        .replaceAll(_kNonWordChars, ' ')
+        .split(_kWhitespaceRun)
         .where((w) => w.isNotEmpty)
         .map((w) => w.toLowerCase())
         .toList();
@@ -210,13 +271,13 @@ abstract final class SongSearchRanker {
     double score = 0.0;
 
     final tWords = tLower
-        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-        .split(RegExp(r'\s+'))
+        .replaceAll(_kNonWordChars, ' ')
+        .split(_kWhitespaceRun)
         .where((w) => w.isNotEmpty)
         .toSet();
     final aWords = aLower
-        .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-        .split(RegExp(r'\s+'))
+        .replaceAll(_kNonWordChars, ' ')
+        .split(_kWhitespaceRun)
         .where((w) => w.isNotEmpty)
         .toSet();
 
@@ -258,25 +319,17 @@ abstract final class SongSearchRanker {
     // 1.3 Lyrics Phrase Matching (Chorus vs Verses/Bridge)
     int bestLyricPhrase = 0; // 2 = exact word-boundary, 1 = prefix-phrase
     int chorusPhraseHit = 0;
-    final Set<String> allLyricWords = {};
-    final Set<String> chorusWords = {};
+    final norm = _lyricNormFor(sections);
+    final Set<String> allLyricWords = norm.allWords;
+    final Set<String> chorusWords = norm.chorusWords;
 
-    for (final sec in sections) {
-      final isChorus = sec.name.toLowerCase().contains('chorus');
-      for (final line in sec.lines) {
-        final lLower = normalizeDiacritics(line).toLowerCase();
-        final words = lLower
-            .replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ')
-            .split(RegExp(r'\s+'))
-            .where((w) => w.isNotEmpty);
-        allLyricWords.addAll(words);
-        if (isChorus) chorusWords.addAll(words);
-
-        if (isMultiWord) {
-          final q = phraseMatchQuality(lLower, queryLower, tokens);
-          if (q > bestLyricPhrase) bestLyricPhrase = q;
-          if (isChorus && q > chorusPhraseHit) chorusPhraseHit = q;
-        }
+    final lineLowers = norm.lineLowers;
+    final lineChorus = norm.isChorus;
+    for (var li = 0; li < lineLowers.length; li++) {
+      if (isMultiWord) {
+        final q = phraseMatchQuality(lineLowers[li], queryLower, tokens);
+        if (q > bestLyricPhrase) bestLyricPhrase = q;
+        if (lineChorus[li] && q > chorusPhraseHit) chorusPhraseHit = q;
       }
     }
 

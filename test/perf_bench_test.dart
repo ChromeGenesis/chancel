@@ -12,10 +12,8 @@
 //   - ThemeData construction (cached vs rebuilt per access)  (#29)
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
-import 'package:rhema/services/display_sync.dart';
 import 'package:rhema/services/song_search_ranker.dart';
 import 'package:rhema/services/theme_service.dart';
 

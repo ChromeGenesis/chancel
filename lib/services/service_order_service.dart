@@ -22,6 +22,7 @@ class ServiceOrderService extends ChangeNotifier {
   String? _activePlanId;
   int _activeCueIndex = 0;
   bool _isLoaded = false;
+  Future<void>? _loadFuture;
 
   // Inspector notes edits arrive per keystroke; persistence and the live
   // projector hot-sync are coalesced to once per typing pause.
@@ -30,14 +31,12 @@ class ServiceOrderService extends ChangeNotifier {
   Timer? _notesLiveSyncDebounce;
 
   ServiceOrderService._() {
-    _loadPlans();
+    _loadFuture = _loadPlans();
   }
 
-  Future<void> init() async {
-    if (!_isLoaded) {
-      await _loadPlans();
-    }
-  }
+  /// Memoizes the in-flight load so constructor-initiated loading and a
+  /// later [init] call share one pass instead of running the DB load twice.
+  Future<void> init() => _loadFuture ??= _loadPlans();
 
   bool get isLoaded => _isLoaded;
   List<ServicePlan> get plans => List.unmodifiable(_plans);

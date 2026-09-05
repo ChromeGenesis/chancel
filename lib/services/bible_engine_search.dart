@@ -168,6 +168,31 @@ class _BibleSearch {
   /// Monotonic sequence for typing-path searches; a newer search supersedes
   /// any older one still waiting on the serial vector worker (#22).
   static int _typingSearchSeq = 0;
+
+  // Hot-path regexes, compiled once (#38): the tokenizers run per phrase and
+  // per verse per utterance/search; the phrase regex is memoized on the last
+  // normalized query (searches repeat the same query across tiers).
+  static final RegExp _tokenSplit = RegExp(r'[\s\p{P}]+', unicode: true);
+  static final RegExp _whitespaceSplit = RegExp(r'\s+');
+  static final RegExp _nonWordChars = RegExp(r'[^a-zA-Z0-9\s]');
+  static String? _phraseRegexFor;
+  static RegExp? _phraseRegex;
+
+  static RegExp? _exactPhraseRegex(String normalizedQuery) {
+    if (_phraseRegexFor == normalizedQuery) return _phraseRegex;
+    RegExp? regex;
+    try {
+      regex = RegExp(
+        r'\b' + RegExp.escape(normalizedQuery) + r'\b',
+        caseSensitive: false,
+      );
+    } catch (_) {
+      regex = null;
+    }
+    _phraseRegexFor = normalizedQuery;
+    _phraseRegex = regex;
+    return regex;
+  }
   /// Searches verse *content* against spoken transcript segments using
   /// the intent-ranked confidence tiers.
   static Future<List<DetectedCitation>> detectBibleReferencesFromContent(
@@ -236,7 +261,7 @@ class _BibleSearch {
 
       final normalizedPhrase = BibleEngine.normalizeSpokenWords(phrase);
       final words = normalizedPhrase
-          .split(RegExp(r'[\s\p{P}]+', unicode: true))
+          .split(_tokenSplit)
           .where((w) => w.isNotEmpty)
           .toList();
 
@@ -254,15 +279,7 @@ class _BibleSearch {
       );
       if (candidateIndices.isEmpty) continue;
 
-      RegExp? exactPhraseRegex;
-      try {
-        exactPhraseRegex = RegExp(
-          r'\b' + RegExp.escape(normalizedPhrase) + r'\b',
-          caseSensitive: false,
-        );
-      } catch (_) {
-        exactPhraseRegex = null;
-      }
+      final exactPhraseRegex = _exactPhraseRegex(normalizedPhrase);
 
       for (final idx in candidateIndices) {
         final iv = indexedVerses[idx];
@@ -341,7 +358,7 @@ class _BibleSearch {
       final (tRefs, fraction) = _BibleTopics._findTopicVersesWithScore(phrase);
       if (tRefs.isEmpty) continue;
       final significantCount = phrase
-          .split(RegExp(r'\s+'))
+          .split(_whitespaceSplit)
           .where((w) => w.length > 2 && !_kStopWords.contains(w))
           .length;
       final score = SearchConfidenceScorer.scoreTopicMatch(
@@ -419,23 +436,27 @@ class _BibleSearch {
   ) {
     if (keywords.isEmpty) return {};
 
+    // Fetch each posting list once into a map — the sort comparator and the
+    // intersection/fallback passes below previously re-fetched (and freshly
+    // copied) Sets/Lists per call, which is very costly on common words.
+    final postings = <String, List<int>>{};
+    for (final kw in keywords) {
+      postings[kw] = _BibleDataset._postingsFor(code, kw);
+    }
+
     // Sort keywords by posting list size (rarest first) for fastest pruning.
     final sorted = keywords.toList()
-      ..sort((a, b) {
-        final la = _BibleDataset._postingsFor(code, a).length;
-        final lb = _BibleDataset._postingsFor(code, b).length;
-        return la.compareTo(lb);
-      });
+      ..sort((a, b) => postings[a]!.length.compareTo(postings[b]!.length));
 
     // Start with the rarest keyword's postings.
-    final rarest = _BibleDataset._postingsFor(code, sorted.first);
+    final rarest = postings[sorted.first]!;
     if (rarest.isEmpty) {
       // If rarest word has zero hits, try fuzzy: collect union of all others
       if (keywords.length <= 3) return {};
       final minRequired = (keywords.length * 0.75).ceil();
       final counts = <int, int>{};
       for (final kw in sorted) {
-        for (final idx in _BibleDataset._postingsFor(code, kw)) {
+        for (final idx in postings[kw]!) {
           counts[idx] = (counts[idx] ?? 0) + 1;
         }
       }
@@ -449,8 +470,7 @@ class _BibleSearch {
       // 1 or 2 keywords: strict intersection
       Set<int> result = rarest.toSet();
       for (int i = 1; i < sorted.length; i++) {
-        final postings = _BibleDataset._postingsFor(code, sorted[i]).toSet();
-        result = result.intersection(postings);
+        result = result.intersection(postings[sorted[i]]!.toSet());
         if (result.isEmpty) return {};
       }
       return result;
@@ -458,8 +478,7 @@ class _BibleSearch {
       // 3+ keywords: intersect all, but if empty or small, fall back to >= (N - 1) matches
       Set<int> strictResult = rarest.toSet();
       for (int i = 1; i < sorted.length; i++) {
-        final postings = _BibleDataset._postingsFor(code, sorted[i]).toSet();
-        strictResult = strictResult.intersection(postings);
+        strictResult = strictResult.intersection(postings[sorted[i]]!.toSet());
       }
       if (strictResult.length >= 3) {
         return strictResult;
@@ -471,7 +490,7 @@ class _BibleSearch {
           : (keywords.length - 1);
       final counts = <int, int>{};
       for (final kw in sorted) {
-        for (final idx in _BibleDataset._postingsFor(code, kw)) {
+        for (final idx in postings[kw]!) {
           counts[idx] = (counts[idx] ?? 0) + 1;
         }
       }
@@ -484,11 +503,11 @@ class _BibleSearch {
 
   /// Builds a sanitized, high-precision SQLite FTS5 search expression.
   static String _buildFtsQuery(String query) {
-    final cleaned = query.replaceAll(RegExp(r'[^a-zA-Z0-9\s]'), ' ').trim();
+    final cleaned = query.replaceAll(_nonWordChars, ' ').trim();
     if (cleaned.isEmpty) return '';
 
     final allWords = cleaned
-        .split(RegExp(r'\s+'))
+        .split(_whitespaceSplit)
         .where((w) => w.isNotEmpty)
         .toList();
 
@@ -523,7 +542,7 @@ class _BibleSearch {
     if (normalizedQuery.isEmpty) return verses;
 
     final words = normalizedQuery
-        .split(RegExp(r'[\s\p{P}]+', unicode: true))
+        .split(_tokenSplit)
         .where((w) => w.isNotEmpty)
         .toList();
     if (words.isEmpty) return verses;
@@ -533,15 +552,7 @@ class _BibleSearch {
         .toList();
     final evalKeywords = significantKeywords.isNotEmpty ? significantKeywords : words;
 
-    RegExp? exactPhraseRegex;
-    try {
-      exactPhraseRegex = RegExp(
-        r'\b' + RegExp.escape(normalizedQuery) + r'\b',
-        caseSensitive: false,
-      );
-    } catch (_) {
-      exactPhraseRegex = null;
-    }
+    final exactPhraseRegex = _exactPhraseRegex(normalizedQuery);
 
     final scored = <({VerseItem item, double score, int originalIndex})>[];
 

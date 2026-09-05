@@ -13,6 +13,7 @@ class MediaEngine extends ChangeNotifier {
   List<String> _videoList = [];
   List<String> _photoList = [];
   bool _isLoaded = false;
+  Future<void>? _loadFuture;
 
   List<MediaItem> get mediaList => _mediaList;
   List<String> get videoList => List.unmodifiable(_videoList);
@@ -21,14 +22,12 @@ class MediaEngine extends ChangeNotifier {
 
   MediaEngine._() {
     _mediaList = List.from(defaultMedia);
-    _loadSavedMedia();
+    _loadFuture = _loadSavedMedia();
   }
 
-  Future<void> init() async {
-    if (!_isLoaded) {
-      await _loadSavedMedia();
-    }
-  }
+  /// Memoizes the in-flight load so constructor-initiated loading and a
+  /// later [init] call share one pass instead of running the DB load twice.
+  Future<void> init() => _loadFuture ??= _loadSavedMedia();
 
   Future<void> _loadSavedMedia() async {
     try {

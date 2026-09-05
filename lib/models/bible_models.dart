@@ -77,9 +77,6 @@ class IndexedVerse {
   final String text;
   final String lowerText;
 
-  /// Pre-tokenized word set for O(1) whole-word lookups (no substring false positives).
-  final Set<String> words;
-
   IndexedVerse({
     required this.reference,
     required this.book,
@@ -88,9 +85,13 @@ class IndexedVerse {
     required this.verse,
     required this.text,
     required this.lowerText,
-  }) : words = _tokenize(lowerText);
+  });
 
-  static Set<String> _tokenize(String s) {
+  /// Tokenizes [lowerText] into its word set. Used only while building the
+  /// inverted index — the set is consumed into posting lists there and then
+  /// dropped, instead of being retained per verse (~40–60 MB per indexed
+  /// translation).
+  static Set<String> tokenize(String s) {
     final set = <String>{};
     final len = s.length;
     int start = 0;

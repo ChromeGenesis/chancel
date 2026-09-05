@@ -170,7 +170,9 @@ class _BibleDataset {
           lowerText: clean.toLowerCase(),
         );
         list.add(iv);
-        for (final word in iv.words) {
+        // Tokenize into a local: the set feeds the posting lists and is then
+        // dropped instead of being retained on every IndexedVerse.
+        for (final word in IndexedVerse.tokenize(iv.lowerText)) {
           (inverted[word] ??= []).add(idx);
         }
       }

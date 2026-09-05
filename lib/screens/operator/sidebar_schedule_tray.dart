@@ -10,6 +10,25 @@ import '../../services/video_thumbnail_manager.dart';
 import '../../widgets/church_splash_view.dart';
 import '../../widgets/glass_widgets.dart';
 
+/// Existence probe with a short TTL so tray tile builds don't hit the disk
+/// synchronously on every rebuild. The TTL keeps newly generated video
+/// thumbnails (or moved files) visible within seconds.
+class _FileProbe {
+  static final Map<String, (bool, DateTime)> _cache = {};
+  static const _ttl = Duration(seconds: 5);
+
+  static bool exists(String path) {
+    final now = DateTime.now();
+    final cached = _cache[path];
+    if (cached != null && now.difference(cached.$2) < _ttl) {
+      return cached.$1;
+    }
+    final ok = File(path).existsSync();
+    _cache[path] = (ok, now);
+    return ok;
+  }
+}
+
 /// Helper to convert any workspace draggable data into a [ServiceCueItem].
 abstract final class ScheduleItemConverter {
   static ServiceCueItem? toCue(dynamic data) {
@@ -687,12 +706,12 @@ class _SidebarCueItemTile extends StatelessWidget {
 
       if (mediaPath != null &&
           mediaPath.isNotEmpty &&
-          File(mediaPath).existsSync()) {
+          _FileProbe.exists(mediaPath)) {
         if (isVideo) {
           final thumbPath = VideoThumbnailManager.instance.getCachedThumbnail(
             mediaPath,
           );
-          if (thumbPath != null && File(thumbPath).existsSync()) {
+          if (thumbPath != null && _FileProbe.exists(thumbPath)) {
             return _buildThumbnail(
               child: Image.file(
                 File(thumbPath),

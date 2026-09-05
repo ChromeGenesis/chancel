@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/models.dart';
@@ -70,38 +72,50 @@ class _NewSongModalState extends State<NewSongModal> {
 
     _lyricsController = TextEditingController(text: initialLyrics);
     _lyricsController.addListener(_onLyricsChanged);
+    _recomputeParsed();
   }
 
+  // Lyrics are parsed once per change (debounced ~120 ms) and cached here —
+  // previously the getter re-ran parseLyricsToSections up to 3× per keystroke
+  // and every paste of a long hymn stalled the editor.
+  List<SongSection> _parsedSections = const [];
+  int _bilingualLineCount = 0;
+  Timer? _parseDebounce;
+
   void _onLyricsChanged() {
-    if (mounted) setState(() {});
+    _parseDebounce?.cancel();
+    _parseDebounce = Timer(const Duration(milliseconds: 120), _recomputeParsed);
+  }
+
+  void _recomputeParsed() {
+    if (!mounted) return;
+    final text = _lyricsController.text.trim();
+    final sections = text.isEmpty
+        ? const <SongSection>[]
+        : SongEngine.parseLyricsToSections(text);
+    var bilingual = 0;
+    for (final sec in sections) {
+      for (final line in sec.lines) {
+        if (ParsedLyricLine.parse(line).hasTranslation) {
+          bilingual++;
+        }
+      }
+    }
+    setState(() {
+      _parsedSections = sections;
+      _bilingualLineCount = bilingual;
+    });
   }
 
   @override
   void dispose() {
+    _parseDebounce?.cancel();
     _lyricsController.removeListener(_onLyricsChanged);
     _titleController.dispose();
     _artistController.dispose();
     _lyricsController.dispose();
     _lyricsFocusNode.dispose();
     super.dispose();
-  }
-
-  List<SongSection> get _parsedSections {
-    final text = _lyricsController.text.trim();
-    if (text.isEmpty) return [];
-    return SongEngine.parseLyricsToSections(text);
-  }
-
-  int get _bilingualLineCount {
-    int count = 0;
-    for (final sec in _parsedSections) {
-      for (final line in sec.lines) {
-        if (ParsedLyricLine.parse(line).hasTranslation) {
-          count++;
-        }
-      }
-    }
-    return count;
   }
 
   void _insertTranslation() {
@@ -205,8 +219,7 @@ class _NewSongModalState extends State<NewSongModal> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final sections = _parsedSections;
-    final slideCount = sections.where((s) => s.lines.isNotEmpty).length;
+    final sections = _parsedSections;    final slideCount = sections.where((s) => s.lines.isNotEmpty).length;
     final isEditing = widget.existingSong != null;
 
     return GlassModalShell(

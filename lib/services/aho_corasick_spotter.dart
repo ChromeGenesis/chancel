@@ -166,25 +166,43 @@ class _FuzzyBookHit {
 }
 
 abstract final class _FuzzyBookMatcher {
+  static final RegExp _digit = RegExp(r'\d');
+
   static int _maxDistance(String token) => token.length > 6 ? 2 : 1;
+
+  // Precomputed (book, lowercased alias) pairs — the books list is a compile
+  // constant, so lowercasing every alias once beats re-trimming/lowering all
+  // ~280 aliases for every unmatched token.
+  static List<BibleBookMeta>? _cachedFor;
+  static List<(BibleBookMeta book, String alias)> _aliasIndex = const [];
+
+  static List<(BibleBookMeta book, String alias)> _lowercasedAliases(
+    List<BibleBookMeta> books,
+  ) {
+    if (!identical(_cachedFor, books)) {
+      _aliasIndex = [
+        for (final b in books)
+          for (final a in b.aliases) (b, a.trim().toLowerCase()),
+      ];
+      _cachedFor = books;
+    }
+    return _aliasIndex;
+  }
 
   /// Returns the best fuzzy match for [token], or null when nothing is
   /// close enough. Only tokens ≥ 5 chars without digits are considered.
   static _FuzzyBookHit? bestMatch(String token, List<BibleBookMeta> books) {
     if (token.length < 5) return null;
-    if (token.contains(RegExp(r'\d'))) return null;
+    if (token.contains(_digit)) return null;
 
     final maxDist = _maxDistance(token);
     _FuzzyBookHit? best;
 
-    for (final book in books) {
-      for (final alias in book.aliases) {
-        final trimAlias = alias.trim().toLowerCase();
-        if ((trimAlias.length - token.length).abs() > maxDist) continue;
-        final d = _levenshtein(token, trimAlias, cap: maxDist);
-        if (d <= maxDist && (best == null || d < best.editDistance)) {
-          best = _FuzzyBookHit(book, d, token);
-        }
+    for (final (book, trimAlias) in _lowercasedAliases(books)) {
+      if ((trimAlias.length - token.length).abs() > maxDist) continue;
+      final d = _levenshtein(token, trimAlias, cap: maxDist);
+      if (d <= maxDist && (best == null || d < best.editDistance)) {
+        best = _FuzzyBookHit(book, d, token);
       }
     }
     return best;
@@ -294,6 +312,7 @@ class AhoCorasickSpotter {
   late final List<BibleBookMeta> _bookMeta;
   late final List<(String phrase, String verseRef)> _phraseMeta;
   late final List<BibleBookMeta> _allBooks;
+  late final Map<String, Set<int>> _exactTokenBooks;
 
   // Evidence score constants
   static const double _scoreExactBook = 0.80;
@@ -361,6 +380,20 @@ class AhoCorasickSpotter {
     spotter._phraseAc.buildFailureLinks();
 
     spotter._allBooks = List.of(books);
+    // Lowercased token → book indices, built once so the fuzzy pass can skip
+    // already-exact tokens without re-lowercasing every book name/alias per
+    // token per utterance.
+    final exactTokenBooks = <String, Set<int>>{};
+    for (final b in spotter._allBooks) {
+      final idx = b.index;
+      final names = [b.name, ...b.aliases];
+      for (final n in names) {
+        exactTokenBooks
+            .putIfAbsent(n.toLowerCase().trim(), () => <int>{})
+            .add(idx);
+      }
+    }
+    spotter._exactTokenBooks = exactTokenBooks;
     _instance = spotter;
 
     Logger.info(
@@ -483,13 +516,11 @@ class AhoCorasickSpotter {
       if (token.contains(_anyDigit)) continue;
 
       // Skip tokens already resolved by the exact automaton.
-      final alreadyExact = _allBooks.any(
-        (b) =>
-            matchedBookIndices.contains(b.index) &&
-            (b.name.toLowerCase() == token ||
-                b.aliases.any((a) => a.toLowerCase().trim() == token)),
-      );
-      if (alreadyExact) continue;
+      final exactBooks = _exactTokenBooks[token];
+      if (exactBooks != null &&
+          matchedBookIndices.any(exactBooks.contains)) {
+        continue;
+      }
 
       final fuzzyHit = _FuzzyBookMatcher.bestMatch(token, _allBooks);
       if (fuzzyHit == null) continue;

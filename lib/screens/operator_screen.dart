@@ -82,18 +82,28 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
 
   /// Loads interlinear data for all verses in the current chapter.
+  /// Loads interlinear data for all verses in the current chapter, batching
+  /// ~16 queries in parallel — sequential awaits made long chapters (Psalm
+  /// 119 = 176 verses) render ~16× slower than necessary.
   Future<void> _loadInterlinearForChapter(List<VerseItem> verses) async {
-    for (final v in verses) {
-      final key = '${v.book}|${v.chapter}|${v.verse}';
-      if (_interlinearCache.containsKey(key)) continue;
-      final words = await BibleInterlinear.getVerseInterlinear(
-        v.book,
-        v.chapter,
-        v.verse,
+    const batchSize = 16;
+    for (var i = 0; i < verses.length; i += batchSize) {
+      final batch = verses.skip(i).take(batchSize);
+      await Future.wait(
+        batch.map((v) async {
+          final key = '${v.book}|${v.chapter}|${v.verse}';
+          if (_interlinearCache.containsKey(key)) return;
+          final words = await BibleInterlinear.getVerseInterlinear(
+            v.book,
+            v.chapter,
+            v.verse,
+          );
+          if (mounted) {
+            _interlinearCache[key] = words;
+          }
+        }),
       );
-      if (mounted) {
-        _interlinearCache[key] = words;
-      }
+      if (!mounted) return;
     }
     if (mounted) setState(() {});
   }

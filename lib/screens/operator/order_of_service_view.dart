@@ -26,22 +26,58 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
 
   int _selectedCueIndex = 0;
 
+  // DisplayState signature covering what isCueLive reads. Sync notifications
+  // that don't change it (video progress ticks, transport flags) no longer
+  // rebuild the whole run-sheet — even while hidden in the IndexedStack.
+  String _liveSignature = '';
+
   @override
   void initState() {
     super.initState();
-    _service.addListener(_onStateChange);
-    _displaySync.addListener(_onStateChange);
+    _service.addListener(_onServiceStateChanged);
+    _displaySync.addListener(_onDisplaySyncChanged);
+    _liveSignature = _computeLiveSignature();
   }
 
   @override
   void dispose() {
-    _service.removeListener(_onStateChange);
-    _displaySync.removeListener(_onStateChange);
+    _service.removeListener(_onServiceStateChanged);
+    _displaySync.removeListener(_onDisplaySyncChanged);
     super.dispose();
   }
 
-  void _onStateChange() {
+  void _onServiceStateChanged() {
     if (mounted) setState(() {});
+  }
+
+  void _onDisplaySyncChanged() {
+    if (!mounted) return;
+    final sig = _computeLiveSignature();
+    if (sig != _liveSignature) {
+      _liveSignature = sig;
+      setState(() {});
+    }
+  }
+
+  String _computeLiveSignature() {
+    final s = _displaySync.state;
+    return [
+      s.isLive,
+      s.isBlack,
+      s.isClear,
+      s.contentType.name,
+      s.activeSongSlide?.songId,
+      s.activeSongSlide?.songTitle,
+      s.activeScripture?.reference,
+      s.activeCountdown?.id,
+      s.activeCountdown?.title,
+      s.activeVideoPath,
+      s.activePhotoPath,
+      s.activeMedia?.id,
+      s.activeMedia?.title,
+      s.churchLogo.template,
+      s.churchLogo.id,
+    ].join('|');
   }
 
   void _openAddCueModal() {
