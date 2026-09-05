@@ -71,6 +71,14 @@ class _TvAlertTickerState extends State<TvAlertTicker>
       letterSpacing: 0.5,
     );
 
+    // Only the latest measurement is ever read — release the previous
+    // painters here so re-measures (width changes, #45's per-text updates)
+    // don't accumulate a native laid-out paragraph each until dispose.
+    for (final painter in _measurementPainters) {
+      painter.dispose();
+    }
+    _measurementPainters.clear();
+
     final textPainter = TextPainter(
       text: TextSpan(text: widget.alert.text, style: textStyle),
       textDirection: TextDirection.ltr,
@@ -143,9 +151,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                 horizontal: isPreview ? 10 : 22,
                 vertical: isPreview ? 4 : 8,
               ),
-              decoration: BoxDecoration(
-                color: colors.badgeBg,
-              ),
+              decoration: BoxDecoration(color: colors.badgeBg),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -235,5 +241,3 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     );
   }
 }
-
-

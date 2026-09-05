@@ -99,9 +99,13 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
   Future<void> _syncPlayerWithState() async {
     if (_disposed) return;
     final path = widget.state.activeVideoPath;
-    if (path.isEmpty || !File(path).existsSync()) return;
+    if (path.isEmpty) return;
 
+    // Only stat the disk when the path actually changes: didUpdateWidget
+    // fires on every display rebuild during playback, and a blocking
+    // existsSync per tick stalled the UI thread.
     if (_loadedPath != path) {
+      if (!File(path).existsSync()) return;
       _loadedPath = path;
       await _player.open(Media(path), play: widget.state.isVideoPlaying);
     }

@@ -76,8 +76,19 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   // ── Interlinear (KJV S) ────────────────────────────────────────────
   // Populated when _activeTranslation == 'KJV S'. Maps
-  // "book|chapter|verse" → interlinear word list.
+  // "book|chapter|verse" → interlinear word list. Capped: every visited
+  // chapter used to accumulate word lists forever.
+  static const int _interlinearCacheCap = 2000;
   final Map<String, List<InterlinearWord>> _interlinearCache = {};
+
+  void _cacheInterlinear(String key, List<InterlinearWord> words) {
+    // Refresh recency, then evict oldest-inserted entries over the cap.
+    _interlinearCache.remove(key);
+    _interlinearCache[key] = words;
+    while (_interlinearCache.length > _interlinearCacheCap) {
+      _interlinearCache.remove(_interlinearCache.keys.first);
+    }
+  }
 
   bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
 
@@ -92,14 +103,18 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       await Future.wait(
         batch.map((v) async {
           final key = '${v.book}|${v.chapter}|${v.verse}';
-          if (_interlinearCache.containsKey(key)) return;
+          final cached = _interlinearCache.remove(key);
+          if (cached != null) {
+            _interlinearCache[key] = cached; // refresh recency
+            return;
+          }
           final words = await BibleInterlinear.getVerseInterlinear(
             v.book,
             v.chapter,
             v.verse,
           );
           if (mounted) {
-            _interlinearCache[key] = words;
+            _cacheInterlinear(key, words);
           }
         }),
       );
@@ -346,7 +361,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       );
       final key =
           '${verseToPush.book}|${verseToPush.chapter}|${verseToPush.verse}';
-      _interlinearCache[key] = words;
+      _cacheInterlinear(key, words);
       if (mounted) setState(() {});
       final data = words
           .map(

@@ -27,6 +27,22 @@ class SongEngine {
   List<SongItem> _songs = [];
   List<SongItem> _customSongs = [];
   final Map<String, SongItem> _songMap = {};
+
+  /// lowercased title → songs with that title, rebuilt lazily whenever
+  /// [_songs] changes. resolveSong used to lowercase every title in the
+  /// library (twice) per call.
+  final Map<String, List<SongItem>> _titleIndex = {};
+  List<SongItem>? _titleIndexSource;
+
+  void _ensureTitleIndex() {
+    if (identical(_titleIndexSource, _songs)) return;
+    _titleIndex.clear();
+    for (final s in _songs) {
+      _titleIndex.putIfAbsent(s.title.toLowerCase(), () => []).add(s);
+    }
+    _titleIndexSource = _songs;
+  }
+
   bool _isLoaded = false;
   bool? _hasTrigram;
   final Map<String, ({int count, int lastUsed})> _usageCounts = {};
@@ -36,9 +52,11 @@ class SongEngine {
   bool _hasTrigramIndex() {
     if (_hasTrigram != null) return _hasTrigram!;
     try {
-      _hasTrigram = _db!.select(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='songs_fts_tri' LIMIT 1;",
-      ).isNotEmpty;
+      _hasTrigram = _db!
+          .select(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='songs_fts_tri' LIMIT 1;",
+          )
+          .isNotEmpty;
     } catch (_) {
       _hasTrigram = false;
     }
@@ -89,23 +107,31 @@ class SongEngine {
 
     // Clean prefix like "Praise: ", "Worship: ", "Hymn: ", "Praise Set: "
     final cleanTitle = title
-        .replaceFirst(RegExp(r'^(Praise|Worship|Hymn|Special Song|Choruses|Praise Set)\s*:\s*', caseSensitive: false), '')
+        .replaceFirst(
+          RegExp(
+            r'^(Praise|Worship|Hymn|Special Song|Choruses|Praise Set)\s*:\s*',
+            caseSensitive: false,
+          ),
+          '',
+        )
         .trim();
 
     final qLowerClean = cleanTitle.toLowerCase();
     final qLowerRaw = title.toLowerCase();
+    _ensureTitleIndex();
 
-    // 1. Exact match on raw or cleaned title
-    for (final s in _songs) {
-      final sTitleLower = s.title.toLowerCase();
-      if (sTitleLower == qLowerClean || sTitleLower == qLowerRaw) return s;
-    }
+    // 1. Exact match on raw or cleaned title (O(1) via the index; the old
+    //    path lowercased all ~4,346 titles on every call).
+    final cleanHits = _titleIndex[qLowerClean];
+    if (cleanHits != null) return cleanHits.first;
+    final rawHits = _titleIndex[qLowerRaw];
+    if (rawHits != null) return rawHits.first;
 
-    // 2. Contains match
-    for (final s in _songs) {
-      final sTitleLower = s.title.toLowerCase();
-      if (sTitleLower.contains(qLowerClean) || qLowerClean.contains(sTitleLower)) {
-        return s;
+    // 2. Contains match (over the pre-lowercased keys)
+    for (final entry in _titleIndex.entries) {
+      final t = entry.key;
+      if (t.contains(qLowerClean) || qLowerClean.contains(t)) {
+        return entry.value.first;
       }
     }
 
@@ -240,14 +266,17 @@ class SongEngine {
         // complete lyrics is far too expensive to run on the UI isolate
         // every startup).
         if (needsCopy) {
-          _db!.execute("INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');");
+          _db!.execute(
+            "INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');",
+          );
           writeStamp();
         } else {
           _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
         }
         _db!.execute(kEnsureSongUsageSql);
-        for (final r in _db!
-            .select('SELECT song_id, use_count, last_used_at FROM song_usage;')) {
+        for (final r in _db!.select(
+          'SELECT song_id, use_count, last_used_at FROM song_usage;',
+        )) {
           _usageCounts[r['song_id'] as String] = (
             count: r['use_count'] as int,
             lastUsed: r['last_used_at'] as int,
@@ -315,7 +344,10 @@ class SongEngine {
   }
 
   /// Asynchronous song search executed in persistent background isolate (0ms UI thread overhead).
-  Future<List<SongItem>> searchSongsAsync(String query, {String filter = 'all'}) async {
+  Future<List<SongItem>> searchSongsAsync(
+    String query, {
+    String filter = 'all',
+  }) async {
     final clean = query.trim();
     if (SongSearchWorker.isReady) {
       final workerResults = await SongSearchWorker.searchSongs(
@@ -333,7 +365,11 @@ class SongEngine {
 
     if (filter == 'custom') {
       if (clean.isEmpty) return List.from(_customSongs);
-      return SongSearchRanker.rankSongs(_customSongs, clean, usage: _usageCounts);
+      return SongSearchRanker.rankSongs(
+        _customSongs,
+        clean,
+        usage: _usageCounts,
+      );
     }
 
     if (clean.isEmpty) {
@@ -450,7 +486,8 @@ class SongEngine {
   }
 
   bool isCustomSong(String songId) {
-    return _customSongs.any((s) => s.id == songId) || songId.startsWith('song-custom-');
+    return _customSongs.any((s) => s.id == songId) ||
+        songId.startsWith('song-custom-');
   }
 
   /// Records one live usage of [songId]. The worker isolate owns persistence
@@ -632,8 +669,7 @@ class SongEngine {
       final headerMatch = _headerPattern.firstMatch(trimmed);
       if (headerMatch != null) {
         flushSection();
-        final rawName =
-            headerMatch.group(1) ?? headerMatch.group(2) ?? trimmed;
+        final rawName = headerMatch.group(1) ?? headerMatch.group(2) ?? trimmed;
         explicitHeader = _formatSectionTitle(rawName);
         if (explicitHeader!.toLowerCase().startsWith('verse')) {
           final numMatch = RegExp(r'\d+').firstMatch(explicitHeader!);
@@ -662,10 +698,13 @@ class SongEngine {
   static String _formatSectionTitle(String raw) {
     final cleaned = raw.replaceAll(RegExp(r'[\[\]:]'), '').trim();
     if (cleaned.isEmpty) return 'Verse';
-    return cleaned.split(' ').map((word) {
-      if (word.isEmpty) return '';
-      return word[0].toUpperCase() + word.substring(1);
-    }).join(' ');
+    return cleaned
+        .split(' ')
+        .map((word) {
+          if (word.isEmpty) return '';
+          return word[0].toUpperCase() + word.substring(1);
+        })
+        .join(' ');
   }
 
   List<SongSection> _parseLyricsToSections(String lyrics) =>

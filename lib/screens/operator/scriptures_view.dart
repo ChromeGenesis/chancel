@@ -258,6 +258,7 @@ class ScripturesViewState extends State<ScripturesView> {
   @override
   void dispose() {
     DisplaySyncService.instance.removeListener(_onDisplaySyncChanged);
+    _activeScriptureRef.dispose();
     _debounceTimer?.cancel();
     _searchController.dispose();
     _scrollController.dispose();
@@ -265,11 +266,19 @@ class ScripturesViewState extends State<ScripturesView> {
     super.dispose();
   }
 
+  /// Active live-verse reference as a value notifier — the verse list's
+  /// builder listens to THIS instead of the whole displaySync, whose
+  /// notifications far outnumber reference changes. Together with the
+  /// ref-gated listener below this makes a verse change exactly one scoped
+  /// rebuild pass instead of two full-view ones.
+  final ValueNotifier<String> _activeScriptureRef = ValueNotifier<String>('');
+
   void _onDisplaySyncChanged() {
     final activeScripture = DisplaySyncService.instance.state.activeScripture;
     final liveRef = activeScripture?.reference ?? '';
     if (liveRef.isNotEmpty && liveRef != _lastAutoScrolledRef) {
       _lastAutoScrolledRef = liveRef;
+      _activeScriptureRef.value = liveRef;
       _isSearchMode = false;
       _searchResults = [];
       _isSearching = false;
@@ -422,10 +431,9 @@ class ScripturesViewState extends State<ScripturesView> {
     final displaySync = DisplaySyncService.instance;
 
     // The top controls (search, filters, dropdown) and speech strips do not
-    // depend on displaySync at all. Only the verse list and stepper bar need
-    // to rebuild when the live verse changes — so we scope ListenableBuilder
-    // tightly to just the Expanded area to avoid unnecessary rebuilds of the
-    // entire Column on every display-sync notification.
+    // depend on displaySync at all. Only the verse list and stepper bar react
+    // to the live verse — scoped to a reference-change notifier so display
+    // sync notifications that don't change the verse rebuild nothing here.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -573,11 +581,12 @@ class ScripturesViewState extends State<ScripturesView> {
           onSelectVerse: widget.onSelectVerse,
         ),
 
-        // Verse Cards List + Stepper — only this section reacts to displaySync.
+        // Verse Cards List + Stepper — rebuilt only when the live reference
+        // changes (via _activeScriptureRef), not on every displaySync notify.
         Expanded(
-          child: ListenableBuilder(
-            listenable: displaySync,
-            builder: (context, _) {
+          child: ValueListenableBuilder<String>(
+            valueListenable: _activeScriptureRef,
+            builder: (context, _, _) {
               final activeScripture = displaySync.state.activeScripture;
 
               return Column(

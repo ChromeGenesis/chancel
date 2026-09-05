@@ -48,7 +48,9 @@ class VideoThumbnailManager extends ChangeNotifier {
       for (final videoPath in videoPaths) {
         if (videoPath.isEmpty) continue;
         final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
-        if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+        // Async stat forms: this loop runs at startup for the whole library,
+        // and sync existsSync/lengthSync per video blocked the UI isolate.
+        if (await thumbFile.exists() && await thumbFile.length() > 0) {
           _markVerified(thumbFile.path);
           if (_cache[videoPath] != thumbFile.path) {
             _cache[videoPath] = thumbFile.path;
@@ -90,12 +92,14 @@ class VideoThumbnailManager extends ChangeNotifier {
     if (videoPath.isEmpty) return null;
     if (_cache.containsKey(videoPath)) {
       final path = _cache[videoPath]!;
-      if (File(path).existsSync() && File(path).lengthSync() > 0) return path;
+      if (await File(path).exists() && await File(path).length() > 0) {
+        return path;
+      }
     }
 
     final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
 
-    if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+    if (await thumbFile.exists() && await thumbFile.length() > 0) {
       _cache[videoPath] = thumbFile.path;
       _markVerified(thumbFile.path);
       notifyListeners();
@@ -118,7 +122,7 @@ class VideoThumbnailManager extends ChangeNotifier {
     _queue.remove(videoPath);
     try {
       final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
-      if (thumbFile.existsSync()) {
+      if (await thumbFile.exists()) {
         await thumbFile.delete();
       }
     } catch (_) {}
@@ -134,7 +138,7 @@ class VideoThumbnailManager extends ChangeNotifier {
       try {
         final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
 
-        if (thumbFile.existsSync() && thumbFile.lengthSync() > 0) {
+        if (await thumbFile.exists() && await thumbFile.length() > 0) {
           _cache[videoPath] = thumbFile.path;
           _markVerified(thumbFile.path);
           _queue.removeAt(0);

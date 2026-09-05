@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -319,15 +320,11 @@ class _LiveCountdownTransportStripState
                   ],
                 ),
               ),
-              // Time Digits
-              Text(
-                formatDurationMs(remainingSec.abs() * 1000),
-                style: OutfitStyle.get(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                  color: remainingSec < 0 ? colors.roseDanger : colors.primary,
-                  letterSpacing: 1.5,
-                ),
+              // Time Digits — self-ticking widget so the deck's whole tree
+              // doesn't rebuild 4×/s to move these.
+              _CountdownDigits(
+                activeCd: activeCd,
+                initialRemainingSec: remainingSec,
               ),
             ],
           ),
@@ -395,9 +392,14 @@ class _LiveCountdownTransportStripState
                 value: _adjustMinutes,
                 controller: _minController,
                 focusNode: _minFocus,
-                onCommit: (v) { _commitMinutes(v); return v; },
-                onSub: () => displaySync.adjustCountdownSeconds(-_adjustMinutes * 60),
-                onAdd: () => displaySync.adjustCountdownSeconds(_adjustMinutes * 60),
+                onCommit: (v) {
+                  _commitMinutes(v);
+                  return v;
+                },
+                onSub: () =>
+                    displaySync.adjustCountdownSeconds(-_adjustMinutes * 60),
+                onAdd: () =>
+                    displaySync.adjustCountdownSeconds(_adjustMinutes * 60),
               ),
               const SizedBox(width: 6),
 
@@ -408,8 +410,12 @@ class _LiveCountdownTransportStripState
                 value: _adjustSeconds,
                 controller: _secController,
                 focusNode: _secFocus,
-                onCommit: (v) { _commitSeconds(v); return v; },
-                onSub: () => displaySync.adjustCountdownSeconds(-_adjustSeconds),
+                onCommit: (v) {
+                  _commitSeconds(v);
+                  return v;
+                },
+                onSub: () =>
+                    displaySync.adjustCountdownSeconds(-_adjustSeconds),
                 onAdd: () => displaySync.adjustCountdownSeconds(_adjustSeconds),
               ),
               const SizedBox(width: 8),
@@ -446,7 +452,10 @@ class _LiveCountdownTransportStripState
                 ),
                 label: Text(
                   'End Countdown',
-                  style: OutfitStyle.get(color: colors.roseDanger, fontSize: 12),
+                  style: OutfitStyle.get(
+                    color: colors.roseDanger,
+                    fontSize: 12,
+                  ),
                 ),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors.roseDanger.withAlpha(120)),
@@ -468,3 +477,84 @@ class _LiveCountdownTransportStripState
   }
 }
 
+/// The ticking time digits as a standalone widget. The deck used to run a
+/// 250 ms timer that setStated its whole tree (6 Draggable cards + transport
+/// strip) while this strip was on screen — even hidden behind an IndexedStack
+/// tab. This widget ticks at 1 s, rebuilds only when the remaining seconds
+/// actually change, skips ticks while a TickerMode disables it, and stops
+/// entirely once a non-count-up countdown finishes.
+class _CountdownDigits extends StatefulWidget {
+  final CountdownItem activeCd;
+  final int initialRemainingSec;
+
+  const _CountdownDigits({
+    required this.activeCd,
+    required this.initialRemainingSec,
+  });
+
+  @override
+  State<_CountdownDigits> createState() => _CountdownDigitsState();
+}
+
+class _CountdownDigitsState extends State<_CountdownDigits> {
+  Timer? _ticker;
+  int _lastRemaining = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastRemaining = widget.initialRemainingSec;
+    _startTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CountdownDigits oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activeCd.isRunning != widget.activeCd.isRunning ||
+        oldWidget.activeCd.targetEpochMs != widget.activeCd.targetEpochMs) {
+      _startTicker();
+    }
+  }
+
+  void _startTicker() {
+    _ticker?.cancel();
+    if (widget.activeCd.isRunning) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    }
+  }
+
+  void _tick() {
+    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    final cd = widget.activeCd;
+    final remaining = cd.calculateRemainingSeconds();
+    if (remaining <= 0 && !cd.countUpWhenFinished) {
+      _ticker?.cancel();
+    }
+    if (remaining != _lastRemaining) {
+      setState(() => _lastRemaining = remaining);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = widget.activeCd.calculateRemainingSeconds();
+    _lastRemaining = remaining;
+    final colors = context.colors;
+
+    return Text(
+      formatDurationMs(remaining.abs() * 1000),
+      style: OutfitStyle.get(
+        fontSize: 26,
+        fontWeight: FontWeight.w900,
+        color: remaining < 0 ? colors.roseDanger : colors.primary,
+        letterSpacing: 1.5,
+      ),
+    );
+  }
+}

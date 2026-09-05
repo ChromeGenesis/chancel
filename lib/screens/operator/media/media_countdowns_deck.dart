@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
@@ -19,7 +18,6 @@ class MediaCountdownsDeck extends StatefulWidget {
 
 class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
-  Timer? _liveTicker;
 
   final List<CountdownItem> _presets = [
     CountdownItem(
@@ -78,32 +76,15 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
   void initState() {
     super.initState();
     _displaySync.addListener(_onSyncChange);
-    _checkLiveTicker();
   }
 
   void _onSyncChange() {
-    if (mounted) {
-      _checkLiveTicker();
-      setState(() {});
-    }
-  }
-
-  void _checkLiveTicker() {
-    final active = _displaySync.state.activeCountdown;
-    if (active != null && active.isRunning && _displaySync.state.isLive) {
-      _liveTicker ??= Timer.periodic(const Duration(milliseconds: 250), (_) {
-        if (mounted) setState(() {});
-      });
-    } else {
-      _liveTicker?.cancel();
-      _liveTicker = null;
-    }
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _displaySync.removeListener(_onSyncChange);
-    _liveTicker?.cancel();
     super.dispose();
   }
 

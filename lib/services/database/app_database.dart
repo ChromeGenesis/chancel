@@ -21,7 +21,9 @@ class AppDatabase {
   bool get isInitialized => _isInitialized;
   Database get db {
     if (_db == null) {
-      throw StateError('AppDatabase has not been initialized. Call init() first.');
+      throw StateError(
+        'AppDatabase has not been initialized. Call init() first.',
+      );
     }
     return _db!;
   }
@@ -52,7 +54,9 @@ class AppDatabase {
     final currentVersion = versionResult.first.values.first as int;
 
     if (currentVersion == 0) {
-      Logger.info('AppDatabase: Fresh database detected. Creating schema and seeding templates...');
+      Logger.info(
+        'AppDatabase: Fresh database detected. Creating schema and seeding templates...',
+      );
       _createTables();
       DatabaseSeeder.seedAll(_db!);
       _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
@@ -157,10 +161,18 @@ class AppDatabase {
       );
     ''');
 
-    _db!.execute('CREATE INDEX IF NOT EXISTS idx_service_cues_plan_id ON service_cues(plan_id);');
-    _db!.execute('CREATE INDEX IF NOT EXISTS idx_cue_presets_type ON cue_presets(type);');
-    _db!.execute('CREATE INDEX IF NOT EXISTS idx_custom_songs_title ON custom_songs(title);');
-    _db!.execute('CREATE INDEX IF NOT EXISTS idx_media_file_paths_type ON media_file_paths(media_type);');
+    _db!.execute(
+      'CREATE INDEX IF NOT EXISTS idx_service_cues_plan_id ON service_cues(plan_id);',
+    );
+    _db!.execute(
+      'CREATE INDEX IF NOT EXISTS idx_cue_presets_type ON cue_presets(type);',
+    );
+    _db!.execute(
+      'CREATE INDEX IF NOT EXISTS idx_custom_songs_title ON custom_songs(title);',
+    );
+    _db!.execute(
+      'CREATE INDEX IF NOT EXISTS idx_media_file_paths_type ON media_file_paths(media_type);',
+    );
   }
 
   // ── Service Plans & Cues CRUD Operations ──────────────────────────────────
@@ -173,34 +185,42 @@ class AppDatabase {
         'SELECT id, title, theme, leader, date, created_at, updated_at FROM service_plans ORDER BY updated_at DESC;',
       );
 
+      // One pass over ALL cues, grouped in memory — the old loop ran one
+      // SELECT per plan (getAllPlans is called twice at startup: after open
+      // and again after seeding).
+      final cuesByPlan = <String, List<Map<String, Object?>>>{};
+      for (final cRow in _db!.select(
+        'SELECT id, plan_id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json FROM service_cues ORDER BY sort_order ASC;',
+      )) {
+        cuesByPlan.putIfAbsent(cRow['plan_id'] as String, () => []).add(cRow);
+      }
+
       final List<ServicePlan> plans = [];
       for (final row in plansResult) {
         final planId = row['id'] as String;
-        final cuesResult = _db!.select(
-          'SELECT id, type, title, subtitle, duration_minutes, notes, is_completed, payload_json FROM service_cues WHERE plan_id = ? ORDER BY sort_order ASC;',
-          [planId],
-        );
 
-        final items = cuesResult.map((cRow) {
-          Map<String, dynamic> payload = {};
-          final payloadStr = cRow['payload_json'] as String?;
-          if (payloadStr != null && payloadStr.isNotEmpty) {
-            try {
-              payload = json.decode(payloadStr) as Map<String, dynamic>;
-            } catch (_) {}
-          }
+        final items = (cuesByPlan[planId] ?? const <Map<String, Object?>>[])
+            .map((cRow) {
+              Map<String, dynamic> payload = {};
+              final payloadStr = cRow['payload_json'] as String?;
+              if (payloadStr != null && payloadStr.isNotEmpty) {
+                try {
+                  payload = json.decode(payloadStr) as Map<String, dynamic>;
+                } catch (_) {}
+              }
 
-          return ServiceCueItem(
-            id: cRow['id'] as String,
-            type: ServiceCueType.fromString(cRow['type'] as String?),
-            title: cRow['title'] as String,
-            subtitle: (cRow['subtitle'] as String?) ?? '',
-            durationMinutes: (cRow['duration_minutes'] as int?) ?? 5,
-            notes: (cRow['notes'] as String?) ?? '',
-            isCompleted: (cRow['is_completed'] as int? ?? 0) == 1,
-            payload: payload,
-          );
-        }).toList();
+              return ServiceCueItem(
+                id: cRow['id'] as String,
+                type: ServiceCueType.fromString(cRow['type'] as String?),
+                title: cRow['title'] as String,
+                subtitle: (cRow['subtitle'] as String?) ?? '',
+                durationMinutes: (cRow['duration_minutes'] as int?) ?? 5,
+                notes: (cRow['notes'] as String?) ?? '',
+                isCompleted: (cRow['is_completed'] as int? ?? 0) == 1,
+                payload: payload,
+              );
+            })
+            .toList();
 
         plans.add(
           ServicePlan(
@@ -320,21 +340,24 @@ class AppDatabase {
 
   // ── Cue Presets & Templates Operations ───────────────────────────────────
 
+  // Preset cache (#54): the cue pickers call getPresets from build(), so
+  // every rebuild of a stage/countdown/splash/alert picker ran a synchronous
+  // SELECT. Load once, serve filtered copies from memory; savePreset busts it.
+  List<PresetTemplateItem>? _presetCache;
+
   List<PresetTemplateItem> getPresets({ServiceCueType? type}) {
+    final cache = _presetCache ??= _loadAllPresets();
+    if (type == null) return List.of(cache);
+    return cache.where((p) => p.type == type).toList();
+  }
+
+  List<PresetTemplateItem> _loadAllPresets() {
     if (_db == null) return [];
 
     try {
-      final ResultSet result;
-      if (type != null) {
-        result = _db!.select(
-          'SELECT id, type, title, subtitle, duration_minutes, icon_name, payload_json, sort_order FROM cue_presets WHERE type = ? ORDER BY sort_order ASC;',
-          [type.name],
-        );
-      } else {
-        result = _db!.select(
-          'SELECT id, type, title, subtitle, duration_minutes, icon_name, payload_json, sort_order FROM cue_presets ORDER BY sort_order ASC;',
-        );
-      }
+      final ResultSet result = _db!.select(
+        'SELECT id, type, title, subtitle, duration_minutes, icon_name, payload_json, sort_order FROM cue_presets ORDER BY sort_order ASC;',
+      );
 
       return result.map((row) {
         Map<String, dynamic> payload = {};
@@ -380,6 +403,7 @@ class AppDatabase {
         preset.sortOrder,
       ]);
       stmt.close();
+      _presetCache = null;
     } catch (e) {
       Logger.error('AppDatabase.savePreset error: $e');
     }
@@ -558,7 +582,9 @@ class AppDatabase {
     if (_db == null) return;
     _db!.execute('BEGIN TRANSACTION;');
     try {
-      _db!.execute('DELETE FROM media_file_paths WHERE media_type = ?;', [mediaType]);
+      _db!.execute('DELETE FROM media_file_paths WHERE media_type = ?;', [
+        mediaType,
+      ]);
       final now = DateTime.now().millisecondsSinceEpoch;
       final stmt = _db!.prepare('''
         INSERT OR REPLACE INTO media_file_paths (path, media_type, added_at)
@@ -664,11 +690,14 @@ class AppDatabase {
   void deleteSplashTemplate(String templateId) {
     if (_db == null) return;
     try {
-      _db!.execute('DELETE FROM church_logo_templates WHERE id = ?;', [templateId]);
+      _db!.execute('DELETE FROM church_logo_templates WHERE id = ?;', [
+        templateId,
+      ]);
     } catch (e) {
       Logger.error('AppDatabase.deleteSplashTemplate error: $e');
     }
   }
 
-  void deleteLogoTemplate(String templateId) => deleteSplashTemplate(templateId);
+  void deleteLogoTemplate(String templateId) =>
+      deleteSplashTemplate(templateId);
 }

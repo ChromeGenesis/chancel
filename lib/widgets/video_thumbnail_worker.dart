@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 
 import '../services/logger.dart';
 import '../services/video_thumbnail_manager.dart';
@@ -14,9 +13,12 @@ const int _thumbCaptureWidth = 640;
 
 /// Background worker widget that extracts video thumbnails via media_kit.
 ///
-/// Does NOT create a [VideoController] or register any Flutter GPU texture —
-/// [Player.screenshot()] works headlessly, and omitting the texture eliminates
-/// the D3D/ANGLE VideoOutput callback that crashes during hot-restart cleanup.
+/// Creates NO [VideoController] and registers no Flutter GPU texture —
+/// [Player.screenshot()] works headlessly, so the widget exists only to own
+/// the [Player] lifecycle. (An earlier revision built a `Video` child behind
+/// `Offstage` to "hold a surface", but Offstage children still build, which
+/// allocated a native D3D/ANGLE VideoOutput texture for a screenshot-only
+/// worker — and its cleanup callback crashed during hot-restart.)
 class VideoThumbnailWorker extends StatefulWidget {
   const VideoThumbnailWorker({super.key});
 
@@ -31,7 +33,6 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
       logLevel: MPVLogLevel.warn,
     ),
   );
-  late final VideoController _controller = VideoController(_player);
   bool _disposed = false;
 
   @override
@@ -117,10 +118,7 @@ class _VideoThumbnailWorkerState extends State<VideoThumbnailWorker> {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 1,
-      height: 1,
-      child: Offstage(child: Video(controller: _controller)),
-    );
+    // Headless: the player never renders to a texture, so nothing to show.
+    return const SizedBox.shrink();
   }
 }
