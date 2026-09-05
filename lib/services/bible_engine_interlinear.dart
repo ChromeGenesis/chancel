@@ -20,6 +20,11 @@ class BibleInterlinear {
   static Database? _db;
   static bool _isDbInitializing = false;
 
+  /// Bumped when `assets/data/bible_strongs.db` changes. Written to a
+  /// side-car stamp file after a successful copy so warm launches never
+  /// load the ~83 MB bundled asset again.
+  static const int _kBibleStrongsDbVersion = 1;
+
   // ── In-memory caches ───────────────────────────────────────────────────
   static final Map<String, StrongsEntry> _strongsCache = {};
   static final Map<String, List<InterlinearWord>> _verseCache = {};
@@ -33,28 +38,57 @@ class BibleInterlinear {
     try {
       final docDir = await getApplicationSupportDirectory();
       final dbFile = File('${docDir.path}/bible_strongs.db');
-      final assetByteData = await rootBundle.load(AppAssets.bibleStrongsDb);
-      final bytes = assetByteData.buffer.asUint8List(
-        assetByteData.offsetInBytes,
-        assetByteData.lengthInBytes,
-      );
+      final stampFile = File('${dbFile.path}.stamp');
 
-      if (!dbFile.existsSync() || dbFile.lengthSync() != bytes.lengthInBytes) {
+      // Fast path: a stamp written by a previous launch proves the local copy
+      // came from the current asset version, so the ~83 MB bundled asset is
+      // never loaded on warm launches (it used to be loaded on every first
+      // Strong's use just to compare file sizes).
+      bool needsCopy = !dbFile.existsSync();
+      if (!needsCopy) {
+        try {
+          needsCopy =
+              int.parse(stampFile.readAsStringSync().trim()) !=
+              _kBibleStrongsDbVersion;
+        } catch (_) {
+          needsCopy = true;
+        }
+      }
+
+      if (needsCopy) {
+        final assetByteData = await rootBundle.load(AppAssets.bibleStrongsDb);
+        final bytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
         await dbFile.writeAsBytes(bytes, flush: true);
+      }
+
+      void writeStamp() {
+        try {
+          stampFile.writeAsStringSync('$_kBibleStrongsDbVersion', flush: true);
+        } catch (_) {}
       }
 
       try {
         _db = sqlite3.open(dbFile.path);
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
+        if (needsCopy) writeStamp();
       } catch (openErr) {
         Logger.error(
           'Corrupted bible_strongs.db detected, restoring: $openErr',
+        );
+        final assetByteData = await rootBundle.load(AppAssets.bibleStrongsDb);
+        final bytes = assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
         );
         await dbFile.writeAsBytes(bytes, flush: true);
         _db = sqlite3.open(dbFile.path);
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
+        writeStamp();
       }
     } catch (e) {
       Logger.error('Failed to open bible_strongs.db: $e');
