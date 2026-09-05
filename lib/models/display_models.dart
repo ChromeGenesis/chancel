@@ -378,27 +378,43 @@ class DisplayState {
   Map<String, dynamic> toJson() {
     // Local for null-promotion inside the map literal below.
     final countdown = activeCountdown;
+    // Ship only the payload belonging to the active content type. Stale
+    // payloads (scripture + interlinear can reach 15–90 KB) otherwise ride
+    // along on every IPC broadcast and disk persist forever.
+    final scripture = contentType == ContentType.scripture
+        ? activeScripture
+        : null;
+    final songSlide = contentType == ContentType.song
+        ? activeSongSlide
+        : null;
+    final media = contentType == ContentType.media ? activeMedia : null;
+    final liveCountdown = contentType == ContentType.countdown
+        ? countdown
+        : null;
+    final interlinear = contentType == ContentType.scripture
+        ? interlinearWords
+        : null;
     return {
       'isLive': isLive,
       'isBlack': isBlack,
       'isClear': isClear,
       'contentType': contentType.name,
-      'activeScripture': activeScripture?.toJson(),
-      'activeSongSlide': activeSongSlide?.toJson(),
-      'activeMedia': activeMedia?.toJson(),
-      'activeCountdown': countdown == null
+      'activeScripture': scripture?.toJson(),
+      'activeSongSlide': songSlide?.toJson(),
+      'activeMedia': media?.toJson(),
+      'activeCountdown': liveCountdown == null
           ? null
-          : (countdown.isRunning
-                ? countdown
+          : (liveCountdown.isRunning
+                ? liveCountdown
                       .copyWith(
                         isRunning: false,
-                        remainingSeconds: countdown
+                        remainingSeconds: liveCountdown
                             .calculateRemainingSeconds()
-                            .clamp(0, countdown.totalSeconds),
+                            .clamp(0, liveCountdown.totalSeconds),
                         targetEpochMs: 0,
                       )
                       .toJson()
-                : countdown.toJson()),
+                : liveCountdown.toJson()),
       'activeAlert': activeAlert?.toJson(),
       'imageZoom': imageZoom,
       'activePhotoPath': activePhotoPath,
@@ -410,7 +426,7 @@ class DisplayState {
       'videoPositionMs': videoPositionMs,
       'videoDurationMs': videoDurationMs,
       'showInterlinear': showInterlinear,
-      'interlinearWords': interlinearWords?.map((w) => w.toJson()).toList(),
+      'interlinearWords': interlinear?.map((w) => w.toJson()).toList(),
       'activeStrongsId': activeStrongsId,
       'churchSplash': churchSplash.toJson(),
       'churchLogo': churchSplash.toJson(),

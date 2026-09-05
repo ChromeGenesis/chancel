@@ -6,7 +6,7 @@ import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
 
 /// Active video playback controls deck for the operator monitor.
-class MonitorVideoDeck extends StatelessWidget {
+class MonitorVideoDeck extends StatefulWidget {
   final DisplaySyncService displaySync;
   final DisplayState state;
 
@@ -17,8 +17,21 @@ class MonitorVideoDeck extends StatelessWidget {
   });
 
   @override
+  State<MonitorVideoDeck> createState() => _MonitorVideoDeckState();
+}
+
+class _MonitorVideoDeckState extends State<MonitorVideoDeck> {
+  /// Scrubber position while the user is dragging, as a 0..1 fraction.
+  /// While set, the slider renders from this local value and the 4 Hz
+  /// progress reports are ignored — otherwise every pointer tick would
+  /// commit full display state and broadcast JSON over IPC.
+  double? _dragValue;
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final displaySync = widget.displaySync;
+    final state = widget.state;
     final playing = state.isVideoPlaying;
 
     return Column(
@@ -62,9 +75,9 @@ class MonitorVideoDeck extends StatelessWidget {
         ValueListenableBuilder<VideoProgress>(
           valueListenable: displaySync.videoProgress,
           builder: (context, vp, _) {
-            final posMs = vp.positionMs;
             final durMs = vp.durationMs;
-            final progress = durMs > 0 ? (posMs / durMs).clamp(0.0, 1.0) : 0.0;
+            final progress = _dragValue ??
+                (durMs > 0 ? (vp.positionMs / durMs).clamp(0.0, 1.0) : 0.0);
             return SliderTheme(
               data: SliderThemeData(
                 trackHeight: 3.0,
@@ -81,8 +94,22 @@ class MonitorVideoDeck extends StatelessWidget {
                 value: progress,
                 onChanged: durMs > 0
                     ? (val) {
-                        final targetMs = (val * durMs).round();
-                        displaySync.seekVideo(Duration(milliseconds: targetMs));
+                        setState(() => _dragValue = val);
+                        // Reflect the drag locally only; the projector keeps
+                        // playing until the drag settles.
+                        displaySync.videoProgress.value = VideoProgress(
+                          positionMs: (val * durMs).round(),
+                          durationMs: durMs,
+                          isPlaying: vp.isPlaying,
+                        );
+                      }
+                    : null,
+                onChangeEnd: durMs > 0
+                    ? (val) {
+                        _dragValue = null;
+                        displaySync.seekVideo(
+                          Duration(milliseconds: (val * durMs).round()),
+                        );
                       }
                     : null,
               ),

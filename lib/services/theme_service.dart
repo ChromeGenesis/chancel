@@ -389,7 +389,23 @@ class AppThemeService extends ChangeNotifier {
           )
           as RhemaColors;
 
-  static ThemeData get darkTheme {
+  // ThemeData construction is expensive (GoogleFonts text theme, extensions).
+  // Cache the built themes and invalidate on any theme notification so every
+  // listener rebuild reuses one instance instead of building 4 fresh ThemeDatas.
+  ThemeData? _darkThemeCache;
+  ThemeData? _lightThemeCache;
+
+  @override
+  void notifyListeners() {
+    _darkThemeCache = null;
+    _lightThemeCache = null;
+    super.notifyListeners();
+  }
+
+  static ThemeData get darkTheme =>
+      instance._darkThemeCache ??= _buildDarkTheme();
+
+  static ThemeData _buildDarkTheme() {
     final c = darkAccentColors;
     return ThemeData(
       brightness: Brightness.dark,
@@ -422,7 +438,10 @@ class AppThemeService extends ChangeNotifier {
     );
   }
 
-  static ThemeData get lightTheme {
+  static ThemeData get lightTheme =>
+      instance._lightThemeCache ??= _buildLightTheme();
+
+  static ThemeData _buildLightTheme() {
     final c = lightAccentColors;
     return ThemeData(
       brightness: Brightness.light,
