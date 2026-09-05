@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
@@ -23,12 +24,14 @@ class SongsView extends StatefulWidget {
   });
 
   @override
-  State<SongsView> createState() => _SongsViewState();
+  State<SongsView> createState() => SongsViewState();
 }
 
-class _SongsViewState extends State<SongsView> {
+class SongsViewState extends State<SongsView> {
   final TextEditingController _searchController = TextEditingController();
   final SongEngine _songEngine = SongEngine.instance;
+  final ScrollController _listController = ScrollController();
+  final Map<int, GlobalKey> _tileKeys = {};
 
   String _selectedFilter = 'all'; // 'all' | 'custom'
   List<SongItem> _filteredSongs = [];
@@ -76,10 +79,64 @@ class _SongsViewState extends State<SongsView> {
     }
   }
 
+  /// Moves the highlighted song tile by [delta] (keyboard arrow navigation),
+  /// keeping the newly selected tile scrolled into view.
+  void moveSelection(int delta) {
+    if (_filteredSongs.isEmpty) return;
+    final currentIndex =
+        _filteredSongs.indexWhere((s) => s.id == widget.selectedSong?.id);
+    final nextIndex = currentIndex == -1
+        ? 0
+        : (currentIndex + delta).clamp(0, _filteredSongs.length - 1);
+    if (nextIndex == currentIndex) return;
+    widget.onSelectSong(_filteredSongs[nextIndex]);
+    _ensureTileVisible(nextIndex);
+  }
+
+  void _ensureTileVisible(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_listController.hasClients) return;
+      final tileContext = _tileKeys[index]?.currentContext;
+      if (tileContext == null) {
+        // Tile not built (far outside viewport) — jump proportionally.
+        final position = _listController.position;
+        final target =
+            (index / _filteredSongs.length) * position.maxScrollExtent;
+        _listController.animateTo(
+          target.clamp(0.0, position.maxScrollExtent),
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.easeOutCubic,
+        );
+        return;
+      }
+      // Minimal-scroll reveal: only move when the tile is clipped.
+      final tileBox = tileContext.findRenderObject();
+      final viewport = RenderAbstractViewport.of(tileBox);
+      if (tileBox is! RenderBox) return;
+      final offsetTop = viewport.getOffsetToReveal(tileBox, 0).offset;
+      final offsetBottom = viewport.getOffsetToReveal(tileBox, 1.0).offset;
+      final current = _listController.offset;
+      final extent = _listController.position.viewportDimension;
+      double target = current;
+      if (offsetTop < current) {
+        target = offsetTop;
+      } else if (offsetBottom > current + extent) {
+        target = offsetBottom;
+      }
+      if ((target - current).abs() < 0.5) return;
+      _listController.animateTo(
+        target.clamp(0.0, _listController.position.maxScrollExtent),
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   void _filterSongs() {
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       setState(() {
+        _tileKeys.clear();
         _filteredSongs = _selectedFilter == 'custom'
             ? List.from(_songEngine.customSongs)
             : List.from(_songEngine.songs);
@@ -93,6 +150,7 @@ class _SongsViewState extends State<SongsView> {
     ) {
       if (mounted && seq == _filterSeq) {
         setState(() {
+          _tileKeys.clear();
           _filteredSongs = results;
         });
         if (results.isNotEmpty &&
@@ -258,6 +316,7 @@ class _SongsViewState extends State<SongsView> {
   @override
   void dispose() {
     _searchController.dispose();
+    _listController.dispose();
     super.dispose();
   }
 
@@ -285,9 +344,16 @@ class _SongsViewState extends State<SongsView> {
                           hintText: 'Search songs & hymns...',
                           onDebouncedChanged: (_) => _filterSongs(),
                           onSubmitted: () {
-                            if (_filteredSongs.isNotEmpty) {
-                              _projectSongLive(_filteredSongs.first);
-                            }
+                            if (_filteredSongs.isEmpty) return;
+                            final selected = widget.selectedSong;
+                            final song =
+                                (selected != null &&
+                                    _filteredSongs.any(
+                                      (s) => s.id == selected.id,
+                                    ))
+                                ? selected
+                                : _filteredSongs.first;
+                            _projectSongLive(song);
                           },
                           debounceMs: 100,
                           fontSize: 13,
@@ -344,6 +410,7 @@ class _SongsViewState extends State<SongsView> {
                         ? _buildSongListEmptyState(colors)
                         : ListView.builder(
                             itemCount: _filteredSongs.length,
+                            controller: _listController,
                             physics: const BouncingScrollPhysics(),
                             itemBuilder: (ctx, idx) {
                               final song = _filteredSongs[idx];
@@ -351,6 +418,10 @@ class _SongsViewState extends State<SongsView> {
                                 song.id,
                               );
                               return SongListTile(
+                                key: _tileKeys.putIfAbsent(
+                                  idx,
+                                  () => GlobalKey(),
+                                ),
                                 song: song,
                                 isSelected: widget.selectedSong?.id == song.id,
                                 searchQuery: _searchController.text,

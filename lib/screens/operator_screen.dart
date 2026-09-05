@@ -68,6 +68,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // Scripture State
   final GlobalKey<ScripturesViewState> _scripturesViewKey =
       GlobalKey<ScripturesViewState>();
+  final GlobalKey<SongsViewState> _songsViewKey = GlobalKey<SongsViewState>();
   String _browseBook = 'Genesis';
   int _browseChapter = 1;
   List<VerseItem> _browseVerses = [];
@@ -633,6 +634,17 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         _mediaSearchFocusNode.hasFocus;
 
     if (isInputFocused) {
+      // While typing in the song search box, up/down walks the result tiles
+      // (all other navigation keys still reach the text field).
+      if (_activeTab == OperatorWorkspace.songs &&
+          _songsSearchFocusNode.hasFocus &&
+          (event.logicalKey == LogicalKeyboardKey.arrowDown ||
+              event.logicalKey == LogicalKeyboardKey.arrowUp)) {
+        _songsViewKey.currentState?.moveSelection(
+          event.logicalKey == LogicalKeyboardKey.arrowDown ? 1 : -1,
+        );
+        return true;
+      }
       // If typing in any input field, never intercept arrow keys, page keys, or enter
       if (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
           event.logicalKey == LogicalKeyboardKey.arrowRight ||
@@ -779,6 +791,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           );
         }
         return true;
+      } else if (_activeTab == OperatorWorkspace.songs) {
+        _songsViewKey.currentState?.moveSelection(1);
+        return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       if (_activeTab == OperatorWorkspace.scriptures) {
@@ -789,6 +804,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
             selectPrev: true,
           );
         }
+        return true;
+      } else if (_activeTab == OperatorWorkspace.songs) {
+        _songsViewKey.currentState?.moveSelection(-1);
         return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowRight ||
@@ -872,6 +890,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           interlinearCache: _isStrongs ? _interlinearCache : null,
         ),
         SongsView(
+          key: _songsViewKey,
           selectedSong: _selectedSong,
           searchFocusNode: _songsSearchFocusNode,
           onSelectSong: (song) {
