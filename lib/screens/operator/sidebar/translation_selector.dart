@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../widgets/shared/text_style_cache.dart';
-import '../../services/theme_service.dart';
+import '../../../widgets/shared/text_style_cache.dart';
+import '../../../services/theme_service.dart';
 
 class SidebarTranslationSelector extends StatelessWidget {
   final String activeTranslation;

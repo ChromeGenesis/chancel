@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/theme_service.dart';
-import 'shared/text_style_cache.dart';
+import '../../services/theme_service.dart';
+import '../shared/text_style_cache.dart';
 
 enum SnackType { success, error, warning, info }
 

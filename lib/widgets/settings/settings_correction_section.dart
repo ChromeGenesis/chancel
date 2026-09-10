@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../services/theme_service.dart';
-import 'glass_widgets.dart';
+import '../../services/theme_service.dart';
+import '../glass_widgets.dart';
 
 /// Known OpenAI-compatible provider presets for the transcript-correction
 /// LLM pass.

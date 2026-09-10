@@ -7,7 +7,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:window_manager/window_manager.dart';
 import 'screens/app_init_screen.dart';
 import 'screens/operator_screen.dart';
-import 'screens/tv_display_screen.dart';
+import 'screens/tv/tv_display_screen.dart';
 import 'services/display_sync.dart';
 import 'services/logger.dart';
 import 'services/settings_service.dart';

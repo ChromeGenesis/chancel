@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:screen_retriever/screen_retriever.dart';
-import '../../services/display_service.dart';
-import '../../services/theme_service.dart';
-import '../../widgets/shared/text_style_cache.dart';
-import 'choose_screen_dialog.dart';
+import '../../../services/display_service.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/shared/text_style_cache.dart';
+import '../choose_screen_dialog.dart';
 
 class SidebarDisplaySelector extends StatelessWidget {
   final bool isMultiScreen;

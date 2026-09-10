@@ -1,4 +1,4 @@
-﻿import 'dart:async' show unawaited;
+import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
@@ -14,22 +14,22 @@ import '../services/settings_service.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
-import '../widgets/glass_snackbar.dart';
+import '../widgets/glass/glass_snackbar.dart';
 import '../widgets/keyboard_shortcut_guide.dart';
 import '../widgets/sanctuary_background.dart';
-import '../widgets/settings_modal.dart';
+import '../widgets/settings/settings_modal.dart';
 import '../widgets/video_thumbnail_worker.dart';
 
 import 'operator/interlinear_controller.dart';
 import 'operator/live_monitor_pane.dart';
-import 'operator/media_library_view.dart';
+import 'operator/media/media_library_view.dart';
 import 'operator/operator_header.dart';
-import 'operator/operator_sidebar.dart';
 import 'operator/operator_window_helper.dart';
-import 'operator/order_of_service_view.dart';
-import 'operator/scriptures_view.dart';
+import 'operator/order_of_service/order_of_service_view.dart';
+import 'operator/scriptures/scriptures_view.dart';
 import 'operator/service_deck_view.dart';
-import 'operator/songs_view.dart';
+import 'operator/sidebar/operator_sidebar.dart';
+import 'operator/songs/songs_view.dart';
 
 class OperatorScreen extends StatefulWidget {
   const OperatorScreen({super.key});
@@ -55,7 +55,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // AI Speech State
   bool _isListening = false;
   int _snackTestIndex = 0;
-  // Mic meter + interim transcript tick at 10â€“30 Hz while listening â€” kept in
+  // Mic meter + interim transcript tick at 10–30 Hz while listening — kept in
   // ValueNotifiers so only the meter / speech-strip widgets rebuild, never the
   // whole console (root setState here would rebuild all 5 IndexedStack tabs).
   final ValueNotifier<double> _micLevel = ValueNotifier(0.0);
@@ -64,7 +64,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   BibleTestamentFilter _aiTestamentFilter = BibleTestamentFilter.all;
   DeepgramLiveService? _liveService;
   // Owns the citation-detection pipeline (rolling window, LLM correction
-  // batching, auto-push guards) â€” see SpeechCitationController.
+  // batching, auto-push guards) — see SpeechCitationController.
   late final SpeechCitationController _speechController;
 
   // Scripture State
@@ -76,16 +76,16 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   List<VerseItem> _browseVerses = [];
   List<VerseItem> _chapterVerses = [];
 
-  // â”€â”€ Interlinear (KJV S) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Interlinear (KJV S) ────────────────────────────────────────────
   // Populated when _activeTranslation == 'KJV S'. Maps
-  // "book|chapter|verse" â†’ interlinear word list. Capped: every visited
+  // "book|chapter|verse" → interlinear word list. Capped: every visited
   // chapter used to accumulate word lists forever.
   late final InterlinearController _interlinear =
       InterlinearController()..addListener(_onInterlinearUpdate);
 
   bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
 
-  /// The DB code to query for scripture content â€” Strong's mode reads the
+  /// The DB code to query for scripture content — Strong's mode reads the
   /// KJV database and layers interlinear data on top.
   String get _scriptureDbCode => _isStrongs ? 'KJV' : _activeTranslation;
 
@@ -252,7 +252,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     final parsed = BibleEngine.parseReferenceString(ref);
     if (parsed != null) {
       if (_browseBook == parsed.book && _browseChapter == parsed.chapter) {
-        return; // Already viewing this chapter â€” skip redundant async query and list rebuild
+        return; // Already viewing this chapter — skip redundant async query and list rebuild
       }
       final dbCode = _scriptureDbCode;
       final verses = await BibleEngine.getChapterVerses(
@@ -411,7 +411,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   void _toggleListening() async {
     if (_isListening) {
-      // Flip the pill OFF immediately â€” the recorder + websocket teardown
+      // Flip the pill OFF immediately — the recorder + websocket teardown
       // takes a moment and the button shouldn't lag behind the click.
       if (mounted) {
         setState(() {
@@ -434,7 +434,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       }
 
       // Flip the mic pill ON immediately instead of waiting for the
-      // Deepgram handshake + mic warm-up â€” the button should respond the
+      // Deepgram handshake + mic warm-up — the button should respond the
       // instant it's clicked.
       setState(() => _isListening = true);
 
@@ -488,7 +488,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
       await _liveService!.start();
       // Roll back the optimistic flip if start() bailed (bad key, no mic
-      // permission, connection failure â€” the error callbacks also reset).
+      // permission, connection failure — the error callbacks also reset).
       if (mounted && !_liveService!.isRunning) {
         setState(() => _isListening = false);
       }
@@ -728,7 +728,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         type: type,
         title: 'Test snackbar (F12)',
         message:
-            '$type variant â€” check width, corners and progress bar alignment.',
+            '$type variant — check width, corners and progress bar alignment.',
       );
       return true;
     }

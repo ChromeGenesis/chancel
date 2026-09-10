@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../services/settings_service.dart';
-import '../services/theme_service.dart';
-import 'glass_widgets.dart';
+import '../../services/settings_service.dart';
+import '../../services/theme_service.dart';
+import '../glass_widgets.dart';
+import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
-import 'settings/settings_appearance_section.dart';
-import 'settings/settings_general_section.dart';
-import 'settings/settings_speech_section.dart';
+import 'settings_general_section.dart';
+import 'settings_speech_section.dart';
 
 class SettingsModal extends StatefulWidget {
   final ValueChanged<List<String>>? onSaved;

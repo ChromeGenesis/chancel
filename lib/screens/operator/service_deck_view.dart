@@ -8,7 +8,7 @@ import '../../services/theme_service.dart';
 import '../../widgets/alert_editor_modal.dart';
 import '../../widgets/countdown_editor_modal.dart';
 import '../../widgets/glass_widgets.dart';
-import '../../widgets/splash_editor_modal.dart';
+import '../../widgets/splash/splash_editor_modal.dart';
 import 'media/media_alerts_deck.dart';
 import 'media/media_countdowns_deck.dart';
 import 'media/media_splash_deck.dart';

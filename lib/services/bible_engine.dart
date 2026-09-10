@@ -17,7 +17,7 @@ import 'package:onnxruntime/src/bindings/onnxruntime_bindings_generated.dart'
     as bg;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
-import '../constants/app_assets.dart';
+import 'app_assets.dart';
 import '../models/models.dart';
 import 'aho_corasick_spotter.dart';
 import 'bible_speech_parser.dart';

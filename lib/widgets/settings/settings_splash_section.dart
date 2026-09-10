@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../services/display_sync.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
-import '../church_splash_view.dart';
+import '../splash/church_splash_view.dart';
 import '../glass_widgets.dart';
-import '../splash_editor_modal.dart';
+import '../splash/splash_editor_modal.dart';
 
 /// Settings section for configuring the church splash screen / emblem identity.
 class SettingsSplashSection extends StatelessWidget {

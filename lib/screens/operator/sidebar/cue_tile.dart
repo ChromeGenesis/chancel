@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
 import '../../../services/video_thumbnail_manager.dart';
-import '../../../widgets/church_splash_view.dart';
+import '../../../widgets/splash/church_splash_view.dart';
 import '../../../widgets/glass_widgets.dart';
 
 /// Existence probe with a short TTL so tray tile builds don't hit the disk

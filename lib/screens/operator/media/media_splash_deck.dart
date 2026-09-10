@@ -1,13 +1,13 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
-import '../../../widgets/church_splash_view.dart';
+import '../../../widgets/splash/church_splash_view.dart';
 import '../../../widgets/shared/text_style_cache.dart';
-import '../../../widgets/splash_editor_modal.dart';
+import '../../../widgets/splash/splash_editor_modal.dart';
 import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'splash_template_card.dart';
 
@@ -159,7 +159,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
     final templates = _store.templates;
     if (templates.isEmpty) return KeyEventResult.ignored;
 
-    // Ctrl+N â†’ new template
+    // Ctrl+N → new template
     if (event.logicalKey == LogicalKeyboardKey.keyN &&
         HardwareKeyboard.instance.isControlPressed) {
       _createNewTemplate();

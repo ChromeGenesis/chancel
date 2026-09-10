@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../models/models.dart';
-import '../../services/display_sync.dart';
-import '../../services/service_order_service.dart';
-import '../../services/theme_service.dart';
-import '../../widgets/glass_widgets.dart';
-import 'order_of_service/service_cue_card.dart';
-import 'order_of_service/service_cue_editor_modal.dart';
-import 'order_of_service/service_inspector_pane.dart';
-import 'order_of_service/service_plan_editor_modal.dart';
+import '../../../models/models.dart';
+import '../../../services/display_sync.dart';
+import '../../../services/service_order_service.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
+import 'service_cue_card.dart';
+import 'service_cue_editor_modal.dart';
+import 'service_inspector_pane.dart';
+import 'service_plan_editor_modal.dart';
 
 class OrderOfServiceView extends StatefulWidget {
   final VoidCallback? onRefresh;

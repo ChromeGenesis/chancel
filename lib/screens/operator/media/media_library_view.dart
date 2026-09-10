@@ -2,13 +2,13 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../services/media_engine.dart';
-import '../../services/splash_photo_picker.dart';
-import '../../services/theme_service.dart';
-import '../../widgets/glass_widgets.dart';
-import 'media/media_photos_grid.dart';
-import 'media/media_tab_bar.dart';
-import 'media/media_videos_grid.dart';
+import '../../../services/media_engine.dart';
+import '../../../services/splash_photo_picker.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
+import 'media_photos_grid.dart';
+import 'media_tab_bar.dart';
+import 'media_videos_grid.dart';
 
 enum _MediaLibraryTab { photos, videos }
 

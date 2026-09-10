@@ -2,19 +2,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../services/bible_engine.dart';
-import '../../services/bible_engine_interlinear.dart';
-import '../../services/deepgram_live_service.dart';
-import '../../services/display_sync.dart';
-import '../../services/settings_service.dart';
-import '../../services/theme_service.dart';
-import '../../widgets/glass_widgets.dart';
-import 'scriptures/live_speech_strip.dart';
-import 'scriptures/scripture_sheets.dart';
-import 'scriptures/spoken_references_strip.dart';
-import 'scriptures/strongs_results_list.dart';
-import 'scriptures/verse_card.dart';
-import 'scriptures/verse_stepper_bar.dart';
+import '../../../services/bible_engine.dart';
+import '../../../services/bible_engine_interlinear.dart';
+import '../../../services/deepgram_live_service.dart';
+import '../../../services/display_sync.dart';
+import '../../../services/settings_service.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
+import 'live_speech_strip.dart';
+import 'scripture_sheets.dart';
+import 'spoken_references_strip.dart';
+import 'strongs_results_list.dart';
+import 'verse_card.dart';
+import 'verse_stepper_bar.dart';
 
 /// Merged "Scriptures" workspace: the scripture browser/search is the main
 /// surface, with live speech tucked in compactly — a slim transcript strip

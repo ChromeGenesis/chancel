@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'shared/text_style_cache.dart';
+import '../shared/text_style_cache.dart';
 
 /// Standalone presentation widget for the First Bank Tithes & Offering display.
 ///

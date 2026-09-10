@@ -7,7 +7,7 @@ import '../../services/display_sync.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
-import '../../widgets/splash_editor_modal.dart';
+import '../../widgets/splash/splash_editor_modal.dart';
 
 class OperatorHeader extends StatefulWidget {
   final bool isListening;

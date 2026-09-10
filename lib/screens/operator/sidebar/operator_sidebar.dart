@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
-import '../../services/theme_service.dart';
-import '../../widgets/glass_widgets.dart';
-import 'sidebar_display_selector.dart';
-import 'sidebar_schedule_tray.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
+import 'display_selector.dart';
+import 'schedule_tray.dart';
 
 enum OperatorWorkspace {
   scriptures,

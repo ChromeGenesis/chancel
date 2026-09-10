@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-import '../../models/models.dart';
-import '../../services/display_sync.dart';
-import '../../services/song_engine.dart';
-import '../../services/song_search_ranker.dart';
-import '../../services/theme_service.dart';
-import '../../widgets/glass_widgets.dart';
-import '../../widgets/new_song_modal.dart';
-import 'songs/song_sections_pane.dart';
+import '../../../models/models.dart';
+import '../../../services/display_sync.dart';
+import '../../../services/song_engine.dart';
+import '../../../services/song_search_ranker.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/songs/new_song_modal.dart';
+import 'song_sections_pane.dart';
 
 class SongsView extends StatefulWidget {
   final SongItem? selectedSong;

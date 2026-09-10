@@ -7,18 +7,18 @@ import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
-import '../models/models.dart';
-import '../services/display_sync.dart';
-import '../services/display_theme_renderer.dart';
-import '../services/logger.dart';
-import '../widgets/church_splash_view.dart';
-import 'tv/tv_alert_ticker.dart';
-import 'tv/tv_countdown_render.dart';
-import 'tv/tv_fullscreen_overlay.dart';
-import 'tv/tv_ipc.dart';
-import 'tv/tv_media_render.dart';
-import 'tv/tv_scripture_render.dart';
-import 'tv/tv_song_render.dart';
+import '../../models/models.dart';
+import '../../services/display_sync.dart';
+import '../../services/display_theme_renderer.dart';
+import '../../services/logger.dart';
+import '../../widgets/splash/church_splash_view.dart';
+import 'tv_alert_ticker.dart';
+import 'tv_countdown_render.dart';
+import 'tv_fullscreen_overlay.dart';
+import 'tv_ipc.dart';
+import 'tv_media_render.dart';
+import 'tv_scripture_render.dart';
+import 'tv_song_render.dart';
 
 class TvDisplayScreen extends StatefulWidget {
   final dynamic windowId;

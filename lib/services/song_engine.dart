@@ -5,7 +5,7 @@ import 'dart:isolate';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
-import '../constants/app_assets.dart';
+import 'app_assets.dart';
 import '../models/models.dart';
 import 'database/app_database.dart';
 import 'database/database_seeder.dart';

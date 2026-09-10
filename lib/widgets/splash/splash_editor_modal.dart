@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
-import '../services/splash_templates.dart';
-import '../services/theme_service.dart';
+import '../../models/models.dart';
+import '../../services/splash_templates.dart';
+import '../../services/theme_service.dart';
+import '../glass_widgets.dart';
 import 'church_splash_view.dart';
-import 'glass_widgets.dart';
 
 /// Single source of truth for creating and editing church splash screens.
 ///

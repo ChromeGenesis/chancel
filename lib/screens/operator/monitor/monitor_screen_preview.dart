@@ -5,7 +5,7 @@ import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
-import '../../../widgets/church_splash_view.dart';
+import '../../../widgets/splash/church_splash_view.dart';
 import '../../tv/tv_alert_ticker.dart';
 import '../../tv/tv_countdown_render.dart';
 import '../../tv/tv_scripture_render.dart';

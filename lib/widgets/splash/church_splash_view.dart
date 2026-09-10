@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
-import '../services/display_theme_renderer.dart';
-import '../services/splash_templates.dart';
-import '../services/theme_service.dart';
+import '../../models/models.dart';
+import '../../services/display_theme_renderer.dart';
+import '../../services/splash_templates.dart';
+import '../../services/theme_service.dart';
+import '../shared/text_style_cache.dart';
 import 'first_bank_giving_template.dart';
-import 'shared/text_style_cache.dart';
 
 /// Single render path for the church splash screen, shared by the TV projector,
 /// the live-monitor preview, the Settings preview and the Media template cards.

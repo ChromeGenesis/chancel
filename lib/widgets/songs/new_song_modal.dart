@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
-import '../services/song_engine.dart';
-import '../services/theme_service.dart';
-import '../widgets/glass_widgets.dart';
-import 'songs/song_metadata_form.dart';
-import 'songs/song_lyrics_editor_pane.dart';
-import 'songs/song_slide_preview_grid.dart';
+import '../../models/models.dart';
+import '../../services/song_engine.dart';
+import '../../services/theme_service.dart';
+import '../glass_widgets.dart';
+import 'song_metadata_form.dart';
+import 'song_lyrics_editor_pane.dart';
+import 'song_slide_preview_grid.dart';
 
 class NewSongModal extends StatefulWidget {
   final SongItem? existingSong;
