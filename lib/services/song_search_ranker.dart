@@ -34,6 +34,8 @@ class _SongLyricNorm {
 /// Ensures Title and Artist/Writer matches take strict priority over verse/chorus lyrics,
 /// while still allowing full-phrase lyric searches to surface relevant songs.
 abstract final class SongSearchRanker {
+  // English stop words that are NOT common functional words or verbs in
+  // African or regional languages (e.g. 'to', 'so' in Yoruba/Igbo/Hausa).
   static const Set<String> _stopWords = {
     'a',
     'an',
@@ -42,7 +44,6 @@ abstract final class SongSearchRanker {
     'in',
     'on',
     'at',
-    'to',
     'for',
     'of',
     'with',
@@ -50,23 +51,13 @@ abstract final class SongSearchRanker {
     'from',
     'is',
     'it',
-    'i',
-    'my',
-    'me',
-    'you',
     'your',
-    'we',
     'our',
-    'he',
-    'his',
-    'she',
-    'her',
-    'they',
     'their',
     'when',
-    'so',
     'that',
   };
+
 
   static const Map<String, String> _diacriticMap = {
     // Yoruba & Efik Tone Marks (sub-dots and vowels)
@@ -79,14 +70,15 @@ abstract final class SongSearchRanker {
     'ń': 'n', 'Ń': 'N', 'ǹ': 'n', 'Ǹ': 'N',
     'ṅ': 'n', 'Ṅ': 'N', 'ŋ': 'n', 'Ŋ': 'N', 'ñ': 'n', 'Ñ': 'N',
     // Hausa Hooked Characters
-    'ɓ': 'b',
-    'Ɓ': 'B',
-    'ɗ': 'd',
-    'Ɗ': 'D',
-    'ƙ': 'k',
-    'Ƙ': 'K',
-    'ƴ': 'y',
-    'Ƴ': 'Y',
+    'ɓ': 'b', 'Ɓ': 'B',
+    'ɗ': 'd', 'Ɗ': 'D',
+    'ƙ': 'k', 'Ƙ': 'K',
+    'ƴ': 'y', 'Ƴ': 'Y',
+    // Additional African Phonetic Characters (Ewe/Twi/Ga/Yoruba/Efik)
+    'ɛ': 'e', 'Ɛ': 'E',
+    'ɔ': 'o', 'Ɔ': 'O',
+    'ʋ': 'v', 'Ʋ': 'V',
+    'ɣ': 'g', 'Ɣ': 'G',
     // Latin / Romance / Germanic Vowels & Accents
     'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a', 'å': 'a', 'ā': 'a',
     'Á': 'A', 'À': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A',
@@ -116,11 +108,16 @@ abstract final class SongSearchRanker {
 
   /// Normalizes tone marks and diacritics (Yoruba, Igbo, Efik, Latin) to their base characters,
   /// stripping both precomposed characters and decomposed combining marks.
+  /// Also unifies curly quotes/apostrophes into standard single quote for uniform contraction handling.
   static String normalizeDiacritics(String text) {
     if (text.isEmpty) return '';
     final buffer = StringBuffer();
     for (int i = 0; i < text.length; i++) {
       final char = text[i];
+      if (char == '\u2019' || char == '\u2018' || char == '`') {
+        buffer.write("'");
+        continue;
+      }
       final mapped = _diacriticMap[char];
       if (mapped != null) {
         buffer.write(mapped);
@@ -131,10 +128,39 @@ abstract final class SongSearchRanker {
     return buffer.toString();
   }
 
-  /// Curated Nigerian Pidgin / colloquial → standard-English expansions, tried
-  /// as per-position OR alternatives inside the AND tier so "no dey" also
-  /// matches "not"/"don't" + "is/are" without loosening the AND semantics.
+  /// Exposes the diacritic mapping table for monotonic character alignment.
+  static String? mapDiacritic(String char) => _diacriticMap[char];
+
+  /// Normalizes text for search index and query matching:
+  /// 1. Maps all African & Latin diacritics and tone marks to base ASCII.
+  /// 2. Converts to lowercase.
+  /// 3. Normalizes curly quotes/apostrophes (`’`, `‘`, ``` ` ```) to standard `'`.
+  /// 4. Removes apostrophes (`t'o` -> `to`, `l'ogo` -> `logo`, `don't` -> `dont`)
+  ///    so queries typed with or without apostrophe match seamlessly.
+  static String normalizeForSearch(String text) {
+    if (text.isEmpty) return '';
+    return normalizeDiacritics(text).toLowerCase().replaceAll("'", '');
+  }
+
+
+  /// Curated worship transliterations and Nigerian Pidgin expansions,
+  /// matching alternative spellings (e.g. "yaweh" ↔ "yahweh" ↔ "yhwh") seamlessly.
   static const Map<String, List<String>> _synonyms = {
+    // Worship & Divine names / transliterations
+    'yaweh': ['yahweh', 'yhwh'],
+    'yahweh': ['yaweh', 'yhwh'],
+    'yhwh': ['yahweh', 'yaweh'],
+    'yahwe': ['yahweh', 'yaweh'],
+    'hallelujah': ['alleluia', 'halleluiah', 'halleluyah'],
+    'alleluia': ['hallelujah', 'halleluiah'],
+    'halleluiah': ['hallelujah', 'alleluia'],
+    'halleluyah': ['hallelujah', 'alleluia'],
+    'hosanna': ['hosannah'],
+    'hosannah': ['hosanna'],
+    'adonai': ['adonay'],
+    'adonay': ['adonai'],
+
+    // Nigerian Pidgin / colloquial expansions
     'no': ['not', "don't"],
     'dey': ['is', 'are', 'am'],
     'na': ['is', 'it'],
@@ -149,6 +175,9 @@ abstract final class SongSearchRanker {
     'wahala': ['trouble'],
     'imela': ['thanks'],
   };
+
+  /// Returns known worship, phonetic, or language synonyms for [token].
+  static List<String>? getSynonyms(String token) => _synonyms[token];
 
   /// One FTS5 atom for a query token. Short tokens (1–2 chars) match the whole
   /// token only — a prefix `*` on them ("no"* → Nothing/North/…) floods the
@@ -187,7 +216,7 @@ abstract final class SongSearchRanker {
     for (final sec in sections) {
       final isChorus = sec.name.toLowerCase().contains('chorus');
       for (final line in sec.lines) {
-        final lLower = normalizeDiacritics(line).toLowerCase();
+        final lLower = normalizeForSearch(line);
         lineLowers.add(lLower);
         lineChorus.add(isChorus);
         final words = lLower
@@ -247,8 +276,8 @@ abstract final class SongSearchRanker {
   /// Tokenizes and prepares a query for ranking and SQLite FTS5 searches.
   static PreparedSongQuery prepareQuery(String query) {
     final clean = query.trim();
-    final normalized = normalizeDiacritics(clean);
-    final queryLower = normalized.toLowerCase().replaceAll(
+    final normalized = normalizeForSearch(clean);
+    final queryLower = normalized.replaceAll(
       _kWhitespaceRun,
       ' ',
     );
@@ -256,7 +285,6 @@ abstract final class SongSearchRanker {
         .replaceAll(_kNonWordChars, ' ')
         .split(_kWhitespaceRun)
         .where((w) => w.isNotEmpty)
-        .map((w) => w.toLowerCase())
         .toList();
 
     final meaningfulTokens = rawTokens
@@ -273,15 +301,30 @@ abstract final class SongSearchRanker {
         .join(' AND ');
 
     // Two-tier FTS query:
-    // 1. Exact / prefix phrase: '"all raw tokens"*' — matches exact phrases and
-    //    progressive typing (e.g. "full of you" matches "full of your...")
+    // 1. Exact / prefix phrase: '"all raw tokens"*' and synonym phrase expansions.
     // 2. Broad AND net over significant tokens.
     final String ftsTokens;
     if (rawTokens.isEmpty) {
       ftsTokens = '';
     } else if (rawTokens.length >= 2) {
       final phrase = rawTokens.join(' ');
-      ftsTokens = '("$phrase"* OR ($andTier))';
+      final altPhrases = <String>[];
+      for (int i = 0; i < rawTokens.length; i++) {
+        final syns = _synonyms[rawTokens[i]];
+        if (syns != null && syns.isNotEmpty) {
+          for (final syn in syns) {
+            final altList = List<String>.from(rawTokens);
+            altList[i] = syn;
+            altPhrases.add('"${altList.join(' ')}"*');
+          }
+        }
+      }
+      if (altPhrases.isNotEmpty) {
+        final altJoined = altPhrases.join(' OR ');
+        ftsTokens = '("$phrase"* OR $altJoined OR ($andTier))';
+      } else {
+        ftsTokens = '("$phrase"* OR ($andTier))';
+      }
     } else {
       ftsTokens = andTier;
     }
@@ -315,8 +358,8 @@ abstract final class SongSearchRanker {
         : (evalTokens ?? const <String>[]);
     if (tokens.isEmpty) return 0.0;
 
-    final tLower = normalizeDiacritics(title).toLowerCase().trim();
-    final aLower = normalizeDiacritics(artist).toLowerCase().trim();
+    final tLower = normalizeForSearch(title).trim();
+    final aLower = normalizeForSearch(artist).trim();
     double score = 0.0;
 
     final tWords = tLower
@@ -333,35 +376,76 @@ abstract final class SongSearchRanker {
     final totalTokens = tokens.length;
     final isMultiWord = totalTokens >= 2;
 
+    final altQueries = <String>[];
+    if (tokens.length == 1) {
+      final syns = _synonyms[tokens.first];
+      if (syns != null) altQueries.addAll(syns);
+    } else {
+      for (int i = 0; i < tokens.length; i++) {
+        final syns = _synonyms[tokens[i]];
+        if (syns != null) {
+          for (final syn in syns) {
+            final alts = List<String>.from(tokens);
+            alts[i] = syn;
+            altQueries.add(alts.join(' '));
+          }
+        }
+      }
+    }
+
     // -----------------------------------------------------------------------
     // TIER 1: EXACT & PREFIX PHRASE MATCHING (100,000 - 200,000+ pts)
     // -----------------------------------------------------------------------
 
     // 1.1 Title Phrase Matching
-    final tMatch = phraseMatchQuality(tLower, queryLower, tokens);
-    if (tLower == queryLower) {
+    int tMatch = phraseMatchQuality(tLower, queryLower, tokens);
+    bool tExact = tLower == queryLower;
+    bool tStart = tLower.startsWith(queryLower);
+    bool tContains = tLower.contains(queryLower);
+
+    for (final alt in altQueries) {
+      if (!tExact && tLower == alt) tExact = true;
+      if (!tStart && tLower.startsWith(alt)) tStart = true;
+      if (!tContains && tLower.contains(alt)) tContains = true;
+      final q = phraseMatchQuality(tLower, alt, tokens);
+      if (q > tMatch) tMatch = q;
+    }
+
+    if (tExact) {
       score += 200000.0;
-    } else if (tLower.startsWith(queryLower)) {
+    } else if (tStart) {
       score += 175000.0;
     } else if (tMatch == 2) {
       score += 150000.0;
     } else if (tMatch == 1) {
       score += 135000.0;
-    } else if (tLower.contains(queryLower)) {
+    } else if (tContains) {
       score += 120000.0;
     }
 
     // 1.2 Artist Phrase Matching
-    final aMatch = phraseMatchQuality(aLower, queryLower, tokens);
-    if (aLower == queryLower) {
+    int aMatch = phraseMatchQuality(aLower, queryLower, tokens);
+    bool aExact = aLower == queryLower;
+    bool aStart = aLower.startsWith(queryLower);
+    bool aContains = aLower.contains(queryLower);
+
+    for (final alt in altQueries) {
+      if (!aExact && aLower == alt) aExact = true;
+      if (!aStart && aLower.startsWith(alt)) aStart = true;
+      if (!aContains && aLower.contains(alt)) aContains = true;
+      final q = phraseMatchQuality(aLower, alt, tokens);
+      if (q > aMatch) aMatch = q;
+    }
+
+    if (aExact) {
       score += 160000.0;
-    } else if (aLower.startsWith(queryLower)) {
+    } else if (aStart) {
       score += 140000.0;
     } else if (aMatch == 2) {
       score += 125000.0;
     } else if (aMatch == 1) {
       score += 115000.0;
-    } else if (aLower.contains(queryLower)) {
+    } else if (aContains) {
       score += 105000.0;
     }
 
@@ -376,7 +460,12 @@ abstract final class SongSearchRanker {
     final lineChorus = norm.isChorus;
     for (var li = 0; li < lineLowers.length; li++) {
       if (isMultiWord) {
-        final q = phraseMatchQuality(lineLowers[li], queryLower, tokens);
+        final line = lineLowers[li];
+        var q = phraseMatchQuality(line, queryLower, tokens);
+        for (final alt in altQueries) {
+          final altQ = phraseMatchQuality(line, alt, tokens);
+          if (altQ > q) q = altQ;
+        }
         if (q > bestLyricPhrase) bestLyricPhrase = q;
         if (lineChorus[li] && q > chorusPhraseHit) chorusPhraseHit = q;
       }
@@ -403,10 +492,20 @@ abstract final class SongSearchRanker {
     int lyricMatched = 0;
 
     for (final tok in tokens) {
-      if (tWords.contains(tok)) titleMatched++;
-      if (aWords.contains(tok)) artistMatched++;
-      if (chorusWords.contains(tok)) chorusMatched++;
-      if (allLyricWords.contains(tok)) lyricMatched++;
+      final syns = _synonyms[tok];
+      final inTitle = tWords.contains(tok) ||
+          (syns != null && syns.any(tWords.contains));
+      final inArtist = aWords.contains(tok) ||
+          (syns != null && syns.any(aWords.contains));
+      final inChorus = chorusWords.contains(tok) ||
+          (syns != null && syns.any(chorusWords.contains));
+      final inLyrics = allLyricWords.contains(tok) ||
+          (syns != null && syns.any(allLyricWords.contains));
+
+      if (inTitle) titleMatched++;
+      if (inArtist) artistMatched++;
+      if (inChorus) chorusMatched++;
+      if (inLyrics) lyricMatched++;
     }
 
     // Cross-field match: Artist + Title (e.g. "Sinach Way Maker")
@@ -556,7 +655,7 @@ abstract final class SongSearchRanker {
         final parsed = ParsedLyricLine.parse(rawLine);
 
         // Evaluate primary line
-        final pLower = normalizeDiacritics(parsed.primary).toLowerCase();
+        final pLower = normalizeForSearch(parsed.primary);
         double lineScore = 0.0;
         bool isFull = false;
 
@@ -578,7 +677,10 @@ abstract final class SongSearchRanker {
 
         int matchedCount = 0;
         for (final tok in tokensToMatch) {
-          if (tok.length >= 2 && pLower.contains(tok)) {
+          final syns = _synonyms[tok];
+          final inP = (tok.length >= 2 && pLower.contains(tok)) ||
+              (syns != null && syns.any((s) => s.length >= 2 && pLower.contains(s)));
+          if (inP) {
             matchedCount++;
           }
         }
@@ -593,7 +695,7 @@ abstract final class SongSearchRanker {
 
         // Evaluate translation if present
         if (parsed.hasTranslation) {
-          final tLower = normalizeDiacritics(parsed.translation!).toLowerCase();
+          final tLower = normalizeForSearch(parsed.translation!);
           final tPhraseQ = phraseMatchQuality(
             tLower,
             qPrep.queryLower,
@@ -612,7 +714,10 @@ abstract final class SongSearchRanker {
 
           int tMatched = 0;
           for (final tok in tokensToMatch) {
-            if (tok.length >= 2 && tLower.contains(tok)) {
+            final syns = _synonyms[tok];
+            final inT = (tok.length >= 2 && tLower.contains(tok)) ||
+                (syns != null && syns.any((s) => s.length >= 2 && tLower.contains(s)));
+            if (inT) {
               tMatched++;
             }
           }

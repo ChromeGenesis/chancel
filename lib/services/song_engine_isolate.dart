@@ -26,15 +26,15 @@ const String kSongFtsSql =
   SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
     bm25(songs_fts, 2.0, 1.5, 1.0)
     - CASE
-        WHEN lower(s.title) = ?1 THEN 100000
-        WHEN lower(s.title) LIKE ?2 THEN 60000
-        WHEN s.title LIKE ?3 THEN 30000
+        WHEN s.title_lower = ?1 THEN 100000
+        WHEN s.title_lower LIKE ?2 THEN 60000
+        WHEN s.title_lower LIKE ?3 THEN 30000
         ELSE 0
       END
     - CASE
-        WHEN lower(s.artist) = ?1 THEN 60000
-        WHEN lower(s.artist) LIKE ?2 THEN 35000
-        WHEN s.artist LIKE ?3 THEN 20000
+        WHEN s.artist_lower = ?1 THEN 60000
+        WHEN s.artist_lower LIKE ?2 THEN 35000
+        WHEN s.artist_lower LIKE ?3 THEN 20000
         ELSE 0
       END
     - CASE WHEN s.lyrics_text_lower LIKE ?3 THEN 50000 ELSE 0 END
@@ -55,19 +55,54 @@ const String kEnsureSongUsageSql = '''
   );
 ''';
 
-/// Ensures the precomputed `lyrics_text_lower` column exists on `songs`.
-/// [kSongFtsSql] boosts lyric-phrase matches via this column; lowercasing
-/// `sections_json` (megabytes) per keystroke inside SQL was measurable UI
-/// cost. Idempotent one-off migration — the bundled asset does not ship the
-/// column, so existing installs gain it on the first launch after this change
-/// (no asset regeneration or [_kWorshipSongsDbVersion] bump required, which
-/// would needlessly re-copy the 21 MB asset and wipe usage/trigram data).
-void ensureLyricsLowerColumn(Database db) {
+/// Ensures precomputed normalized columns (`title_lower`, `artist_lower`,
+/// `lyrics_text_lower`) exist on `songs` for instantaneous ASCII/diacritic SQL ranking.
+void ensureSearchColumns(Database db) {
   final cols = db.select('PRAGMA table_info(songs);');
-  final has = cols.any((r) => (r['name'] as String?) == 'lyrics_text_lower');
-  if (has) return;
-  db.execute('ALTER TABLE songs ADD COLUMN lyrics_text_lower TEXT;');
-  db.execute('UPDATE songs SET lyrics_text_lower = lower(sections_json);');
+  final colNames = cols.map((r) => r['name'] as String).toSet();
+  if (!colNames.contains('title_lower')) {
+    db.execute('ALTER TABLE songs ADD COLUMN title_lower TEXT;');
+  }
+  if (!colNames.contains('artist_lower')) {
+    db.execute('ALTER TABLE songs ADD COLUMN artist_lower TEXT;');
+  }
+  if (!colNames.contains('lyrics_text_lower')) {
+    db.execute('ALTER TABLE songs ADD COLUMN lyrics_text_lower TEXT;');
+  }
+
+  final unpopulated = db.select(
+    'SELECT 1 FROM songs WHERE title_lower IS NULL LIMIT 1;',
+  );
+  if (unpopulated.isNotEmpty) {
+    final rows = db.select(
+      'SELECT id, title, artist, sections_json FROM songs WHERE title_lower IS NULL;',
+    );
+    final stmt = db.prepare(
+      'UPDATE songs SET title_lower = ?, artist_lower = ?, lyrics_text_lower = ? WHERE id = ?;',
+    );
+    try {
+      db.execute('BEGIN TRANSACTION;');
+      for (final r in rows) {
+        final id = r['id'] as String;
+        final title = r['title'] as String? ?? '';
+        final artist = r['artist'] as String? ?? '';
+        final secJson = r['sections_json'] as String? ?? '';
+        stmt.execute([
+          SongSearchRanker.normalizeForSearch(title),
+          SongSearchRanker.normalizeForSearch(artist),
+          SongSearchRanker.normalizeForSearch(secJson),
+          id,
+        ]);
+      }
+      db.execute('COMMIT;');
+    } catch (_) {
+      try {
+        db.execute('ROLLBACK;');
+      } catch (_) {}
+    } finally {
+      stmt.close();
+    }
+  }
 }
 
 /// Trigram twin of [kSongFtsSql], used only when the primary query returns
@@ -236,8 +271,11 @@ class SongSearchWorker {
           db = sqlite3.open(dbPath);
           db!.execute('PRAGMA journal_mode = WAL;');
           db!.execute('PRAGMA synchronous = NORMAL;');
+          db!.execute('PRAGMA mmap_size = 268435456;'); // 256MB memory-mapped I/O for zero-copy page cache
+          db!.execute('PRAGMA cache_size = -16384;');   // 16MB SQLite page cache in RAM
+          db!.execute('PRAGMA temp_store = MEMORY;');
           db!.execute(kEnsureSongUsageSql);
-          ensureLyricsLowerColumn(db!);
+          ensureSearchColumns(db!);
           for (final r in db!.select(
             'SELECT song_id, use_count, last_used_at FROM song_usage;',
           )) {
@@ -245,6 +283,15 @@ class SongSearchWorker {
               count: r['use_count'] as int,
               lastUsed: r['last_used_at'] as int,
             );
+          }
+          // If customSongs was not supplied or was empty at init, self-heal from SQLite
+          if (customSongs.isEmpty) {
+            try {
+              final customRows = db!.select(
+                'SELECT id, title, artist, key, ccli, category, sections_json FROM custom_songs;',
+              );
+              customSongs = customRows.map((r) => SongItem.fromDbRow(r)).toList();
+            } catch (_) {}
           }
           db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
           readyPort?.send('ready');

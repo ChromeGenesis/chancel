@@ -19,8 +19,10 @@ class OperatorWindowHelper {
     if (selectedDisplay != null) {
       DisplayService.instance.selectDisplay(selectedDisplay);
     }
+    final wasOpen = DisplayService.instance.isProjectorActive;
     final success = await DisplayService.instance.toggleProjector(context: context);
-    if (!success && !DisplayService.instance.isProjectorActive) {
+    // Only show dialog if it wasn't already open and launch failed (e.g. single screen)
+    if (!success && !wasOpen && !DisplayService.instance.isProjectorActive) {
       if (context.mounted) {
         ChooseScreenDialog.show(context);
       }

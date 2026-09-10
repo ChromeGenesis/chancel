@@ -77,6 +77,8 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
       s.activeMedia?.title,
       s.churchLogo.template,
       s.churchLogo.id,
+      s.churchLogo.name,
+      s.churchLogo.tagline,
     ].join('|');
   }
 

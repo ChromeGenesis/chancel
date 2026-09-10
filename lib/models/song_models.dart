@@ -12,7 +12,7 @@ class SongSection {
   Map<String, dynamic> toJson() => {'name': name, 'lines': lines};
 
   factory SongSection.fromJson(Map<String, dynamic> json) => SongSection(
-    name: json['name'] ?? '',
+    name: (json['name'] ?? json['label'] ?? '').toString(),
     lines:
         (json['lines'] as List<dynamic>?)?.map((e) => e.toString()).toList() ??
         [],

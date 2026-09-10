@@ -116,7 +116,19 @@ class SplashTemplateStore extends ChangeNotifier {
     if (id != null && id.isNotEmpty) {
       final exact = byId(id) ?? byId('tpl-$id');
       if (exact != null) return exact;
+    }
 
+    if (fallbackTitle.isNotEmpty) {
+      for (final t in _templates) {
+        if (t.name.trim().toLowerCase() == fallbackTitle.trim().toLowerCase()) {
+          if (id == null || id.isEmpty || t.template == id || t.id == id) {
+            return t;
+          }
+        }
+      }
+    }
+
+    if (id != null && id.isNotEmpty) {
       // Find by template style name
       for (final t in _templates) {
         if (t.template == id) return t;

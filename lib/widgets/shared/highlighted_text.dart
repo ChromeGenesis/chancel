@@ -56,6 +56,42 @@ class HighlightedText extends StatelessWidget {
   static final RegExp _nonWordChars = RegExp(r'[^a-zA-Z0-9\s]');
   static final RegExp _whitespaceRun = RegExp(r'\s+');
 
+  /// Builds a monotonic character alignment map that maps every normalized character
+  /// offset back to the exact code point offset in [source], safely preserving
+  /// combining diacritics and contraction marks.
+  static ({String normalized, List<int> normToSrc}) _buildNormMap(
+    String source,
+  ) {
+    final normChars = StringBuffer();
+    final normToSrc = <int>[];
+    final len = source.length;
+
+    for (int i = 0; i < len; i++) {
+      final code = source.codeUnitAt(i);
+      if (SongSearchRanker.isCombiningDiacritic(code)) {
+        continue;
+      }
+      final char = source[i];
+      if (char == '\u2019' || char == '\u2018' || char == '`') {
+        normChars.write("'");
+        normToSrc.add(i);
+        continue;
+      }
+      final mapped = SongSearchRanker.mapDiacritic(char);
+      if (mapped != null) {
+        for (int m = 0; m < mapped.length; m++) {
+          normChars.write(mapped[m].toLowerCase());
+          normToSrc.add(i);
+        }
+      } else {
+        normChars.write(char.toLowerCase());
+        normToSrc.add(i);
+      }
+    }
+    normToSrc.add(len);
+    return (normalized: normChars.toString(), normToSrc: normToSrc);
+  }
+
   static List<TextSpan> _buildSpans(
     String source,
     String query,
@@ -75,12 +111,12 @@ class HighlightedText extends StatelessWidget {
       return spans;
     }
 
-    final lowerSource = SongSearchRanker.normalizeDiacritics(
-      source,
-    ).toLowerCase();
+    final normMap = _buildNormMap(source);
+    final lowerSource = normMap.normalized;
+    final normToSrc = normMap.normToSrc;
     final lowerQuery = SongSearchRanker.normalizeDiacritics(
       query,
-    ).toLowerCase();
+    ).toLowerCase().replaceAll("'", '');
 
     // Extract query terms (full query + individual words of length >= 2)
     final terms = <String>{};
@@ -92,49 +128,54 @@ class HighlightedText extends StatelessWidget {
         .split(_whitespaceRun)
         .where((w) => w.length >= 2);
     terms.addAll(words);
+    for (final w in words) {
+      final syns = SongSearchRanker.getSynonyms(w);
+      if (syns != null) {
+        terms.addAll(syns);
+      }
+    }
 
     // Find all match ranges
     final List<({int start, int end})> rawRanges = [];
     final srcLen = source.length;
-    final normLen = lowerSource.length;
-
-    final List<int>? normToSrc;
-    if (srcLen != normLen) {
-      normToSrc = [];
-      for (int i = 0; i < srcLen; i++) {
-        if (!SongSearchRanker.isCombiningDiacritic(source.codeUnitAt(i))) {
-          normToSrc.add(i);
-        }
-      }
-      normToSrc.add(srcLen);
-    } else {
-      normToSrc = null;
-    }
 
     for (final term in terms) {
       if (term.isEmpty) continue;
+
+      // 1. Exact term match in normalized text
       int startIndex = 0;
-      while (startIndex < normLen) {
+      while (startIndex < lowerSource.length) {
         final index = lowerSource.indexOf(term, startIndex);
         if (index == -1) break;
         final rawEnd = index + term.length;
 
-        final int startClamped;
-        final int endClamped;
-        if (normToSrc != null) {
-          final sIdx = index.clamp(0, normToSrc.length - 1);
-          final eIdx = rawEnd.clamp(0, normToSrc.length - 1);
-          startClamped = normToSrc[sIdx].clamp(0, srcLen);
-          endClamped = normToSrc[eIdx].clamp(0, srcLen);
-        } else {
-          startClamped = index.clamp(0, srcLen);
-          endClamped = rawEnd.clamp(0, srcLen);
+        final startClamped = normToSrc[index].clamp(0, srcLen);
+        int endClamped = normToSrc[rawEnd].clamp(0, srcLen);
+        while (endClamped < srcLen &&
+            SongSearchRanker.isCombiningDiacritic(source.codeUnitAt(endClamped))) {
+          endClamped++;
         }
 
         if (endClamped > startClamped) {
           rawRanges.add((start: startClamped, end: endClamped));
         }
         startIndex = index + 1;
+      }
+
+      // 2. Contraction match (e.g. query "to" matching source "t'o")
+      if (!lowerSource.contains(term) && !term.contains("'") && term.length >= 2) {
+        final pattern = RegExp(r'\b' + term.split('').join(r"'?") + r'\b');
+        for (final m in pattern.allMatches(lowerSource)) {
+          final startClamped = normToSrc[m.start].clamp(0, srcLen);
+          int endClamped = normToSrc[m.end].clamp(0, srcLen);
+          while (endClamped < srcLen &&
+              SongSearchRanker.isCombiningDiacritic(source.codeUnitAt(endClamped))) {
+            endClamped++;
+          }
+          if (endClamped > startClamped) {
+            rawRanges.add((start: startClamped, end: endClamped));
+          }
+        }
       }
     }
 

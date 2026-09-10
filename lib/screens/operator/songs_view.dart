@@ -167,9 +167,6 @@ class SongsViewState extends State<SongsView> {
           _tileKeys.clear();
           _filteredSongs = results;
           _lyricMatches.clear();
-          for (final s in results) {
-            _lyricMatches[s.id] = SongSearchRanker.findBestLyricMatch(s, query);
-          }
         });
         if (results.isNotEmpty &&
             (widget.selectedSong == null ||
@@ -448,7 +445,13 @@ class SongsViewState extends State<SongsView> {
                                 song: song,
                                 isSelected: widget.selectedSong?.id == song.id,
                                 searchQuery: _searchController.text,
-                                lyricMatch: _lyricMatches[song.id],
+                                lyricMatch: _lyricMatches.putIfAbsent(
+                                  song.id,
+                                  () => SongSearchRanker.findBestLyricMatch(
+                                    song,
+                                    _searchController.text.trim(),
+                                  ),
+                                ),
                                 onTap: () => widget.onSelectSong(song),
                                 onDoubleTap: () => _projectSongLive(song),
                                 onEdit: isCustom

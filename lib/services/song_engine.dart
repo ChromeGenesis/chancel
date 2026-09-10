@@ -20,7 +20,7 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  static const int _kWorshipSongsDbVersion = 1;
+  static const int _kWorshipSongsDbVersion = 2;
 
   Database? _db;
   String? _dbPath;
@@ -181,6 +181,11 @@ class SongEngine {
       final customLoaded = await _loadCustomSongs();
       _customSongs = customLoaded;
 
+      final dbPath = _dbPath;
+      if (dbPath != null) {
+        unawaited(SongSearchWorker.init(dbPath, _customSongs));
+      }
+
       _songMap.clear();
 
       // 1. Add custom saved songs first so they appear at the top
@@ -276,6 +281,9 @@ class SongEngine {
 
       try {
         _db = sqlite3.open(dbFile.path);
+        _db!.execute('PRAGMA mmap_size = 268435456;');
+        _db!.execute('PRAGMA cache_size = -16384;');
+        _db!.execute('PRAGMA temp_store = MEMORY;');
         // Verify a fresh copy end-to-end; on warm launches just touch the
         // FTS root pages (a full integrity-check over 4,346 songs with
         // complete lyrics is far too expensive to run on the UI isolate
@@ -289,7 +297,7 @@ class SongEngine {
           _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
         }
         _db!.execute(kEnsureSongUsageSql);
-        ensureLyricsLowerColumn(_db!);
+        ensureSearchColumns(_db!);
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {
@@ -322,9 +330,6 @@ class SongEngine {
         _db = sqlite3.open(dbFile.path);
         writeStamp();
       }
-
-      // Initialize persistent background search worker isolate
-      unawaited(SongSearchWorker.init(dbFile.path, _customSongs));
     } catch (e) {
       Logger.error('Failed to open worship_songs.db: $e');
     }

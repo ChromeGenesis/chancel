@@ -2,7 +2,6 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../services/display_sync.dart';
 import '../../services/media_engine.dart';
 import '../../services/splash_photo_picker.dart';
 import '../../services/theme_service.dart';
@@ -34,19 +33,18 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     final path = await pickAndStoreLogoPhoto();
     if (path == null || !mounted) return;
 
-    DisplaySyncService.instance.setLivePhoto(path);
     MediaEngine.instance.addPhoto(path);
     if (mounted) {
       GlassSnackbar.show(
         context,
         type: SnackType.success,
-        title: 'Photo Broadcast',
-        message: 'Displaying photo live on projector.',
+        title: 'Photo Added',
+        message: 'Photo added to library. Tap to display live.',
       );
     }
   }
 
-  Future<void> _pickAndPlayVideo() async {
+  Future<void> _importVideo() async {
     final file = await openFile(
       acceptedTypeGroups: [
         const XTypeGroup(
@@ -57,12 +55,11 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
     );
     if (file != null && mounted) {
       MediaEngine.instance.addVideo(file.path);
-      DisplaySyncService.instance.setLiveVideo(file.path);
       GlassSnackbar.show(
         context,
-        type: SnackType.info,
-        title: 'Playing Video',
-        message: 'Broadcasting video to live display.',
+        type: SnackType.success,
+        title: 'Video Imported',
+        message: 'Video added to library. Tap to play live.',
       );
     }
   }
@@ -73,7 +70,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
         _pickPhoto();
         break;
       case _MediaLibraryTab.videos:
-        _pickAndPlayVideo();
+        _importVideo();
         break;
     }
   }

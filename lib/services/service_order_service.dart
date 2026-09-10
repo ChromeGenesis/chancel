@@ -132,13 +132,44 @@ class ServiceOrderService extends ChangeNotifier {
 
       case ServiceCueType.logo:
         if (displayState.contentType != ContentType.logo) return false;
-        final tplId = cue.logoTemplateId;
-        if (tplId != null) {
-          return displayState.churchLogo.template.contains(tplId) ||
-              tplId.contains(displayState.churchLogo.template) ||
-              displayState.churchLogo.id.contains(cue.id);
+        final splash = displayState.churchSplash;
+
+        // 1. Direct custom preset ID match
+        final cueSplashId = cue.splashId;
+        if (cueSplashId != null &&
+            cueSplashId.isNotEmpty &&
+            splash.id.isNotEmpty &&
+            !cueSplashId.startsWith('tpl-')) {
+          return splash.id == cueSplashId;
         }
-        return true;
+
+        // 2. Name / Title match
+        final cueTitle = cue.title.trim().toLowerCase();
+        final splashName = splash.name.trim().toLowerCase();
+        final nameMatches = cueTitle.isNotEmpty &&
+            splashName.isNotEmpty &&
+            (cueTitle == splashName ||
+                cueTitle.contains(splashName) ||
+                splashName.contains(cueTitle));
+
+        // 3. Template style match
+        final tplId = cue.logoTemplateId;
+        final templateMatches = tplId == null ||
+            tplId.isEmpty ||
+            splash.template == tplId ||
+            splash.id.contains(tplId) ||
+            tplId.contains(splash.template);
+
+        if (nameMatches) {
+          return templateMatches;
+        }
+
+        // Fallback for default generic splash
+        if (cueTitle == 'church splash' || cueTitle.isEmpty) {
+          return templateMatches;
+        }
+
+        return false;
 
       case ServiceCueType.alert:
         return displayState.activeAlert != null &&
@@ -535,7 +566,7 @@ class ServiceOrderService extends ChangeNotifier {
 
       case ServiceCueType.splash:
         final splashInfo = SplashTemplateStore.instance.resolveTemplate(
-          cue.splashTemplateId,
+          cue.splashId?.isNotEmpty == true ? cue.splashId : cue.splashTemplateId,
           fallbackTitle: cue.title,
           fallbackSubtitle: cue.subtitle,
         );

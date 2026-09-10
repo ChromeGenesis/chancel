@@ -86,6 +86,7 @@ abstract final class ScheduleItemConverter {
         subtitle: data.tagline.isNotEmpty ? data.tagline : 'Splash Screen',
         durationMinutes: 2,
         payload: {
+          'splashId': data.id,
           'splashTemplateId': data.template,
           'splashPhotoPath': data.imagePath,
         },
@@ -327,6 +328,8 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
       s.activeMedia?.title,
       s.churchLogo.template,
       s.churchLogo.id,
+      s.churchLogo.name,
+      s.churchLogo.tagline,
     ].join('|');
   }
 

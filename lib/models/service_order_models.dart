@@ -111,6 +111,7 @@ class ServiceCueItem {
   String? get countdownId => payload['countdownId'] as String?;
   int? get countdownSeconds => payload['countdownSeconds'] as int?;
   String? get alertText => payload['alertText'] as String?;
+  String? get splashId => (payload['splashId'] ?? payload['logoId']) as String?;
   String? get splashTemplateId => (payload['splashTemplateId'] ?? payload['logoTemplateId']) as String?;
   String? get logoTemplateId => splashTemplateId;
 
