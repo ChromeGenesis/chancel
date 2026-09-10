@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
 import '../../services/bible_engine.dart';
+import '../../services/bible_engine_interlinear.dart';
 import '../../services/deepgram_live_service.dart';
 import '../../services/display_sync.dart';
 import '../../services/settings_service.dart';
@@ -58,6 +59,11 @@ class ScripturesView extends StatefulWidget {
   /// Per-verse interlinear data, populated by the parent when KJV S is active.
   final Map<String, List<InterlinearWord>>? interlinearCache;
 
+  /// Called by this view when new search results land so the parent can
+  /// fetch interlinear data for them (KJV S mode) — otherwise result tiles
+  /// render without Strong's numbers until individually tapped.
+  final Future<void> Function(List<VerseItem> verses)? onResultsHydrate;
+
   const ScripturesView({
     super.key,
     required this.activeTranslation,
@@ -84,6 +90,7 @@ class ScripturesView extends StatefulWidget {
     this.correctionKeyConfigured = false,
     this.searchFocusNode,
     this.interlinearCache,
+    this.onResultsHydrate,
   });
 
   static void _noop(bool value) {}
@@ -101,6 +108,17 @@ class ScripturesViewState extends State<ScripturesView> {
   List<VerseItem> _searchResults = [];
   bool _isSearching = false;
   bool _isSearchMode = false;
+
+  // ── Strong's definition-search mode ─────────────────────────────────
+  // When active, the search field queries the Strong's lexicon (FTS5 over
+  // Greek/Hebrew definitions) instead of verse text. Results render as
+  // lexicon tiles; a "H430"/"G2316" query routes to the concordance.
+  bool _isStrongsMode = false;
+  List<StrongsEntry> _strongsResults = [];
+  static final RegExp _strongsIdPattern = RegExp(
+    r'^([HG])\d{1,5}$',
+    caseSensitive: false,
+  );
   // Variable-interval debounce: 30ms for direct references (e.g. "John 3:16")
   // vs 100ms for keyword/phrase queries. DebouncedSearchField only supports a
   // fixed delay, so we manage this timer manually.
@@ -250,7 +268,11 @@ class ScripturesViewState extends State<ScripturesView> {
   /// when the tapped verse is the one currently live in interlinear mode.
   /// Tapping the same number again clears the spotlight.
   void _handleStrongsTap(VerseItem verse, String strongsId) {
-    showStrongsSheet(context, strongsId);
+    showStrongsSheet(
+      context,
+      strongsId,
+      onSelectReference: (reference) => _selectReference(reference),
+    );
     final sync = DisplaySyncService.instance;
     final s = sync.state;
     if (s.contentType == ContentType.scripture &&
@@ -258,6 +280,29 @@ class ScripturesViewState extends State<ScripturesView> {
         s.activeScripture?.reference == verse.reference) {
       sync.toggleActiveStrongs(strongsId);
     }
+  }
+
+  /// Selects a reference string (e.g. from the Strong's concordance list) by
+  /// resolving it to a full verse, then routing through the normal
+  /// verse-chosen flow (updates search field, pushes selection, scrolls).
+  Future<void> _selectReference(String reference) async {
+    final parsed = BibleEngine.parseReferenceString(reference);
+    if (parsed == null) return;
+    final text = await BibleEngine.getVerseText(
+      reference,
+      translation: _effectiveTranslation,
+    );
+    if (!mounted) return;
+    _onVerseChosen(
+      VerseItem(
+        reference: reference,
+        book: parsed.bookMeta.name,
+        chapter: parsed.chapter,
+        verse: parsed.verseStart,
+        text: text,
+        translation: _effectiveTranslation,
+      ),
+    );
   }
 
   @override
@@ -342,13 +387,23 @@ class ScripturesViewState extends State<ScripturesView> {
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       _searchSeq++;
-      if (_searchResults.isNotEmpty || _isSearching || _isSearchMode) {
+      if (_searchResults.isNotEmpty ||
+          _isSearching ||
+          _isSearchMode ||
+          _strongsResults.isNotEmpty) {
         setState(() {
           _searchResults = [];
           _isSearching = false;
           _isSearchMode = false;
+          _strongsResults = [];
         });
       }
+      return;
+    }
+
+    // Strong's mode has its own search path (lexicon FTS / concordance).
+    if (_isStrongsMode) {
+      _runStrongsSearch(trimmed);
       return;
     }
 
@@ -367,8 +422,68 @@ class ScripturesViewState extends State<ScripturesView> {
           _searchResults = results;
           _isSearching = false;
         });
+        // Hydrate interlinear data for the fresh results so their tiles
+        // show Strong's numbers without needing a tap first.
+        widget.onResultsHydrate?.call(results);
       }
     });
+  }
+
+  /// Strong's-mode search: a "H430"/"G2316" query jumps straight to that
+  /// lexicon sheet; anything else runs the FTS definition search.
+  void _runStrongsSearch(String query) {
+    final seq = ++_searchSeq;
+    _isSearchMode = true;
+    setState(() {
+      _isSearching = true;
+      _strongsResults = [];
+    });
+    final directId = _strongsIdPattern.firstMatch(query);
+    if (directId != null) {
+      final id = query.toUpperCase();
+      _debounceTimer = Timer(const Duration(milliseconds: 30), () async {
+        final entry = await BibleInterlinear.lookupStrongs(id);
+        if (!mounted || seq != _searchSeq) return;
+        setState(() => _isSearching = false);
+        if (entry != null) {
+          showStrongsSheet(
+            context,
+            id,
+            onSelectReference: (r) => _selectReference(r),
+          );
+        }
+      });
+      return;
+    }
+    _debounceTimer = Timer(const Duration(milliseconds: 120), () async {
+      final results = await BibleInterlinear.searchDefinitions(
+        query,
+        language: switch (widget.testamentFilter) {
+          BibleTestamentFilter.ot => 'hebrew',
+          BibleTestamentFilter.nt => 'greek',
+          _ => null,
+        },
+      );
+      if (!mounted || seq != _searchSeq) return;
+      setState(() {
+        _strongsResults = results;
+        _isSearching = false;
+      });
+    });
+  }
+
+  void _toggleStrongsMode() {
+    setState(() {
+      _isStrongsMode = !_isStrongsMode;
+      _isSearchMode = false;
+      _isSearching = false;
+      _searchResults = [];
+      _strongsResults = [];
+    });
+    final text = _searchController.text.trim();
+    if (_isStrongsMode && text.isNotEmpty) {
+      _runStrongsSearch(text);
+    }
   }
 
   void _onVerseChosen(VerseItem item) {
@@ -399,6 +514,24 @@ class ScripturesViewState extends State<ScripturesView> {
   void _onSearchSubmitted() {
     final query = _searchController.text.trim();
     if (query.isEmpty) return;
+    if (_isStrongsMode) {
+      // In Strong's mode, Enter opens the first lexicon hit (a direct
+      // H/G id search re-runs so the sheet opens even mid-debounce).
+      if (_strongsIdPattern.firstMatch(query) != null) {
+        _runStrongsSearch(query);
+        return;
+      }
+      if (_strongsResults.isNotEmpty) {
+        showStrongsSheet(
+          context,
+          _strongsResults.first.id,
+          onSelectReference: (r) => _selectReference(r),
+        );
+        return;
+      }
+      _runStrongsSearch(query);
+      return;
+    }
     if (_searchResults.isNotEmpty) {
       _onVerseChosen(_searchResults.first);
       return;
@@ -415,6 +548,7 @@ class ScripturesViewState extends State<ScripturesView> {
         _searchResults = results;
         _isSearching = false;
       });
+      widget.onResultsHydrate?.call(results);
       if (results.isNotEmpty) {
         _onVerseChosen(results.first);
       }
@@ -424,8 +558,11 @@ class ScripturesViewState extends State<ScripturesView> {
   void _onTestamentChanged(BibleTestamentFilter filter) {
     if (widget.testamentFilter == filter) return;
     widget.onTestamentFilterChanged(filter);
-    if (_searchController.text.trim().isNotEmpty) {
-      _onSearchChanged(_searchController.text);
+    final text = _searchController.text.trim();
+    // In Strong's mode the testament filter scopes the lexicon search
+    // (OT → Hebrew, NT → Greek), so a re-run is always meaningful there.
+    if (text.isNotEmpty) {
+      _onSearchChanged(text);
     }
   }
 
@@ -433,6 +570,103 @@ class ScripturesViewState extends State<ScripturesView> {
   String get _latestFinal => widget.transcriptHistory.isNotEmpty
       ? widget.transcriptHistory.last.text
       : '';
+
+  /// Strong's lexicon search results — one tile per Greek/Hebrew entry
+  /// (id + transliteration + KJV renderings). Tapping opens the lexicon
+  /// sheet, which carries the concordance list.
+  Widget _buildStrongsResults(RhemaColors colors) {
+    if (_strongsResults.isEmpty && !_isSearching) {
+      return Center(
+        child: Text(
+          'No Strong\'s entries found for "${_searchController.text}"',
+          style: OutfitStyle.get(color: colors.textMuted, fontSize: 13),
+        ),
+      );
+    }
+    return ListView.separated(
+      controller: _scrollController,
+      itemCount: _strongsResults.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      itemBuilder: (ctx, idx) {
+        final entry = _strongsResults[idx];
+        final langColor = entry.isHebrew
+            ? const Color(0xFF4FC3F7)
+            : const Color(0xFFEF5350);
+        return GlassMorphicCard(
+          onTap: () => showStrongsSheet(
+            ctx,
+            entry.id,
+            onSelectReference: (r) => _selectReference(r),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: langColor.withAlpha(30),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: langColor.withAlpha(90)),
+                ),
+                child: Text(
+                  entry.id,
+                  style: FiraCodeStyle.get(
+                    color: langColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          entry.lemma,
+                          style: OutfitStyle.get(
+                            color: langColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (entry.transliteration.isNotEmpty)
+                          Text(
+                            entry.transliteration,
+                            style: OutfitStyle.get(
+                              color: colors.textSecondary,
+                              fontStyle: FontStyle.italic,
+                              fontSize: 12,
+                            ),
+                          ),
+                      ],
+                    ),
+                    if (entry.kjvDef.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        entry.kjvDef,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          color: colors.textSecondary,
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -455,13 +689,24 @@ class ScripturesViewState extends State<ScripturesView> {
               child: GlassSearchField(
                 controller: _searchController,
                 focusNode: widget.searchFocusNode,
-                hintText:
-                    "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
+                hintText: _isStrongsMode
+                    ? "Search Strong's ('love', 'create', 'H430', 'G2316')..."
+                    : "Search scriptures ('John 3:16', 'faith and love', 'Psalm 23')...",
                 onChanged: _onSearchChanged,
                 onSubmitted: _onSearchSubmitted,
                 isLoading: _isSearching,
                 fontSize: 13,
               ),
+            ),
+            const SizedBox(width: 8),
+
+            // Strong's lexicon search toggle — flips the search field
+            // between verse search and lexicon/concordance search.
+            GlassChip(
+              label: 'Strong\'s',
+              icon: const Icon(Icons.translate),
+              isSelected: _isStrongsMode,
+              onTap: _toggleStrongsMode,
             ),
             const SizedBox(width: 8),
 
@@ -605,7 +850,9 @@ class ScripturesViewState extends State<ScripturesView> {
                   Expanded(
                     child: Scrollbar(
                       controller: _scrollController,
-                      child: isSearchMode
+                      child: _isStrongsMode && isSearchMode
+                          ? _buildStrongsResults(colors)
+                          : isSearchMode
                           ? (_searchResults.isEmpty && !_isSearching
                                 ? Center(
                                     child: Text(

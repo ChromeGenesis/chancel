@@ -124,6 +124,22 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (mounted) setState(() {});
   }
 
+  /// Hydrates interlinear data for search results (KJV S mode only) so the
+  /// result tiles render Strong's numbers immediately — previously only the
+  /// tapped verse got fetched, leaving every other result plain until tapped.
+  Future<void> _hydrateInterlinearForResults(List<VerseItem> verses) async {
+    if (!_isStrongs || verses.isEmpty) return;
+    final missing = verses
+        .where(
+          (v) => !_interlinearCache.containsKey(
+            '${v.book}|${v.chapter}|${v.verse}',
+          ),
+        )
+        .toList();
+    if (missing.isEmpty) return;
+    await _loadInterlinearForChapter(missing);
+  }
+
   // Song State
   SongItem? _selectedSong;
 
@@ -907,6 +923,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           onCorrectionChanged: _setCorrectionEnabled,
           correctionKeyConfigured: _settings.correctionApiKey.trim().isNotEmpty,
           interlinearCache: _isStrongs ? _interlinearCache : null,
+          onResultsHydrate: _hydrateInterlinearForResults,
         ),
         SongsView(
           key: _songsViewKey,

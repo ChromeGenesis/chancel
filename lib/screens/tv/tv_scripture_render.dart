@@ -34,7 +34,10 @@ class TvScriptureRender extends StatelessWidget {
     if (scripture == null) return const SizedBox.shrink();
     final theme = state.theme;
     final words = state.interlinearWords ?? const <InterlinearWordData>[];
-    final showInline = !isPreview && state.showInterlinear && words.isNotEmpty;
+    // Inline Strong's numbers render on every surface — including the
+    // operator's live-monitor preview, which must mirror the projector
+    // exactly (only the spotlight side-panel below is preview-skipped).
+    final showInline = state.showInterlinear && words.isNotEmpty;
     final activeStrongs = showInline && state.activeStrongsId.isNotEmpty
         ? state.activeStrongsId.toUpperCase()
         : null;
@@ -109,7 +112,10 @@ class TvScriptureRender extends StatelessWidget {
               isPreview: isPreview,
             ),
             strongsOf: (w) => w.strongs,
-            strongsFontSize: calculatedBodySize * 0.38,
+            // The monitor pane is ~0.38× the projector; keep the numbers
+            // legible there instead of shrinking them into noise.
+            strongsFontSize:
+                calculatedBodySize * (isPreview ? 0.55 : 0.38),
             activeStrongs: activeStrongs,
             textAlign: TextAlign.center,
           )

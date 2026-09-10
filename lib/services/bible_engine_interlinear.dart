@@ -7,7 +7,6 @@ import 'package:sqlite3/sqlite3.dart';
 import '../constants/app_assets.dart';
 import '../models/models.dart';
 import 'logger.dart';
-
 /// Word-by-word interlinear Bible study service backed by `bible_strongs.db`.
 ///
 /// Provides three categories of queries:
@@ -195,6 +194,169 @@ class BibleInterlinear {
       Logger.error('Strong\'s lookup error ($strongsId): $e');
       return null;
     }
+  }
+
+  // ── Concordance (cross-verse word study) ────────────────────────────────
+
+  /// All unique Strong's numbers appearing in a verse.
+  static Future<List<String>> getVerseStrongsNumbers(
+    String bookName,
+    int chapter,
+    int verse,
+  ) async {
+    await _ensureDb();
+    if (_db == null) return const [];
+
+    try {
+      final ResultSet rows = _db!.select(
+        'SELECT DISTINCT strongs FROM interlinear_words '
+        'WHERE book_name = ? AND chapter = ? AND verse = ? '
+        'ORDER BY position ASC',
+        [bookName, chapter, verse],
+      );
+      return rows.map((row) => row['strongs'] as String).toList();
+    } catch (e) {
+      Logger.error('Verse Strong\'s numbers error ($bookName $chapter:$verse): $e');
+      return const [];
+    }
+  }
+
+  /// Number of distinct verses a Strong's word appears in.
+  static Future<int> countVersesByStrongs(String strongsId) async {
+    await _ensureDb();
+    if (_db == null) return 0;
+
+    try {
+      final rows = _db!.select(
+        'SELECT COUNT(DISTINCT book_name || chapter || verse) AS n '
+        'FROM interlinear_words WHERE strongs = ?',
+        [strongsId.toUpperCase()],
+      );
+      return (rows.first['n'] as int?) ?? 0;
+    } catch (e) {
+      Logger.error('Strong\'s count error ($strongsId): $e');
+      return 0;
+    }
+  }
+
+  /// References (e.g. "Genesis 1:1") where a Strong's word appears, in KJV
+  /// canonical book order. The interlinear rows were inserted book-by-book
+  /// alphabetically, so canonical order is applied post-query from
+  /// [kBibleBooks] (66 names, cheap map lookup per row).
+  static Future<List<String>> searchByStrongs(
+    String strongsId, {
+    int limit = 50,
+  }) async {
+    await _ensureDb();
+    if (_db == null) return const [];
+
+    try {
+      final ResultSet rows = _db!.select(
+        'SELECT book_name, chapter, verse FROM interlinear_words '
+        'WHERE strongs = ? '
+        'GROUP BY book_name, chapter, verse',
+        [strongsId.toUpperCase()],
+      );
+
+      final bookOrder = {
+        for (final book in kBibleBooks) book.name: book.index,
+      };
+      final refs = rows
+          .map(
+            (row) => (
+              book: row['book_name'] as String,
+              chapter: row['chapter'] as int,
+              verse: row['verse'] as int,
+            ),
+          )
+          .toList();
+      refs.sort((a, b) {
+        final byBook = (bookOrder[a.book] ?? 99) - (bookOrder[b.book] ?? 99);
+        if (byBook != 0) return byBook;
+        final byChapter = a.chapter - b.chapter;
+        if (byChapter != 0) return byChapter;
+        return a.verse - b.verse;
+      });
+
+      return refs
+          .take(limit)
+          .map((r) => '${r.book} ${r.chapter}:${r.verse}')
+          .toList();
+    } catch (e) {
+      Logger.error('Strong\'s concordance error ($strongsId): $e');
+      return const [];
+    }
+  }
+
+  // ── Definition search (FTS5) ────────────────────────────────────────────
+
+  /// Escapes a raw query into a safe FTS5 MATCH expression: each term becomes
+  /// a quoted prefix phrase ("term*"), so user punctuation can never break
+  /// the MATCH grammar.
+  static String _ftsMatchExpression(String query) {
+    final terms = query
+        .replaceAll(RegExp(r'["\^(){}:*\s]+'), ' ')
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .take(4);
+    if (terms.isEmpty) return '""';
+    return terms.map((t) => '"$t"*').join(' AND ');
+  }
+
+  /// FTS search across Greek/Hebrew lexicon definitions — "which words does
+  /// the KJV render as 'love'". Returns matching [StrongsEntry]s.
+  static Future<List<StrongsEntry>> searchDefinitions(
+    String query, {
+    String? language, // 'greek' | 'hebrew' | null (both)
+    int limit = 20,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return const [];
+
+    await _ensureDb();
+    if (_db == null) return const [];
+
+    final lang = language?.toLowerCase();
+    // The FTS table prefixes mirror the lexicon table names
+    // (`strongs_hebrew`/`strongs_greek` → `strongs_hebrew_fts`/…).
+    final tables = (lang == 'greek' || lang == 'hebrew')
+        ? ['strongs_$lang']
+        : const ['strongs_hebrew', 'strongs_greek'];
+
+    final results = <StrongsEntry>[];
+    for (final table in tables) {
+      try {
+        // Greek has no pronunciation column (Hebrew-only), so the select
+        // list is built per table.
+        final isHebrew = table == 'strongs_hebrew';
+        final ResultSet rows = _db!.select(
+          'SELECT s.strongs_id, s.lemma, s.transliteration, '
+          '${isHebrew ? 's.pronunciation, ' : ''}'
+          's.strongs_def, s.kjv_def, s.derivation '
+          'FROM ${table}_fts f JOIN $table s ON s.strongs_id = f.strongs_id '
+          'WHERE ${table}_fts MATCH ? '
+          'ORDER BY rank '
+          'LIMIT ?',
+          [_ftsMatchExpression(trimmed), limit],
+        );
+        for (final row in rows) {
+          results.add(
+            StrongsEntry(
+              id: row['strongs_id'] as String,
+              lemma: row['lemma'] as String,
+              transliteration: (row['transliteration'] as String?) ?? '',
+              pronunciation: row['pronunciation'] as String?,
+              strongsDef: (row['strongs_def'] as String?) ?? '',
+              kjvDef: (row['kjv_def'] as String?) ?? '',
+              derivation: (row['derivation'] as String?) ?? '',
+            ),
+          );
+        }
+      } catch (e) {
+        Logger.error('Strong\'s definition search error ($table, "$query"): $e');
+      }    }
+    return results;
   }
 
   // ── Cleanup ────────────────────────────────────────────────────────────

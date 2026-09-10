@@ -114,8 +114,13 @@ void showTranscriptSheet(
 
 /// Bottom sheet displaying the full Strong's lexicon entry for a Hebrew or
 /// Greek word. Shows original text, transliteration, pronunciation, KJV
-/// renderings, scholarly definition, and derivation.
-void showStrongsSheet(BuildContext context, String strongsId) {
+/// renderings, scholarly definition, derivation, and the concordance list
+/// of verses where the word appears.
+void showStrongsSheet(
+  BuildContext context,
+  String strongsId, {
+  ValueChanged<String>? onSelectReference,
+}) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -182,8 +187,7 @@ void showStrongsSheet(BuildContext context, String strongsId) {
                       const SizedBox(height: 12),
 
                       // ── KJV renderings ──
-                      if (entry.kjvDef.isNotEmpty) ...[
-                        Text(
+                      if (entry.kjvDef.isNotEmpty) ...[                        Text(
                           'KJV Renderings',
                           style: OutfitStyle.get(
                             fontWeight: FontWeight.bold,
@@ -256,6 +260,18 @@ void showStrongsSheet(BuildContext context, String strongsId) {
                           ),
                         ),
                       ],
+
+                      // ── Concordance (lazy — doesn't block the lexicon) ──
+                      const SizedBox(height: 14),
+                      Divider(color: colors.borderSubtle, height: 1),
+                      const SizedBox(height: 12),
+                      _StrongsConcordanceSection(
+                        strongsId: strongsId,
+                        onSelectReference: (reference) {
+                          Navigator.of(ctx).pop();
+                          onSelectReference?.call(reference);
+                        },
+                      ),
                     ],
                   ),
           );
@@ -263,6 +279,108 @@ void showStrongsSheet(BuildContext context, String strongsId) {
       );
     },
   );
+}
+
+/// Lazy "Appears in N verses" concordance for the Strong's sheet. The count
+/// and first references arrive after the lexicon content renders; tapping a
+/// reference closes the sheet and selects that verse.
+class _StrongsConcordanceSection extends StatelessWidget {
+  final String strongsId;
+  final ValueChanged<String> onSelectReference;
+
+  const _StrongsConcordanceSection({
+    required this.strongsId,
+    required this.onSelectReference,
+  });
+
+  static const int _previewCount = 20;
+
+  Future<({int total, List<String> refs})> _load() async {
+    final total = await BibleInterlinear.countVersesByStrongs(strongsId);
+    final refs = await BibleInterlinear.searchByStrongs(
+      strongsId,
+      limit: _previewCount,
+    );
+    return (total: total, refs: refs);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return FutureBuilder<({int total, List<String> refs})>(
+      future: _load(),
+      builder: (ctx, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Center(
+              child: SizedBox(
+                height: 14,
+                width: 14,
+                child: CircularProgressIndicator(strokeWidth: 1.5),
+              ),
+            ),
+          );
+        }
+        final data = snap.data;
+        if (data == null || data.total == 0) {
+          return Text(
+            'Appears in no verses',
+            style: OutfitStyle.get(color: colors.textMuted, fontSize: 11),
+          );
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Appears in ${data.total} verse${data.total == 1 ? '' : 's'}',
+              style: OutfitStyle.get(
+                fontWeight: FontWeight.bold,
+                fontSize: 11,
+                color: colors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final ref in data.refs)
+                  GestureDetector(
+                    onTap: () => onSelectReference(ref),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withAlpha(35),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: colors.primary.withAlpha(80),
+                          ),
+                        ),
+                        child: Text(
+                          ref,
+                          style: OutfitStyle.get(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 10.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// Small label + value row used in the Strong's sheet.
