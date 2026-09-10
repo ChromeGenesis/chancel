@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
 import '../../services/bible_engine.dart';
@@ -14,7 +12,9 @@ import '../../widgets/glass_widgets.dart';
 import 'scriptures/live_speech_strip.dart';
 import 'scriptures/scripture_sheets.dart';
 import 'scriptures/spoken_references_strip.dart';
+import 'scriptures/strongs_results_list.dart';
 import 'scriptures/verse_card.dart';
+import 'scriptures/verse_stepper_bar.dart';
 
 /// Merged "Scriptures" workspace: the scripture browser/search is the main
 /// surface, with live speech tucked in compactly — a slim transcript strip
@@ -571,106 +571,8 @@ class ScripturesViewState extends State<ScripturesView> {
       ? widget.transcriptHistory.last.text
       : '';
 
-  /// Strong's lexicon search results — one tile per Greek/Hebrew entry
-  /// (id + transliteration + KJV renderings). Tapping opens the lexicon
-  /// sheet, which carries the concordance list.
-  Widget _buildStrongsResults(RhemaColors colors) {
-    if (_strongsResults.isEmpty && !_isSearching) {
-      return Center(
-        child: Text(
-          'No Strong\'s entries found for "${_searchController.text}"',
-          style: OutfitStyle.get(color: colors.textMuted, fontSize: 13),
-        ),
-      );
-    }
-    return ListView.separated(
-      controller: _scrollController,
-      itemCount: _strongsResults.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (ctx, idx) {
-        final entry = _strongsResults[idx];
-        final langColor = entry.isHebrew
-            ? const Color(0xFF4FC3F7)
-            : const Color(0xFFEF5350);
-        return GlassMorphicCard(
-          onTap: () => showStrongsSheet(
-            ctx,
-            entry.id,
-            onSelectReference: (r) => _selectReference(r),
-          ),
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: langColor.withAlpha(30),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: langColor.withAlpha(90)),
-                ),
-                child: Text(
-                  entry.id,
-                  style: FiraCodeStyle.get(
-                    color: langColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          entry.lemma,
-                          style: OutfitStyle.get(
-                            color: langColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        if (entry.transliteration.isNotEmpty)
-                          Text(
-                            entry.transliteration,
-                            style: OutfitStyle.get(
-                              color: colors.textSecondary,
-                              fontStyle: FontStyle.italic,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (entry.kjvDef.isNotEmpty) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        entry.kjvDef,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: OutfitStyle.get(
-                          color: colors.textSecondary,
-                          fontSize: 11,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final isSearchMode =
         _isSearchMode && _searchController.text.trim().isNotEmpty;
     final displaySync = DisplaySyncService.instance;
@@ -851,14 +753,20 @@ class ScripturesViewState extends State<ScripturesView> {
                     child: Scrollbar(
                       controller: _scrollController,
                       child: _isStrongsMode && isSearchMode
-                          ? _buildStrongsResults(colors)
+                          ? StrongsResultsList(
+                              results: _strongsResults,
+                              scrollController: _scrollController,
+                              onSelectReference: _selectReference,
+                              query: _searchController.text,
+                              isSearching: _isSearching,
+                            )
                           : isSearchMode
                           ? (_searchResults.isEmpty && !_isSearching
                                 ? Center(
                                     child: Text(
                                       'No matching verses found for "${_searchController.text}"',
                                       style: OutfitStyle.get(
-                                        color: colors.textMuted,
+                                        color: context.colors.textMuted,
                                         fontSize: 13,
                                       ),
                                     ),
@@ -928,217 +836,14 @@ class ScripturesViewState extends State<ScripturesView> {
                   if (displaySync.state.contentType == ContentType.scripture &&
                       activeScripture != null) ...[
                     const SizedBox(height: 8),
-                    GlassMorphicCard(
-                      borderRadius: 12,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      style: const GlassCardStyle(
-                        backgroundAlpha: 40,
-                        borderAlpha: 45,
-                        blurSigma: 10,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              GlassIconButton(
-                                icon: Icons.chevron_left,
-                                size: 28,
-                                iconSize: 18,
-                                tooltip: 'Previous Verse (Arrow Left)',
-                                onPressed: widget.onPrevVerse,
-                              ),
-                              const SizedBox(width: 8),
-                              HoverBuilder(
-                                builder: (context, isHovered) {
-                                  return GestureDetector(
-                                    onTap: () =>
-                                        widget.onCopyVerse(activeScripture),
-                                    child: AnimatedContainer(
-                                      duration: const Duration(
-                                        milliseconds: 140,
-                                      ),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: colors.primary.withAlpha(
-                                          isHovered ? 65 : 45,
-                                        ),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: colors.primary,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            activeScripture.reference,
-                                            style: OutfitStyle.get(
-                                              color: colors.primary,
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 12,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Icon(
-                                            Icons.copy,
-                                            size: 13,
-                                            color: colors.primary,
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              GlassIconButton(
-                                icon: Icons.chevron_right,
-                                size: 28,
-                                iconSize: 18,
-                                tooltip: 'Next Verse (Arrow Right)',
-                                onPressed: widget.onNextVerse,
-                              ),
-                            ],
-                          ),
-
-                          // Quick Verse Numbers in Chapter
-                          if (widget.chapterVerses.isNotEmpty)
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.only(left: 14),
-                                child: SizedBox(
-                                  height: 28,
-                                  child: Listener(
-                                    onPointerSignal: (pointerSignal) {
-                                      if (pointerSignal is PointerScrollEvent &&
-                                          _stepperScrollController.hasClients) {
-                                        final delta =
-                                            pointerSignal.scrollDelta.dy != 0
-                                            ? pointerSignal.scrollDelta.dy
-                                            : pointerSignal.scrollDelta.dx;
-                                        if (delta != 0) {
-                                          final newOffset =
-                                              (_stepperScrollController.offset +
-                                                      delta)
-                                                  .clamp(
-                                                    0.0,
-                                                    _stepperScrollController
-                                                        .position
-                                                        .maxScrollExtent,
-                                                  );
-                                          _stepperScrollController.jumpTo(
-                                            newOffset,
-                                          );
-                                        }
-                                      }
-                                    },
-                                    child: ScrollConfiguration(
-                                      behavior: ScrollConfiguration.of(context)
-                                          .copyWith(
-                                            dragDevices: {
-                                              PointerDeviceKind.touch,
-                                              PointerDeviceKind.mouse,
-                                              PointerDeviceKind.trackpad,
-                                              PointerDeviceKind.stylus,
-                                            },
-                                          ),
-                                      child: ListView.separated(
-                                        controller: _stepperScrollController,
-                                        scrollDirection: Axis.horizontal,
-                                        physics: const ClampingScrollPhysics(),
-                                        itemCount: widget.chapterVerses.length,
-                                        separatorBuilder: (_, _) =>
-                                            const SizedBox(width: 4),
-                                        itemBuilder: (ctx, idx) {
-                                          final v = widget.chapterVerses[idx];
-                                          final isLive =
-                                              activeScripture.reference ==
-                                              v.reference;
-                                          return HoverBuilder(
-                                            builder: (context, isHovered) {
-                                              return GestureDetector(
-                                                onTap: () => _onVerseChosen(v),
-                                                child: AnimatedContainer(
-                                                  duration: const Duration(
-                                                    milliseconds: 140,
-                                                  ),
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 4,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: isLive
-                                                        ? colors.primary
-                                                        : isHovered
-                                                        ? colors.border
-                                                              .withAlpha(
-                                                                context.isDark
-                                                                    ? 30
-                                                                    : 22,
-                                                              )
-                                                        : colors.border
-                                                              .withAlpha(
-                                                                context.isDark
-                                                                    ? 15
-                                                                    : 10,
-                                                              ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          6,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: isLive
-                                                          ? colors.primary
-                                                          : isHovered
-                                                          ? colors.border
-                                                                .withAlpha(
-                                                                  context.isDark
-                                                                      ? 50
-                                                                      : 40,
-                                                                )
-                                                          : colors.border
-                                                                .withAlpha(
-                                                                  context.isDark
-                                                                      ? 20
-                                                                      : 15,
-                                                                ),
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    v.verse.toString(),
-                                                    style: OutfitStyle.get(
-                                                      fontSize: 11,
-                                                      fontWeight: isLive
-                                                          ? FontWeight.bold
-                                                          : FontWeight.w500,
-                                                      color: isLive
-                                                          ? colors
-                                                                .scaffoldBackground
-                                                          : colors
-                                                                .textSecondary,
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                    VerseStepperBar(
+                      activeScripture: activeScripture,
+                      chapterVerses: widget.chapterVerses,
+                      stepperController: _stepperScrollController,
+                      onPrevVerse: widget.onPrevVerse,
+                      onNextVerse: widget.onNextVerse,
+                      onSelectVerse: _onVerseChosen,
+                      onCopyVerse: widget.onCopyVerse,
                     ),
                   ],
                 ],

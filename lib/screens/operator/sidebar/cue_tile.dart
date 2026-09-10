@@ -1,0 +1,258 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+
+import '../../../models/models.dart';
+import '../../../services/theme_service.dart';
+import '../../../services/video_thumbnail_manager.dart';
+import '../../../widgets/church_splash_view.dart';
+import '../../../widgets/glass_widgets.dart';
+
+/// Existence probe with a short TTL so tray tile builds don't hit the disk
+/// synchronously on every rebuild. The TTL keeps newly generated video
+/// thumbnails (or moved files) visible within seconds.
+class FileProbe {
+  static final Map<String, (bool, DateTime)> _cache = {};
+  static const _ttl = Duration(seconds: 5);
+
+  static bool exists(String path) {
+    final now = DateTime.now();
+    final cached = _cache[path];
+    if (cached != null && now.difference(cached.$2) < _ttl) {
+      return cached.$1;
+    }
+    final ok = File(path).existsSync();
+    _cache[path] = (ok, now);
+    return ok;
+  }
+}
+
+/// A single schedule cue row in the sidebar tray: leading thumbnail (splash
+/// preview / photo / video thumbnail / type icon), title+subtitle, and a
+/// live badge or hover-delete affordance.
+class SidebarCueItemTile extends StatelessWidget {
+  final int index;
+  final ServiceCueItem cue;
+  final bool isLive;
+  final VoidCallback onTap;
+  final VoidCallback onDelete;
+
+  const SidebarCueItemTile({
+    super.key,
+    required this.index,
+    required this.cue,
+    required this.isLive,
+    required this.onTap,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 4),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+                decoration: BoxDecoration(
+                  color: isLive
+                      ? colors.goldPrimary.withAlpha(isDark ? 35 : 28)
+                      : isHovered
+                      ? colors.surface.withAlpha(isDark ? 100 : 130)
+                      : colors.surface.withAlpha(isDark ? 40 : 60),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: isLive
+                        ? colors.goldPrimary.withAlpha(180)
+                        : isHovered
+                        ? colors.border.withAlpha(isDark ? 50 : 35)
+                        : colors.border.withAlpha(isDark ? 20 : 15),
+                    width: isLive ? 1.2 : 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    _buildLeadingWidget(colors, isDark),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            cue.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: OutfitStyle.get(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: isLive
+                                  ? colors.goldPrimary
+                                  : colors.foreground,
+                            ),
+                          ),
+                          if (cue.subtitle.isNotEmpty)
+                            Text(
+                              cue.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: OutfitStyle.get(
+                                fontSize: 9,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (isLive)
+                      const LiveBadge.live()
+                    else if (isHovered)
+                      GestureDetector(
+                        onTap: onDelete,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 3),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 12,
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLeadingWidget(RhemaColors colors, bool isDark) {
+    if (cue.type == ServiceCueType.splash) {
+      final templateId = cue.payload['splashTemplateId'] as String?;
+      final photoPath = cue.payload['splashPhotoPath'] as String?;
+      if (templateId != null) {
+        final info = ChurchSplashInfo(
+          name: cue.title,
+          template: templateId,
+          imagePath: photoPath ?? '',
+          tagline: cue.subtitle,
+        );
+        return _buildThumbnail(
+          // FittedBox: template layouts clamp their emblem/spacing to minimum
+          // pixel sizes (e.g. cross_clean's 24px cross) that exceed the 28×28
+          // tile at thumbnail scale — scale the whole layout down instead of
+          // letting the inner Column overflow.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: ChurchSplashView(
+              logo: info,
+              nameFontSize: 5,
+              taglineFontSize: 3,
+              emblemSize: 6,
+              fullscreenPhoto: photoPath != null && photoPath.isNotEmpty,
+            ),
+          ),
+          colors: colors,
+          isDark: isDark,
+        );
+      }
+    }
+
+    if (cue.type == ServiceCueType.media) {
+      final mediaPath = cue.mediaPath;
+      final mediaType = cue.payload['mediaType'] as String?;
+      final isVideo = mediaType == 'video';
+
+      if (mediaPath != null &&
+          mediaPath.isNotEmpty &&
+          FileProbe.exists(mediaPath)) {
+        if (isVideo) {
+          final thumbPath = VideoThumbnailManager.instance.getCachedThumbnail(
+            mediaPath,
+          );
+          if (thumbPath != null && FileProbe.exists(thumbPath)) {
+            return _buildThumbnail(
+              child: Image.file(
+                File(thumbPath),
+                fit: BoxFit.cover,
+                cacheWidth: 64,
+                errorBuilder: (_, _, _) => _buildMediaFallback(colors, isVideo),
+              ),
+              colors: colors,
+              isDark: isDark,
+            );
+          }
+          return _buildThumbnail(
+            child: _buildMediaFallback(colors, true),
+            colors: colors,
+            isDark: isDark,
+          );
+        }
+        return _buildThumbnail(
+          // Full camera original — decode at tile size, not 48+ MB native.
+          child: Image.file(
+            File(mediaPath),
+            fit: BoxFit.cover,
+            cacheWidth: 64,
+            errorBuilder: (_, _, _) => _buildMediaFallback(colors, false),
+          ),
+          colors: colors,
+          isDark: isDark,
+        );
+      }
+    }
+
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: cue.type.color.withAlpha(35),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      alignment: Alignment.center,
+      child: Icon(cue.type.icon, size: 12, color: cue.type.color),
+    );
+  }
+
+  Widget _buildThumbnail({
+    required Widget child,
+    required RhemaColors colors,
+    required bool isDark,
+  }) {
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: colors.border.withAlpha(isDark ? 40 : 30),
+          width: 0.6,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+
+  Widget _buildMediaFallback(RhemaColors colors, bool isVideo) {
+    return Container(
+      color: colors.surfaceVariant,
+      alignment: Alignment.center,
+      child: Icon(
+        isVideo ? Icons.videocam_outlined : Icons.image_outlined,
+        size: 12,
+        color: colors.textSecondary,
+      ),
+    );
+  }
+}

@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
@@ -8,7 +8,7 @@ import '../../../services/video_duration_cache.dart';
 import '../../../services/video_thumbnail_manager.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
-import '../sidebar_schedule_tray.dart';
+import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'video_card_item.dart';
 
 /// Studio-grade grid of saved videos with clean thumbnail rendering and transport controls.
@@ -56,7 +56,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
   // Signature of the DisplayState fields this grid actually renders. The
   // display sync notifies far more often (state reloads, broadcast cycles)
   // than these change, and the live card's 4 Hz progress arrives via the
-  // videoProgress notifier — so anything else skips the setState entirely.
+  // videoProgress notifier â€” so anything else skips the setState entirely.
   String _lastRenderSignature = '';
 
   String _renderSignature() {
@@ -165,7 +165,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       imagePath: path,
                     );
 
-                    // The live card's position/progress ticks at 4 Hz — listen
+                    // The live card's position/progress ticks at 4 Hz â€” listen
                     // to the progress notifier instead of rebuilding the grid.
                     Widget buildCard(VideoProgress vp) {
                       final posMs = isLive ? vp.positionMs : 0;

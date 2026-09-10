@@ -15,6 +15,7 @@ import '../widgets/church_splash_view.dart';
 import 'tv/tv_alert_ticker.dart';
 import 'tv/tv_countdown_render.dart';
 import 'tv/tv_fullscreen_overlay.dart';
+import 'tv/tv_ipc.dart';
 import 'tv/tv_media_render.dart';
 import 'tv/tv_scripture_render.dart';
 import 'tv/tv_song_render.dart';
@@ -32,6 +33,7 @@ class TvDisplayScreen extends StatefulWidget {
 class _TvDisplayScreenState extends State<TvDisplayScreen> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   final FocusNode _focusNode = FocusNode();
+  final TvIpcClient _ipc = TvIpcClient();
   bool _isFullscreen = false;
   bool _showControls = false;
   Timer? _syncPollTimer;
@@ -42,10 +44,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   late final VideoController _videoController = VideoController(_player);
   String _currentVideoPath = '';
   int _lastReportedPosMs = -1;
-  bool _polling = false;
   bool _sendingVideoProgress = false;
   bool _disposed = false;
-  int _lastKnownGeneration = -1;
 
   @override
   void initState() {
@@ -57,11 +57,11 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     _initSubWindow();
     // Pull the current state immediately, then keep polling so the window
     // stays in sync even if a push broadcast is lost or raced startup.
-    _pollMainWindowState();
+    _ipc.pollMainWindowState(_displaySync);
     // 1 s is enough — push broadcasts (sync_display_state) handle real-time
     // sync; polling is only a safety-net for missed startup pushes.
     _syncPollTimer = Timer.periodic(const Duration(milliseconds: 1000), (_) {
-      _pollMainWindowState();
+      _ipc.pollMainWindowState(_displaySync);
     });
   }
 
@@ -94,54 +94,8 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   }
 
   // ── IPC helpers ─────────────────────────────────────────────────────────
-  /// Cached main-window handle. Window enumeration on the platform channel is
-  /// too slow to repeat per video-progress report (every 250 ms), so it is
-  /// resolved once and re-resolved only after a failed send.
-  WindowController? _mainWindow;
-  String? _selfWindowId;
-
-  Future<WindowController?> _resolveMainWindow() async {
-    try {
-      _selfWindowId ??= (await WindowController.fromCurrentEngine()).windowId;
-      if (_mainWindow == null) {
-        final windows = await WindowController.getAll();
-        for (final wc in windows) {
-          if (wc.windowId != _selfWindowId) {
-            _mainWindow = wc;
-            break;
-          }
-        }
-      }
-    } catch (_) {}
-    return _mainWindow;
-  }
-
-  /// Sends an IPC call to the main operator window. Returns the result cast
-  /// to [T], or null on any error / timeout.
-  Future<T?> _sendToMainWindow<T>(
-    String method, [
-    Map<String, dynamic>? args,
-  ]) async {
-    var target = await _resolveMainWindow();
-    if (target == null) return null;
-    try {
-      return await target
-          .invokeMethod<T>(method, args)
-          .timeout(const Duration(milliseconds: 1500));
-    } catch (_) {
-      // Stale handle (e.g. main window recreated) — re-resolve once, retry.
-      _mainWindow = null;
-      target = await _resolveMainWindow();
-      if (target == null) return null;
-      try {
-        return await target
-            .invokeMethod<T>(method, args)
-            .timeout(const Duration(milliseconds: 1500));
-      } catch (_) {
-        return null;
-      }
-    }
-  }
+  // Window resolution, send/retry, and state polling live in TvIpcClient
+  // (tv/tv_ipc.dart); the screen keeps only the player-coupled bits below.
 
   Future<void> _sendVideoProgress(int posMs, int durMs, bool playing) async {
     if (_disposed || _sendingVideoProgress) return;
@@ -151,58 +105,13 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
     _sendingVideoProgress = true;
     try {
-      await _sendToMainWindow('report_video_status', {
+      await _ipc.sendToMainWindow('report_video_status', {
         'positionMs': posMs,
         'durationMs': durMs,
         'isPlaying': playing,
       });
     } finally {
       _sendingVideoProgress = false;
-    }
-  }
-
-  /// Pulls the current display state from the main operator window over the
-  /// multi-window IPC channel. This is the reliable sync path: the sub-window
-  /// engine doesn't register app plugins, so the SharedPreferences-based
-  /// fallback can't work here, and the push broadcast can race this window's
-  /// handler registration at startup.
-  Future<void> _pollMainWindowState() async {
-    // Skip if a poll is already in flight — prevents timer ticks from
-    // stacking up IPC calls when the platform thread is slow.
-    if (_polling) return;
-    _polling = true;
-    try {
-      // Cheap integer probe first — only pay for the full-state JSON
-      // round-trip (encode on the main window + decode here) when the state
-      // actually changed. Idle seconds now cost an int IPC, not a full
-      // DisplayState serialization.
-      final generation = await _sendToMainWindow<int>('get_display_generation');
-      if (generation != null) {
-        if (generation == _lastKnownGeneration) return;
-        _lastKnownGeneration = generation;
-      }
-      final responseJson = await _sendToMainWindow<String>('get_display_state');
-      if (responseJson != null && responseJson.isNotEmpty) {
-        final response = json.decode(responseJson) as Map<String, dynamic>;
-        final fullGeneration =
-            response['generation'] as int? ??
-            generation ??
-            _lastKnownGeneration;
-        if (fullGeneration != _lastKnownGeneration) {
-          _lastKnownGeneration = fullGeneration;
-        }
-        final stateJson = response['state'] as Map<String, dynamic>?;
-        if (stateJson != null) {
-          final parsed = DisplayState.fromJson(stateJson);
-          // updateFromBroadcast notifies listeners; _onStateChange already
-          // setState()s — an explicit one here doubled every rebuild.
-          _displaySync.updateFromBroadcast(parsed);
-        }
-      }
-    } catch (_) {
-      // Main window handler may not be registered yet — retry next tick.
-    } finally {
-      _polling = false;
     }
   }
 
@@ -388,11 +297,11 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
   }
 
-  void _zoomIn() => _sendToMainWindow('set_image_zoom', {'delta': 0.1});
-  void _zoomOut() => _sendToMainWindow('set_image_zoom', {'delta': -0.1});
-  void _resetZoom() => _sendToMainWindow('reset_image_zoom');
+  void _zoomIn() => _ipc.sendToMainWindow('set_image_zoom', {'delta': 0.1});
+  void _zoomOut() => _ipc.sendToMainWindow('set_image_zoom', {'delta': -0.1});
+  void _resetZoom() => _ipc.sendToMainWindow('reset_image_zoom');
 
-  Future<void> _sendDismissAlert() => _sendToMainWindow('dismiss_alert');
+  Future<void> _sendDismissAlert() => _ipc.sendToMainWindow('dismiss_alert');
 
   @override
   Widget build(BuildContext context) {
@@ -448,26 +357,26 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         // Video shortcuts on projector
         const SingleActivator(LogicalKeyboardKey.space): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendToMainWindow('projector_video_toggle');
+            _ipc.sendToMainWindow('projector_video_toggle');
           }
         },
         const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendToMainWindow('projector_video_seek_relative', {
+            _ipc.sendToMainWindow('projector_video_seek_relative', {
               'deltaMs': -5000,
             });
           }
         },
         const SingleActivator(LogicalKeyboardKey.arrowRight): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendToMainWindow('projector_video_seek_relative', {
+            _ipc.sendToMainWindow('projector_video_seek_relative', {
               'deltaMs': 5000,
             });
           }
         },
         const SingleActivator(LogicalKeyboardKey.keyR): () {
           if (_displaySync.state.contentType == ContentType.video) {
-            _sendToMainWindow('projector_video_restart');
+            _ipc.sendToMainWindow('projector_video_restart');
           }
         },
       },

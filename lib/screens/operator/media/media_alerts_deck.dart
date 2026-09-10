@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/alert_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
-import '../sidebar_schedule_tray.dart';
+import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'alert_preset_card.dart';
 import 'live_alert_transport_strip.dart';
 
@@ -60,7 +60,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     AlertItem(
       id: 'sanctuary_notice',
       text:
-          'Welcome to Mcfan Outreach — Please ensure all mobile devices and ringers are silenced during service.',
+          'Welcome to Mcfan Outreach â€” Please ensure all mobile devices and ringers are silenced during service.',
       category: 'Notice',
       iconName: 'notifications_active',
       style: 'midnight',
@@ -185,7 +185,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // ── 1. Live Alert Status & Master Transport Strip ─────────────
+          // â”€â”€ 1. Live Alert Status & Master Transport Strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           if (isAlertLive) ...[
             LiveAlertTransportStrip(
               activeAlert: activeAlert,
@@ -195,7 +195,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
             const SizedBox(height: 16),
           ],
 
-          // ── 2. Quick-Fire Custom Alert Bar ────────────────────────────
+          // â”€â”€ 2. Quick-Fire Custom Alert Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -282,7 +282,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                     ),
                     const SizedBox(width: 8),
 
-                    // Loops Selector (1x, 2x, ∞)
+                    // Loops Selector (1x, 2x, âˆž)
                     PopupMenuButton<int>(
                       tooltip: 'Repeat Loop Count',
                       initialValue: _quickLoopCount,
@@ -310,7 +310,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                             const SizedBox(width: 4),
                             Text(
                               _quickLoopCount == 0
-                                  ? 'Loop ∞'
+                                  ? 'Loop âˆž'
                                   : '${_quickLoopCount}x',
                               style: OutfitStyle.get(
                                 fontSize: 11,
@@ -327,7 +327,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                         const PopupMenuItem(value: 3, child: Text('3x Loops')),
                         const PopupMenuItem(
                           value: 0,
-                          child: Text('Continuous (∞)'),
+                          child: Text('Continuous (âˆž)'),
                         ),
                       ],
                     ),
@@ -351,11 +351,11 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
           ),
           const SizedBox(height: 16),
 
-          // ── 3. Preset Library Section Header ─────────────────────────
+          // â”€â”€ 3. Preset Library Section Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           const SectionLabel('CHURCH ALERT & NOTICE PRESETS'),
           const SizedBox(height: 10),
 
-          // ── 4. Presets Grid ───────────────────────────────────────────
+          // â”€â”€ 4. Presets Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),

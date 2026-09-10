@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
-import '../sidebar_schedule_tray.dart';
+import '../../../widgets/shared/schedule_drag_feedback.dart';
 
 /// Leading style for [VerseCard]: the full reference pill (search results)
 /// or a compact verse-number tile (chapter browsing, where the book/chapter

@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+﻿import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
@@ -20,6 +20,7 @@ import '../widgets/sanctuary_background.dart';
 import '../widgets/settings_modal.dart';
 import '../widgets/video_thumbnail_worker.dart';
 
+import 'operator/interlinear_controller.dart';
 import 'operator/live_monitor_pane.dart';
 import 'operator/media_library_view.dart';
 import 'operator/operator_header.dart';
@@ -54,7 +55,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // AI Speech State
   bool _isListening = false;
   int _snackTestIndex = 0;
-  // Mic meter + interim transcript tick at 10–30 Hz while listening — kept in
+  // Mic meter + interim transcript tick at 10â€“30 Hz while listening â€” kept in
   // ValueNotifiers so only the meter / speech-strip widgets rebuild, never the
   // whole console (root setState here would rebuild all 5 IndexedStack tabs).
   final ValueNotifier<double> _micLevel = ValueNotifier(0.0);
@@ -63,7 +64,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   BibleTestamentFilter _aiTestamentFilter = BibleTestamentFilter.all;
   DeepgramLiveService? _liveService;
   // Owns the citation-detection pipeline (rolling window, LLM correction
-  // batching, auto-push guards) — see SpeechCitationController.
+  // batching, auto-push guards) â€” see SpeechCitationController.
   late final SpeechCitationController _speechController;
 
   // Scripture State
@@ -75,70 +76,35 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   List<VerseItem> _browseVerses = [];
   List<VerseItem> _chapterVerses = [];
 
-  // ── Interlinear (KJV S) ────────────────────────────────────────────
+  // â”€â”€ Interlinear (KJV S) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Populated when _activeTranslation == 'KJV S'. Maps
-  // "book|chapter|verse" → interlinear word list. Capped: every visited
+  // "book|chapter|verse" â†’ interlinear word list. Capped: every visited
   // chapter used to accumulate word lists forever.
-  static const int _interlinearCacheCap = 2000;
-  final Map<String, List<InterlinearWord>> _interlinearCache = {};
-
-  void _cacheInterlinear(String key, List<InterlinearWord> words) {
-    // Refresh recency, then evict oldest-inserted entries over the cap.
-    _interlinearCache.remove(key);
-    _interlinearCache[key] = words;
-    while (_interlinearCache.length > _interlinearCacheCap) {
-      _interlinearCache.remove(_interlinearCache.keys.first);
-    }
-  }
+  late final InterlinearController _interlinear =
+      InterlinearController()..addListener(_onInterlinearUpdate);
 
   bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
 
-  /// Loads interlinear data for all verses in the current chapter.
-  /// Loads interlinear data for all verses in the current chapter, batching
-  /// ~16 queries in parallel — sequential awaits made long chapters (Psalm
-  /// 119 = 176 verses) render ~16× slower than necessary.
-  Future<void> _loadInterlinearForChapter(List<VerseItem> verses) async {
-    const batchSize = 16;
-    for (var i = 0; i < verses.length; i += batchSize) {
-      final batch = verses.skip(i).take(batchSize);
-      await Future.wait(
-        batch.map((v) async {
-          final key = '${v.book}|${v.chapter}|${v.verse}';
-          final cached = _interlinearCache.remove(key);
-          if (cached != null) {
-            _interlinearCache[key] = cached; // refresh recency
-            return;
-          }
-          final words = await BibleInterlinear.getVerseInterlinear(
-            v.book,
-            v.chapter,
-            v.verse,
-          );
-          if (mounted) {
-            _cacheInterlinear(key, words);
-          }
-        }),
-      );
-      if (!mounted) return;
-    }
-    if (mounted) setState(() {});
-  }
+  /// The DB code to query for scripture content â€” Strong's mode reads the
+  /// KJV database and layers interlinear data on top.
+  String get _scriptureDbCode => _isStrongs ? 'KJV' : _activeTranslation;
 
-  /// Hydrates interlinear data for search results (KJV S mode only) so the
-  /// result tiles render Strong's numbers immediately — previously only the
-  /// tapped verse got fetched, leaving every other result plain until tapped.
-  Future<void> _hydrateInterlinearForResults(List<VerseItem> verses) async {
-    if (!_isStrongs || verses.isEmpty) return;
-    final missing = verses
-        .where(
-          (v) => !_interlinearCache.containsKey(
-            '${v.book}|${v.chapter}|${v.verse}',
-          ),
-        )
-        .toList();
-    if (missing.isEmpty) return;
-    await _loadInterlinearForChapter(missing);
-  }
+  /// Converts engine [InterlinearWord]s into the payload shape the display
+  /// service expects ([InterlinearWordData]).
+  List<InterlinearWordData> _interlinearDataOf(
+    List<InterlinearWord> words,
+  ) => words
+      .map(
+        (w) => InterlinearWordData(
+          original: w.original,
+          strongs: w.strongs,
+          english: w.english,
+          definition: w.definition,
+          parsing: w.parsing,
+          isHebrew: w.isHebrew,
+        ),
+      )
+      .toList();
 
   // Song State
   SongItem? _selectedSong;
@@ -184,6 +150,12 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (mounted) setState(() {});
   }
 
+  /// Rebuilds the workspace when the interlinear cache changes (batch loads
+  /// land after the chapter render, hydrate calls come from the view).
+  void _onInterlinearUpdate() {
+    if (mounted) setState(() {});
+  }
+
   void _onSettingsUpdate() {
     if (!mounted) return;
     if (_activeTranslation != _settings.defaultTranslation) {
@@ -195,7 +167,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Future<void> _loadInitialScriptures() async {
-    final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+    final dbCode = _scriptureDbCode;
     await BibleEngine.preWarmTranslations(priority: dbCode);
     await _loadBrowseChapter();
     unawaited(_songEngine.loadSongsAsync());
@@ -245,6 +217,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.removeListener(_onSettingsUpdate);
     _displayService.removeListener(_onDisplayUpdate);
     _displaySync.removeListener(_onDisplayUpdate);
+    _interlinear.dispose();
     _liveService?.stop();
     _speechController.dispose();
     _keyboardFocusNode.dispose();
@@ -258,7 +231,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Future<void> _loadBrowseChapter() async {
-    final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+    final dbCode = _scriptureDbCode;
     final verses = await BibleEngine.getChapterVerses(
       _browseBook,
       _browseChapter,
@@ -270,7 +243,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         _chapterVerses = verses;
       });
       if (_isStrongs) {
-        await _loadInterlinearForChapter(verses);
+        await _interlinear.loadForVerses(verses);
       }
     }
   }
@@ -279,9 +252,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     final parsed = BibleEngine.parseReferenceString(ref);
     if (parsed != null) {
       if (_browseBook == parsed.book && _browseChapter == parsed.chapter) {
-        return; // Already viewing this chapter — skip redundant async query and list rebuild
+        return; // Already viewing this chapter â€” skip redundant async query and list rebuild
       }
-      final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+      final dbCode = _scriptureDbCode;
       final verses = await BibleEngine.getChapterVerses(
         parsed.book,
         parsed.chapter,
@@ -295,7 +268,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           _browseVerses = verses;
         });
         if (_isStrongs) {
-          await _loadInterlinearForChapter(verses);
+          await _interlinear.loadForVerses(verses);
         }
       }
     }
@@ -327,19 +300,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         updatedVerse.chapter,
         updatedVerse.verse,
       );
-      final data = words
-          .map(
-            (w) => InterlinearWordData(
-              original: w.original,
-              strongs: w.strongs,
-              english: w.english,
-              definition: w.definition,
-              parsing: w.parsing,
-              isHebrew: w.isHebrew,
-            ),
-          )
-          .toList();
-      _displaySync.updateActiveScripture(updatedVerse, words: data);
+      _displaySync.updateActiveScripture(
+        updatedVerse,
+        words: _interlinearDataOf(words),
+      );
     } else {
       _displaySync.updateActiveScripture(updatedVerse);
     }
@@ -347,7 +311,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   Future<void> _selectVerse(VerseItem verse) async {
     VerseItem verseToPush = verse;
-    final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+    final dbCode = _scriptureDbCode;
     if (verse.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
       final updatedText = await BibleEngine.getVerseText(
         verse.reference,
@@ -379,20 +343,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       );
       final key =
           '${verseToPush.book}|${verseToPush.chapter}|${verseToPush.verse}';
-      _cacheInterlinear(key, words);
+      _interlinear.cache(key, words);
       if (mounted) setState(() {});
-      final data = words
-          .map(
-            (w) => InterlinearWordData(
-              original: w.original,
-              strongs: w.strongs,
-              english: w.english,
-              definition: w.definition,
-              parsing: w.parsing,
-              isHebrew: w.isHebrew,
-            ),
-          )
-          .toList();
+      final data = _interlinearDataOf(words);
       await _displaySync.setLiveVerseWithInterlinear(
         verseToPush,
         showInterlinear: true,
@@ -407,7 +360,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   Future<void> _nextVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
-      final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+      final dbCode = _scriptureDbCode;
       final next = await BibleEngine.getNextVerse(
         active.reference,
         translation: dbCode,
@@ -421,7 +374,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   Future<void> _prevVerse() async {
     final active = _displaySync.state.activeScripture;
     if (active != null) {
-      final dbCode = _isStrongs ? 'KJV' : _activeTranslation;
+      final dbCode = _scriptureDbCode;
       final prev = await BibleEngine.getPrevVerse(
         active.reference,
         translation: dbCode,
@@ -458,7 +411,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   void _toggleListening() async {
     if (_isListening) {
-      // Flip the pill OFF immediately — the recorder + websocket teardown
+      // Flip the pill OFF immediately â€” the recorder + websocket teardown
       // takes a moment and the button shouldn't lag behind the click.
       if (mounted) {
         setState(() {
@@ -481,7 +434,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       }
 
       // Flip the mic pill ON immediately instead of waiting for the
-      // Deepgram handshake + mic warm-up — the button should respond the
+      // Deepgram handshake + mic warm-up â€” the button should respond the
       // instant it's clicked.
       setState(() => _isListening = true);
 
@@ -535,7 +488,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
       await _liveService!.start();
       // Roll back the optimistic flip if start() bailed (bad key, no mic
-      // permission, connection failure — the error callbacks also reset).
+      // permission, connection failure â€” the error callbacks also reset).
       if (mounted && !_liveService!.isRunning) {
         setState(() => _isListening = false);
       }
@@ -775,7 +728,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         type: type,
         title: 'Test snackbar (F12)',
         message:
-            '$type variant — check width, corners and progress bar alignment.',
+            '$type variant â€” check width, corners and progress bar alignment.',
       );
       return true;
     }
@@ -922,8 +875,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           correctionText: _speechController.lastCorrectedText,
           onCorrectionChanged: _setCorrectionEnabled,
           correctionKeyConfigured: _settings.correctionApiKey.trim().isNotEmpty,
-          interlinearCache: _isStrongs ? _interlinearCache : null,
-          onResultsHydrate: _hydrateInterlinearForResults,
+          interlinearCache: _isStrongs ? _interlinear.asMap : null,
+          onResultsHydrate: _interlinear.hydrateResults,
         ),
         SongsView(
           key: _songsViewKey,

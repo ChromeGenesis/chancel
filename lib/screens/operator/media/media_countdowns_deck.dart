@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
 import '../../../widgets/countdown_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
-import '../sidebar_schedule_tray.dart';
+import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'countdown_preset_card.dart';
 import 'live_countdown_transport_strip.dart';
 

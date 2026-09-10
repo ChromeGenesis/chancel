@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import '../../screens/operator/sidebar_schedule_tray.dart';
+﻿import 'package:flutter/material.dart';
+import 'schedule_drag_feedback.dart';
 import 'glass_context_menu.dart';
 import 'highlighted_text.dart';
 import 'text_style_cache.dart';
