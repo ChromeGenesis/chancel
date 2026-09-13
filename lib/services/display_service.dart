@@ -296,6 +296,8 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     final bounds = _targetBounds;
     try {
       await wc.setBounds(Rect.fromLTWH(bounds.x, bounds.y, bounds.w, bounds.h));
+      // Same Mutter race as TV init: move must commit before fullscreen.
+      await Future.delayed(const Duration(milliseconds: 400));
       if (_isExternalTarget) {
         await wc.setFullScreen(true);
       }

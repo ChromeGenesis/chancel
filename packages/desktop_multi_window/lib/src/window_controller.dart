@@ -86,7 +86,7 @@ class WindowController {
 
   /// Moves and resizes this window to [bounds] (screen coordinates).
   ///
-  /// Native support is currently implemented on Windows; other platforms
+  /// Implemented on Windows and Linux (GTK move/resize); other platforms
   /// report an error which callers should catch.
   Future<void> setBounds(Rect bounds) =>
       _callWindowMethod('window_set_bounds', {
@@ -97,7 +97,9 @@ class WindowController {
       });
 
   /// Enters (or leaves) borderless fullscreen on the monitor the window is
-  /// currently on. Native support is currently implemented on Windows.
+  /// currently on. Implemented on Windows and Linux (GTK fullscreen).
+  /// Callers must move the window to the target monitor first and allow
+  /// the compositor a beat to commit the move (see TV init).
   Future<void> setFullScreen(bool fullScreen) =>
       _callWindowMethod('window_set_fullscreen', {'fullscreen': fullScreen});
 

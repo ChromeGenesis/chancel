@@ -134,6 +134,9 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         final h =
             (widget.arguments!['targetHeight'] as num?)?.toDouble() ?? 1080;
         await current.setBounds(Rect.fromLTWH(x, y, w, h));
+        // Let Mutter process the move to the HDMI monitor before
+        // fullscreen, otherwise fullscreen lands on the primary (Linux/X11).
+        await Future.delayed(const Duration(milliseconds: 400));
       }
       if (autoFullscreen) {
         await current.setFullScreen(true);
