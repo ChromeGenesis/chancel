@@ -1,5 +1,7 @@
 #include "my_application.h"
 
+#include <unistd.h>
+
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
@@ -19,11 +21,65 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Tries, in order: the bundled flutter asset (works from the build bundle
+// and from an installed copy), then the installed hicolor theme icons.
+// Keeps the titlebar, Alt-Tab and dock from falling back to a generic icon.
+static void my_application_set_window_icon(GtkWindow* window) {
+  g_autoptr(GError) error = nullptr;
+
+  // 1. <exe_dir>/data/flutter_assets/assets/app_icon.png
+  {
+    char exe_path[4096] = {0};
+    ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
+    if (len > 0) {
+      exe_path[len] = '\0';
+      g_autoptr(GFile) exe_file = g_file_new_for_path(exe_path);
+      g_autoptr(GFile) exe_dir = g_file_get_parent(exe_file);
+      g_autoptr(GFile) icon_file = g_file_resolve_relative_path(
+          exe_dir, "data/flutter_assets/assets/app_icon.png");
+      g_autoptr(GFileInputStream) stream =
+          g_file_read(icon_file, nullptr, nullptr);
+      if (stream != nullptr) {
+        g_autoptr(GdkPixbuf) pixbuf =
+            gdk_pixbuf_new_from_stream(G_INPUT_STREAM(stream), nullptr, &error);
+        if (pixbuf != nullptr) {
+          gtk_window_set_icon(window, pixbuf);
+          return;
+        }
+        g_clear_error(&error);
+      }
+    }
+  }
+
+  // 2. Installed hicolor theme (see scripts/install_linux.sh).
+  const char* home = g_get_home_dir();
+  g_autofree char* user_icon = g_build_filename(
+      home, ".local/share/icons/hicolor/256x256/apps",
+      "com.genesis.rhema.rhema.png", nullptr);
+  const char* candidates[] = {
+      user_icon,
+      "/usr/local/share/icons/hicolor/256x256/apps/com.genesis.rhema.rhema.png",
+      "/usr/share/icons/hicolor/256x256/apps/com.genesis.rhema.rhema.png",
+      nullptr,
+  };
+  for (int i = 0; candidates[i] != nullptr; i++) {
+    g_autoptr(GdkPixbuf) pixbuf =
+        gdk_pixbuf_new_from_file(candidates[i], &error);
+    if (pixbuf != nullptr) {
+      gtk_window_set_icon(window, pixbuf);
+      return;
+    }
+    g_clear_error(&error);
+  }
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+
+  my_application_set_window_icon(window);
 
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu

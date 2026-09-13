@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Rhema
+Comment=Church presentation, scripture projection, and worship display
+Exec=__EXEC__
+Icon=com.genesis.rhema.rhema
+Terminal=false
+Categories=AudioVideo;
+StartupWMClass=com.genesis.rhema.rhema
+StartupNotify=true
