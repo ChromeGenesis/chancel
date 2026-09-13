@@ -372,29 +372,14 @@ class SongSearchWorker {
           }
 
           final qPrep = SongSearchRanker.prepareQuery(query);
-          // Custom songs matching the query are pre-scored here and join the
-          // head of the re-rank window.
           final headItems = <SongItem>[];
           final matchedIds = <String>{};
-
-          for (final s in customSongs) {
-            final score = SongSearchRanker.scoreSong(
-              title: s.title,
-              artist: s.artist,
-              sections: s.sections,
-              queryLower: qPrep.queryLower,
-              rawTokens: qPrep.rawTokens,
-              evalTokens: qPrep.evalTokens,
-            );
-            if (score > 0) {
-              headItems.add(s);
-              matchedIds.add(s.id);
-            }
-          }
-
-          // SQL rows: sections are decoded only for the Dart re-rank head;
-          // the tail crosses back as raw sections_json with no parsing.
           final tailWire = <Map<String, dynamic>>[];
+
+          // Always reserve the re-rank window for the strongest SQLite FTS hits
+          // first. Weak custom-song token matches are allowed to fill the
+          // remaining slots after SQL has had a chance to surface phrase-exact
+          // matches, rather than locking them out before the search even starts.
           if (db != null && qPrep.ftsTokens.isNotEmpty) {
             ResultSet? ftsRows;
             try {
@@ -405,8 +390,6 @@ class SongSearchWorker {
                 qPrep.ftsTokens,
               ]);
 
-              // Fuzzy fallback: typos / partial words miss the token index;
-              // trigram substring matching gives them a second chance.
               if (ftsRows.isEmpty) {
                 final triMatch = trigramMatchFor(qPrep.rawTokens);
                 if (triMatch != null) {
@@ -426,6 +409,20 @@ class SongSearchWorker {
               } else {
                 tailWire.add(_dbRowToWire(row));
               }
+            }
+          }
+
+          final customHead = SongSearchRanker.pickTopCustomMatches(
+            customSongs,
+            query,
+            qPrep: qPrep,
+            cap: kMaxReRankedRows,
+          );
+          for (final s in customHead) {
+            if (matchedIds.contains(s.id)) continue;
+            matchedIds.add(s.id);
+            if (headItems.length < kMaxReRankedRows) {
+              headItems.add(s);
             }
           }
 

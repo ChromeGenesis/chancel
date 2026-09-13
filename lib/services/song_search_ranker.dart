@@ -554,6 +554,40 @@ abstract final class SongSearchRanker {
     return score;
   }
 
+  /// Returns the top custom-song matches for [query], ordered by relevance.
+  /// This is used by the worker isolate to give SQL FTS hits first chance at the
+  /// re-rank window before weaker custom-song token matches consume the cap.
+  static List<SongItem> pickTopCustomMatches(
+    Iterable<SongItem> songs,
+    String query, {
+    PreparedSongQuery? qPrep,
+    int cap = 0,
+  }) {
+    final prep = qPrep ?? prepareQuery(query);
+    if (prep.queryLower.isEmpty) return const [];
+
+    final scored = <({SongItem song, double score})>[];
+    for (final song in songs) {
+      final score = scoreSong(
+        title: song.title,
+        artist: song.artist,
+        sections: song.sections,
+        queryLower: prep.queryLower,
+        rawTokens: prep.rawTokens,
+        evalTokens: prep.evalTokens,
+      );
+      if (score > 0) {
+        scored.add((song: song, score: score));
+      }
+    }
+
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    if (cap > 0) {
+      return scored.take(cap).map((item) => item.song).toList();
+    }
+    return scored.map((item) => item.song).toList();
+  }
+
   /// Ranks an iterable of [SongItem]s according to relevance to [query].
   ///
   /// [usage] optionally supplies per-song congregation usage (count + last

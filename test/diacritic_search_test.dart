@@ -171,6 +171,44 @@ void main() {
       expect(ranked.first.id, equals('song-custom-eze-abata'));
     });
 
+    test('A generic custom-song flood does not block the exact phrase hit from the candidate window', () {
+      final exactSong = SongItem(
+        id: 'alpha-and-omega-israel-houghton',
+        title: 'Alpha and Omega',
+        artist: 'Israel Houghton | Key of G',
+        sections: [
+          SongSection(
+            name: 'Verse 2',
+            lines: ['We give you all the glory'],
+          ),
+        ],
+      );
+
+      final weakCustoms = List.generate(50, (i) {
+        final title = i.isEven ? 'We Are The Glory' : 'All You Need';
+        return SongItem(
+          id: 'weak-$i',
+          title: title,
+          artist: 'Weak Match $i',
+          sections: [
+            SongSection(
+              name: 'Chorus',
+              lines: [i.isEven ? 'You are the glory of our God' : 'We give praise to you'],
+            ),
+          ],
+        );
+      });
+
+      final matches = SongSearchRanker.pickTopCustomMatches(
+        [...weakCustoms, exactSong],
+        'we give you all the glory',
+        cap: 10,
+      );
+
+      expect(matches.map((m) => m.id).contains(exactSong.id), isTrue);
+      expect(matches.first.id, equals(exactSong.id));
+    });
+
     testWidgets('HighlightedText renders without exceptions on diacritic text', (tester) async {
       await tester.pumpWidget(
         const Directionality(
