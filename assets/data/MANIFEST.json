@@ -1,0 +1,37 @@
+{
+  "release": "rhema-data-v1",
+  "repo": "ChromeGenesis/rhema",
+  "note": "Large binary data assets are NOT stored in git. Run scripts/fetch_data_assets.py (or .ps1 on Windows) before flutter build. Files are verified by sha256.",
+  "files": [
+    {
+      "path": "assets/data/bible_translations.db",
+      "sha256": "9bb99f996b269e2fc3b1a1e34fe5a0f34c28a7ef56d3bea42c6974f6357d25a2",
+      "bytes": 97763328
+    },
+    {
+      "path": "assets/data/bible_strongs.db",
+      "sha256": "a990df210c312c0345e0df6a351d02fe6a22647776968cc21fa0bd02f14b77d3",
+      "bytes": 82767872
+    },
+    {
+      "path": "assets/data/worship_songs.db",
+      "sha256": "0e9147c6e5f229f5c66075cf349335b6d236375cdc619b73383efcafff701223",
+      "bytes": 54538240
+    },
+    {
+      "path": "assets/data/model_quantized.onnx",
+      "sha256": "caef555e368a9b34ff65cc18634a7d1ce943af5b48c9498069436f1a637f68d4",
+      "bytes": 33790969
+    },
+    {
+      "path": "assets/data/bible_vectors.bin",
+      "sha256": "92808028a021da2de6c7fd293ffd3c0007c1bc8332e26da8b54b406aefd310c6",
+      "bytes": 23886336
+    },
+    {
+      "path": "assets/data/strongs_interlinear/interlinear.json.gz",
+      "sha256": "4180fdccd82e2faf329542f4a01400b1656d2acc10110ff90b8280d1a3789d9e",
+      "bytes": 12451543
+    }
+  ]
+}
