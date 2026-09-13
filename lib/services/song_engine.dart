@@ -20,7 +20,7 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  static const int _kWorshipSongsDbVersion = 2;
+  static const int _kWorshipSongsDbVersion = 3;
 
   Database? _db;
   String? _dbPath;
