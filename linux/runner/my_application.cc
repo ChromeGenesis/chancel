@@ -55,11 +55,11 @@ static void my_application_set_window_icon(GtkWindow* window) {
   const char* home = g_get_home_dir();
   g_autofree char* user_icon = g_build_filename(
       home, ".local/share/icons/hicolor/256x256/apps",
-      "com.genesis.rhema.rhema.png", nullptr);
+      "com.genesis.rhema.png", nullptr);
   const char* candidates[] = {
       user_icon,
-      "/usr/local/share/icons/hicolor/256x256/apps/com.genesis.rhema.rhema.png",
-      "/usr/share/icons/hicolor/256x256/apps/com.genesis.rhema.rhema.png",
+      "/usr/local/share/icons/hicolor/256x256/apps/com.genesis.rhema.png",
+      "/usr/share/icons/hicolor/256x256/apps/com.genesis.rhema.png",
       nullptr,
   };
   for (int i = 0; candidates[i] != nullptr; i++) {

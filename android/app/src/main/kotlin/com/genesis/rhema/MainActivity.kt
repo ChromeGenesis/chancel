@@ -1,4 +1,4 @@
-package com.genesis.rhema.rhema
+package com.genesis.rhema
 
 import io.flutter.embedding.android.FlutterActivity
 

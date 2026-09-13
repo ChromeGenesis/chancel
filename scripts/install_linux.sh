@@ -6,13 +6,13 @@
 #   ./scripts/install_linux.sh --no-build       # install existing build/ bundle only
 #
 # Installs: app bundle, hicolor icons (generated from assets/app_icon.png),
-# and the com.genesis.rhema.rhema.desktop launcher so the dock/taskbar
+# and the com.genesis.rhema.desktop launcher so the dock/taskbar
 # shows the proper icon (StartupWMClass matches the GTK application ID).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-APP_ID="com.genesis.rhema.rhema"
+APP_ID="com.genesis.rhema"
 ICON_SRC="$PROJECT_ROOT/assets/app_icon.png"
 BUNDLE="$PROJECT_ROOT/build/linux/x64/release/bundle"
 
