@@ -136,8 +136,8 @@ def main():
             failures.append(entry["path"])
             continue
         # verify after download
-        ok, reason = needs_fetch(abs_path, entry)
-        if ok:
+        still_need, reason = needs_fetch(abs_path, entry)
+        if not still_need:
             print(f"  [OK] {entry['path']}")
         else:
             print(f"  [CORRUPT] {entry['path']}: {reason}")
