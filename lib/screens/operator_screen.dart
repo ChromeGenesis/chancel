@@ -80,8 +80,8 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // Populated when _activeTranslation == 'KJV S'. Maps
   // "book|chapter|verse" → interlinear word list. Capped: every visited
   // chapter used to accumulate word lists forever.
-  late final InterlinearController _interlinear =
-      InterlinearController()..addListener(_onInterlinearUpdate);
+  late final InterlinearController _interlinear = InterlinearController()
+    ..addListener(_onInterlinearUpdate);
 
   bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
 
@@ -91,20 +91,19 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   /// Converts engine [InterlinearWord]s into the payload shape the display
   /// service expects ([InterlinearWordData]).
-  List<InterlinearWordData> _interlinearDataOf(
-    List<InterlinearWord> words,
-  ) => words
-      .map(
-        (w) => InterlinearWordData(
-          original: w.original,
-          strongs: w.strongs,
-          english: w.english,
-          definition: w.definition,
-          parsing: w.parsing,
-          isHebrew: w.isHebrew,
-        ),
-      )
-      .toList();
+  List<InterlinearWordData> _interlinearDataOf(List<InterlinearWord> words) =>
+      words
+          .map(
+            (w) => InterlinearWordData(
+              original: w.original,
+              strongs: w.strongs,
+              english: w.english,
+              definition: w.definition,
+              parsing: w.parsing,
+              isHebrew: w.isHebrew,
+            ),
+          )
+          .toList();
 
   // Song State
   SongItem? _selectedSong;
@@ -701,6 +700,17 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       } else if (key == LogicalKeyboardKey.digit0 ||
           key == LogicalKeyboardKey.numpad0) {
         _displaySync.resetImageZoom();
+        return true;
+      } else if (_activeTab == OperatorWorkspace.scriptures &&
+          key == LogicalKeyboardKey.arrowRight) {
+        // Ctrl+→ cycles the scripture toolbar: Strong's → testament (All →
+        // OT → NT) → translation dropdown. Opens above the plain-arrow
+        // verse navigation so the modifier distinguishes them.
+        _scripturesViewKey.currentState?.cycleToolbar(forward: true);
+        return true;
+      } else if (_activeTab == OperatorWorkspace.scriptures &&
+          key == LogicalKeyboardKey.arrowLeft) {
+        _scripturesViewKey.currentState?.cycleToolbar(forward: false);
         return true;
       }
     }

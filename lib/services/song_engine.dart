@@ -411,21 +411,19 @@ class SongEngine {
     final List<SongItem> candidates = [];
     final Set<String> matchedIds = {};
 
-    // 1. Check custom songs
-    for (final s in _customSongs) {
-      final score = SongSearchRanker.scoreSong(
-        title: s.title,
-        artist: s.artist,
-        sections: s.sections,
-        queryLower: qPrep.queryLower,
-        rawTokens: qPrep.rawTokens,
-        evalTokens: qPrep.evalTokens,
-      );
-      if (score > 0) {
-        candidates.add(s);
-        matchedIds.add(s.id);
-      }
-    }
+    // 1. Custom songs — pre-scored so only the top matches (by the same
+    // relevance hierarchy as SQL) join the candidate list. Capped like the
+    // worker isolate path (kMaxReRankedRows) so weak token hits can't flood
+    // the candidate list; this fallback runs only when the worker isn't
+    // ready.
+    final customMatches = SongSearchRanker.pickTopCustomMatches(
+      _customSongs,
+      clean,
+      qPrep: qPrep,
+      cap: kMaxReRankedRows,
+    );
+    candidates.addAll(customMatches);
+    matchedIds.addAll(customMatches.map((s) => s.id));
 
     // 2. Query SQLite FTS5 — ranking happens in SQL; parse only the head of
     // the ordered window.

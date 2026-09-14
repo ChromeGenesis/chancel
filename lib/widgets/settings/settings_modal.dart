@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
+import 'settings_arrow_nav_scope.dart';
 import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
 import 'settings_general_section.dart';
@@ -170,108 +171,107 @@ class _SettingsModalState extends State<SettingsModal> {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return GlassModalShell(
-      width: 640,
-      maxHeight: 640,
-      icon: Icon(Icons.tune, color: colors.goldPrimary, size: 20),
-      title: 'Sanctuary Settings & AI Config',
-      subtitle:
-          'Speech Recognition, Transcript Correction, Translation & Theme',
-      actions: [
-        GlassButton(
-          label: 'Cancel',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        const SizedBox(width: 8),
-        GlassButton(
-          label: 'Save Settings',
-          isPrimary: true,
-          icon: const Icon(Icons.check, size: 14),
-          onPressed: _handleSave,
-        ),
-      ],
-      body: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Left Column
-          Expanded(
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(
-                context,
-              ).copyWith(scrollbars: false),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SettingsAppearanceSection(
-                      selectedThemeMode: _selectedThemeMode,
-                      onThemeModeChanged: (mode) {
-                        setState(() => _selectedThemeMode = mode);
-                        AppThemeService.instance.setThemeMode(mode);
-                      },
-                      selectedAccent: _selectedAccent,
-                      onAccentChanged: (preset) {
-                        setState(() => _selectedAccent = preset);
-                        AppThemeService.instance.setAccent(preset);
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    SettingsSpeechSection(
-                      keyController: _keyController,
-                      hypothesisThreshold: _hypothesisThreshold,
-                      onThresholdChanged: (v) =>
-                          setState(() => _hypothesisThreshold = v),
-                    ),
-                    const SizedBox(height: 14),
-                    SettingsGeneralSection(
-                      defaultTranslation: _defaultTranslation,
-                      searchTranslation: _searchTranslation,
-                      translations: _translations,
-                      onTranslationChanged: (v) {
-                        if (v != null) {
-                          setState(() => _defaultTranslation = v);
-                        }
-                      },
-                      onSearchTranslationChanged: (v) {
-                        if (v != null) {
-                          setState(() => _searchTranslation = v);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    return SettingsArrowNavScope(
+      onChanged: () => setState(() {}),
+      child: GlassModalShell(
+        width: 640,
+        maxHeight: 640,
+        icon: Icon(Icons.tune, color: colors.goldPrimary, size: 20),
+        title: 'Sanctuary Settings & AI Config',
+        subtitle:
+            'Speech Recognition, Transcript Correction, Translation & Theme',
+        actions: [
+          GlassButton(
+            label: 'Cancel',
+            onPressed: () => Navigator.of(context).pop(),
           ),
-          const SizedBox(width: 20),
-          Container(
-            width: 1,
-            height: 320,
-            color: colors.divider,
-          ),
-          const SizedBox(width: 20),
-
-          // Right Column
-          Expanded(
-            child: ScrollConfiguration(
-              behavior: ScrollConfiguration.of(
-                context,
-              ).copyWith(scrollbars: false),
-              child: SingleChildScrollView(
-                child: CorrectionSettingsSection(
-                  correctionEnabled: _correctionEnabled,
-                  onCorrectionEnabledChanged: (v) =>
-                      setState(() => _correctionEnabled = v),
-                  keyController: _correctionKeyController,
-                  provider: _correctionProvider,
-                  onProviderChanged: _onProviderChanged,
-                  modelController: _correctionModelController,
-                  baseUrlController: _correctionBaseUrlController,
-                ),
-              ),
-            ),
+          const SizedBox(width: 8),
+          GlassButton(
+            label: 'Save Settings',
+            isPrimary: true,
+            icon: const Icon(Icons.check, size: 14),
+            onPressed: _handleSave,
           ),
         ],
+        body: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Left Column
+            Expanded(
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(scrollbars: false),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SettingsAppearanceSection(
+                        selectedThemeMode: _selectedThemeMode,
+                        onThemeModeChanged: (mode) {
+                          setState(() => _selectedThemeMode = mode);
+                          AppThemeService.instance.setThemeMode(mode);
+                        },
+                        selectedAccent: _selectedAccent,
+                        onAccentChanged: (preset) {
+                          setState(() => _selectedAccent = preset);
+                          AppThemeService.instance.setAccent(preset);
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      SettingsSpeechSection(
+                        keyController: _keyController,
+                        hypothesisThreshold: _hypothesisThreshold,
+                        onThresholdChanged: (v) =>
+                            setState(() => _hypothesisThreshold = v),
+                      ),
+                      const SizedBox(height: 14),
+                      SettingsGeneralSection(
+                        defaultTranslation: _defaultTranslation,
+                        searchTranslation: _searchTranslation,
+                        translations: _translations,
+                        onTranslationChanged: (v) {
+                          if (v != null) {
+                            setState(() => _defaultTranslation = v);
+                          }
+                        },
+                        onSearchTranslationChanged: (v) {
+                          if (v != null) {
+                            setState(() => _searchTranslation = v);
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 20),
+            Container(width: 1, height: 320, color: colors.divider),
+            const SizedBox(width: 20),
+
+            // Right Column
+            Expanded(
+              child: ScrollConfiguration(
+                behavior: ScrollConfiguration.of(
+                  context,
+                ).copyWith(scrollbars: false),
+                child: SingleChildScrollView(
+                  child: CorrectionSettingsSection(
+                    correctionEnabled: _correctionEnabled,
+                    onCorrectionEnabledChanged: (v) =>
+                        setState(() => _correctionEnabled = v),
+                    keyController: _correctionKeyController,
+                    provider: _correctionProvider,
+                    onProviderChanged: _onProviderChanged,
+                    modelController: _correctionModelController,
+                    baseUrlController: _correctionBaseUrlController,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

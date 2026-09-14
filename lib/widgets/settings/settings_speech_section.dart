@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
+import 'settings_arrow_nav_scope.dart';
 
 class SettingsSpeechSection extends StatelessWidget {
   final TextEditingController keyController;
@@ -35,23 +36,24 @@ class SettingsSpeechSection extends StatelessWidget {
           isUppercase: false,
         ),
         const SizedBox(height: 4),
-        TextField(
-          controller: keyController,
-          obscureText: true,
-          style: OutfitStyle.get(fontSize: 12, color: colors.textPrimary),
-          decoration: glassInputDecoration(
-            context: context,
-            hintText: 'Paste Deepgram API Key (nova-3 model)',
-            prefixIcon: Icon(Icons.key, size: 16, color: colors.goldPrimary),
+        ArrowNavigableRow(
+          // ←/→ intentionally do nothing here: editing an API key with
+          // arrows must behave like a normal text field.
+          builder: (context, focused) => TextField(
+            controller: keyController,
+            obscureText: true,
+            style: OutfitStyle.get(fontSize: 12, color: colors.textPrimary),
+            decoration: glassInputDecoration(
+              context: context,
+              hintText: 'Paste Deepgram API Key (nova-3 model)',
+              prefixIcon: Icon(Icons.key, size: 16, color: colors.goldPrimary),
+            ),
           ),
         ),
         const SizedBox(height: 6),
         Text(
           'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-          style: OutfitStyle.get(
-            fontSize: 10.5,
-            color: colors.textSecondary,
-          ),
+          style: OutfitStyle.get(fontSize: 10.5, color: colors.textSecondary),
         ),
         const SizedBox(height: 16),
 
@@ -82,42 +84,52 @@ class SettingsSpeechSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: colors.goldPrimary,
-                  inactiveTrackColor: colors.borderSubtle,
-                  thumbColor: colors.goldPrimary,
-                  overlayColor: colors.goldPrimary.withAlpha(30),
-                  trackHeight: 2.5,
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 6),
-                ),
-                child: Slider(
-                  value: hypothesisThreshold,
-                  min: 0.50,
-                  max: 1.00,
-                  divisions: 50,
-                  onChanged: onThresholdChanged,
+        ArrowNavigableRow(
+          onActivate: () {
+            // ←/→ nudge the threshold one division (0.01). The slider itself
+            // stays clickable/draggable for exact positioning.
+            final step = (1.00 - 0.50) / 50;
+            final next = (hypothesisThreshold + step).clamp(0.50, 1.00);
+            onThresholdChanged(next);
+          },
+          builder: (context, focused) => Row(
+            children: [
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: colors.goldPrimary,
+                    inactiveTrackColor: colors.borderSubtle,
+                    thumbColor: colors.goldPrimary,
+                    overlayColor: colors.goldPrimary.withAlpha(30),
+                    trackHeight: 2.5,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6,
+                    ),
+                  ),
+                  child: Slider(
+                    value: hypothesisThreshold,
+                    min: 0.50,
+                    max: 1.00,
+                    divisions: 50,
+                    onChanged: onThresholdChanged,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 38,
-              child: Text(
-                '${(hypothesisThreshold * 100).round()}%',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  color: colors.textPrimary,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: 8),
+              SizedBox(
+                width: 38,
+                child: Text(
+                  '${(hypothesisThreshold * 100).round()}%',
+                  style: OutfitStyle.get(
+                    fontSize: 12,
+                    color: colors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.right,
                 ),
-                textAlign: TextAlign.right,
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (isRecommended)
           Text(
@@ -132,10 +144,7 @@ class SettingsSpeechSection extends StatelessWidget {
             hypothesisThreshold < SettingsService.defaultHypothesisThreshold
                 ? 'Lower threshold → triggers more easily, higher false-positive risk.'
                 : 'Higher threshold → more conservative, may miss fast-spoken references.',
-            style: OutfitStyle.get(
-              fontSize: 10,
-              color: colors.textSecondary,
-            ),
+            style: OutfitStyle.get(fontSize: 10, color: colors.textSecondary),
           ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
+import 'settings_arrow_nav_scope.dart';
 
 /// Known OpenAI-compatible provider presets for the transcript-correction
 /// LLM pass.
@@ -103,10 +104,14 @@ class CorrectionSettingsSection extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Switch(
-              value: correctionEnabled,
-              activeThumbColor: colors.goldPrimary,
-              onChanged: onCorrectionEnabledChanged,
+            ArrowNavigableRow(
+              // ←/→ flip the switch — mirrors the segmented-control cycle.
+              onActivate: () => onCorrectionEnabledChanged(!correctionEnabled),
+              builder: (context, focused) => Switch(
+                value: correctionEnabled,
+                activeThumbColor: colors.goldPrimary,
+                onChanged: onCorrectionEnabledChanged,
+              ),
             ),
           ],
         ),
@@ -147,19 +152,29 @@ class CorrectionSettingsSection extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      ...kCorrectionProviderPresets.keys.map((name) {
-                        final selected = provider == name;
-                        return GlassChip(
-                          label: name,
-                          isSelected: selected,
-                          onTap: () => onProviderChanged(name),
-                        );
-                      }),
-                    ],
+                  ArrowNavigableRow(
+                    onActivate: () {
+                      // ←/→ cycle: Groq → Gemini → OpenRouter → DeepSeek → Custom.
+                      final names = kCorrectionProviderPresets.keys.toList(
+                        growable: false,
+                      );
+                      final idx = names.indexOf(provider);
+                      onProviderChanged(names[(idx + 1) % names.length]);
+                    },
+                    builder: (context, focused) => Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        ...kCorrectionProviderPresets.keys.map((name) {
+                          final selected = provider == name;
+                          return GlassChip(
+                            label: name,
+                            isSelected: selected,
+                            onTap: () => onProviderChanged(name),
+                          );
+                        }),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 10),
                   const SectionLabel(

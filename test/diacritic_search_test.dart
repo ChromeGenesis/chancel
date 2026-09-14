@@ -34,9 +34,7 @@ void main() {
       sections: [
         SongSection(
           name: 'Chorus',
-          lines: [
-            'Ìwọ nìkan l’ógo yẹ, Baba (You alone deserve glory, Father)',
-          ],
+          lines: ['Ìwọ nìkan l’ógo yẹ, Baba (You alone deserve glory, Father)'],
         ),
       ],
     );
@@ -51,9 +49,7 @@ void main() {
       sections: [
         SongSection(
           name: 'Chorus',
-          lines: [
-            'Bor ekom do o, Abasi mi (Accept my praise, my God)',
-          ],
+          lines: ['Bor ekom do o, Abasi mi (Accept my praise, my God)'],
         ),
       ],
     );
@@ -68,19 +64,12 @@ void main() {
       sections: [
         SongSection(
           name: 'Verse 1',
-          lines: [
-            "Mo gb'óhùn àwọn áńgẹ́lì tí wọ́n ń kọrin",
-          ],
+          lines: ["Mo gb'óhùn àwọn áńgẹ́lì tí wọ́n ń kọrin"],
         ),
       ],
     );
 
-    final library = [
-      borEkomSong,
-      olorunSong,
-      iwoLogoSong,
-      gbohunSong,
-    ];
+    final library = [borEkomSong, olorunSong, iwoLogoSong, gbohunSong];
 
     test('Query "olorun to" ranks Ọlọ́run T\'ó Dá as #1', () {
       final ranked = SongSearchRanker.rankSongs(library, 'olorun to');
@@ -92,10 +81,13 @@ void main() {
       expect(ranked.first.id, equals('olorun-to-da-awon-oke-igbani'));
     });
 
-    test('Query "olorun t\'o da" with apostrophe ranks Ọlọ́run T\'ó Dá as #1', () {
-      final ranked = SongSearchRanker.rankSongs(library, "olorun t'o da");
-      expect(ranked.first.id, equals('olorun-to-da-awon-oke-igbani'));
-    });
+    test(
+      'Query "olorun t\'o da" with apostrophe ranks Ọlọ́run T\'ó Dá as #1',
+      () {
+        final ranked = SongSearchRanker.rankSongs(library, "olorun t'o da");
+        expect(ranked.first.id, equals('olorun-to-da-awon-oke-igbani'));
+      },
+    );
 
     test('Query "iwo nikan logo" ranks Ìwọ Nìkan L’ógo Yẹ as #1', () {
       final ranked = SongSearchRanker.rankSongs(library, 'iwo nikan logo');
@@ -112,14 +104,17 @@ void main() {
       expect(ranked.first.id, equals('mo-gbohun-awon-angeli'));
     });
 
-    test('findBestLyricMatch accurately finds diacritic and contraction lines', () {
-      final match = SongSearchRanker.findBestLyricMatch(
-        olorunSong,
-        'lolorun awon baba',
-      );
-      expect(match, isNotNull);
-      expect(match!.lineIndex, equals(1));
-    });
+    test(
+      'findBestLyricMatch accurately finds diacritic and contraction lines',
+      () {
+        final match = SongSearchRanker.findBestLyricMatch(
+          olorunSong,
+          'lolorun awon baba',
+        );
+        expect(match, isNotNull);
+        expect(match!.lineIndex, equals(1));
+      },
+    );
 
     test('Query "yaweh" ranks Yahweh songs at #1', () {
       final yahwehSong = SongItem(
@@ -158,10 +153,7 @@ void main() {
         title: 'Aribirabata',
         artist: 'Sunmisola Agbebi',
         sections: [
-          SongSection(
-            name: 'Chorus',
-            lines: ['Àrìbìràbàta, Àrìbìràbàta!'],
-          ),
+          SongSection(name: 'Chorus', lines: ['Àrìbìràbàta, Àrìbìràbàta!']),
         ],
       );
       final testLib = [aribiSong, ezeSong];
@@ -171,68 +163,78 @@ void main() {
       expect(ranked.first.id, equals('song-custom-eze-abata'));
     });
 
-    test('A generic custom-song flood does not block the exact phrase hit from the candidate window', () {
-      final exactSong = SongItem(
-        id: 'alpha-and-omega-israel-houghton',
-        title: 'Alpha and Omega',
-        artist: 'Israel Houghton | Key of G',
-        sections: [
-          SongSection(
-            name: 'Verse 2',
-            lines: ['We give you all the glory'],
-          ),
-        ],
-      );
-
-      final weakCustoms = List.generate(50, (i) {
-        final title = i.isEven ? 'We Are The Glory' : 'All You Need';
-        return SongItem(
-          id: 'weak-$i',
-          title: title,
-          artist: 'Weak Match $i',
+    test(
+      'A generic custom-song flood does not block the exact phrase hit from the candidate window',
+      () {
+        final exactSong = SongItem(
+          id: 'alpha-and-omega-israel-houghton',
+          title: 'Alpha and Omega',
+          artist: 'Israel Houghton | Key of G',
           sections: [
-            SongSection(
-              name: 'Chorus',
-              lines: [i.isEven ? 'You are the glory of our God' : 'We give praise to you'],
-            ),
+            SongSection(name: 'Verse 2', lines: ['We give you all the glory']),
           ],
         );
-      });
 
-      final matches = SongSearchRanker.pickTopCustomMatches(
-        [...weakCustoms, exactSong],
-        'we give you all the glory',
-        cap: 10,
-      );
+        final weakCustoms = List.generate(50, (i) {
+          final title = i.isEven ? 'We Are The Glory' : 'All You Need';
+          return SongItem(
+            id: 'weak-$i',
+            title: title,
+            artist: 'Weak Match $i',
+            sections: [
+              SongSection(
+                name: 'Chorus',
+                lines: [
+                  i.isEven
+                      ? 'You are the glory of our God'
+                      : 'We give praise to you',
+                ],
+              ),
+            ],
+          );
+        });
 
-      expect(matches.map((m) => m.id).contains(exactSong.id), isTrue);
-      expect(matches.first.id, equals(exactSong.id));
-    });
+        final matches = SongSearchRanker.pickTopCustomMatches(
+          [...weakCustoms, exactSong],
+          'we give you all the glory',
+          cap: 10,
+        );
 
-    testWidgets('HighlightedText renders without exceptions on diacritic text', (tester) async {
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: HighlightedText(
-            text: "Ọlọ́run T'ó Dá Àwọn Òkè Ìgbàanì",
-            query: 'olorun to',
+        expect(matches.map((m) => m.id).contains(exactSong.id), isTrue);
+        expect(matches.first.id, equals(exactSong.id));
+      },
+    );
+
+    testWidgets(
+      'HighlightedText renders without exceptions on diacritic text',
+      (tester) async {
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: HighlightedText(
+              text: "Ọlọ́run T'ó Dá Àwọn Òkè Ìgbàanì",
+              query: 'olorun to',
+            ),
           ),
-        ),
-      );
-      expect(find.byType(HighlightedText), findsOneWidget);
-    });
+        );
+        expect(find.byType(HighlightedText), findsOneWidget);
+      },
+    );
 
-    testWidgets('HighlightedText highlights "Yahweh" when queried with "yaweh"', (tester) async {
-      await tester.pumpWidget(
-        const Directionality(
-          textDirection: TextDirection.ltr,
-          child: HighlightedText(
-            text: 'Yahweh, holy is Your Name',
-            query: 'yaweh',
+    testWidgets(
+      'HighlightedText highlights "Yahweh" when queried with "yaweh"',
+      (tester) async {
+        await tester.pumpWidget(
+          const Directionality(
+            textDirection: TextDirection.ltr,
+            child: HighlightedText(
+              text: 'Yahweh, holy is Your Name',
+              query: 'yaweh',
+            ),
           ),
-        ),
-      );
-      expect(find.byType(HighlightedText), findsOneWidget);
-    });
+        );
+        expect(find.byType(HighlightedText), findsOneWidget);
+      },
+    );
   });
 }

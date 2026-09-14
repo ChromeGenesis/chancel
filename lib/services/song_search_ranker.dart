@@ -58,7 +58,6 @@ abstract final class SongSearchRanker {
     'that',
   };
 
-
   static const Map<String, String> _diacriticMap = {
     // Yoruba & Efik Tone Marks (sub-dots and vowels)
     'ọ': 'o', 'Ọ': 'O', 'ọ́': 'o', 'Ọ́': 'O', 'ọ̀': 'o', 'Ọ̀': 'O',
@@ -141,7 +140,6 @@ abstract final class SongSearchRanker {
     if (text.isEmpty) return '';
     return normalizeDiacritics(text).toLowerCase().replaceAll("'", '');
   }
-
 
   /// Curated worship transliterations and Nigerian Pidgin expansions,
   /// matching alternative spellings (e.g. "yaweh" ↔ "yahweh" ↔ "yhwh") seamlessly.
@@ -277,10 +275,7 @@ abstract final class SongSearchRanker {
   static PreparedSongQuery prepareQuery(String query) {
     final clean = query.trim();
     final normalized = normalizeForSearch(clean);
-    final queryLower = normalized.replaceAll(
-      _kWhitespaceRun,
-      ' ',
-    );
+    final queryLower = normalized.replaceAll(_kWhitespaceRun, ' ');
     final rawTokens = normalized
         .replaceAll(_kNonWordChars, ' ')
         .split(_kWhitespaceRun)
@@ -493,13 +488,15 @@ abstract final class SongSearchRanker {
 
     for (final tok in tokens) {
       final syns = _synonyms[tok];
-      final inTitle = tWords.contains(tok) ||
-          (syns != null && syns.any(tWords.contains));
-      final inArtist = aWords.contains(tok) ||
-          (syns != null && syns.any(aWords.contains));
-      final inChorus = chorusWords.contains(tok) ||
+      final inTitle =
+          tWords.contains(tok) || (syns != null && syns.any(tWords.contains));
+      final inArtist =
+          aWords.contains(tok) || (syns != null && syns.any(aWords.contains));
+      final inChorus =
+          chorusWords.contains(tok) ||
           (syns != null && syns.any(chorusWords.contains));
-      final inLyrics = allLyricWords.contains(tok) ||
+      final inLyrics =
+          allLyricWords.contains(tok) ||
           (syns != null && syns.any(allLyricWords.contains));
 
       if (inTitle) titleMatched++;
@@ -712,8 +709,10 @@ abstract final class SongSearchRanker {
         int matchedCount = 0;
         for (final tok in tokensToMatch) {
           final syns = _synonyms[tok];
-          final inP = (tok.length >= 2 && pLower.contains(tok)) ||
-              (syns != null && syns.any((s) => s.length >= 2 && pLower.contains(s)));
+          final inP =
+              (tok.length >= 2 && pLower.contains(tok)) ||
+              (syns != null &&
+                  syns.any((s) => s.length >= 2 && pLower.contains(s)));
           if (inP) {
             matchedCount++;
           }
@@ -749,8 +748,10 @@ abstract final class SongSearchRanker {
           int tMatched = 0;
           for (final tok in tokensToMatch) {
             final syns = _synonyms[tok];
-            final inT = (tok.length >= 2 && tLower.contains(tok)) ||
-                (syns != null && syns.any((s) => s.length >= 2 && tLower.contains(s)));
+            final inT =
+                (tok.length >= 2 && tLower.contains(tok)) ||
+                (syns != null &&
+                    syns.any((s) => s.length >= 2 && tLower.contains(s)));
             if (inT) {
               tMatched++;
             }

@@ -149,6 +149,40 @@ class ScripturesViewState extends State<ScripturesView> {
     );
   }
 
+  /// Cycles the scripture toolbar: Strong's toggle → testament filter
+  /// (All → OT → NT) → translation dropdown. Driven by Ctrl+←/→ from the
+  /// operator's global key handler ([OperatorScreenState._handleGlobalKeyEvent]).
+  /// Returns true when the cycle changed something.
+  bool cycleToolbar({required bool forward}) {
+    // Strong's mode: ←/​→ toggles it off before the testament moves.
+    if (_isStrongsMode) {
+      _toggleStrongsMode();
+      return true;
+    }
+
+    // Testament filter: All → OT → NT (forward) with wrap-around.
+    const order = [
+      BibleTestamentFilter.all,
+      BibleTestamentFilter.ot,
+      BibleTestamentFilter.nt,
+    ];
+    final idx = order.indexOf(widget.testamentFilter);
+    final next =
+        order[(idx + (forward ? 1 : -1) + order.length) % order.length];
+    if (next != widget.testamentFilter) {
+      _onTestamentChanged(next);
+      return true;
+    }
+
+    // Past the last testament slot: open the translation dropdown, cycling
+    // through its items in the same direction.
+    translationSelectKey.currentState?.openDropdown(
+      selectNext: forward,
+      selectPrev: !forward,
+    );
+    return true;
+  }
+
   int _searchSeq = 0;
 
   @override

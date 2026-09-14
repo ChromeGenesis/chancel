@@ -271,8 +271,12 @@ class SongSearchWorker {
           db = sqlite3.open(dbPath);
           db!.execute('PRAGMA journal_mode = WAL;');
           db!.execute('PRAGMA synchronous = NORMAL;');
-          db!.execute('PRAGMA mmap_size = 268435456;'); // 256MB memory-mapped I/O for zero-copy page cache
-          db!.execute('PRAGMA cache_size = -16384;');   // 16MB SQLite page cache in RAM
+          db!.execute(
+            'PRAGMA mmap_size = 268435456;',
+          ); // 256MB memory-mapped I/O for zero-copy page cache
+          db!.execute(
+            'PRAGMA cache_size = -16384;',
+          ); // 16MB SQLite page cache in RAM
           db!.execute('PRAGMA temp_store = MEMORY;');
           db!.execute(kEnsureSongUsageSql);
           ensureSearchColumns(db!);
@@ -290,7 +294,9 @@ class SongSearchWorker {
               final customRows = db!.select(
                 'SELECT id, title, artist, key, ccli, category, sections_json FROM custom_songs;',
               );
-              customSongs = customRows.map((r) => SongItem.fromDbRow(r)).toList();
+              customSongs = customRows
+                  .map((r) => SongItem.fromDbRow(r))
+                  .toList();
             } catch (_) {}
           }
           db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
@@ -372,14 +378,15 @@ class SongSearchWorker {
           }
 
           final qPrep = SongSearchRanker.prepareQuery(query);
+          // Candidate window: SQL-ordered FTS rows first, then custom songs.
+          // Custom entries are pre-scored in Dart so the best ones (not just
+          // every weak token hit) join the head of the re-rank window — the
+          // window must admit strong custom matches even when FTS already
+          // filled it with bundled rows, and vice versa (#custom-lockout).
           final headItems = <SongItem>[];
           final matchedIds = <String>{};
           final tailWire = <Map<String, dynamic>>[];
 
-          // Always reserve the re-rank window for the strongest SQLite FTS hits
-          // first. Weak custom-song token matches are allowed to fill the
-          // remaining slots after SQL has had a chance to surface phrase-exact
-          // matches, rather than locking them out before the search even starts.
           if (db != null && qPrep.ftsTokens.isNotEmpty) {
             ResultSet? ftsRows;
             try {
@@ -390,6 +397,8 @@ class SongSearchWorker {
                 qPrep.ftsTokens,
               ]);
 
+              // Fuzzy fallback: typos / partial words miss the token index;
+              // trigram substring matching gives them a second chance.
               if (ftsRows.isEmpty) {
                 final triMatch = trigramMatchFor(qPrep.rawTokens);
                 if (triMatch != null) {
@@ -412,17 +421,20 @@ class SongSearchWorker {
             }
           }
 
+          // Merge top custom songs into any head slack left by FTS; overflow
+          // to the tail instead of vanishing.
           final customHead = SongSearchRanker.pickTopCustomMatches(
             customSongs,
             query,
             qPrep: qPrep,
-            cap: kMaxReRankedRows,
           );
           for (final s in customHead) {
             if (matchedIds.contains(s.id)) continue;
             matchedIds.add(s.id);
             if (headItems.length < kMaxReRankedRows) {
               headItems.add(s);
+            } else {
+              tailWire.add(songToWire(s));
             }
           }
 

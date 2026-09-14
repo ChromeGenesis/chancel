@@ -11,10 +11,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
 
   /// Convenience method to show the guide as a modal dialog.
   static void show(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => const KeyboardShortcutGuide(),
-    );
+    showDialog(context: context, builder: (_) => const KeyboardShortcutGuide());
   }
 
   @override
@@ -48,39 +45,79 @@ class KeyboardShortcutGuide extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _section('Navigation', [
-                _shortcut('Ctrl + F', 'Focus search in active workspace'),
-                _shortcut('Ctrl + Tab', 'Switch to next workspace'),
-                _shortcut('Ctrl + Shift + Tab', 'Switch to previous workspace'),
-              ], colors, isDark),
+              _section(
+                'Navigation',
+                [
+                  _shortcut('Ctrl + F', 'Focus search in active workspace'),
+                  _shortcut('Ctrl + Tab', 'Switch to next workspace'),
+                  _shortcut(
+                    'Ctrl + Shift + Tab',
+                    'Switch to previous workspace',
+                  ),
+                ],
+                colors,
+                isDark,
+              ),
               const SizedBox(height: 10),
-              _section('Scriptures', [
-                _shortcut('Enter', 'Fire first verse (when no verse live)'),
-                _shortcut('\u2190 / Page Up', 'Previous verse'),
-                _shortcut('\u2192 / Page Down', 'Next verse'),
-                _shortcut('\u2191 / \u2193', 'Cycle translation dropdown'),
-              ], colors, isDark),
+              _section(
+                'Scriptures',
+                [
+                  _shortcut('Enter', 'Fire first verse (when no verse live)'),
+                  _shortcut('\u2190 / Page Up', 'Previous verse'),
+                  _shortcut('\u2192 / Page Down', 'Next verse'),
+                  _shortcut('\u2191 / \u2193', 'Cycle translation dropdown'),
+                  _shortcut(
+                    'Ctrl + \u2190 / Ctrl + \u2192',
+                    'Cycle Strong\'s \u2192 All/OT/NT \u2192 translation',
+                  ),
+                ],
+                colors,
+                isDark,
+              ),
               const SizedBox(height: 10),
-              _section('Songs', [
-                _shortcut('Enter', 'Fire current song slide'),
-                _shortcut('\u2190 / Page Up', 'Previous slide'),
-                _shortcut('\u2192 / Page Down', 'Next slide'),
-              ], colors, isDark),
+              _section(
+                'Songs',
+                [
+                  _shortcut('Enter', 'Fire current song slide'),
+                  _shortcut('\u2190 / Page Up', 'Previous slide'),
+                  _shortcut('\u2192 / Page Down', 'Next slide'),
+                ],
+                colors,
+                isDark,
+              ),
               const SizedBox(height: 10),
-              _section('Display', [
-                _shortcut('F4', 'Toggle splash screen'),
-                _shortcut('F5', 'Launch / focus projector window'),
-                _shortcut('F6', 'Toggle live monitor preview'),
-                _shortcut('Ctrl + \u23FB', 'Zoom image in'),
-                _shortcut('Ctrl + \u2212', 'Zoom image out'),
-                _shortcut('Ctrl + 0', 'Reset image zoom'),
-              ], colors, isDark),
+              _section(
+                'Display',
+                [
+                  _shortcut('F4', 'Toggle splash screen'),
+                  _shortcut('F5', 'Launch / focus projector window'),
+                  _shortcut('F6', 'Toggle live monitor preview'),
+                  _shortcut('Ctrl + \u23FB', 'Zoom image in'),
+                  _shortcut('Ctrl + \u2212', 'Zoom image out'),
+                  _shortcut('Ctrl + 0', 'Reset image zoom'),
+                ],
+                colors,
+                isDark,
+              ),
               const SizedBox(height: 10),
-              _section('General', [
-                _shortcut('Ctrl + S', 'Open settings'),
-                _shortcut('Ctrl + M', 'Toggle AI microphone'),
-                _shortcut('F12', 'Test snackbar notification'),
-              ], colors, isDark),
+              _section(
+                'General',
+                [
+                  _shortcut('Ctrl + S', 'Open settings'),
+                  _shortcut(
+                    '\u2191 / \u2193 (Settings)',
+                    'Move between setting rows',
+                  ),
+                  _shortcut(
+                    '\u2190 / \u2192 (Settings)',
+                    'Change focused setting value',
+                  ),
+                  _shortcut('Ctrl + M', 'Toggle AI microphone'),
+                  _shortcut('F12', 'Test snackbar notification'),
+                ],
+                colors,
+                isDark,
+              ),
             ],
           ),
         ),
@@ -97,7 +134,12 @@ class KeyboardShortcutGuide extends StatelessWidget {
     );
   }
 
-  Widget _section(String title, List<Widget> shortcuts, RhemaColors colors, bool isDark) {
+  Widget _section(
+    String title,
+    List<Widget> shortcuts,
+    RhemaColors colors,
+    bool isDark,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -126,10 +168,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
             decoration: BoxDecoration(
               color: const Color(0xFF1E293B),
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: Colors.white.withAlpha(30),
-                width: 0.6,
-              ),
+              border: Border.all(color: Colors.white.withAlpha(30), width: 0.6),
             ),
             child: Text(
               keys,
@@ -145,10 +184,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
           Expanded(
             child: Text(
               description,
-              style: OutfitStyle.get(
-                fontSize: 10.5,
-                color: Colors.white70,
-              ),
+              style: OutfitStyle.get(fontSize: 10.5, color: Colors.white70),
             ),
           ),
         ],

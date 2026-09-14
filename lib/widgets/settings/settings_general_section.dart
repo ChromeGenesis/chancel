@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/bible_engine.dart';
 import '../glass_widgets.dart';
+import 'settings_arrow_nav_scope.dart';
 
 class SettingsGeneralSection extends StatelessWidget {
   final String defaultTranslation;
@@ -33,13 +34,20 @@ class SettingsGeneralSection extends StatelessWidget {
           isUppercase: false,
         ),
         const SizedBox(height: 6),
-        GlassSegmentedControl<String>(
-          selectedValue: (searchTranslation == 'KJV') ? 'KJV' : 'AUTO',
-          onValueChanged: (v) => onSearchTranslationChanged(v),
-          children: const {
-            'AUTO': Text('Dynamic (Active)'),
-            'KJV': Text('KJV Index'),
+        ArrowNavigableRow(
+          onActivate: () {
+            // ←/→ toggle the search index between Dynamic and KJV.
+            final isKjv = searchTranslation == 'KJV';
+            onSearchTranslationChanged(isKjv ? 'AUTO' : 'KJV');
           },
+          builder: (context, focused) => GlassSegmentedControl<String>(
+            selectedValue: (searchTranslation == 'KJV') ? 'KJV' : 'AUTO',
+            onValueChanged: (v) => onSearchTranslationChanged(v),
+            children: const {
+              'AUTO': Text('Dynamic (Active)'),
+              'KJV': Text('KJV Index'),
+            },
+          ),
         ),
         const SizedBox(height: 14),
 
@@ -52,17 +60,30 @@ class SettingsGeneralSection extends StatelessWidget {
           isUppercase: false,
         ),
         const SizedBox(height: 4),
-        GlassSelect<String>(
-          value: defaultTranslation,
-          items: translations.map((t) {
-            return GlassSelectItem(
-              value: t,
-              label:
-                  '$t (${BibleEngine.offlineTranslations.contains(t) ? 'Offline' : 'Online'})',
+        Builder(
+          builder: (context) {
+            return ArrowNavigableRow(
+              onActivate: () {
+                // ←/→ walk the translation list; the wrap-around mirrors the
+                // dropdown's own cycling semantics.
+                final idx = translations.indexOf(defaultTranslation);
+                final next = translations[(idx + 1) % translations.length];
+                onTranslationChanged(next);
+              },
+              builder: (context, focused) => GlassSelect<String>(
+                value: defaultTranslation,
+                items: translations.map((t) {
+                  return GlassSelectItem(
+                    value: t,
+                    label:
+                        '$t (${BibleEngine.offlineTranslations.contains(t) ? 'Offline' : 'Online'})',
+                  );
+                }).toList(),
+                onChanged: (v) {
+                  if (v != null) onTranslationChanged(v);
+                },
+              ),
             );
-          }).toList(),
-          onChanged: (v) {
-            if (v != null) onTranslationChanged(v);
           },
         ),
       ],
