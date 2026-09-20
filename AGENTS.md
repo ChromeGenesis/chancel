@@ -45,6 +45,47 @@ If CMake fails with an install-to-`/usr/local` error, delete the stale
 
 - `pubspec.yaml` header: `media_kit` is vendored (`packages/media_kit`, hot-restart
   fix) + `media_kit_libs_linux` is REQUIRED (system libmpv segfaults at startup)
-- `DEVELOPER_GUIDE.md`: SSOT/DRY rules, shared-widget barrel, vendored packages
 - App ID is `com.genesis.rhema` (Android, iOS/macOS, Linux, desktop files)
 - Linux window icon lives in `linux/runner/my_application.cc`
+
+## 6. Code rules — SSOT / DRY (was DEVELOPER_GUIDE.md, now merged)
+
+- Never duplicate business logic, styling constants, or data mapping across
+  files. UI/logic used more than once goes in `lib/widgets/shared/` or
+  `lib/widgets/glass/` and is imported via the barrel:
+  `import '../widgets/glass_widgets.dart';`
+- Colors: always `color.withAlpha(0-255)` — never `withOpacity`/`withValues`.
+- Theme: always semantic tokens (`context.colors.textPrimary`,
+  `textSecondary`, `borderSubtle`, `divider`) — never ad-hoc
+  `isDark ? Colors.white : Colors.black`.
+- Do NOT redeclare: deck/settings headers → `SectionLabel`; live/armed
+  badges → `LiveBadge`/`ArmedBadge`; hover state → `HoverBuilder` (never a
+  `StatefulWidget` just for hover); font-size math → `DisplayThemeRenderer`
+  (`getBaseFontSize`, `getHeaderFontSize`, `getScriptureScale`,
+  `getSongScale`, `buildTransition`); preset card footers/tags →
+  `PresetCardFooter`/`PresetCategoryTag`; bottom sheets →
+  `ScriptureSheetShell`; deck action pills → `DeckFab`; durations →
+  `formatDurationMs` from `models.dart`; alert icons/colors →
+  `AlertItem.iconForName`/`colorForStyle`; empty lists → `MediaEmptyState`;
+  search fields → `GlassSearchField`/`DebouncedSearchField`; dropdowns →
+  `GlassSelect`; segmented pills/chips → `GlassSegmentedControl`/`GlassChip`;
+  modals → `GlassModalShell`; query highlighting → `HighlightedText`.
+
+## 7. Vendored packages — DO NOT blindly upgrade
+
+`packages/` holds locally patched deps wired via `dependency_overrides`/path
+deps (`desktop_multi_window`: projector `window_set_bounds`/`window_set_fullscreen`;
+`media_kit` 1.2.6: hot-restart crash fix). Never bump/replace them or run
+`flutter pub upgrade --major-versions` without reading the `pubspec.yaml`
+comment block first.
+
+- Symptom fixed: debug hot restart aborted with
+  `runtime_entry.cc: error: Callback invoked after it has been deleted`
+  (Flutter 3.38+ `NativeCallable` outliving the isolate; fix = upstream
+  media-kit PR #1352 patched into
+  `packages/media_kit/lib/src/player/native/core/initializer.dart`,
+  debug-only isolate fallback).
+- Un-vendor once pub.dev ships > 1.2.6 containing PR #1352: delete
+  `packages/media_kit/`, drop the override, keep `media_kit: ^1.x`,
+  `flutter pub get && flutter build windows --debug`, hot-restart twice.
+  (Debug builds cap at ~7–8 concurrent players; release unaffected.)
