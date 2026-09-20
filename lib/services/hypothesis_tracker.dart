@@ -10,6 +10,8 @@
 //  - Stale hypotheses from earlier in the sermon gradually fade and cannot
 //    ghost back to the surface minutes later.
 
+import 'dart:math' as math;
+
 import 'aho_corasick_spotter.dart';
 
 // ─── Hypothesis model ─────────────────────────────────────────────────────────
@@ -170,30 +172,15 @@ class HypothesisTracker {
     _hypotheses.removeWhere((h) {
       final elapsedSeconds = now.difference(h.lastSeen).inMilliseconds / 1000.0;
       // Exponential half-life: score × 0.5^(elapsed / halfLife)
-      final decayFactor = _pow05(elapsedSeconds / decayHalfLifeSeconds);
+      // math.pow/0.5^x: the hand-rolled Taylor-series exp approximation
+      // mis-computed far-out decay ranges (its “accurate for |x| ≤ 30” claim
+      // broke down as arguments grew), so stale hypotheses decayed at the
+      // wrong rate. The VM's math.pow is both correct and faster here.
+      final decayFactor = math
+          .pow(0.5, elapsedSeconds / decayHalfLifeSeconds)
+          .toDouble();
       h.evidenceScore = (h.evidenceScore * decayFactor).clamp(0.0, 1.0);
       return h.evidenceScore < 0.05;
     });
-  }
-
-  /// Fast approximation of 0.5^x using the natural-log identity.
-  static double _pow05(double x) {
-    if (x <= 0) return 1.0;
-    // 0.5^x = e^(x · ln 0.5) = e^(-0.693147 · x)
-    return _exp(-0.693147 * x);
-  }
-
-  /// Taylor-series approximation of e^x, accurate to < 0.1% for |x| ≤ 30.
-  static double _exp(double x) {
-    if (x < -30) return 0.0;
-    if (x > 30) return 1e13; // won't happen given decay direction
-    double result = 1.0;
-    double term = 1.0;
-    for (int i = 1; i <= 12; i++) {
-      term *= x / i;
-      result += term;
-      if (term.abs() < 1e-10) break;
-    }
-    return result < 0 ? 0.0 : result;
   }
 }

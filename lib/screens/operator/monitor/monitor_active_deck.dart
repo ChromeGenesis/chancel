@@ -33,6 +33,8 @@ class MonitorActiveDeck extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
+    // Fixed height for every deck: the splash deck fits its style/amount
+    // controls plus template steppers into the same single control row.
     return SizedBox(
       width: double.infinity,
       height: 116,

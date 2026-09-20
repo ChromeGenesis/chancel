@@ -518,16 +518,12 @@ class CuePreviewPane extends StatelessWidget {
         displaySync.state.activeSongSlide?.sectionName == section.name;
 
     void triggerSlide() {
-      final slide = LiveSongSlidePayload(
-        songId: song.id,
-        songTitle: song.title,
-        songArtist: song.artist,
-        sectionName: section.name,
-        lines: section.lines,
-        slideIndex: sectionIndex,
-        totalSlides: song.sections.fold(0, (acc, s) => acc + s.lines.length),
+      // fromSection: SSOT factory — the inline payload here used to count
+      // lyric LINES in totalSlides, so the projector pager (1/28) disagreed
+      // with every other path (1/3) for the same song.
+      displaySync.setLiveSongSlide(
+        LiveSongSlidePayload.fromSection(song, section, sectionIndex),
       );
-      displaySync.setLiveSongSlide(slide);
     }
 
     return HoverBuilder(

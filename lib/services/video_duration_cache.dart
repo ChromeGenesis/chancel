@@ -137,22 +137,14 @@ class VideoDurationCache extends ChangeNotifier {
   Future<void> _persist() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = _encode(_cache);
+      // json.encode (SSOT for JSON emission) — the old hand-rolled encoder
+      // emitted raw backslashes in Windows paths ("C:\\Users\\..." written
+      // as literal backslashes), producing invalid JSON whose decode threw
+      // on the next launch, silently discarding the whole duration cache.
+      final raw = json.encode(_cache);
       await prefs.setString(_storageKey, raw);
     } catch (e) {
       Logger.warning('Error persisting video durations: $e');
     }
-  }
-
-  String _encode(Map<String, int> map) {
-    final sb = StringBuffer('{');
-    var first = true;
-    for (final e in map.entries) {
-      if (!first) sb.write(',');
-      sb.write('"${e.key}":${e.value}');
-      first = false;
-    }
-    sb.write('}');
-    return sb.toString();
   }
 }

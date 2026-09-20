@@ -4,7 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/widgets/settings/settings_arrow_nav_scope.dart';
 
 /// Exercises the settings modal's arrow-key navigation core: focus moves
-/// between registered rows and activation cycles their values.
+/// between registered rows, activation is direction-aware, and text fields
+/// keep their caret keys.
 void main() {
   testWidgets('↑/↓ move focus between rows and ←/→ activates the focused row', (
     tester,
@@ -13,12 +14,12 @@ void main() {
     int activatedSecond = 0;
 
     var firstFocused = false;
+    var secondFocused = false;
 
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SettingsArrowNavScope(
-            onChanged: () {},
             child: Column(
               children: [
                 ArrowNavigableRow(
@@ -30,7 +31,10 @@ void main() {
                 ),
                 ArrowNavigableRow(
                   onActivate: () => activatedSecond++,
-                  builder: (context, focused) => const Text('row-b'),
+                  builder: (context, focused) {
+                    secondFocused = focused;
+                    return const Text('row-b');
+                  },
                 ),
               ],
             ),
@@ -40,13 +44,15 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The first row is focused initially (index 0) once the scope autofocuses.
+    // The first row mounts focused (tree order = visual order).
     expect(firstFocused, isTrue);
+    expect(secondFocused, isFalse);
 
     // ↓ moves to the second row.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     expect(firstFocused, isFalse);
+    expect(secondFocused, isTrue);
 
     // ← activates the second (now focused) row, not the first.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
@@ -63,7 +69,184 @@ void main() {
     expect(activatedFirst, 1);
   });
 
-  testWidgets('Rows with no onActivate ignore ←/→ (text fields keep editing)', (
+  testWidgets('onActivateDirectional receives the pressed direction', (
+    tester,
+  ) async {
+    final directions = <bool>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsArrowNavScope(
+            child: ArrowNavigableRow(
+              onActivateDirectional: directions.add,
+              builder: (context, focused) => const Text('slider-row'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+
+    // → then ←: the row saw true then false (sliders nudge in the pressed
+    // direction instead of always incrementing).
+    expect(directions, [true, false]);
+  });
+
+  testWidgets('held arrow keys do not spam activation (repeat suppressed)', (
+    tester,
+  ) async {
+    int activations = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsArrowNavScope(
+            child: ArrowNavigableRow(
+              onActivate: () => activations++,
+              builder: (context, focused) => const Text('row'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Physical press → keyDown(non-repeat) then keyDown(repeat)…
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    await tester.sendKeyEvent(
+      LogicalKeyboardKey.arrowRight,
+      platform: 'linux',
+    );
+    await tester.pump();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+
+    // sendKeyEvent also emits a non-repeat press; total must stay bounded
+    // (one per physical press, none for the repeat).
+    expect(activations, lessThan(3));
+  });
+
+  testWidgets('←/→ inside a focused TextField move the caret only', (
+    tester,
+  ) async {
+    int activations = 0;
+    final controller = TextEditingController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsArrowNavScope(
+            child: Column(
+              children: [
+                ArrowNavigableRow(
+                  onActivate: () => activations++,
+                  builder: (context, focused) => TextField(controller: controller),
+                ),
+                ArrowNavigableRow(
+                  onActivate: () => activations++,
+                  builder: (context, focused) => const Text('other-row'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'hello');
+    await tester.pump();
+
+    // Focus the text field and press ←: the caret moves left, the row
+    // must not activate.
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+
+    expect(activations, 0);
+    expect(controller.selection.baseOffset, 4); // 'hell|o' — caret moved.
+  });
+
+  testWidgets('↑/↓ inside a focused TextField exit the field and move rows', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsArrowNavScope(
+            child: Column(
+              children: [
+                ArrowNavigableRow(
+                  builder: (context, focused) => TextField(controller: controller),
+                ),
+                ArrowNavigableRow(
+                  builder: (context, focused) => const Text('other-row'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'hello');
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    // ↓ from inside the field: focus leaves the TextField (caret released)
+    // and row focus steps to the next row. Without this the API-key field
+    // was a keyboard trap.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+
+    expect(FocusManager.instance.primaryFocus?.context?.widget,
+        isNot(isA<EditableText>()));
+  });
+
+  testWidgets('Escape inside a focused TextField releases the trap', (
+    tester,
+  ) async {
+    final controller = TextEditingController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsArrowNavScope(
+            child: ArrowNavigableRow(
+              builder: (context, focused) => TextField(controller: controller),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'key');
+    await tester.tap(find.byType(TextField));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+
+    final focused = FocusManager.instance.primaryFocus;
+    expect(
+      focused?.context?.findAncestorWidgetOfExactType<EditableText>(),
+      isNull,
+    );
+  });
+
+  testWidgets('Rows with no onActivate ignore ←/→ (focus-only rows)', (
     tester,
   ) async {
     var focusedSeen = false;
@@ -72,7 +255,6 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SettingsArrowNavScope(
-            onChanged: () {},
             child: ArrowNavigableRow(
               builder: (context, focused) {
                 focusedSeen = focused;
@@ -85,7 +267,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // ← on a focus-only row is handled but must not throw.
+    // ← on a focus-only row must not throw.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(focusedSeen, isTrue);

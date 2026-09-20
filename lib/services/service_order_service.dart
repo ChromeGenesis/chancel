@@ -101,11 +101,20 @@ class ServiceOrderService extends ChangeNotifier {
           return false;
         }
         final activeVerse = displayState.activeScripture!;
-        final ref = cue.scriptureRef ?? cue.title;
-        return activeVerse.reference.toLowerCase().contains(
-              ref.toLowerCase(),
-            ) ||
-            ref.toLowerCase().contains(activeVerse.reference.toLowerCase());
+        final ref = (cue.scriptureRef ?? cue.title).toLowerCase().trim();
+        final activeRef = activeVerse.reference.toLowerCase().trim();
+        if (ref.isEmpty || activeRef.isEmpty) return false;
+        // Bidirectional prefix match on a reference boundary: a cue "John 3"
+        // is live for "John 3:16" (chapter cue covering a verse), and "John
+        // 3:16" is live for cue "John 3:16". Plain contains() was too loose —
+        // "John 3:1" matched "1 John 3:10" style references and any cue text
+        // embedded mid-reference, faking Live badges on unrelated verses.
+        bool boundaryMatch(String prefix, String full) {
+          if (!full.startsWith(prefix)) return false;
+          return full.length == prefix.length ||
+              !RegExp(r'[0-9A-Za-z]').hasMatch(full.substring(prefix.length, prefix.length + 1));
+        }
+        return boundaryMatch(ref, activeRef) || boundaryMatch(activeRef, ref);
 
       case ServiceCueType.countdown:
         if (displayState.contentType != ContentType.countdown ||
@@ -470,19 +479,9 @@ class ServiceOrderService extends ChangeNotifier {
 
         if (song.sections.isNotEmpty && song.sections.first.lines.isNotEmpty) {
           final firstSec = song.sections.first;
-          final slide = LiveSongSlidePayload(
-            songId: song.id,
-            songTitle: song.title,
-            songArtist: song.artist,
-            sectionName: firstSec.name,
-            lines: firstSec.lines,
-            slideIndex: 0,
-            totalSlides: song.sections.fold(
-              0,
-              (acc, s) => acc + s.lines.length,
-            ),
+          displaySync.setLiveSongSlide(
+            LiveSongSlidePayload.fromSection(song, firstSec, 0),
           );
-          displaySync.setLiveSongSlide(slide);
         }
         break;
 

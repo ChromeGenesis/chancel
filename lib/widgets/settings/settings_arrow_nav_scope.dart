@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../glass/glass_select.dart';
+
 /// Wraps one interactive settings row so the modal's arrow-key scope can
 /// focus and activate it. ↑/↓ move between rows, ←/→ activate the focused
 /// row (cycle a segmented control, open a dropdown, flip a switch).
@@ -10,39 +12,81 @@ import 'package:flutter/services.dart';
 /// normal text editing. This registry keeps arrow semantics intentional:
 /// value controls cycle, text fields behave like text fields.
 class ArrowNavigableRow extends StatefulWidget {
-  /// Cycles the wrapped control's value one step, if supported.
-  /// Pass null for rows that only support focus movement (text fields).
+  /// Cycles the wrapped control's value one step, if supported. Ignored by
+  /// the direction (callers that care about ← vs → should use
+  /// [onActivateDirectional] instead). Pass null for rows that only support
+  /// focus movement (text fields).
   final VoidCallback? onActivate;
+
+  /// Direction-aware variant of [onActivate]: `forward` is true for → and
+  /// false for ←. Use it when the value has a real order (sliders, lists).
+  /// When set, it takes precedence over [onActivate].
+  final void Function(bool forward)? onActivateDirectional;
 
   /// Builds the row contents; receives the current focus state so the
   /// visuals can highlight while arrow-focused.
   final Widget Function(BuildContext context, bool focused) builder;
 
-  const ArrowNavigableRow({super.key, this.onActivate, required this.builder});
+  const ArrowNavigableRow({
+    super.key,
+    this.onActivate,
+    this.onActivateDirectional,
+    required this.builder,
+  });
 
   @override
   State<ArrowNavigableRow> createState() => _ArrowNavigableRowState();
 }
 
-class _ArrowNavigableRowState extends State<ArrowNavigableRow> {
+class _ArrowNavigableRowState extends State<ArrowNavigableRow>
+    implements _ArrowNavRow {
   _SettingsArrowNavScopeState? _scope;
+  bool _focused = false;
 
-  // Named activateRow (not activate) — State.activate is a lifecycle method.
-  void activateRow() {
-    // Activate = cycle the control's value. Focus stays on this row: a
-    // segmented control just changes a value in place; a dropdown opens its
-    // overlay (which grabs its own key handling) and returns focus on close.
-    widget.onActivate?.call();
+  // ── _ArrowNavRow ──────────────────────────────────────────────────────
+  // The scope drives these directly, so focus visuals stay correct even
+  // when the modal parent's rebuild chain doesn't reach this row.
+
+  @override
+  void showFocus() {
+    if (!_focused) setState(() => _focused = true);
   }
 
-  /// Triggers a rebuild of just this row so its focus visuals refresh even
-  /// when the modal parent's onChanged rebuild doesn't reach it.
-  void markNeedsRowRebuild() => setState(() {});
+  @override
+  void hideFocus() {
+    if (_focused) setState(() => _focused = false);
+  }
+
+  @override
+  void ensureVisible() {
+    if (!mounted) return;
+    // Keep the highlighted row on screen when its section is scrolled away
+    // (e.g. the correction fields at the bottom of the right column).
+    Scrollable.ensureVisible(
+      context,
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOutCubic,
+      alignment: 0.2,
+    );
+  }
+
+  @override
+  void activateValue({required bool forward}) {
+    // Named activateValue — `activate` collides with the State lifecycle
+    // method, which also made it a @mustCallSuper override.
+    final directional = widget.onActivateDirectional;
+    if (directional != null) {
+      directional(forward);
+      return;
+    }
+    widget.onActivate?.call();
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final newScope = SettingsArrowNavScope._maybeOf(context);
+    final newScope = context
+        .findAncestorStateOfType<_SettingsArrowNavScopeState>();
     if (newScope != _scope) {
       _scope?.unregister(this);
       _scope = newScope;
@@ -58,20 +102,29 @@ class _ArrowNavigableRowState extends State<ArrowNavigableRow> {
 
   @override
   Widget build(BuildContext context) {
-    final focused = _scope?.isFocused(this) ?? false;
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color: focused
+          color: _focused
               ? Theme.of(context).colorScheme.primary.withAlpha(140)
               : Colors.transparent,
           width: 1.2,
         ),
       ),
-      child: widget.builder(context, focused),
+      child: widget.builder(context, _focused),
     );
   }
+}
+
+/// Interface the [SettingsArrowNavScope] uses to drive one registered row.
+/// Implemented by [_ArrowNavigableRowState]; keeps the scope's registry
+/// type-safe instead of storing raw `State` objects.
+abstract class _ArrowNavRow {
+  void showFocus();
+  void hideFocus();
+  void ensureVisible();
+  void activateValue({required bool forward});
 }
 
 /// Provides arrow-key navigation over every [ArrowNavigableRow] beneath it.
@@ -79,30 +132,20 @@ class _ArrowNavigableRowState extends State<ArrowNavigableRow> {
 /// order during [didChangeDependencies] — the same order they appear on
 /// screen, so navigation tracks the visual layout including both columns
 /// of the settings modal (left column rows before right column rows).
+///
+/// Key handling runs through a [HardwareKeyboard] handler scoped to this
+/// widget's lifetime (registered in initState, removed in dispose), so it
+/// only ever intercepts keys while the settings modal is open — never
+/// while another workspace has focus.
 class SettingsArrowNavScope extends StatefulWidget {
   final Widget child;
 
-  /// Called after focus moves or a row activates so the parent rebuilds
-  /// and the focused row's visuals refresh.
-  final VoidCallback onChanged;
+  /// Called after focus moves or a row activates, for parents that render
+  /// something derived from the focus state. Rows repaint themselves, so
+  /// this is optional — a whole-modal setState per keypress is not needed.
+  final VoidCallback? onChanged;
 
-  const SettingsArrowNavScope({
-    super.key,
-    required this.child,
-    required this.onChanged,
-  });
-
-  static _SettingsArrowNavScopeState? _maybeOf(BuildContext context) {
-    _SettingsArrowNavScopeState? scope;
-    context.visitAncestorElements((el) {
-      if (el is StatefulElement && el.state is _SettingsArrowNavScopeState) {
-        scope = el.state as _SettingsArrowNavScopeState;
-        return false;
-      }
-      return true;
-    });
-    return scope;
-  }
+  const SettingsArrowNavScope({super.key, required this.child, this.onChanged});
 
   @override
   State<SettingsArrowNavScope> createState() => _SettingsArrowNavScopeState();
@@ -110,64 +153,148 @@ class SettingsArrowNavScope extends StatefulWidget {
 
 class _SettingsArrowNavScopeState extends State<SettingsArrowNavScope> {
   // Rows in registration order = visual order. Each row registers once per
-  // mount and unregisters on dispose, so the list tracks the live tree.
-  final List<_ArrowNavigableRowState> _rows = [];
-  int _focusedIndex = 0;
+  // mount and unregisters on dispose, and the focus is tracked by row
+  // identity (not index), so a list mutation mid-session — the correction
+  // section toggling fields in/out — can never point the highlight at the
+  // wrong row.
+  final List<_ArrowNavRow> _rows = [];
+  _ArrowNavRow? _focusedRow;
 
-  void register(_ArrowNavigableRowState row) {
-    _rows.add(row);
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKey);
   }
 
-  void unregister(_ArrowNavigableRowState row) {
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKey);
+    super.dispose();
+  }
+
+  void register(_ArrowNavRow row) {
+    _rows.add(row);
+    // The first row to mount (tree order) becomes the initial focus, so the
+    // modal opens with row 0 highlighted — the visible "arrows work here"
+    // affordance.
+    _focusedRow ??= row;
+    if (identical(_focusedRow, row)) row.showFocus();
+  }
+
+  void unregister(_ArrowNavRow row) {
     final idx = _rows.indexOf(row);
-    if (idx != -1) {
-      _rows.removeAt(idx);
-      if (_focusedIndex >= _rows.length) {
-        _focusedIndex = _rows.isEmpty ? 0 : _rows.length - 1;
-      }
+    if (idx == -1) return;
+    _rows.removeAt(idx);
+    if (identical(_focusedRow, row)) {
+      // Step the highlight to the neighbor that took this row's place so
+      // removing a row never leaves a dangling focus or a dead highlight.
+      _focusedRow = _rows.isEmpty
+          ? null
+          : _rows[idx.clamp(0, _rows.length - 1)];
+      _focusedRow?.showFocus();
     }
   }
 
-  bool isFocused(_ArrowNavigableRowState row) =>
-      _rows.isNotEmpty && _rows[_focusedIndex] == row;
+  void _setFocused(_ArrowNavRow row) {
+    if (identical(row, _focusedRow)) return;
+    final old = _focusedRow;
+    _focusedRow = row;
+    old?.hideFocus();
+    row.showFocus();
+    row.ensureVisible();
+    widget.onChanged?.call();
+  }
 
   void _move(int delta) {
     if (_rows.isEmpty) return;
-    _focusedIndex = (_focusedIndex + delta + _rows.length) % _rows.length;
-    widget.onChanged();
-    // Focus visuals live in the rows, which render under this scope. The
-    // modal parent rebuilds via onChanged, but rows may not all depend on
-    // that chain (scrolled-out sections can be pruned by the builder), so
-    // repaint the rows directly to guarantee the highlight updates.
-    for (final row in _rows) {
-      if (row.mounted) row.markNeedsRowRebuild();
-    }
+    final current = _rows.indexOf(_focusedRow!);
+    final next =
+        ((current == -1 ? 0 : current + delta) % _rows.length + _rows.length) %
+        _rows.length;
+    _setFocused(_rows[next]);
   }
 
-  KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+  void _activate({required bool forward}) {
+    _focusedRow?.activateValue(forward: forward);
+    widget.onChanged?.call();
+  }
+
+  /// True when the primary focus sits inside a text field — arrow keys then
+  /// belong to the caret, not to row navigation.
+  bool _isEditingText() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  bool _handleKey(KeyEvent event) {
+    // Escape inside a focused text field drops text-field focus back onto
+    // the row scope. Without this, clicking into the Deepgram API key field
+    // trapped keyboard users — arrows went to the caret and no key could
+    // return to row navigation without a mouse click.
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape &&
+        _isEditingText()) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return true;
+    }
+
+    if (event is! KeyDownEvent) return false;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowUp:
+      case LogicalKeyboardKey.arrowDown:
+      case LogicalKeyboardKey.arrowLeft:
+      case LogicalKeyboardKey.arrowRight:
+        break;
+      default:
+        return false;
+    }
+    // An open GlassSelect dropdown owns ↑/↓/Enter through its own Focus —
+    // don't race it here or its highlight would never move.
+    if (GlassSelect.isAnyDropdownOpen) return false;
+    // Inside a focused text field, ←/→ (and the caret generally) stay with
+    // the text. But ↑/↓ always belong to ROW navigation — pressing ↑/↓ in
+    // the API-key field exits the field (unfocus) and steps to the next
+    // row, so a keyboard user is never trapped inside a TextField.
+    if (_isEditingText()) {
+      switch (event.logicalKey) {
+        case LogicalKeyboardKey.arrowUp:
+          FocusManager.instance.primaryFocus?.unfocus();
+          _move(-1);
+          return true;
+        case LogicalKeyboardKey.arrowDown:
+          FocusManager.instance.primaryFocus?.unfocus();
+          _move(1);
+          return true;
+      }
+      return false;
+    }
+    // Key auto-repeat arrives as KeyRepeatEvent, not KeyDownEvent —
+    // suppressing it here keeps held-arrow presses from cycling values
+    // faster than the handlers can settle (dropdowns open/close, theme
+    // switches relayout the modal). One step per physical press.
+    if (event is KeyRepeatEvent) return true;
+
     switch (event.logicalKey) {
       case LogicalKeyboardKey.arrowDown:
         _move(1);
-        return KeyEventResult.handled;
+        return true;
       case LogicalKeyboardKey.arrowUp:
         _move(-1);
-        return KeyEventResult.handled;
-      case LogicalKeyboardKey.arrowLeft:
+        return true;
       case LogicalKeyboardKey.arrowRight:
-        if (_rows.isEmpty) return KeyEventResult.ignored;
-        _rows[_focusedIndex].activateRow();
-        widget.onChanged();
-        return KeyEventResult.handled;
-      default:
-        return KeyEventResult.ignored;
+        _activate(forward: true);
+        return true;
+      case LogicalKeyboardKey.arrowLeft:
+        _activate(forward: false);
+        return true;
     }
+    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    // autofocus pulls focus into the modal so arrow keys reach it even when
-    // no field inside has been clicked yet.
-    return Focus(autofocus: true, onKeyEvent: _handleKey, child: widget.child);
+    return widget.child;
   }
 }

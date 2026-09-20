@@ -269,13 +269,17 @@ class SmoothDesktopScrollPhysics extends ScrollPhysics {
 class SmoothDesktopScrollBehavior extends MaterialScrollBehavior {
   const SmoothDesktopScrollBehavior();
 
-  @override
-  Set<PointerDeviceKind> get dragDevices => {
+  /// Const: the old getter allocated a fresh 4-element Set on every read —
+  /// once per ScrollConfiguration resolution per scrollable per rebuild.
+  static const Set<PointerDeviceKind> _dragDevices = {
     PointerDeviceKind.touch,
     PointerDeviceKind.mouse,
     PointerDeviceKind.trackpad,
     PointerDeviceKind.stylus,
   };
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => _dragDevices;
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {

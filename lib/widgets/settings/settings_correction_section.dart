@@ -152,30 +152,40 @@ class CorrectionSettingsSection extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  ArrowNavigableRow(
-                    onActivate: () {
-                      // ←/→ cycle: Groq → Gemini → OpenRouter → DeepSeek → Custom.
-                      final names = kCorrectionProviderPresets.keys.toList(
-                        growable: false,
-                      );
-                      final idx = names.indexOf(provider);
-                      onProviderChanged(names[(idx + 1) % names.length]);
-                    },
-                    builder: (context, focused) => Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        ...kCorrectionProviderPresets.keys.map((name) {
-                          final selected = provider == name;
-                          return GlassChip(
-                            label: name,
-                            isSelected: selected,
-                            onTap: () => onProviderChanged(name),
-                          );
-                        }),
-                      ],
+                  // Registered for arrow traversal ONLY while the feature
+                  // is enabled — with the toggle off the row is inert
+                  // (IgnorePointer above), and arrowing onto a dead row
+                  // made keyboard navigation look broken ("stuck" on an
+                  // unresponsive highlight).
+                  if (correctionEnabled)
+                    ArrowNavigableRow(
+                      onActivateDirectional: (forward) {
+                        // ←/→ cycle providers in the pressed direction:
+                        // Groq → Gemini → OpenRouter → DeepSeek → Custom.
+                        final names = kCorrectionProviderPresets.keys.toList(
+                          growable: false,
+                        );
+                        final idx = names.indexOf(provider);
+                        final step = forward ? 1 : -1;
+                        onProviderChanged(
+                          names[(idx + step + names.length) % names.length],
+                        );
+                      },
+                      builder: (context, focused) => Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          ...kCorrectionProviderPresets.keys.map((name) {
+                            final selected = provider == name;
+                            return GlassChip(
+                              label: name,
+                              isSelected: selected,
+                              onTap: () => onProviderChanged(name),
+                            );
+                          }),
+                        ],
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 10),
                   const SectionLabel(
                     'Model & Endpoint',

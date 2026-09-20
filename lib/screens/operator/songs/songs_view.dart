@@ -317,15 +317,7 @@ class SongsViewState extends State<SongsView> {
     final targetSection = song.sections[targetIndex];
 
     DisplaySyncService.instance.setLiveSongSlide(
-      LiveSongSlidePayload(
-        songId: song.id,
-        songTitle: song.title,
-        songArtist: song.artist,
-        sectionName: targetSection.name,
-        lines: targetSection.lines,
-        slideIndex: targetIndex,
-        totalSlides: song.sections.length,
-      ),
+      LiveSongSlidePayload.fromSection(song, targetSection, targetIndex),
     );
   }
 

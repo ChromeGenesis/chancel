@@ -291,34 +291,18 @@ class DisplaySyncService extends ChangeNotifier {
   void moveSongSlide(int delta) {
     final current = _target.activeSongSlide;
     if (current == null) return;
-    final song = SongEngine.instance.songs.firstWhere(
-      (s) => s.id == current.songId,
-      orElse: () => SongItem(
-        id: current.songId,
-        title: current.songTitle,
-        artist: current.songArtist,
-        key: '',
-        sections: [],
-      ),
-    );
-    if (song.sections.isEmpty) return;
+    // O(1) map lookup — getSongById hits the in-memory cache; the old
+    // firstWhere over the whole library ran a linear scan per arrow-key
+    // advance (and built a throwaway synthetic SongItem on miss).
+    final song = SongEngine.instance.getSongById(current.songId);
+    if (song == null || song.sections.isEmpty) return;
     final nextIdx = (current.slideIndex + delta).clamp(
       0,
       song.sections.length - 1,
     );
     if (nextIdx == current.slideIndex) return;
     final nextSection = song.sections[nextIdx];
-    setLiveSongSlide(
-      LiveSongSlidePayload(
-        songId: song.id,
-        songTitle: song.title,
-        songArtist: song.artist,
-        sectionName: nextSection.name,
-        lines: nextSection.lines,
-        slideIndex: nextIdx,
-        totalSlides: song.sections.length,
-      ),
-    );
+    setLiveSongSlide(LiveSongSlidePayload.fromSection(song, nextSection, nextIdx));
   }
 
   void nextSongSlide() => moveSongSlide(1);

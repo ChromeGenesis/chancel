@@ -6,6 +6,7 @@ import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../shared/text_style_cache.dart';
 import 'first_bank_giving_template.dart';
+import 'splash_ambient_animation.dart';
 
 /// Single render path for the church splash screen, shared by the TV projector,
 /// the live-monitor preview, the Settings preview and the Media template cards.
@@ -21,6 +22,11 @@ class ChurchSplashView extends StatelessWidget {
   final bool fullscreenPhoto;
   final double zoom;
 
+  /// Continuous soothing motion (style + intensity chosen in Settings →
+  /// Church Splash Screen). Off by default so thumbnails, cue tiles and
+  /// editor previews stay static; enable on the projector and monitor.
+  final bool animate;
+
   const ChurchSplashView({
     super.key,
     required this.logo,
@@ -30,10 +36,66 @@ class ChurchSplashView extends StatelessWidget {
     this.emblemSize = 100,
     this.fullscreenPhoto = false,
     this.zoom = 1.0,
+    this.animate = false,
   });
+
+  /// Templates that contain an emblem element (cross / monogram / badge).
+  /// For others, emblem-targeted styles fall back to a gentle breathe on
+  /// the whole splash so text-only templates still animate.
+  static const _emblemTemplates = {
+    'cross_clean',
+    'crest_diamond',
+    'emblem',
+    'badge',
+  };
+
+  /// The motion style configured on the splash info. Emblem-targeted
+  /// styles fall back to Breathe when the active template has no emblem.
+  SplashMotionStyle get _motionStyle {
+    final s = SplashMotionStyle.fromId(logo.animation);
+    final emblemTargeted = s == SplashMotionStyle.emblemPulse ||
+        s == SplashMotionStyle.heartbeat;
+    if (emblemTargeted && !_emblemTemplates.contains(logo.template)) {
+      return SplashMotionStyle.breathe;
+    }
+    return s;
+  }
+
+  /// Amplitude multiplier straight from the splash info (0 = static, up to
+  /// 2.2 at the deck's "Max" step). Negative or NaN values fall back to 1.
+  double get _motionIntensity {
+    final v = logo.animationIntensity;
+    if (v.isNaN || v < 0) return 1.0;
+    return v.clamp(0.0, 2.5);
+  }
 
   @override
   Widget build(BuildContext context) {
+    Widget view = _buildTemplate(context);
+
+    if (animate) {
+      view = SplashAmbientAnimation(
+        style: _motionStyle,
+        intensity: _motionIntensity,
+        child: view,
+      );
+    }
+    return view;
+  }
+
+  /// Wraps an emblem/cross/monogram element in the transform-only emblem
+  /// motion when the configured style targets the emblem; returns it
+  /// untouched otherwise.
+  Widget _emblemMotion(Widget child) {
+    if (!animate) return child;
+    return SplashEmblemMotion(
+      style: _motionStyle,
+      intensity: _motionIntensity,
+      child: child,
+    );
+  }
+
+  Widget _buildTemplate(BuildContext context) {
     final template = splashTemplateById(logo.template);
 
     switch (template.id) {
@@ -158,10 +220,11 @@ class ChurchSplashView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: crossW,
-          height: crossH,
-          child: Stack(
+        _emblemMotion(
+          SizedBox(
+            width: crossW,
+            height: crossH,
+            child: Stack(
             alignment: Alignment.topCenter,
             children: [
               Container(
@@ -198,6 +261,7 @@ class ChurchSplashView extends StatelessWidget {
             ],
           ),
         ),
+        ),
         SizedBox(height: nameFontSize * 0.22),
         _name(context),
         Container(
@@ -221,11 +285,12 @@ class ChurchSplashView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Transform.rotate(
-          angle: 0.785398,
-          child: Container(
-            width: dSize,
-            height: dSize,
+        _emblemMotion(
+          Transform.rotate(
+            angle: 0.785398,
+            child: Container(
+              width: dSize,
+              height: dSize,
             decoration: BoxDecoration(
               border: Border.all(
                 color: const Color(0xFFF59E0B),
@@ -254,6 +319,7 @@ class ChurchSplashView extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
         SizedBox(height: nameFontSize * 0.26),
         _name(context),
@@ -468,15 +534,16 @@ class ChurchSplashView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: emblemSize,
-          height: emblemSize,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
-              begin: Alignment.bottomLeft,
-              end: Alignment.topRight,
-            ),
+        _emblemMotion(
+          Container(
+            width: emblemSize,
+            height: emblemSize,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
+                begin: Alignment.bottomLeft,
+                end: Alignment.topRight,
+              ),
             borderRadius: BorderRadius.circular(emblemSize * 0.28),
             boxShadow: [
               BoxShadow(
@@ -497,6 +564,7 @@ class ChurchSplashView extends StatelessWidget {
             ),
           ),
         ),
+        ),
         SizedBox(height: emblemSize * 0.24),
         _name(context),
         SizedBox(height: nameFontSize * 0.18),
@@ -509,12 +577,13 @@ class ChurchSplashView extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: emblemSize,
-          height: emblemSize,
-          padding: EdgeInsets.all(emblemSize * 0.045),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
+        _emblemMotion(
+          Container(
+            width: emblemSize,
+            height: emblemSize,
+            padding: EdgeInsets.all(emblemSize * 0.045),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
             gradient: const LinearGradient(
               colors: [Color(0xFFB45309), Color(0xFFFBBF24), Color(0xFFF59E0B)],
               begin: Alignment.topLeft,
@@ -544,6 +613,7 @@ class ChurchSplashView extends StatelessWidget {
               ),
             ),
           ),
+        ),
         ),
         SizedBox(height: emblemSize * 0.24),
         _name(context),

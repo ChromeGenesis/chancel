@@ -6,6 +6,7 @@ import 'aho_corasick_spotter.dart';
 import 'bible_engine.dart';
 import 'display_sync.dart';
 import 'hypothesis_tracker.dart';
+import 'logger.dart';
 import 'transcript_corrector.dart';
 
 /// Owns the live-speech → scripture-citation pipeline that used to live in
@@ -197,16 +198,7 @@ class SpeechCitationController {
     if (isAutoPushEnabled() && shouldAutoPush(citation)) {
       _lastAutoPushTime = now;
       _lastAutoPushReference = ref;
-      final parsed = BibleEngine.parseReferenceString(ref);
-      final item = VerseItem(
-        reference: ref,
-        book: parsed?.book ?? ref.split(' ').first,
-        chapter: parsed?.chapter ?? 1,
-        verse: parsed?.verseStart ?? 1,
-        text: verseText,
-        translation: getTranslation(),
-      );
-      onAutoPush(item);
+      _autoPushVerse(ref, verseText);
     }
   }
 
@@ -318,18 +310,38 @@ class SpeechCitationController {
         if (shouldAutoPush(top)) {
           _lastAutoPushTime = DateTime.now();
           _lastAutoPushReference = top.reference;
-          final item = VerseItem(
-            reference: top.reference,
-            book: top.reference.split(' ').first,
-            chapter: 1,
-            verse: 1,
-            text: top.text,
-            translation: getTranslation(),
-          );
-          onAutoPush(item);
+          _autoPushVerse(top.reference, top.text);
         }
       }
     }
+  }
+
+  /// Builds the [VerseItem] for [reference] and hands it to [onAutoPush].
+  /// Shared by both auto-push paths (fast-path hypothesis + slow-path
+  /// detection) — they previously duplicated this construction and drifted.
+  ///
+  /// The reference is parsed through [BibleEngine.parseReferenceString] (the
+  /// SSOT parser): it canonicalizes the book name and — critically — returns
+  /// null for impossible references (chapter beyond the book, inverted
+  /// ranges). The old inline fallback fabricated `chapter: 1, verse: 1`
+  /// VerseItems for unparseable strings, projecting "Book 1:1" onto the
+  /// congregation instead of nothing.
+  void _autoPushVerse(String reference, String text) {
+    final parsed = BibleEngine.parseReferenceString(reference);
+    if (parsed == null) {
+      Logger.warning('Auto-push skipped: unparseable reference "$reference"');
+      return;
+    }
+    onAutoPush(
+      VerseItem(
+        reference: parsed.reference,
+        book: parsed.book,
+        chapter: parsed.chapter,
+        verse: parsed.verseStart,
+        text: text,
+        translation: getTranslation(),
+      ),
+    );
   }
 
   /// Whether [top] may be auto-pushed to the display right now.

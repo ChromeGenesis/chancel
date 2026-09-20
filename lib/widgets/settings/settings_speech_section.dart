@@ -85,11 +85,18 @@ class SettingsSpeechSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         ArrowNavigableRow(
-          onActivate: () {
-            // ←/→ nudge the threshold one division (0.01). The slider itself
-            // stays clickable/draggable for exact positioning.
+          onActivateDirectional: (forward) {
+            // ←/→ nudge the threshold one division (0.01) in the pressed
+            // direction. The slider itself stays clickable/draggable for
+            // exact positioning. ↑/↓ never reach this row's value: the
+            // Material slider's own focus node (which would otherwise eat
+            // ↑/↓ AND ←/→ natively, double-adjusting while the scope also
+            // moved focus) is disabled via canRequestFocus: false below.
             final step = (1.00 - 0.50) / 50;
-            final next = (hypothesisThreshold + step).clamp(0.50, 1.00);
+            final next = (hypothesisThreshold + (forward ? step : -step)).clamp(
+              0.50,
+              1.00,
+            );
             onThresholdChanged(next);
           },
           builder: (context, focused) => Row(
@@ -106,12 +113,20 @@ class SettingsSpeechSection extends StatelessWidget {
                       enabledThumbRadius: 6,
                     ),
                   ),
-                  child: Slider(
-                    value: hypothesisThreshold,
-                    min: 0.50,
-                    max: 1.00,
-                    divisions: 50,
-                    onChanged: onThresholdChanged,
+                  child: Focus(
+                    // The slider's internal focus node consumes arrow keys
+                    // natively — with it enabled, → both nudged the value
+                    // (scope activation) and shifted focus toward the next
+                    // control. Killing the node makes the scope's ←/→ the
+                    // single source of truth for this row's value.
+                    canRequestFocus: false,
+                    child: Slider(
+                      value: hypothesisThreshold,
+                      min: 0.50,
+                      max: 1.00,
+                      divisions: 50,
+                      onChanged: onThresholdChanged,
+                    ),
                   ),
                 ),
               ),

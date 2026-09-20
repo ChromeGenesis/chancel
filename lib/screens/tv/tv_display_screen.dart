@@ -418,6 +418,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           taglineFontSize: calculatedSubSize,
                           fullscreenPhoto: true,
                           zoom: state.imageZoom,
+                          animate: true,
                         ),
                       ),
 
@@ -630,6 +631,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
           fontFamily: theme.fontFamily,
           nameFontSize: calculatedHeaderSize,
           taglineFontSize: calculatedSubSize,
+          animate: true,
         ),
       );
     }

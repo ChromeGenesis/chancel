@@ -5,6 +5,7 @@ import '../../../../services/display_sync.dart';
 import '../../../../services/splash_templates.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
+import '../../../widgets/splash/splash_ambient_animation.dart';
 import '../../../widgets/splash/splash_editor_modal.dart';
 
 /// Church splash transport deck with template navigation and editing for the operator monitor.
@@ -152,49 +153,124 @@ class MonitorSplashDeck extends StatelessWidget {
           ),
         ),
 
-        // Stepper Navigation Row
-        Row(
-          children: [
-            // Previous Template Button
-            Expanded(
-              child: GlassButton(
-                label: 'PREV',
-                icon: const Icon(Icons.chevron_left, size: 14),
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                fontSize: 10,
-                onPressed: () {
-                  if (templates.isEmpty) return;
-                  final prevIdx =
-                      (currentIndex - 1 + templates.length) % templates.length;
-                  final target = templates[prevIdx];
-                  displaySync.updateChurchSplash(target);
-                  displaySync.showSplash();
-                },
-              ),
-            ),
-            const SizedBox(width: 6),
-            // Next Template Button
-            Expanded(
-              child: GlassButton(
-                label: 'NEXT',
-                icon: const Icon(Icons.chevron_right, size: 14),
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                fontSize: 10,
-                isPrimary: true,
-                onPressed: () {
-                  if (templates.isEmpty) return;
-                  final nextIdx = (currentIndex + 1) % templates.length;
-                  final target = templates[nextIdx];
-                  displaySync.updateChurchSplash(target);
-                  displaySync.showSplash();
-                },
-              ),
-            ),
-          ],
+        // Control Row: animation style + amount + template stepping in ONE
+        // row, so the deck keeps its original 116px height. The dropdowns
+        // are label-less (tooltips carry the meaning) and the steppers are
+        // compact chevrons — hover any control for its description.
+        // Everything commits straight to DisplaySyncService, so the live
+        // monitor preview above reacts instantly.
+        Builder(
+          builder: (context) {
+            final motionStyle = SplashMotionStyle.fromId(
+              currentSplash.animation,
+            );
+            return Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: Tooltip(
+                    message: 'Animation style',
+                    child: GlassSelect<String>(
+                      value: motionStyle.id,
+                      prefixIcon: Icon(
+                        Icons.animation,
+                        size: 13,
+                        color: colors.goldPrimary,
+                      ),
+                      items: SplashMotionStyle.values
+                          .map(
+                            (s) => GlassSelectItem(
+                              value: s.id,
+                              label: s.label,
+                              subtitle: s.description,
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (id) {
+                        if (id == null) return;
+                        displaySync.updateChurchSplash(
+                          currentSplash.copyWith(animation: id),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 2,
+                  child: Tooltip(
+                    message: 'Animation amount: Off → Max',
+                    child: GlassSelect<double>(
+                      value: _snapAmount(currentSplash.animationIntensity),
+                      items: const [
+                        GlassSelectItem(value: 0.0, label: 'Off'),
+                        GlassSelectItem(value: 0.5, label: 'Low'),
+                        GlassSelectItem(value: 1.0, label: 'Med'),
+                        GlassSelectItem(value: 1.6, label: 'High'),
+                        GlassSelectItem(value: 2.2, label: 'Max'),
+                      ],
+                      onChanged: (v) {
+                        if (v == null) return;
+                        displaySync.updateChurchSplash(
+                          currentSplash.copyWith(animationIntensity: v),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GlassIconButton(
+                  icon: Icons.chevron_left,
+                  size: 32,
+                  iconSize: 15,
+                  tooltip: 'Previous template',
+                  onPressed: () {
+                    if (templates.isEmpty) return;
+                    final prevIdx =
+                        (currentIndex - 1 + templates.length) %
+                        templates.length;
+                    final target = templates[prevIdx];
+                    displaySync.updateChurchSplash(target);
+                    displaySync.showSplash();
+                  },
+                ),
+                const SizedBox(width: 6),
+                GlassIconButton(
+                  icon: Icons.chevron_right,
+                  size: 32,
+                  iconSize: 15,
+                  isActive: true,
+                  tooltip: 'Next template',
+                  onPressed: () {
+                    if (templates.isEmpty) return;
+                    final nextIdx = (currentIndex + 1) % templates.length;
+                    final target = templates[nextIdx];
+                    displaySync.updateChurchSplash(target);
+                    displaySync.showSplash();
+                  },
+                ),
+              ],
+            );
+          },
         ),
       ],
     );
   }
+}
+
+/// Amount steps offered by the deck. Steps above 1.0 push the amplitude
+/// past its reference (up to 2.2x at Max).
+const _kAmountSteps = [0.0, 0.5, 1.0, 1.6, 2.2];
+
+/// Snaps a stored amount to the nearest offered step. Needed because
+/// [GlassSelect] falls back to its first item on an exact-match miss,
+/// which would display "Off" for legacy 0.4/0.6/0.8 values.
+double _snapAmount(double v) {
+  var best = _kAmountSteps.first;
+  for (final s in _kAmountSteps) {
+    if ((v - s).abs() < (v - best).abs()) best = s;
+  }
+  return best;
 }
 
 typedef MonitorLogoDeck = MonitorSplashDeck;

@@ -160,22 +160,32 @@ class ScripturesViewState extends State<ScripturesView> {
       return true;
     }
 
-    // Testament filter: All → OT → NT (forward) with wrap-around.
+    // An already-open translation dropdown participates in the same cycle:
+    // ←/→ walk its items; at either end the press is a no-op (the menu
+    // stays open for Enter or ↑/↓).
+    final select = translationSelectKey.currentState;
+    if (select != null && select.isOpen) {
+      select.advanceHighlight(forward: forward);
+      return true;
+    }
+
+    // Testament filter: All → OT → NT (forward), no wrap — pressing past
+    // the last slot falls through to the translation dropdown, matching the
+    // documented cycle. (A wrap-around here made that branch unreachable.)
     const order = [
       BibleTestamentFilter.all,
       BibleTestamentFilter.ot,
       BibleTestamentFilter.nt,
     ];
     final idx = order.indexOf(widget.testamentFilter);
-    final next =
-        order[(idx + (forward ? 1 : -1) + order.length) % order.length];
-    if (next != widget.testamentFilter) {
-      _onTestamentChanged(next);
+    final nextIdx = idx + (forward ? 1 : -1);
+    if (nextIdx >= 0 && nextIdx < order.length) {
+      _onTestamentChanged(order[nextIdx]);
       return true;
     }
 
-    // Past the last testament slot: open the translation dropdown, cycling
-    // through its items in the same direction.
+    // Past the last testament slot: open the translation dropdown with the
+    // highlight just past the current translation, in the cycle direction.
     translationSelectKey.currentState?.openDropdown(
       selectNext: forward,
       selectPrev: !forward,

@@ -66,23 +66,25 @@ class DeckFab extends StatelessWidget {
                 const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2.5,
+                    horizontal: 7,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.black.withAlpha(45),
+                    color: Colors.black.withAlpha(70),
                     borderRadius: BorderRadius.circular(5),
                     border: Border.all(
-                      color: Colors.black.withAlpha(50),
+                      color: Colors.white.withAlpha(90),
                       width: 0.9,
                     ),
                   ),
                   child: Text(
                     shortcut,
                     style: OutfitStyle.get(
-                      fontSize: 10.5,
+                      // Shortcut hints must stay legible at a glance during a
+                      // live service — this badge sits on a saturated fill.
+                      fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0A0A0A),
+                      color: Colors.white,
                       letterSpacing: 0.4,
                     ),
                   ),

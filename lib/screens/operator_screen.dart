@@ -580,19 +580,19 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         : (currentIndex - 1).clamp(0, song.sections.length - 1);
 
     if (targetIndex != currentIndex) {
-      final section = song.sections[targetIndex];
       _displaySync.setLiveSongSlide(
-        LiveSongSlidePayload(
-          songId: song.id,
-          songTitle: song.title,
-          songArtist: song.artist,
-          sectionName: section.name,
-          lines: section.lines,
-          slideIndex: targetIndex,
-          totalSlides: song.sections.length,
-        ),
+        LiveSongSlidePayload.fromSection(song, song.sections[targetIndex], targetIndex),
       );
     }
+  }
+
+  /// True when the primary focus sits inside a text field — clipboard keys
+  /// (Ctrl+C) then belong to the field, never to global shortcuts.
+  bool _isEditingText() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
   bool _handleGlobalKeyEvent(KeyEvent event) {
@@ -716,7 +716,18 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     }
 
     if (event.logicalKey == LogicalKeyboardKey.f4) {
+      // SSOT for the splash screen: F4 is the one and only splash key.
       _displaySync.toggleSplash();
+      return true;
+    } else if (event.logicalKey == LogicalKeyboardKey.keyC &&
+        HardwareKeyboard.instance.isControlPressed) {
+      // SSOT for standby: Ctrl+C works on EVERY workspace — standby, press
+      // again for On Air (toggleLive flips isLive and clears black/clear).
+      // The single exception is a focused text field, where Ctrl+C belongs
+      // to copy/cut (verse copy itself is tap-based, so nothing else
+      // competes for this key).
+      if (_isEditingText()) return false;
+      _displaySync.toggleLive();
       return true;
     } else if (event.logicalKey == LogicalKeyboardKey.f5) {
       _launchProjectorWindow();
@@ -758,15 +769,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           final section =
               song.sections[slideIndex < song.sections.length ? slideIndex : 0];
           _displaySync.setLiveSongSlide(
-            LiveSongSlidePayload(
-              songId: song.id,
-              songTitle: song.title,
-              songArtist: song.artist,
-              sectionName: section.name,
-              lines: section.lines,
-              slideIndex: slideIndex,
-              totalSlides: song.sections.length,
-            ),
+            LiveSongSlidePayload.fromSection(song, section, slideIndex),
           );
           return true;
         }
@@ -781,13 +784,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       return false;
     } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
       if (_activeTab == OperatorWorkspace.scriptures) {
-        final dropdownOpen =
-            _scripturesViewKey.currentState?.isTranslationDropdownOpen ?? false;
-        if (!dropdownOpen) {
-          _scripturesViewKey.currentState?.openTranslationDropdown(
-            selectNext: true,
-          );
-        }
+        // Always route through openDropdown: when the menu is closed it
+        // opens, when open it nudges the highlight. (This handler consumes
+        // events before the dropdown's own Focus can, so a closed-over
+        // guard previously left an open menu deaf to ↑/↓.)
+        _scripturesViewKey.currentState?.openTranslationDropdown(
+          selectNext: true,
+        );
         return true;
       } else if (_activeTab == OperatorWorkspace.songs) {
         _songsViewKey.currentState?.moveSelection(1);
@@ -795,13 +798,9 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
       if (_activeTab == OperatorWorkspace.scriptures) {
-        final dropdownOpen =
-            _scripturesViewKey.currentState?.isTranslationDropdownOpen ?? false;
-        if (!dropdownOpen) {
-          _scripturesViewKey.currentState?.openTranslationDropdown(
-            selectPrev: true,
-          );
-        }
+        _scripturesViewKey.currentState?.openTranslationDropdown(
+          selectPrev: true,
+        );
         return true;
       } else if (_activeTab == OperatorWorkspace.songs) {
         _songsViewKey.currentState?.moveSelection(-1);
@@ -913,7 +912,12 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           onRefresh: () => setState(() {}),
           searchFocusNode: _mediaSearchFocusNode,
         ),
-        OrderOfServiceView(onRefresh: () => setState(() {})),
+        OrderOfServiceView(
+          onRefresh: () => setState(() {}),
+          // Only the active tab may bind Enter/Space/PageUp/PageDown — an
+          // always-focused run-sheet fired schedule cues from other tabs.
+          isActive: _activeTab == OperatorWorkspace.orderOfService,
+        ),
       ],
     );
   }
@@ -937,6 +941,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
                   onLaunchProjector: _launchProjectorWindow,
                   isProjectorActive: _displayService.isProjectorActive,
                   onOpenSettings: _openSettingsDialog,
+                  onShowShortcuts: () => KeyboardShortcutGuide.show(context),
                 ),
 
                 // 2. Main Studio Content Area (3-Column Layout)

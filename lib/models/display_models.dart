@@ -112,6 +112,16 @@ class ChurchSplashInfo {
   /// Stable identifier for saved custom templates ('' for the shared config).
   final String id;
 
+  /// Motion style id for the splash animation (see SplashMotionStyle).
+  /// Empty string means the default (emblem pulse).
+  final String animation;
+
+  /// Motion amplitude multiplier: 0 = static, 1 = reference amplitude,
+  /// up to 2.2 at "Max" (see the splash deck's Amount scale). Defaults to
+  /// 0 (animation OFF) — the operator's last choice wins after that via
+  /// DisplaySync persistence.
+  final double animationIntensity;
+
   ChurchSplashInfo({
     this.name = 'Mcfan Sanctuary',
     this.tagline = 'Magnitude of Christ For All Nations Outreach',
@@ -119,6 +129,8 @@ class ChurchSplashInfo {
     this.monogram = 'M',
     this.imagePath = '',
     this.id = '',
+    this.animation = 'emblem_pulse',
+    this.animationIntensity = 0.0,
   });
 
   bool get hasPhoto => imagePath.isNotEmpty;
@@ -130,6 +142,8 @@ class ChurchSplashInfo {
     String? monogram,
     String? imagePath,
     String? id,
+    String? animation,
+    double? animationIntensity,
   }) {
     return ChurchSplashInfo(
       name: name ?? this.name,
@@ -138,6 +152,8 @@ class ChurchSplashInfo {
       monogram: monogram ?? this.monogram,
       imagePath: imagePath ?? this.imagePath,
       id: id ?? this.id,
+      animation: animation ?? this.animation,
+      animationIntensity: animationIntensity ?? this.animationIntensity,
     );
   }
 
@@ -148,6 +164,8 @@ class ChurchSplashInfo {
     'monogram': monogram,
     'imagePath': imagePath,
     'id': id,
+    'animation': animation,
+    'animationIntensity': animationIntensity,
   };
 
   factory ChurchSplashInfo.fromJson(Map<String, dynamic> json) {
@@ -168,6 +186,9 @@ class ChurchSplashInfo {
       monogram: monogram,
       imagePath: json['imagePath'] ?? '',
       id: json['id'] ?? '',
+      animation: json['animation'] ?? 'emblem_pulse',
+      animationIntensity:
+          (json['animationIntensity'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }

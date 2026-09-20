@@ -133,15 +133,7 @@ class SongSectionsPane extends StatelessWidget {
                   padding: const EdgeInsets.all(12),
                   onTap: () {
                     displaySync.setLiveSongSlide(
-                      LiveSongSlidePayload(
-                        songId: song.id,
-                        songTitle: song.title,
-                        songArtist: song.artist,
-                        sectionName: section.name,
-                        lines: section.lines,
-                        slideIndex: idx,
-                        totalSlides: song.sections.length,
-                      ),
+                      LiveSongSlidePayload.fromSection(song, section, idx),
                     );
                   },
                   child: Column(

@@ -11,6 +11,14 @@ const double _kMenuGap = 4.0;
 
 /// Custom sleek glass selector dropdown to eliminate standard Material dropdowns.
 class GlassSelect<T> extends StatefulWidget {
+  // Open-menu count across all GlassSelect instances. The settings modal's
+  // arrow-nav scope defers arrow keys to an open dropdown's own Focus via
+  // [GlassSelect.isAnyDropdownOpen] so the two key handlers never race.
+  static int _openCount = 0;
+
+  /// True while any [GlassSelect] dropdown menu is on screen.
+  static bool get isAnyDropdownOpen => _openCount > 0;
+
   final T value;
   final List<GlassSelectItem<T>> items;
   final ValueChanged<T?> onChanged;
@@ -36,6 +44,9 @@ class GlassSelect<T> extends StatefulWidget {
 
 class GlassSelectState<T> extends State<GlassSelect<T>> {
   final LayerLink _layerLink = LayerLink();
+  final GlobalKey<_GlassSelectDropdownOverlayState<T>> _overlayKey =
+      GlobalKey<_GlassSelectDropdownOverlayState<T>>();
+  final FocusNode _fieldFocusNode = FocusNode();
   OverlayEntry? _overlayEntry;
   // Drives highlight navigation when the dropdown is already open.
   // Signalled by selectNextItem (+1) / selectPrevItem (-1).
@@ -45,6 +56,7 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
 
   @override
   void dispose() {
+    _fieldFocusNode.dispose();
     _removeOverlay();
     super.dispose();
   }
@@ -71,7 +83,9 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
       return;
     }
 
-    final currentIndex = widget.items.indexWhere((it) => it.value == widget.value);
+    final currentIndex = widget.items.indexWhere(
+      (it) => it.value == widget.value,
+    );
     int startIndex = initialIndex ?? (currentIndex != -1 ? currentIndex : 0);
     if (selectNext && widget.items.isNotEmpty) {
       startIndex = (startIndex + 1) % widget.items.length;
@@ -108,6 +122,7 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
 
     _overlayEntry = OverlayEntry(
       builder: (ctx) => _GlassSelectDropdownOverlay<T>(
+        key: _overlayKey,
         layerLink: _layerLink,
         targetSize: size,
         items: widget.items,
@@ -119,12 +134,18 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
         notifier: _overlayNotifier!,
         onSelect: (val) {
           _removeOverlay();
+          // Keep focus on the select field after committing — otherwise it
+          // falls through to whatever focusable ancestor happens to be
+          // nearest (e.g. the scriptures search field) and arrows appear to
+          // "reset" into that field.
+          _fieldFocusNode.requestFocus();
           widget.onChanged(val);
         },
         onDismiss: _removeOverlay,
       ),
     );
 
+    GlassSelect._openCount++;
     overlay.insert(_overlayEntry!);
     if (mounted) setState(() {});
   }
@@ -141,6 +162,17 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
     _overlayNotifier?.value = (_overlayNotifier?.value ?? 0) - 1;
   }
 
+  /// Advances the open dropdown's highlight by one item WITHOUT wrapping.
+  /// Returns false when there is no open menu, or the highlight is already
+  /// at the first (backward) / last (forward) item — letting callers chain
+  /// the cycle into adjacent controls (e.g. the scripture toolbar steps
+  /// Strong's → All/OT/NT → dropdown items → back out).
+  bool advanceHighlight({required bool forward}) {
+    final overlay = _overlayKey.currentState;
+    if (overlay == null) return false;
+    return overlay.moveHighlight(forward ? 1 : -1, wrap: false);
+  }
+
   void _removeOverlay() {
     if (_overlayEntry != null) {
       _overlayEntry?.remove();
@@ -148,6 +180,7 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
       _overlayEntry = null;
       _overlayNotifier?.dispose();
       _overlayNotifier = null;
+      if (GlassSelect._openCount > 0) GlassSelect._openCount--;
       if (mounted) setState(() {});
     }
   }
@@ -176,61 +209,73 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
               ),
             ),
             const SizedBox(height: 5),
-          ],
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: () {
-                if (isOpen) {
-                  closeDropdown();
-                } else {
-                  openDropdown();
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: colors.inputBackground,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: isOpen ? colors.goldPrimary : colors.inputBorder,
-                    width: 1.0,
+          ], // Focusable so a committed selection keeps primary focus HERE
+          // instead of silently falling back to the nearest focusable
+          // ancestor — in the scriptures workspace that ancestor is the
+          // search TextField, which then trapped every subsequent arrow key.
+          Focus(
+            focusNode: _fieldFocusNode,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () {
+                  _fieldFocusNode.requestFocus();
+                  if (isOpen) {
+                    closeDropdown();
+                  } else {
+                    openDropdown();
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 7,
                   ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (widget.prefixIcon != null) ...[
-                            widget.prefixIcon!,
-                            const SizedBox(width: 6),
-                          ],
-                          Flexible(
-                            child: Text(
-                              selectedItem.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: OutfitStyle.get(
-                                fontSize: 12,
-                                color: colors.textPrimary,
-                                fontWeight: FontWeight.w600,
+                  decoration: BoxDecoration(
+                    color: colors.inputBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isOpen ? colors.goldPrimary : colors.inputBorder,
+                      width: 1.0,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (widget.prefixIcon != null) ...[
+                              widget.prefixIcon!,
+                              const SizedBox(width: 6),
+                            ],
+                            Flexible(
+                              child: Text(
+                                selectedItem.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: OutfitStyle.get(
+                                  fontSize: 12,
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    Icon(
-                      isOpen
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.unfold_more_rounded,
-                      size: 16,
-                      color: isOpen ? colors.goldPrimary : colors.textSecondary,
-                    ),
-                  ],
+                      Icon(
+                        isOpen
+                            ? Icons.keyboard_arrow_up_rounded
+                            : Icons.unfold_more_rounded,
+                        size: 16,
+                        color: isOpen
+                            ? colors.goldPrimary
+                            : colors.textSecondary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -255,6 +300,7 @@ class _GlassSelectDropdownOverlay<T> extends StatefulWidget {
   final VoidCallback onDismiss;
 
   const _GlassSelectDropdownOverlay({
+    super.key,
     required this.layerLink,
     required this.targetSize,
     required this.items,
@@ -317,7 +363,8 @@ class _GlassSelectDropdownOverlayState<T>
     if (!_scrollController.hasClients || widget.items.isEmpty) return;
     final hasSubtitles = widget.items.any((it) => it.subtitle != null);
     final itemHeight = hasSubtitles ? 44.0 : 34.0;
-    final targetOffset = (index * itemHeight) - (widget.maxHeight / 2) + (itemHeight / 2);
+    final targetOffset =
+        (index * itemHeight) - (widget.maxHeight / 2) + (itemHeight / 2);
     final clampedOffset = targetOffset.clamp(
       0.0,
       _scrollController.position.maxScrollExtent,
@@ -334,22 +381,23 @@ class _GlassSelectDropdownOverlayState<T>
     }
   }
 
-  void _highlightNext() {
-    if (widget.items.isEmpty) return;
+  bool moveHighlight(int delta, {bool wrap = true}) {
+    if (widget.items.isEmpty) return false;
+    if (!wrap) {
+      final next = _highlightedIndex + delta;
+      if (next < 0 || next > widget.items.length - 1) return false;
+    }
     setState(() {
-      _highlightedIndex = (_highlightedIndex + 1) % widget.items.length;
+      _highlightedIndex = (_highlightedIndex + delta) % widget.items.length;
+      if (_highlightedIndex < 0) _highlightedIndex += widget.items.length;
     });
     _scrollToIndex(_highlightedIndex);
+    return true;
   }
 
-  void _highlightPrev() {
-    if (widget.items.isEmpty) return;
-    setState(() {
-      _highlightedIndex =
-          (_highlightedIndex - 1 + widget.items.length) % widget.items.length;
-    });
-    _scrollToIndex(_highlightedIndex);
-  }
+  void _highlightNext() => moveHighlight(1);
+
+  void _highlightPrev() => moveHighlight(-1);
 
   void _confirmSelection() {
     if (widget.items.isEmpty) {
@@ -387,7 +435,8 @@ class _GlassSelectDropdownOverlayState<T>
     final isDark = context.isDark;
     final hasSubtitles = widget.items.any((it) => it.subtitle != null);
     final minW = hasSubtitles ? 210.0 : widget.targetSize.width;
-    final effectiveWidth = widget.customWidth ?? minW.clamp(widget.targetSize.width, 320.0);
+    final effectiveWidth =
+        widget.customWidth ?? minW.clamp(widget.targetSize.width, 320.0);
 
     return Stack(
       children: [
@@ -405,9 +454,12 @@ class _GlassSelectDropdownOverlayState<T>
           child: CompositedTransformFollower(
             link: widget.layerLink,
             showWhenUnlinked: false,
-            targetAnchor: widget.openUpward ? Alignment.topLeft : Alignment.bottomLeft,
-            followerAnchor:
-                widget.openUpward ? Alignment.bottomLeft : Alignment.topLeft,
+            targetAnchor: widget.openUpward
+                ? Alignment.topLeft
+                : Alignment.bottomLeft,
+            followerAnchor: widget.openUpward
+                ? Alignment.bottomLeft
+                : Alignment.topLeft,
             offset: Offset(0, widget.openUpward ? -_kMenuGap : _kMenuGap),
             child: Focus(
               focusNode: _focusNode,
@@ -419,10 +471,7 @@ class _GlassSelectDropdownOverlayState<T>
                   decoration: BoxDecoration(
                     color: colors.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: colors.borderGlass,
-                      width: 1.0,
-                    ),
+                    border: Border.all(color: colors.borderGlass, width: 1.0),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withAlpha(isDark ? 160 : 35),
@@ -443,7 +492,10 @@ class _GlassSelectDropdownOverlayState<T>
                       child: ListView.builder(
                         controller: _scrollController,
                         shrinkWrap: true,
-                        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 5),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 5,
+                          horizontal: 5,
+                        ),
                         itemCount: widget.items.length,
                         itemBuilder: (ctx, i) {
                           final item = widget.items[i];
@@ -467,14 +519,20 @@ class _GlassSelectDropdownOverlayState<T>
                                 ),
                                 decoration: BoxDecoration(
                                   color: isHighlighted
-                                      ? colors.goldPrimary.withAlpha(isDark ? 36 : 28)
+                                      ? colors.goldPrimary.withAlpha(
+                                          isDark ? 36 : 28,
+                                        )
                                       : (isCurrent
-                                          ? colors.surfaceVariant.withAlpha(isDark ? 30 : 60)
-                                          : Colors.transparent),
+                                            ? colors.surfaceVariant.withAlpha(
+                                                isDark ? 30 : 60,
+                                              )
+                                            : Colors.transparent),
                                   borderRadius: BorderRadius.circular(8),
                                   border: isHighlighted
                                       ? Border.all(
-                                          color: colors.goldPrimary.withAlpha(isDark ? 90 : 70),
+                                          color: colors.goldPrimary.withAlpha(
+                                            isDark ? 90 : 70,
+                                          ),
                                           width: 1.0,
                                         )
                                       : Border.all(
@@ -499,13 +557,16 @@ class _GlassSelectDropdownOverlayState<T>
                                                 child: Text(
                                                   item.label,
                                                   maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style: OutfitStyle.get(
                                                     fontSize: 12.5,
                                                     color: isHighlighted
                                                         ? colors.textGold
                                                         : colors.textPrimary,
-                                                    fontWeight: (isCurrent || isHighlighted)
+                                                    fontWeight:
+                                                        (isCurrent ||
+                                                            isHighlighted)
                                                         ? FontWeight.w700
                                                         : FontWeight.w600,
                                                   ),
@@ -520,19 +581,34 @@ class _GlassSelectDropdownOverlayState<T>
                                                     return Container(
                                                       padding:
                                                           const EdgeInsets.symmetric(
-                                                        horizontal: 5,
-                                                        vertical: 1.5,
-                                                      ),
+                                                            horizontal: 5,
+                                                            vertical: 1.5,
+                                                          ),
                                                       decoration: BoxDecoration(
                                                         color: isOffline
-                                                            ? colors.emeraldLive.withAlpha(isDark ? 35 : 25)
-                                                            : colors.borderSubtle,
+                                                            ? colors.emeraldLive
+                                                                  .withAlpha(
+                                                                    isDark
+                                                                        ? 35
+                                                                        : 25,
+                                                                  )
+                                                            : colors
+                                                                  .borderSubtle,
                                                         borderRadius:
-                                                            BorderRadius.circular(4),
+                                                            BorderRadius.circular(
+                                                              4,
+                                                            ),
                                                         border: Border.all(
                                                           color: isOffline
-                                                              ? colors.emeraldLive.withAlpha(isDark ? 90 : 70)
-                                                              : colors.borderGlass,
+                                                              ? colors
+                                                                    .emeraldLive
+                                                                    .withAlpha(
+                                                                      isDark
+                                                                          ? 90
+                                                                          : 70,
+                                                                    )
+                                                              : colors
+                                                                    .borderGlass,
                                                           width: 0.8,
                                                         ),
                                                       ),
@@ -540,10 +616,13 @@ class _GlassSelectDropdownOverlayState<T>
                                                         item.badge!,
                                                         style: OutfitStyle.get(
                                                           fontSize: 9,
-                                                          fontWeight: FontWeight.w700,
+                                                          fontWeight:
+                                                              FontWeight.w700,
                                                           color: isOffline
-                                                              ? colors.emeraldLive
-                                                              : colors.textSecondary,
+                                                              ? colors
+                                                                    .emeraldLive
+                                                              : colors
+                                                                    .textSecondary,
                                                         ),
                                                       ),
                                                     );

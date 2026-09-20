@@ -63,11 +63,13 @@ class SettingsGeneralSection extends StatelessWidget {
         Builder(
           builder: (context) {
             return ArrowNavigableRow(
-              onActivate: () {
-                // ←/→ walk the translation list; the wrap-around mirrors the
-                // dropdown's own cycling semantics.
+              onActivateDirectional: (forward) {
+                // ←/→ walk the translation list in the pressed direction,
+                // wrapping; the wrap mirrors the dropdown's own cycling.
                 final idx = translations.indexOf(defaultTranslation);
-                final next = translations[(idx + 1) % translations.length];
+                final step = forward ? 1 : -1;
+                final next = translations[(idx + step + translations.length) %
+                    translations.length];
                 onTranslationChanged(next);
               },
               builder: (context, focused) => GlassSelect<String>(

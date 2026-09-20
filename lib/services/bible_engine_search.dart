@@ -677,8 +677,13 @@ class _BibleSearch {
       }
     }
 
-    // 2. Direct chapter lookup (e.g. "Psalm 23" or "Gen 1")
-    if (parsed != null && parsed.verseEnd == null) {
+    // 2. Direct chapter lookup (e.g. "Psalm 23" or "Gen 1"). Same testament
+    // guard as the Tier-1 reference path above — the old unguarded return
+    // leaked OT chapters while the NT filter (or vice versa) was active,
+    // bypassing the operator's filter for exactly the queries that parse.
+    if (parsed != null &&
+        parsed.verseEnd == null &&
+        testament.matchesBookIndex(parsed.bookMeta.index)) {
       final chapterVerses = await _BibleDataset.getChapterVerses(
         parsed.book,
         parsed.chapter,

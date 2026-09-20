@@ -19,6 +19,7 @@ class OperatorHeader extends StatefulWidget {
   final VoidCallback onLaunchProjector;
   final bool isProjectorActive;
   final VoidCallback onOpenSettings;
+  final VoidCallback onShowShortcuts;
 
   const OperatorHeader({
     super.key,
@@ -28,6 +29,7 @@ class OperatorHeader extends StatefulWidget {
     required this.onLaunchProjector,
     this.isProjectorActive = false,
     required this.onOpenSettings,
+    required this.onShowShortcuts,
   });
 
   @override
@@ -237,6 +239,14 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                   _displaySync.previewMode ? 60 : 15,
                 ),
                 onPressed: _displaySync.togglePreview,
+              ),
+              const SizedBox(width: 8),
+
+              // Keyboard shortcut guide (Ctrl+Shift+/)
+              GlassIconButton(
+                icon: Icons.keyboard_outlined,
+                tooltip: 'Keyboard Shortcuts (Ctrl+Shift+/)',
+                onPressed: widget.onShowShortcuts,
               ),
               const SizedBox(width: 8),
 

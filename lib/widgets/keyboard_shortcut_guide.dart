@@ -5,7 +5,7 @@ import 'shared/text_style_cache.dart';
 
 /// Overlay panel listing all keyboard shortcuts for the Operator screen.
 ///
-/// Triggered by Ctrl+Shift+? or the help button in the header.
+/// Triggered by Ctrl+Shift+/ or the keyboard button in the header.
 class KeyboardShortcutGuide extends StatelessWidget {
   const KeyboardShortcutGuide({super.key});
 
@@ -48,9 +48,10 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Navigation',
                 [
-                  _shortcut('Ctrl + F', 'Focus search in active workspace'),
-                  _shortcut('Ctrl + Tab', 'Switch to next workspace'),
+                  _shortcut(colors, 'Ctrl + F', 'Focus search in active workspace'),
+                  _shortcut(colors, 'Ctrl + Tab', 'Switch to next workspace'),
                   _shortcut(
+                    colors,
                     'Ctrl + Shift + Tab',
                     'Switch to previous workspace',
                   ),
@@ -62,14 +63,11 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Scriptures',
                 [
-                  _shortcut('Enter', 'Fire first verse (when no verse live)'),
-                  _shortcut('\u2190 / Page Up', 'Previous verse'),
-                  _shortcut('\u2192 / Page Down', 'Next verse'),
-                  _shortcut('\u2191 / \u2193', 'Cycle translation dropdown'),
-                  _shortcut(
-                    'Ctrl + \u2190 / Ctrl + \u2192',
-                    'Cycle Strong\'s \u2192 All/OT/NT \u2192 translation',
-                  ),
+                  _shortcut(colors, 'Enter', 'Fire first verse (when no verse live)'),
+                  _shortcut(colors, '\u2190 / Page Up', 'Previous verse'),
+                  _shortcut(colors, '\u2192 / Page Down', 'Next verse'),
+                  _shortcut(colors, '\u2191 / \u2193', 'Cycle translation dropdown'),
+                  _shortcut(colors, 'Ctrl + \u2190 / Ctrl + \u2192', 'Cycle Strong\'s \u2192 All/OT/NT \u2192 translation'),
                 ],
                 colors,
                 isDark,
@@ -78,9 +76,9 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Songs',
                 [
-                  _shortcut('Enter', 'Fire current song slide'),
-                  _shortcut('\u2190 / Page Up', 'Previous slide'),
-                  _shortcut('\u2192 / Page Down', 'Next slide'),
+                  _shortcut(colors, 'Enter', 'Fire current song slide'),
+                  _shortcut(colors, '\u2190 / Page Up', 'Previous slide'),
+                  _shortcut(colors, '\u2192 / Page Down', 'Next slide'),
                 ],
                 colors,
                 isDark,
@@ -89,12 +87,14 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Display',
                 [
-                  _shortcut('F4', 'Toggle splash screen'),
-                  _shortcut('F5', 'Launch / focus projector window'),
-                  _shortcut('F6', 'Toggle live monitor preview'),
-                  _shortcut('Ctrl + \u23FB', 'Zoom image in'),
-                  _shortcut('Ctrl + \u2212', 'Zoom image out'),
-                  _shortcut('Ctrl + 0', 'Reset image zoom'),
+                  _shortcut(colors, 'F4', 'Toggle splash screen'),
+                  _shortcut(colors, 'Ctrl + C', 'Standby / back On Air (all tabs)'),
+                  _shortcut(colors, 'F5', 'Launch / focus projector window'),
+                  _shortcut(colors, 'F6', 'Toggle live monitor preview'),
+                  // U+23FB (⏻ power symbol) previously sat here where a
+                  // plus belonged — it rendered as a strange glyph.
+                  _shortcut(colors, 'Ctrl + + / Ctrl + -', 'Zoom image in / out'),
+                  _shortcut(colors, 'Ctrl + 0', 'Reset image zoom'),
                 ],
                 colors,
                 isDark,
@@ -103,17 +103,20 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'General',
                 [
-                  _shortcut('Ctrl + S', 'Open settings'),
+                  _shortcut(colors, 'Ctrl + Shift + /', 'Show this guide'),
+                  _shortcut(colors, 'Ctrl + S', 'Open settings'),
                   _shortcut(
+                    colors,
                     '\u2191 / \u2193 (Settings)',
                     'Move between setting rows',
                   ),
                   _shortcut(
+                    colors,
                     '\u2190 / \u2192 (Settings)',
                     'Change focused setting value',
                   ),
-                  _shortcut('Ctrl + M', 'Toggle AI microphone'),
-                  _shortcut('F12', 'Test snackbar notification'),
+                  _shortcut(colors, 'Ctrl + M', 'Toggle AI microphone'),
+                  _shortcut(colors, 'F12', 'Test snackbar notification'),
                 ],
                 colors,
                 isDark,
@@ -146,7 +149,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
         Text(
           title.toUpperCase(),
           style: OutfitStyle.get(
-            fontSize: 9,
+            fontSize: 10.5,
             fontWeight: FontWeight.bold,
             color: colors.primary,
             letterSpacing: 0.8,
@@ -158,25 +161,30 @@ class KeyboardShortcutGuide extends StatelessWidget {
     );
   }
 
-  Widget _shortcut(String keys, String description) {
+  Widget _shortcut(
+    RhemaColors colors,
+    String keys,
+    String description,
+  ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: const Color(0xFF1E293B),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.white.withAlpha(30), width: 0.6),
+              color: colors.surfaceVariant,
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(color: colors.border.withAlpha(110), width: 0.8),
             ),
             child: Text(
               keys,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-                fontFamily: 'monospace',
+              style: FiraCodeStyle.get(
+                // Key chips are the app-wide hint language — kept large and
+                // high-contrast so they read at a glance mid-service.
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: colors.foreground,
               ),
             ),
           ),
@@ -184,7 +192,11 @@ class KeyboardShortcutGuide extends StatelessWidget {
           Expanded(
             child: Text(
               description,
-              style: OutfitStyle.get(fontSize: 10.5, color: Colors.white70),
+              style: OutfitStyle.get(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: colors.textPrimary,
+              ),
             ),
           ),
         ],

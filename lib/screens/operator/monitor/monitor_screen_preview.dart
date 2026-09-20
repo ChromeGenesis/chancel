@@ -440,6 +440,7 @@ class MonitorScreenPreview extends StatelessWidget {
             emblemSize: 44,
             fullscreenPhoto: true,
             zoom: state.imageZoom,
+            animate: true,
           ),
         ),
         fill: true,

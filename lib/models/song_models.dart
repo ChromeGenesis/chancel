@@ -216,4 +216,27 @@ class LiveSongSlidePayload {
         slideIndex: json['slideIndex'] ?? 0,
         totalSlides: json['totalSlides'] ?? 1,
       );
+
+  /// Builds the payload for one slide (a section) of [song]. SSOT for every
+  /// site that projects a song slide (library double-tap, keyboard
+  /// advance/Enter, monitor decks, cue firing) so `slideIndex` keeps its
+  /// single meaning — the SECTION index within `song.sections` — and
+  /// `totalSlides` is always `sections.length`. Two call sites used to count
+  /// lyric LINES instead, so the projector's `3/52` pager jumped to `4/7` on
+  /// the first arrow-key advance of a cued song.
+  factory LiveSongSlidePayload.fromSection(
+    SongItem song,
+    SongSection section,
+    int sectionIndex,
+  ) {
+    return LiveSongSlidePayload(
+      songId: song.id,
+      songTitle: song.title,
+      songArtist: song.artist,
+      sectionName: section.name,
+      lines: section.lines,
+      slideIndex: sectionIndex,
+      totalSlides: song.sections.length,
+    );
+  }
 }

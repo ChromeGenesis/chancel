@@ -14,7 +14,14 @@ import 'service_plan_editor_modal.dart';
 class OrderOfServiceView extends StatefulWidget {
   final VoidCallback? onRefresh;
 
-  const OrderOfServiceView({super.key, this.onRefresh});
+  /// True while this workspace is the active center tab. The run-sheet's
+  /// Enter/Space/PageUp/PageDown bindings only bind while active — the view
+  /// stays alive inside the IndexedStack, and an always-bound Focus(autofocus)
+  /// used to steal primary focus so Enter in ANY workspace also fired the
+  /// selected schedule cue (the phantom "Live" badge).
+  final bool isActive;
+
+  const OrderOfServiceView({super.key, this.onRefresh, this.isActive = true});
 
   @override
   State<OrderOfServiceView> createState() => _OrderOfServiceViewState();
@@ -25,6 +32,18 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
 
   int _selectedCueIndex = 0;
+
+  // Rebind the (de)activation of the run-sheet shortcuts when the tab
+  // becomes active again — inactive tabs must never own Enter/Space.
+  @override
+  void didUpdateWidget(OrderOfServiceView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!oldWidget.isActive && widget.isActive && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
 
   // DisplayState signature covering what isCueLive reads. Sync notifications
   // that don't change it (video progress ticks, transport flags) no longer
@@ -119,7 +138,11 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
       builder: (ctx) => GlassModalShell(
         width: 400,
         maxHeight: 220,
-        icon: Icon(Icons.delete_outline, color: ctx.colors.roseDanger, size: 20),
+        icon: Icon(
+          Icons.delete_outline,
+          color: ctx.colors.roseDanger,
+          size: 20,
+        ),
         title: 'Delete Service Cue',
         subtitle: 'Are you sure you want to remove "${cue.title}"?',
         actions: [
@@ -146,10 +169,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         ],
         body: Text(
           'This will remove the item from the active service flow.',
-          style: OutfitStyle.get(
-            fontSize: 12,
-            color: ctx.colors.textSecondary,
-          ),
+          style: OutfitStyle.get(fontSize: 12, color: ctx.colors.textSecondary),
         ),
       ),
     );
@@ -161,7 +181,11 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
       builder: (ctx) => GlassModalShell(
         width: 420,
         maxHeight: 230,
-        icon: Icon(Icons.delete_sweep_outlined, color: ctx.colors.roseDanger, size: 20),
+        icon: Icon(
+          Icons.delete_sweep_outlined,
+          color: ctx.colors.roseDanger,
+          size: 20,
+        ),
         title: 'Delete Service Plan',
         subtitle: 'Are you sure you want to delete "${plan.title}"?',
         actions: [
@@ -188,10 +212,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         ],
         body: Text(
           'This will permanently delete this entire service plan and its run-sheet.',
-          style: OutfitStyle.get(
-            fontSize: 12,
-            color: ctx.colors.textSecondary,
-          ),
+          style: OutfitStyle.get(fontSize: 12, color: ctx.colors.textSecondary),
         ),
       ),
     );
@@ -246,11 +267,19 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
     final completedCount = plan?.completedCount ?? 0;
     final totalCount = cues.length;
 
-    return CallbackShortcuts(
+    // Shortcuts only bind while this workspace is active. Before the
+    // isActive gate, this Focus(autofocus: true) grabbed primary focus even
+    // while the tab sat hidden inside the IndexedStack — pressing Enter in
+    // the scriptures/songs workspace ALSO fired the selected schedule cue,
+    // flashing a phantom Live badge on it.
+    final content = CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyN, control: true): _openAddCueModal,
-        const SingleActivator(LogicalKeyboardKey.pageDown): () => _service.advanceCue(),
-        const SingleActivator(LogicalKeyboardKey.pageUp): () => _service.previousCue(),
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true):
+            _openAddCueModal,
+        const SingleActivator(LogicalKeyboardKey.pageDown): () =>
+            _service.advanceCue(),
+        const SingleActivator(LogicalKeyboardKey.pageUp): () =>
+            _service.previousCue(),
         const SingleActivator(LogicalKeyboardKey.enter): () {
           if (selectedCue != null) {
             _service.fireCue(selectedCue);
@@ -273,7 +302,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         },
       },
       child: Focus(
-        autofocus: true,
+        autofocus: widget.isActive,
         child: Column(
           children: [
             // ── Top Header Toolbar ──────────────────────────────────────────
@@ -301,7 +330,10 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                       child: GlassSelect<String>(
                         value: plan?.id ?? _service.plans.first.id,
                         items: _service.plans
-                            .map((p) => GlassSelectItem(value: p.id, label: p.title))
+                            .map(
+                              (p) =>
+                                  GlassSelectItem(value: p.id, label: p.title),
+                            )
                             .toList(),
                         onChanged: (id) {
                           if (id != null) _service.selectPlan(id);
@@ -350,7 +382,10 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
 
                   // Service Timeline Stats Badges
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: colors.surface.withAlpha(isDark ? 110 : 150),
                       borderRadius: BorderRadius.circular(8),
@@ -444,7 +479,10 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                   GlassButton(
                                     label: 'Add First Item',
                                     isPrimary: true,
-                                    icon: const Icon(Icons.add_rounded, size: 15),
+                                    icon: const Icon(
+                                      Icons.add_rounded,
+                                      size: 15,
+                                    ),
                                     onPressed: _openAddCueModal,
                                   ),
                                 ],
@@ -478,8 +516,11 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                               vertical: 2.5,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: colors.primary.withAlpha(isDark ? 35 : 25),
-                                              borderRadius: BorderRadius.circular(5),
+                                              color: colors.primary.withAlpha(
+                                                isDark ? 35 : 25,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
                                             ),
                                             child: Text(
                                               'Theme: ${plan!.theme}',
@@ -505,11 +546,18 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                     padding: const EdgeInsets.all(12),
                                     itemCount: cues.length,
                                     onReorderItem: (oldIndex, newIndex) =>
-                                        _service.reorderCues(oldIndex, newIndex),
+                                        _service.reorderCues(
+                                          oldIndex,
+                                          newIndex,
+                                        ),
                                     itemBuilder: (context, index) {
                                       final item = cues[index];
-                                      final isSelected = _selectedCueIndex == index;
-                                      final isLive = _service.isCueLive(item, _displaySync.state);
+                                      final isSelected =
+                                          _selectedCueIndex == index;
+                                      final isLive = _service.isCueLive(
+                                        item,
+                                        _displaySync.state,
+                                      );
 
                                       return ServiceCueCard(
                                         key: ValueKey(item.id),
@@ -518,15 +566,19 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                         isSelected: isSelected,
                                         isLive: isLive,
                                         onSelect: () {
-                                          setState(() => _selectedCueIndex = index);
+                                          setState(
+                                            () => _selectedCueIndex = index,
+                                          );
                                           _service.jumpToCue(index);
                                         },
                                         onDoubleTap: () {
-                                          setState(() => _selectedCueIndex = index);
+                                          setState(
+                                            () => _selectedCueIndex = index,
+                                          );
                                           _service.fireCue(item);
                                         },
-                                        onToggleCompleted: () =>
-                                            _service.toggleCueCompleted(item.id),
+                                        onToggleCompleted: () => _service
+                                            .toggleCueCompleted(item.id),
                                         onEdit: () => _openEditCueModal(item),
                                         onDelete: () => _confirmDeleteCue(item),
                                       );
@@ -542,7 +594,8 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                       cue: selectedCue,
                       cueIndex: _selectedCueIndex,
                       totalCues: cues.length,
-                      isLive: selectedCue != null &&
+                      isLive:
+                          selectedCue != null &&
                           _service.isCueLive(selectedCue, _displaySync.state),
                       onFireLive: () {
                         if (selectedCue != null) {
@@ -578,5 +631,10 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         ),
       ),
     );
+
+    // When inactive (hidden IndexedStack tab) the whole subtree is
+    // unfocusable, so Enter/Space/PageUp/PageDown fall through to the active
+    // workspace's handler and the run-sheet can never steal them.
+    return FocusScope(canRequestFocus: widget.isActive, child: content);
   }
 }

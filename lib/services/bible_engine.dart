@@ -206,7 +206,12 @@ class BibleEngine {
         .replaceAll(_reEditorialBraced, '')
         .replaceAllMapped(_reBracedExpansion, (m) => m.group(1) ?? '')
         .replaceAll(_reLooseBraces, '')
-        .replaceAll(_rePunctuationSpace, r'\1')
+        // BUGFIX: was replaceAll(_rePunctuationSpace, r'\1') — replaceAll
+        // does NOT expand group references, so every matched
+        // "<space><punct>" was being replaced by the LITERAL two characters
+        // backslash-1, corrupting verse text ("word ." → "word\1.") before
+        // it ever reached the search index or the projector.
+        .replaceAllMapped(_rePunctuationSpace, (m) => m.group(1)!)
         .replaceAll(_reMultiSpace, ' ')
         .trim();
   }

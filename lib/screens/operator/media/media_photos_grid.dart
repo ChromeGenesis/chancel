@@ -11,6 +11,9 @@ import '../../../widgets/glass_widgets.dart';
 
 import '../../../widgets/shared/schedule_drag_feedback.dart';
 
+/// Filename of a media path, separator-agnostic (Windows \\ and POSIX /).
+String mediaFileName(String path) => path.split(Platform.pathSeparator).last;
+
 /// Grid of saved photos with persistent library support. Tap to project full-screen.
 class MediaPhotosGrid extends StatefulWidget {
   final FocusNode? searchFocusNode;
@@ -68,20 +71,22 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
     if (_searchQuery.isNotEmpty) {
       final q = _searchQuery.toLowerCase();
-      photos = photos.where((p) {
-        final name = p.split(Platform.pathSeparator).last.toLowerCase();
-        return name.contains(q);
-      }).toList();
+      photos = photos
+          .where((p) => mediaFileName(p).toLowerCase().contains(q))
+          .toList();
     }
 
     if (_sortBy == 'oldest') {
       photos = photos.reversed.toList();
     } else if (_sortBy == 'name') {
-      photos.sort((a, b) {
-        final nameA = a.split(Platform.pathSeparator).last.toLowerCase();
-        final nameB = b.split(Platform.pathSeparator).last.toLowerCase();
-        return nameA.compareTo(nameB);
-      });
+      // Decorate–sort–undecorate: the comparator computed lowercased
+      // filenames (2 allocs) on every one of the O(n log n) comparisons.
+      final keys = <String, String>{
+        for (final p in photos) p: mediaFileName(p).toLowerCase(),
+      };
+      photos.sort(
+        (a, b) => keys[a]!.compareTo(keys[b]!),
+      );
     }
 
     return Column(
@@ -114,7 +119,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
                   itemCount: photos.length,
                   itemBuilder: (ctx, idx) {
                     final path = photos[idx];
-                    final fileName = path.split(Platform.pathSeparator).last;
+                    final fileName = mediaFileName(path);
                     final isLive =
                         state.isLive &&
                         !state.isClear &&
