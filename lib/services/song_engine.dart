@@ -186,56 +186,52 @@ class SongEngine {
         unawaited(SongSearchWorker.init(dbPath, _customSongs));
       }
 
-      _songMap.clear();
-
-      // 1. Add custom saved songs first so they appear at the top
-      for (final s in _customSongs) {
-        _songMap[s.id] = s;
-      }
-
-      // 2. Add defaults fallback
-      for (final s in defaultSongs) {
-        _songMap[s.id] = s;
-      }
-
       if (_db != null) {
-        // 3. Add bundled songs from SQLite SSOT. Row + lyric-JSON decoding
-        // runs in a one-shot background isolate — parsing 500 full lyric
-        // sets on the UI isolate stalled startup. SongItem is primitives +
+        // Bundled songs from SQLite SSOT. Row + lyric-JSON decoding runs
+        // in a one-shot background isolate — parsing 500 full lyric sets
+        // on the UI isolate stalled startup. SongItem is primitives +
         // lists, so results deep-copy back (a few MB, once).
         final dbPath = _dbPath;
-        if (dbPath == null) return;
-        try {
-          final bundled = await Isolate.run(
-            () => _queryBundledSongsInIsolate(dbPath),
-          );
-          for (final s in bundled) {
-            _songMap[s.id] = s;
-          }
-        } catch (e) {
-          // Isolate path failed (shouldn't happen) — correctness over perf:
-          // still load the library, just back on the UI thread.
-          Logger.error('Background bundled-song decode failed: $e');
-          for (final s in _queryBundledSongsOnConnection()) {
-            _songMap[s.id] = s;
+        List<SongItem> bundled = const [];
+        if (dbPath != null) {
+          try {
+            bundled = await Isolate.run(
+              () => _queryBundledSongsInIsolate(dbPath),
+            );
+          } catch (e) {
+            // Isolate path failed (shouldn't happen) — correctness over
+            // perf: still load the library, just back on the UI thread.
+            Logger.error('Background bundled-song decode failed: $e');
+            bundled = _queryBundledSongsOnConnection();
           }
         }
+        _rebuildIndex(bundled);
+      } else {
+        _rebuildIndex();
       }
-
-      _songs = _songMap.values.toList();
       _isLoaded = true;
     } catch (e) {
       Logger.error('Error loading songs SQLite database: $e');
-      _songMap.clear();
-      for (final s in _customSongs) {
-        _songMap[s.id] = s;
-      }
-      for (final s in defaultSongs) {
-        _songMap[s.id] = s;
-      }
-      _songs = _songMap.values.toList();
+      _rebuildIndex();
       _isLoaded = true;
     }
+  }
+
+  /// Rebuilds the id map + library list: custom saved songs first so they
+  /// appear at the top, then the offline default fallback, then [extra]
+  /// (bundled DB songs on the happy path).
+  void _rebuildIndex([List<SongItem> extra = const []]) {
+    _songMap.clear();
+    for (final s in _customSongs) {
+      _songMap[s.id] = s;
+    }
+    for (final s in defaultSongs) {
+      _songMap[s.id] = s;
+    }
+    for (final s in extra) {
+      _songMap[s.id] = s;
+    }
+    _songs = _songMap.values.toList();
   }
 
   Future<void> _initDatabase() async {
@@ -335,15 +331,20 @@ class SongEngine {
     }
   }
 
+  /// Shared row decoder for both bundled-song query paths below.
+  static List<SongItem> _decodeBundledSongs(ResultSet rows) =>
+      rows.map(SongItem.fromDbRow).toList();
+
   /// Decodes bundled song rows (full lyric JSON) off the UI isolate. Opens
   /// its own read-only connection, mirroring the bible engine's index build.
   static List<SongItem> _queryBundledSongsInIsolate(String dbPath) {
     final db = sqlite3.open(dbPath, mode: OpenMode.readOnly);
     try {
-      final ResultSet result = db.select(
-        'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+      return _decodeBundledSongs(
+        db.select(
+          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+        ),
       );
-      return result.map((row) => SongItem.fromDbRow(row)).toList();
     } finally {
       db.close();
     }
@@ -353,11 +354,12 @@ class SongEngine {
   List<SongItem> _queryBundledSongsOnConnection() {
     if (_db == null) return [];
     try {
-      final ResultSet result = _db!.select(
-        'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
-        [],
+      return _decodeBundledSongs(
+        _db!.select(
+          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+          [],
+        ),
       );
-      return result.map((row) => SongItem.fromDbRow(row)).toList();
     } catch (e) {
       Logger.error('Error querying bundled songs: $e');
       return [];
@@ -531,6 +533,32 @@ class SongEngine {
     SongSearchWorker.recordUsage(songId);
   }
 
+  /// Single SSOT write of one custom song row into worship_songs.db,
+  /// shared by [addSong] and [updateCustomSong].
+  void _persistCustomSongRow(SongItem song, int now) {
+    if (_db == null) return;
+    try {
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+      stmt.execute([
+        song.id,
+        song.title,
+        song.artist,
+        song.key,
+        song.ccli,
+        song.category,
+        json.encode(song.sections.map((s) => s.toJson()).toList()),
+        now,
+        now,
+      ]);
+      stmt.close();
+    } catch (e) {
+      Logger.error('Error saving custom song to worship_songs.db: $e');
+    }
+  }
+
   SongItem addSong({
     required String title,
     required String artist,
@@ -538,7 +566,7 @@ class SongEngine {
     String key = 'C',
     String category = 'Custom',
   }) {
-    final sections = _parseLyricsToSections(lyrics);
+    final sections = parseLyricsToSections(lyrics);
     final now = DateTime.now().millisecondsSinceEpoch;
     final newSong = SongItem(
       id: 'song-custom-$now',
@@ -552,28 +580,7 @@ class SongEngine {
     _songs.insert(0, newSong);
     _songMap[newSong.id] = newSong;
 
-    if (_db != null) {
-      try {
-        final stmt = _db!.prepare('''
-          INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-        ''');
-        stmt.execute([
-          newSong.id,
-          newSong.title,
-          newSong.artist,
-          newSong.key,
-          newSong.ccli,
-          newSong.category,
-          json.encode(newSong.sections.map((s) => s.toJson()).toList()),
-          now,
-          now,
-        ]);
-        stmt.close();
-      } catch (e) {
-        Logger.error('Error saving custom song to worship_songs.db: $e');
-      }
-    }
+    _persistCustomSongRow(newSong, now);
 
     // Single SSOT write (worship_songs.db above); the worker gets a one-song
     // delta instead of a full custom-library reserialize.
@@ -589,7 +596,7 @@ class SongEngine {
     String key = 'C',
     String category = 'Custom',
   }) {
-    final sections = _parseLyricsToSections(lyrics);
+    final sections = parseLyricsToSections(lyrics);
     final now = DateTime.now().millisecondsSinceEpoch;
     final updated = SongItem(
       id: id,
@@ -616,28 +623,7 @@ class SongEngine {
 
     _songMap[id] = updated;
 
-    if (_db != null) {
-      try {
-        final stmt = _db!.prepare('''
-          INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-        ''');
-        stmt.execute([
-          updated.id,
-          updated.title,
-          updated.artist,
-          updated.key,
-          updated.ccli,
-          updated.category,
-          json.encode(updated.sections.map((s) => s.toJson()).toList()),
-          now,
-          now,
-        ]);
-        stmt.close();
-      } catch (e) {
-        Logger.error('Error updating custom song in worship_songs.db: $e');
-      }
-    }
+    _persistCustomSongRow(updated, now);
 
     // Single SSOT write (worship_songs.db above); one-song delta to worker.
     SongSearchWorker.upsertCustomSong(updated);
@@ -736,9 +722,6 @@ class SongEngine {
         })
         .join(' ');
   }
-
-  List<SongSection> _parseLyricsToSections(String lyrics) =>
-      parseLyricsToSections(lyrics);
 
   static final List<SongItem> defaultSongs = [
     SongItem(
