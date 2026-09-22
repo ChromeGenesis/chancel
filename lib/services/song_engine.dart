@@ -9,7 +9,6 @@ import 'app_assets.dart';
 import '../models/models.dart';
 import 'artist_directory.dart';
 import 'database/app_database.dart';
-import 'database/database_seeder.dart';
 import 'database/efik_ibibio_songs.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
@@ -182,6 +181,13 @@ class SongEngine {
   }
 
   SongEngine._() {
+    // Offline bootstrap before loadSongsAsync finishes: the two default
+    // hymns below exist ONLY here — they are not in the bundled DB's
+    // `songs` table (checked 2026-09-22; the DB ships 4 other Amazing
+    // Grace renditions). They vanish from the library once the SQLite
+    // load replaces [_songs], which is intended: the bundled library is
+    // the real content. If you ever want these shipped permanently, add
+    // them to the asset DB per AGENTS.md §2 instead of growing this list.
     for (final s in defaultSongs) {
       _songMap[s.id] = s;
     }
@@ -290,14 +296,12 @@ class SongEngine {
   }
 
   /// Rebuilds the id map + library list: custom saved songs first so they
-  /// appear at the top, then the offline default fallback, then [extra]
-  /// (bundled DB songs on the happy path).
+  /// appear at the top, then [extra] (bundled DB songs on the happy path).
+  /// Note: [defaultSongs] is deliberately NOT merged post-load — the
+  /// bundled DB is the library's content SSOT once it's loaded.
   void _rebuildIndex([List<SongItem> extra = const []]) {
     _songMap.clear();
     for (final s in _customSongs) {
-      _songMap[s.id] = s;
-    }
-    for (final s in defaultSongs) {
       _songMap[s.id] = s;
     }
     for (final s in extra) {
@@ -769,7 +773,12 @@ class SongEngine {
       if (fromAppDb.isNotEmpty) return fromAppDb;
     } catch (_) {}
 
-    return DatabaseSeeder.defaultCustomSongs;
+    // No custom songs anywhere (worship DB, app DB): an empty library is
+    // the correct state. The old DatabaseSeeder.defaultCustomSongs sample
+    // template was a placeholder, not content — it leaked a fake
+    // "Sample Song Template" into the Custom tab whenever real sources
+    // were empty.
+    return const [];
   }
 
   bool isCustomSong(String songId) {
