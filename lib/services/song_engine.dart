@@ -7,8 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'app_assets.dart';
 import '../models/models.dart';
+import 'artist_directory.dart';
 import 'database/app_database.dart';
 import 'database/database_seeder.dart';
+import 'database/efik_ibibio_songs.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
 import 'song_search_ranker.dart';
@@ -20,7 +22,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  static const int _kWorshipSongsDbVersion = 8;
+  /// v9: clobber local copy so existing installs pick up the refreshed
+  /// bundled library; the Efik/Ibibio pack re-seeds itself after the copy.
+  static const int _kWorshipSongsDbVersion = 9;
 
   Database? _db;
   String? _dbPath;
@@ -47,6 +51,19 @@ class SongEngine {
       _songsViewSource = _songs;
     }
     return _songsView!;
+  }
+
+  /// Test hook: replaces the in-memory library without touching SQLite so
+  /// unit tests can exercise search/filter paths (title index and songs view
+  /// rebuild lazily on next access, exactly like after loadSongsAsync).
+  void debugSetSongs(List<SongItem> songs) {
+    _songs = List.of(songs);
+    _songMap.clear();
+    for (final s in _songs) {
+      _songMap[s.id] = s;
+    }
+    _titleIndexSource = null;
+    _songsViewSource = null;
   }
 
   void _ensureTitleIndex() {
@@ -214,6 +231,61 @@ class SongEngine {
       Logger.error('Error loading songs SQLite database: $e');
       _rebuildIndex();
       _isLoaded = true;
+    }
+  }
+
+  /// One-time seed of the curated Efik/Ibibio pack into custom_songs.
+  /// Idempotent: keyed on the first pack id, so existing installs pick the
+  /// pack up on next launch and re-seeds are no-ops. Runs on the main
+  /// isolate AFTER load (21 rows via prepared statement — sub-millisecond).
+  void _ensureEfikSongsSeeded() {
+    if (_db == null) return;
+    try {
+      final marker = _db!.select(
+        "SELECT 1 FROM custom_songs WHERE id = 'song-custom-efik-sosongo' LIMIT 1;",
+      );
+      if (marker.isNotEmpty) return;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stmt = _db!.prepare('''
+        INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+      ''');
+      try {
+        _db!.execute('BEGIN TRANSACTION;');
+        for (final song in kEfikIbibioSongs) {
+          stmt.execute([
+            song.id,
+            song.title,
+            song.artist,
+            song.key,
+            song.ccli,
+            song.category,
+            json.encode(song.sections.map((s) => s.toJson()).toList()),
+            now,
+            now,
+          ]);
+        }
+        _db!.execute('COMMIT;');
+      } catch (_) {
+        try {
+          _db!.execute('ROLLBACK;');
+        } catch (_) {}
+        rethrow;
+      } finally {
+        stmt.close();
+      }
+      // Mirror into the in-memory library so the pack is visible this
+      // session without a restart.
+      for (final song in kEfikIbibioSongs) {
+        if (!_customSongs.any((s) => s.id == song.id)) {
+          _customSongs.add(song);
+        }
+      }
+      Logger.info(
+        'SongEngine: Seeded ${kEfikIbibioSongs.length} Efik/Ibibio songs.',
+      );
+    } catch (e) {
+      Logger.error('Error seeding Efik/Ibibio songs: $e');
     }
   }
 
@@ -408,6 +480,7 @@ class SongEngine {
         }
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
+        _ensureEfikSongsSeeded();
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {
@@ -487,6 +560,17 @@ class SongEngine {
   Future<List<SongItem>> searchSongsAsync(
     String query, {
     String filter = 'all',
+
+    /// Folded artist match keys (see [ArtistDirectory.foldArtist]) the
+    /// results must credit; empty set = no artist filter. Applied as a
+    /// post-filter on the ranked result lists — ranked output is small, so
+    /// no FTS/schema changes are needed.
+    Set<String> artistKeys = const {},
+
+    /// Folded language match keys; empty set = no language filter. Language
+    /// is derived from artist/category text (see ArtistDirectory
+    /// _languageMarkers) — no DB column involved.
+    Set<String> languageKeys = const {},
   }) async {
     final clean = query.trim();
     if (!SongSearchWorker.isReady) {
@@ -503,27 +587,52 @@ class SongEngine {
       final workerResults = await SongSearchWorker.searchSongs(
         query: clean,
         filter: filter,
+        artistKeys: artistKeys,
+        languageKeys: languageKeys,
       );
       if (workerResults != null) return workerResults;
     }
-    return searchSongs(clean, filter: filter);
+    return searchSongs(
+      clean,
+      filter: filter,
+      artistKeys: artistKeys,
+      languageKeys: languageKeys,
+    );
   }
 
-  /// Lightning-fast full-text search across Title, Artist, and full Lyrics
-  List<SongItem> searchSongs(String query, {String filter = 'all'}) {
+  /// Lightning-fast full-text search across Title, Artist, and full Lyrics.
+  /// [artistKeys] (folded keys per [ArtistDirectory.foldArtist]; empty = no
+  /// filter) intersects the results with songs crediting any listed artist.
+  /// [languageKeys] intersects with derived-language membership.
+  List<SongItem> searchSongs(
+    String query, {
+    String filter = 'all',
+    Set<String> artistKeys = const {},
+    Set<String> languageKeys = const {},
+  }) {
     final clean = query.trim();
+    bool combined(SongItem s) =>
+        ArtistDirectory.songMatchesArtists(s, artistKeys) &&
+        ArtistDirectory.songMatchesLanguages(s, languageKeys);
 
     if (filter == 'custom') {
-      if (clean.isEmpty) return List.from(_customSongs);
+      if (clean.isEmpty) {
+        return (artistKeys.isEmpty && languageKeys.isEmpty)
+            ? List.from(_customSongs)
+            : _customSongs.where(combined).toList();
+      }
       return SongSearchRanker.rankSongs(
-        _customSongs,
+        _customSongs.where(combined).toList(),
         clean,
         usage: _usageCounts,
       );
     }
 
     if (clean.isEmpty) {
-      return _unmodifiableSongsView();
+      if (artistKeys.isEmpty && languageKeys.isEmpty) {
+        return _unmodifiableSongsView();
+      }
+      return _unmodifiableSongsView().where(combined).toList();
     }
 
     final qPrep = SongSearchRanker.prepareQuery(clean);
@@ -584,8 +693,10 @@ class SongEngine {
       }
     }
 
-    // 3. Fallback check on in-memory default songs if needed
-    for (final s in defaultSongs) {
+    // 3. Fallback check on the in-memory library (defaults + customs +
+    // extras) — catches matches SQL missed without re-decoding rows. The
+    // matchedIds set dedupes against the FTS/custom candidates above.
+    for (final s in _songs) {
       if (!matchedIds.contains(s.id)) {
         final score = SongSearchRanker.scoreSong(
           title: s.title,
@@ -603,7 +714,9 @@ class SongEngine {
     }
 
     // 4. Rank all candidate matches with Title > Artist > Lyrics precedence
-    return SongSearchRanker.rankSongs(candidates, clean, usage: _usageCounts);
+    final ranked = SongSearchRanker.rankSongs(candidates, clean, usage: _usageCounts);
+    if (artistKeys.isEmpty && languageKeys.isEmpty) return ranked;
+    return ranked.where(combined).toList();
   }
 
   /// Pure custom_songs query + decode (no heal logic) so the normal load

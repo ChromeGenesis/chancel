@@ -8,6 +8,7 @@ import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
 import 'settings_general_section.dart';
 import 'settings_speech_section.dart';
+import 'settings_scroll_column.dart';
 
 class SettingsModal extends StatefulWidget {
   final ValueChanged<List<String>>? onSaved;
@@ -175,7 +176,7 @@ class _SettingsModalState extends State<SettingsModal> {
       onChanged: () => setState(() {}),
       child: GlassModalShell(
         width: 640,
-        maxHeight: 640,
+        maxHeight: 720,
         icon: Icon(Icons.tune, color: colors.goldPrimary, size: 20),
         title: 'Sanctuary Settings & AI Config',
         subtitle:
@@ -198,51 +199,46 @@ class _SettingsModalState extends State<SettingsModal> {
           children: [
             // Left Column
             Expanded(
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SettingsAppearanceSection(
-                        selectedThemeMode: _selectedThemeMode,
-                        onThemeModeChanged: (mode) {
-                          setState(() => _selectedThemeMode = mode);
-                          AppThemeService.instance.setThemeMode(mode);
-                        },
-                        selectedAccent: _selectedAccent,
-                        onAccentChanged: (preset) {
-                          setState(() => _selectedAccent = preset);
-                          AppThemeService.instance.setAccent(preset);
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      SettingsSpeechSection(
-                        keyController: _keyController,
-                        hypothesisThreshold: _hypothesisThreshold,
-                        onThresholdChanged: (v) =>
-                            setState(() => _hypothesisThreshold = v),
-                      ),
-                      const SizedBox(height: 14),
-                      SettingsGeneralSection(
-                        defaultTranslation: _defaultTranslation,
-                        searchTranslation: _searchTranslation,
-                        translations: _translations,
-                        onTranslationChanged: (v) {
-                          if (v != null) {
-                            setState(() => _defaultTranslation = v);
-                          }
-                        },
-                        onSearchTranslationChanged: (v) {
-                          if (v != null) {
-                            setState(() => _searchTranslation = v);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
+              child: SettingsScrollColumn(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SettingsAppearanceSection(
+                      selectedThemeMode: _selectedThemeMode,
+                      onThemeModeChanged: (mode) {
+                        setState(() => _selectedThemeMode = mode);
+                        AppThemeService.instance.setThemeMode(mode);
+                      },
+                      selectedAccent: _selectedAccent,
+                      onAccentChanged: (preset) {
+                        setState(() => _selectedAccent = preset);
+                        AppThemeService.instance.setAccent(preset);
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    SettingsSpeechSection(
+                      keyController: _keyController,
+                      hypothesisThreshold: _hypothesisThreshold,
+                      onThresholdChanged: (v) =>
+                          setState(() => _hypothesisThreshold = v),
+                    ),
+                    const SizedBox(height: 14),
+                    SettingsGeneralSection(
+                      defaultTranslation: _defaultTranslation,
+                      searchTranslation: _searchTranslation,
+                      translations: _translations,
+                      onTranslationChanged: (v) {
+                        if (v != null) {
+                          setState(() => _defaultTranslation = v);
+                        }
+                      },
+                      onSearchTranslationChanged: (v) {
+                        if (v != null) {
+                          setState(() => _searchTranslation = v);
+                        }
+                      },
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -252,21 +248,16 @@ class _SettingsModalState extends State<SettingsModal> {
 
             // Right Column
             Expanded(
-              child: ScrollConfiguration(
-                behavior: ScrollConfiguration.of(
-                  context,
-                ).copyWith(scrollbars: false),
-                child: SingleChildScrollView(
-                  child: CorrectionSettingsSection(
-                    correctionEnabled: _correctionEnabled,
-                    onCorrectionEnabledChanged: (v) =>
-                        setState(() => _correctionEnabled = v),
-                    keyController: _correctionKeyController,
-                    provider: _correctionProvider,
-                    onProviderChanged: _onProviderChanged,
-                    modelController: _correctionModelController,
-                    baseUrlController: _correctionBaseUrlController,
-                  ),
+              child: SettingsScrollColumn(
+                child: CorrectionSettingsSection(
+                  correctionEnabled: _correctionEnabled,
+                  onCorrectionEnabledChanged: (v) =>
+                      setState(() => _correctionEnabled = v),
+                  keyController: _correctionKeyController,
+                  provider: _correctionProvider,
+                  onProviderChanged: _onProviderChanged,
+                  modelController: _correctionModelController,
+                  baseUrlController: _correctionBaseUrlController,
                 ),
               ),
             ),

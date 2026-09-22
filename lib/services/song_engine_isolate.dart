@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
+import 'artist_directory.dart';
 import 'isolate_worker.dart';
 import 'logger.dart';
 import 'song_search_ranker.dart';
@@ -249,13 +250,23 @@ class SongSearchWorker {
     _worker.sendMessage({'type': 'reopen_db', 'dbPath': dbPath});
   }
 
-  /// Performs async song search in background isolate.
+  /// Performs async song search in background isolate. [artistKeys] /
+  /// [languageKeys] are folded match keys (see [ArtistDirectory]); empty
+  /// sets = no filter.
   static Future<List<SongItem>?> searchSongs({
     required String query,
     required String filter,
+    Set<String> artistKeys = const {},
+    Set<String> languageKeys = const {},
   }) async {
     return _worker.sendRequest(
-      message: {'type': 'search_songs', 'query': query, 'filter': filter},
+      message: {
+        'type': 'search_songs',
+        'query': query,
+        'filter': filter,
+        'artistKeys': artistKeys.toList(),
+        'languageKeys': languageKeys.toList(),
+      },
     );
   }
 
@@ -405,17 +416,29 @@ class SongSearchWorker {
         final id = message['id'] as int;
         final query = (message['query'] as String? ?? '').trim();
         final filter = message['filter'] as String? ?? 'all';
+        final rawKeys = message['artistKeys'] as List<dynamic>? ?? const [];
+        final artistKeys = {
+          for (final k in rawKeys) k as String,
+        };
+        final rawLangKeys = message['languageKeys'] as List<dynamic>? ?? const [];
+        final languageKeys = {
+          for (final k in rawLangKeys) k as String,
+        };
 
         try {
+          bool passes(SongItem s) =>
+              ArtistDirectory.songMatchesArtists(s, artistKeys) &&
+              ArtistDirectory.songMatchesLanguages(s, languageKeys);
+
           if (filter == 'custom') {
             if (query.isEmpty) {
               replyPort?.send({
                 'id': id,
-                'results': customSongs.map(songToWire).toList(),
+                'results': customSongs.where(passes).map(songToWire).toList(),
               });
             } else {
               final ranked = SongSearchRanker.rankSongs(
-                customSongs,
+                customSongs.where(passes).toList(),
                 query,
                 usage: usageCounts,
               );
@@ -509,9 +532,22 @@ class SongSearchWorker {
             qPrep: qPrep,
             cap: kMaxReRankedRows,
           );
+          // Artist filter applies to both the ranked head and the raw FTS
+          // tail (the tail skipped re-ranking, so filter it by the same
+          // predicate before it reaches the UI).
+          final headFiltered = (artistKeys.isEmpty && languageKeys.isEmpty)
+              ? ranked
+              : ranked.where(passes).toList();
+          final tailFiltered = (artistKeys.isEmpty && languageKeys.isEmpty)
+              ? tailWire
+              : tailWire
+                    .where(
+                      (w) => passes(SongItem.fromDbRow(w)),
+                    )
+                    .toList();
           replyPort?.send({
             'id': id,
-            'results': [...ranked.map(songToWire), ...tailWire],
+            'results': [...headFiltered.map(songToWire), ...tailFiltered],
           });
         } catch (e) {
           replyPort?.send({'id': id, 'error': '$e'});

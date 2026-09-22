@@ -674,6 +674,27 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       return true;
     }
 
+    // Song-library filter shortcuts (only meaningful on the Songs tab):
+    // Ctrl+Y artist filter popover, Ctrl+G language filter popover,
+    // Ctrl+L clear all filters. Grouped with Ctrl+F as one-letter mnemonics
+    // so the operator never touches the mouse mid-service.
+    if (HardwareKeyboard.instance.isControlPressed &&
+        _activeTab == OperatorWorkspace.songs) {
+      final songsView = _songsViewKey.currentState;
+      if (event.logicalKey == LogicalKeyboardKey.keyY) {
+        songsView?.openArtistFilter();
+        return true;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyG) {
+        songsView?.openLanguageFilter();
+        return true;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyL) {
+        songsView?.clearAllFilters();
+        return true;
+      }
+    }
+
     if (event.logicalKey == LogicalKeyboardKey.keyM &&
         HardwareKeyboard.instance.isControlPressed) {
       _toggleListening();

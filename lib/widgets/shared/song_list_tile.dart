@@ -5,6 +5,7 @@ import 'highlighted_text.dart';
 import 'text_style_cache.dart';
 
 import '../../models/models.dart';
+import '../../services/artist_directory.dart';
 import '../../services/song_search_ranker.dart';
 import '../../services/theme_service.dart';
 
@@ -20,6 +21,9 @@ class SongListTile extends StatefulWidget {
   final LyricMatchResult? lyricMatch;
   final VoidCallback onTap;
   final VoidCallback? onDoubleTap;
+
+  /// Shows "Filter by `artist`" in the context menu. Null hides the entry.
+  final VoidCallback? onFilterArtist;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -31,6 +35,7 @@ class SongListTile extends StatefulWidget {
     this.lyricMatch,
     required this.onTap,
     this.onDoubleTap,
+    this.onFilterArtist,
     this.onEdit,
     this.onDelete,
   });
@@ -60,6 +65,12 @@ class _SongListTileState extends State<SongListTile> {
       context: context,
       globalPos: globalPos,
       items: [
+        if (widget.onFilterArtist != null)
+          GlassContextMenuItem(
+            value: 'filter_artist',
+            label: 'Filter by ${_primaryArtistLabel()}',
+            icon: Icons.filter_alt_outlined,
+          ),
         if (widget.onEdit != null)
           const GlassContextMenuItem(
             value: 'edit',
@@ -76,11 +87,20 @@ class _SongListTileState extends State<SongListTile> {
       ],
     );
 
-    if (selected == 'edit') {
+    if (selected == 'filter_artist') {
+      widget.onFilterArtist?.call();
+    } else if (selected == 'edit') {
       widget.onEdit?.call();
     } else if (selected == 'delete') {
       widget.onDelete?.call();
     }
+  }
+
+  /// First credited artist from the song's raw artist string, used for the
+  /// context-menu label ("Filter by Frank Edwards").
+  String _primaryArtistLabel() {
+    final tokens = ArtistDirectory.splitArtists(widget.song.artist);
+    return tokens.isEmpty ? widget.song.artist : tokens.first;
   }
 
   @override
@@ -112,7 +132,9 @@ class _SongListTileState extends State<SongListTile> {
           borderRadius: BorderRadius.circular(10),
           onTap: _handleTap,
           onSecondaryTapDown: (details) {
-            if (widget.onEdit != null || widget.onDelete != null) {
+            if (widget.onEdit != null ||
+                widget.onDelete != null ||
+                widget.onFilterArtist != null) {
               _showContextMenu(context, details.globalPosition);
             }
           },

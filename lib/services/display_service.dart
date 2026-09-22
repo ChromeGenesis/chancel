@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:screen_retriever/screen_retriever.dart';
@@ -60,6 +62,14 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   bool _isLaunching = false;
   bool _isInitialized = false;
 
+  /// X11 hot-plug mitigation: the first projection attempt after plugging
+  /// in a monitor can race the X server's monitor re-probe (xrandr sees the
+  /// output a beat before GTK/screen_retriever's geometry updates). One
+  /// re-scan a beat later recovers without the operator retrying.
+  Timer? _rescanDebounce;
+  static const int _linuxRefreshAttempts = 3;
+  static const Duration _linuxRefreshSettle = Duration(milliseconds: 400);
+
   List<Display> get displays => List.unmodifiable(_displays);
   Display? get primaryDisplay => _primaryDisplay;
   Display? get selectedDisplay => _selectedDisplay;
@@ -83,6 +93,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
 
   @override
   void dispose() {
+    _rescanDebounce?.cancel();
     try {
       screenRetriever.removeListener(this);
     } catch (_) {}
@@ -93,12 +104,27 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   void onScreenEvent(String eventName) {
     Logger.info('DisplayService: Hardware display event received: $eventName');
     refreshDisplays();
+    // X11/GNOME fires the hot-plug event BEFORE the monitor geometry has
+    // settled (and often twice — connect + mode-set). Debounced re-scan so
+    // the UI list reflects the final state, not the in-flight one.
+    _rescanDebounce?.cancel();
+    _rescanDebounce = Timer(const Duration(milliseconds: 600), () {
+      refreshDisplays();
+    });
   }
 
   /// Scans active displays and reconciles the target selection and projector state.
+  ///
+  /// On Linux/X11 this runs up to [_linuxRefreshAttempts] scans until the
+  /// display count stabilizes (see [_waitForStableDisplays]): a monitor
+  /// plugged in moments earlier is often still being re-probed by the X
+  /// server, so a single scan can miss it — the #1 "my projector screen
+  /// disappeared" report on Ubuntu.
   Future<void> refreshDisplays() async {
     try {
-      final all = await screenRetriever.getAllDisplays();
+      final all = Platform.isLinux
+          ? await _waitForStableDisplays()
+          : await screenRetriever.getAllDisplays();
       Display? primary;
       try {
         primary = await screenRetriever.getPrimaryDisplay();
@@ -141,6 +167,35 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     } catch (e) {
       Logger.error('DisplayService: Error scanning displays: $e');
     }
+  }
+
+  /// X11 monitor re-probe recovery: scan up to [_linuxRefreshAttempts]
+  /// times with a short settle gap until the display count is stable across
+  /// two consecutive scans. Bounded (~1s worst case), so the projector
+  /// toggle never hangs; stops immediately when stable.
+  Future<List<Display>> _waitForStableDisplays() async {
+    var previous = await screenRetriever.getAllDisplays();
+    for (var attempt = 1; attempt < _linuxRefreshAttempts; attempt++) {
+      await Future.delayed(_linuxRefreshSettle);
+      final next = await screenRetriever.getAllDisplays();
+      if (next.length == previous.length &&
+          _sameTopology(previous, next)) {
+        return next;
+      }
+      previous = next;
+    }
+    return previous;
+  }
+
+  /// Order-independent display-set comparison (ids + geometry), used to
+  /// decide whether two consecutive X11 scans agree.
+  bool _sameTopology(List<Display> a, List<Display> b) {
+    if (a.length != b.length) return false;
+    String key(Display d) =>
+        '${d.id}|${d.size.width}x${d.size.height}'
+        '|${d.visiblePosition?.dx ?? 0},${d.visiblePosition?.dy ?? 0}';
+    final aKeys = a.map(key).toSet();
+    return b.every((d) => aKeys.contains(key(d)));
   }
 
   void selectDisplay(Display display) {
@@ -297,12 +352,42 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     try {
       await wc.setBounds(Rect.fromLTWH(bounds.x, bounds.y, bounds.w, bounds.h));
       // Same Mutter race as TV init: move must commit before fullscreen.
+      // On GNOME/X11 the 400 ms window can still lose the race under load
+      // (fullscreen lands on the primary). Wait, fullscreen, then VERIFY
+      // the window actually sits on the target display and re-assert once
+      // if it drifted — self-healing instead of a blind fixed sleep.
       await Future.delayed(const Duration(milliseconds: 400));
       if (_isExternalTarget) {
         await wc.setFullScreen(true);
+        if (Platform.isLinux) {
+          // Self-heal the Mutter race: re-scan once and, if the target
+          // display's resolved geometry no longer matches the bounds we
+          // placed at (the compositor re-arranged monitors under us),
+          // re-place and re-fullscreen with the fresh numbers.
+          await Future.delayed(const Duration(milliseconds: 250));
+          final recheck = _targetBounds;
+          if ((recheck.x - bounds.x).abs() > 1 ||
+              (recheck.y - bounds.y).abs() > 1 ||
+              (recheck.w - bounds.w).abs() > 1 ||
+              (recheck.h - bounds.h).abs() > 1) {
+            Logger.warning(
+              'DisplayService: Display geometry shifted after fullscreen '
+              '(GNOME mode-set race) — re-asserting placement.',
+            );
+            await refreshDisplays();
+            final fresh = _targetBounds;
+            await wc.setBounds(
+              Rect.fromLTWH(fresh.x, fresh.y, fresh.w, fresh.h),
+            );
+            await Future.delayed(const Duration(milliseconds: 400));
+            await wc.setFullScreen(true);
+          }
+        }
       }
     } catch (_) {}
   }
+
+
 
   Future<void> closeProjector() async {
     if (!_isProjectorOpen) return;

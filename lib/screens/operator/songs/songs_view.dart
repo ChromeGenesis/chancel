@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../../../models/models.dart';
+import '../../../services/artist_directory.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/song_search_ranker.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/songs/artist_filter_popover.dart';
 import '../../../widgets/songs/new_song_modal.dart';
 import 'song_sections_pane.dart';
 
@@ -34,6 +36,9 @@ class SongsViewState extends State<SongsView> {
   final ScrollController _listController = ScrollController();
   final Map<int, GlobalKey> _tileKeys = {};
 
+  /// Anchor for the artist-filter popover (the funnel icon button).
+  final GlobalKey _filterButtonKey = GlobalKey();
+
   // Precomputed lyric-match rows per search batch (#27): each visible tile
   // reads its match from here instead of walking every section/line per
   // rebuild on the UI thread.
@@ -50,12 +55,160 @@ class SongsViewState extends State<SongsView> {
   List<SongItem> _filteredSongs = [];
   int _filterSeq = 0;
 
+  // --- Artist filter state (see artist-filter plan) ---
+  /// Folded artist match keys currently active as filters.
+  final Set<String> _activeArtistKeys = {};
+
+  /// Distinct-artist directory, cached on the library list identity (same
+  /// pattern as SongEngine's title index) so it rebuilds only on library
+  /// change, not per rebuild.
+  List<ArtistEntry>? _artistDirectory;
+  List<SongItem>? _artistDirectorySource;
+
+  /// Dominant-artist suggestion chip for the current text search
+  /// ("Only Frank Edwards (12) →"); null when no suggestion applies.
+  ({String name, String matchKey, int count})? _suggestedArtist;
+
+  List<ArtistEntry> _getArtistDirectory() {
+    final source = _songEngine.songs;
+    if (!identical(_artistDirectorySource, source)) {
+      _artistDirectory = ArtistDirectory.buildDirectory([
+        ...source,
+        ..._songEngine.customSongs,
+      ]);
+      _artistDirectorySource = source;
+    }
+    return _artistDirectory!;
+  }
+
+  void _toggleArtistFilter(String matchKey) {
+    setState(() {
+      if (!_activeArtistKeys.remove(matchKey)) {
+        _activeArtistKeys.add(matchKey);
+      }
+      _suggestedArtist = null;
+    });
+    _filterSongs();
+  }
+
+  void _clearArtistFilters() {
+    if (_activeArtistKeys.isEmpty) return;
+    setState(() {
+      _activeArtistKeys.clear();
+      _suggestedArtist = null;
+    });
+    _filterSongs();
+  }
+
+  void _showArtistFilterPopover() {
+    final box = _filterButtonKey.currentContext?.findRenderObject();
+    final anchor = box is RenderBox && box.attached
+        ? box.localToGlobal(Offset.zero)
+        : Offset.zero;
+    showArtistFilterPopover(
+      context,
+      artists: _getArtistDirectory(),
+      selectedKeys: _activeArtistKeys,
+      onToggle: _toggleArtistFilter,
+      onClearAll: _clearArtistFilters,
+      anchorOffset: anchor,
+    );
+  }
+
+  // --- Language filter state (same mechanics as artist filter) ---
+  final Set<String> _activeLanguageKeys = {};
+
+  void _toggleLanguageFilter(String matchKey) {
+    setState(() {
+      if (!_activeLanguageKeys.remove(matchKey)) {
+        _activeLanguageKeys.add(matchKey);
+      }
+      _suggestedArtist = null;
+    });
+    _filterSongs();
+  }
+
+  void _clearLanguageFilters() {
+    if (_activeLanguageKeys.isEmpty) return;
+    setState(() => _activeLanguageKeys.clear());
+    _filterSongs();
+  }
+
+  void _showLanguageFilterPopover() {
+    final box = _filterButtonKey.currentContext?.findRenderObject();
+    final anchor = box is RenderBox && box.attached
+        ? box.localToGlobal(Offset.zero)
+        : Offset.zero;
+    showArtistFilterPopover(
+      context,
+      artists: ArtistDirectory.buildLanguageDirectory([
+        ..._songEngine.songs,
+        ..._songEngine.customSongs,
+      ]),
+      selectedKeys: _activeLanguageKeys,
+      onToggle: _toggleLanguageFilter,
+      onClearAll: _clearLanguageFilters,
+      anchorOffset: anchor,
+      mode: FilterPopoverMode.language,
+    );
+  }
+
+  /// Display name for a folded language key, from the live directory.
+  String _languageNameFor(String key) {
+    for (final e in ArtistDirectory.buildLanguageDirectory([
+      ..._songEngine.songs,
+      ..._songEngine.customSongs,
+    ])) {
+      if (e.matchKey == key) return e.name;
+    }
+    return key;
+  }
+
+  /// True when any filter facet is active — drives the funnel badge and
+  /// the keyboard "clear all" shortcut.
+  bool get _hasAnyFilter =>
+      _activeArtistKeys.isNotEmpty || _activeLanguageKeys.isNotEmpty;
+
+  /// Clears every filter facet (artist + language) in one go. Bound to
+  /// Ctrl+L and the empty-state "Clear Filters" button.
+  void _clearAllFilters() {
+    if (!_hasAnyFilter) return;
+    setState(() {
+      _activeArtistKeys.clear();
+      _activeLanguageKeys.clear();
+      _suggestedArtist = null;
+    });
+    _filterSongs();
+  }
+
+  /// Public keyboard hook: opens the artist filter popover (Ctrl+Y).
+  void openArtistFilter() => _showArtistFilterPopover();
+
+  /// Public keyboard hook: opens the language filter popover (Ctrl+G).
+  void openLanguageFilter() => _showLanguageFilterPopover();
+
+  /// Public keyboard hook: clears all filters (Ctrl+L).
+  void clearAllFilters() => _clearAllFilters();
+
+  /// Filtered + ordered copy of [songs] under the active artist AND
+  /// language filters.
+  List<SongItem> _applyArtistFilter(Iterable<SongItem> songs) {
+    if (!_hasAnyFilter) return List<SongItem>.from(songs);
+    return songs
+        .where(
+          (s) =>
+              ArtistDirectory.songMatchesArtists(s, _activeArtistKeys) &&
+              ArtistDirectory.songMatchesLanguages(s, _activeLanguageKeys),
+        )
+        .toList();
+  }
+
   @override
   void initState() {
     super.initState();
     _filteredSongs = _selectedFilter == 'custom'
-        ? List.from(_songEngine.customSongs)
-        : List.from(_songEngine.songs);
+        ? _applyArtistFilter(_songEngine.customSongs)
+        : _applyArtistFilter(_songEngine.songs);
 
     if (!_songEngine.isLoaded) {
       _songEngine.loadSongsAsync().then((_) {
@@ -146,47 +299,182 @@ class SongsViewState extends State<SongsView> {
     });
   }
 
-  void _filterSongs() {
+  /// [followTopResult] is true when the call comes from the search field:
+  /// while the user is actively typing, the selection should track the
+  /// best-ranked match, not stay parked on a previously chosen song that
+  /// merely still matches the query further down the list.
+  void _filterSongs({bool followTopResult = false}) {
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       setState(() {
         _tileKeys.clear();
         _lyricMatches.clear();
+        _suggestedArtist = null;
         _filteredSongs = _selectedFilter == 'custom'
-            ? List.from(_songEngine.customSongs)
-            : List.from(_songEngine.songs);
+            ? _applyArtistFilter(_songEngine.customSongs)
+            : _applyArtistFilter(_songEngine.songs);
       });
       return;
     }
 
     final seq = ++_filterSeq;
-    _songEngine.searchSongsAsync(query, filter: _selectedFilter).then((
-      results,
-    ) {
-      if (mounted && seq == _filterSeq) {
-        setState(() {
-          _tileKeys.clear();
-          _filteredSongs = results;
-          _lyricMatches.clear();
+    _songEngine
+        .searchSongsAsync(
+          query,
+          filter: _selectedFilter,
+          artistKeys: Set.of(_activeArtistKeys),
+          languageKeys: Set.of(_activeLanguageKeys),
+        )
+        .then((results) {
+          if (mounted && seq == _filterSeq) {
+            setState(() {
+              _tileKeys.clear();
+              _filteredSongs = results;
+              _lyricMatches.clear();
+              // Suggestion chip: only for a bare text search (no artist
+              // filter yet) with a dominant artist near the top of the
+              // ranked head.
+              _suggestedArtist = _activeArtistKeys.isEmpty
+                  ? ArtistDirectory.dominantArtist(
+                      results.take(12).toList(),
+                    )
+                  : null;
+            });
+            if (results.isEmpty) return;
+            final selected = widget.selectedSong;
+            final selectedInResults =
+                selected != null && results.any((s) => s.id == selected.id);
+            if (followTopResult || !selectedInResults) {
+              widget.onSelectSong(results.first);
+              if (followTopResult) _ensureTileVisible(0);
+            }
+          }
         });
-        if (results.isNotEmpty &&
-            (widget.selectedSong == null ||
-                !results.any((s) => s.id == widget.selectedSong?.id))) {
-          widget.onSelectSong(results.first);
-        }
-      }
-    });
+  }
+
+  /// Active artist + language chips (each dismissible) + "Clear" + the
+  /// smart suggestion chip when a dominant artist was detected for the query.
+  Widget _buildArtistChipsRow(RhemaColors colors) {
+    final directory = {for (final a in _getArtistDirectory()) a.matchKey: a};
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_suggestedArtist != null && _activeArtistKeys.isEmpty)
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: GestureDetector(
+              onTap: () => _toggleArtistFilter(_suggestedArtist!.matchKey),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.goldPrimary.withAlpha(28),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: colors.goldPrimary.withAlpha(120),
+                    width: 1.0,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.auto_awesome_rounded,
+                        size: 12, color: colors.goldPrimary),
+                    const SizedBox(width: 5),
+                    Text(
+                      'Only ${_suggestedArtist!.name} (${_suggestedArtist!.count})',
+                      style: OutfitStyle.get(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: colors.goldPrimary,
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_rounded,
+                        size: 12, color: colors.goldPrimary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        if (_hasAnyFilter) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final key in _activeArtistKeys)
+                _ArtistChip(
+                  label: directory[key]?.name ?? key,
+                  icon: Icons.person_outline_rounded,
+                  onRemove: () => _toggleArtistFilter(key),
+                ),
+              for (final key in _activeLanguageKeys)
+                _ArtistChip(
+                  label: _languageNameFor(key),
+                  icon: Icons.translate_rounded,
+                  onRemove: () => _toggleLanguageFilter(key),
+                ),
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  onTap: _clearAllFilters,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 5,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.close,
+                            size: 11, color: colors.roseDanger.withAlpha(200)),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Clear',
+                          style: OutfitStyle.get(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: colors.roseDanger.withAlpha(220),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
   }
 
   Widget _buildSongListEmptyState(RhemaColors colors) {
     final query = _searchController.text.trim();
     final isCustomTab = _selectedFilter == 'custom';
 
-    if (query.isNotEmpty) {
-      return MediaEmptyState(
-        icon: Icons.search_off_rounded,
-        title: isCustomTab ? 'No Custom Songs Found' : 'No Songs Found',
-        subtitle: 'No matches for "$query"',
+    if (query.isNotEmpty || _hasAnyFilter) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MediaEmptyState(
+            icon: Icons.search_off_rounded,
+            title: isCustomTab ? 'No Custom Songs Found' : 'No Songs Found',
+            subtitle: _hasAnyFilter
+                ? 'No songs match the active filters${query.isEmpty ? '' : ' for "$query"'}'
+                : 'No matches for "$query"',
+          ),
+          const SizedBox(height: 12),
+          GlassButton(
+            label: 'Clear Filters',
+            icon: const Icon(Icons.filter_alt_off_outlined, size: 14),
+            fontSize: 11.5,
+            onPressed: _clearAllFilters,
+          ),
+        ],
       );
     }
 
@@ -353,7 +641,8 @@ class SongsViewState extends State<SongsView> {
                           controller: _searchController,
                           focusNode: widget.searchFocusNode,
                           hintText: 'Search songs & hymns...',
-                          onDebouncedChanged: (_) => _filterSongs(),
+                          onDebouncedChanged: (_) =>
+                              _filterSongs(followTopResult: true),
                           onSubmitted: () {
                             if (_filteredSongs.isEmpty) return;
                             final selected = widget.selectedSong;
@@ -370,7 +659,15 @@ class SongsViewState extends State<SongsView> {
                           fontSize: 13,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 6),
+                      // Artist filter entry point. Subtle while idle; gold
+                      // badge dot while any artist filter is active.
+                      _ArtistFilterButton(
+                        buttonKey: _filterButtonKey,
+                        isActive: _activeArtistKeys.isNotEmpty,
+                        onTap: _showArtistFilterPopover,
+                      ),
+                      const SizedBox(width: 6),
                       GlassIconButton(
                         icon: Icons.add,
                         tooltip: 'Add Custom Song',
@@ -415,6 +712,14 @@ class SongsViewState extends State<SongsView> {
                   ),
                   const SizedBox(height: 8),
 
+                  // Active artist-filter chips + suggestion chip. The row
+                  // only exists while it has content, so idle layout is
+                  // unchanged.
+                  if (_activeArtistKeys.isNotEmpty || _suggestedArtist != null)
+                    _buildArtistChipsRow(colors),
+                  if (_activeArtistKeys.isNotEmpty || _suggestedArtist != null)
+                    const SizedBox(height: 6),
+
                   // Optimized Smooth Scrolling Song List
                   // (#80) Lookup built once per rebuild below — not per tile.
                   Expanded(
@@ -446,6 +751,17 @@ class SongsViewState extends State<SongsView> {
                                 ),
                                 onTap: () => widget.onSelectSong(song),
                                 onDoubleTap: () => _projectSongLive(song),
+                                onFilterArtist: () {
+                                  for (final key
+                                      in ArtistDirectory.artistMatchKeys(
+                                        song.artist,
+                                      )) {
+                                    if (!_activeArtistKeys.contains(key)) {
+                                      _toggleArtistFilter(key);
+                                      return;
+                                    }
+                                  }
+                                },
                                 onEdit: isCustom
                                     ? () => _openEditSongModal(song)
                                     : null,
@@ -490,6 +806,132 @@ class SongsViewState extends State<SongsView> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Funnel icon button that opens the artist-filter popover. Visually quiet
+/// while idle (40% opacity); gains a gold badge dot while any artist filter
+/// is active so the open state is visible at a glance.
+class _ArtistFilterButton extends StatelessWidget {
+  final GlobalKey buttonKey;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _ArtistFilterButton({
+    required this.buttonKey,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+    return Tooltip(
+      message: 'Filter by artist',
+      waitDuration: const Duration(milliseconds: 400),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: onTap,
+          child: Container(
+            key: buttonKey,
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: isActive
+                  ? colors.goldPrimary.withAlpha(30)
+                  : (isDark
+                        ? colors.surface.withAlpha(60)
+                        : Colors.white.withAlpha(160)),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isActive ? colors.goldPrimary : colors.borderSubtle,
+                width: 1.0,
+              ),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  Icons.filter_alt_outlined,
+                  size: 16,
+                  color: isActive
+                      ? colors.goldPrimary
+                      : colors.textSecondary.withAlpha(isDark ? 120 : 180),
+                ),
+                if (isActive)
+                  Positioned(
+                    top: 5,
+                    right: 5,
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: colors.goldPrimary,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: colors.goldGlow,
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dismissible chip for one active artist or language filter.
+class _ArtistChip extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final VoidCallback onRemove;
+
+  const _ArtistChip({required this.label, this.icon, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: onRemove,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: colors.goldPrimary.withAlpha(45),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: colors.goldPrimary, width: 1.0),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 11, color: colors.goldPrimary),
+                const SizedBox(width: 4),
+              ],
+              Text(
+                label,
+                style: OutfitStyle.get(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: colors.goldPrimary,
+                ),
+              ),
+              const SizedBox(width: 5),
+              Icon(Icons.close, size: 12, color: colors.goldPrimary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
