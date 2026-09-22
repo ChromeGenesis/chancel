@@ -41,6 +41,48 @@ If CMake fails with an install-to-`/usr/local` error, delete the stale
 `build/linux` dir and rebuild. Install via `./scripts/install_linux.sh`
 (user `~/.local` or `--system`); it handles bundle, hicolor icons, `.desktop`.
 
+## 4b. Linux projection — why DisplayService does what it does (X11/GNOME)
+
+All Linux-specific projection behavior lives in `lib/services/display_service.dart`,
+is gated on `Platform.isLinux`, and exists to compensate for X11/GNOME (Mutter)
+races that Windows simply does not have. Do not delete any of it because it
+"looks redundant" — each piece maps to a real failure mode:
+
+1. **Stable-topology rescans** (`_waitForStableDisplays`). On X11 the X server
+   re-probes a newly plugged monitor asynchronously; `screen_retriever` can
+   scan BEFORE xrandr finishes, so a single `getAllDisplays()` often misses the
+   monitor. On Linux, `refreshDisplays()` scans up to 3× (400 ms apart) until
+   two consecutive scans agree on the display set (ids + geometry, order- and
+   shift-insensitive via `_sameTopology`). Bounded ~1 s worst case — the
+   projector toggle never hangs. Windows takes the single-scan path untouched.
+2. **Debounced post-event re-scan** (`onScreenEvent`). GNOME fires hot-plug
+   events before geometry settles (often twice: connect + mode-set). After the
+   immediate refresh, a 600 ms debounced re-scan reconciles the UI to the
+   final state. Debounce collapses the connect+mode-set pair into one scan.
+3. **Fullscreen placement re-assert** (`_positionSubWindow`). Known Mutter
+   race: `set_bounds` → wait → `set_fullscreen` can still commit out of order
+   under load, so fullscreen lands on the PRIMARY (or at stale coordinates
+   when a mode-set changes the target's position mid-launch). On Linux, after
+   fullscreen we re-resolve `_targetBounds`; if the target's geometry drifted
+   more than 1 px we re-place and re-fullscreen once with fresh numbers
+   (self-healing, single retry).
+4. **No xrandr shelling — deliberate.** We never spawn `xrandr` or touch the
+   user's display configuration: it fights the compositor (GNOME Settings
+   reverts unknown changes), it's a no-op under Wayland, and "extend vs
+   mirror" is the user's OS-level choice (GNOME calls extend "Join"; most
+   distros default to extend with two monitors). Rhema places a borderless
+   fullscreen window on the target display — compositor-correct on both X11
+   and Wayland.
+
+**Windows needs none of this** — hot-plug events and fullscreen placement are
+coordinated by the OS window manager. All added work is behind
+`Platform.isLinux` guards; don't let anyone "simplify" it away.
+
+Related vendored surface: `packages/desktop_multi_window` provides
+`window_set_bounds`/`window_set_fullscreen` (GTK move/resize + fullscreen) —
+see §7 before touching it. The 400 ms move-before-fullscreen waits exist
+because of the same Mutter race (comment: "Same Mutter race as TV init").
+
 ## 5. Do not touch without reading the in-code comments first
 
 - `pubspec.yaml` header: `media_kit` is vendored (`packages/media_kit`, hot-restart
