@@ -149,7 +149,7 @@ class SongSectionsPane extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      ...section.lines.map((l) {
+                      ...section.renderedLines.map((l) {
                         final parsed = ParsedLyricLine.parse(l);
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2.5),

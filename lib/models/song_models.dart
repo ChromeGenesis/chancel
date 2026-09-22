@@ -9,6 +9,32 @@ class SongSection {
 
   const SongSection({required this.name, required this.lines});
 
+  /// A line ending in " xN" (N >= 2) is a repetition multiplier: the singer
+  /// repeats that line N times. Stored compressed in the DB, expanded at
+  /// render time so slides/projector show the real repeated lines.
+  static final RegExp _multiplier = RegExp(r'^(.*?)\s+x(\d+)\s*$');
+
+  /// Expands "line x4" -> four copies of "line". Lines without a multiplier
+  /// pass through unchanged. SSOT for how the xN notation renders.
+  static List<String> expandLines(List<String> lines) {
+    final out = <String>[];
+    for (final line in lines) {
+      final m = _multiplier.firstMatch(line.trim());
+      if (m != null) {
+        final n = int.tryParse(m.group(2)!);
+        if (n != null && n >= 2 && m.group(1)!.trim().isNotEmpty) {
+          out.addAll(List.filled(n, m.group(1)!.trim()));
+          continue;
+        }
+      }
+      out.add(line);
+    }
+    return out;
+  }
+
+  /// Lines as displayed/projected — with multipliers expanded.
+  List<String> get renderedLines => expandLines(lines);
+
   Map<String, dynamic> toJson() => {'name': name, 'lines': lines};
 
   factory SongSection.fromJson(Map<String, dynamic> json) => SongSection(
@@ -234,7 +260,7 @@ class LiveSongSlidePayload {
       songTitle: song.title,
       songArtist: song.artist,
       sectionName: section.name,
-      lines: section.lines,
+      lines: section.renderedLines,
       slideIndex: sectionIndex,
       totalSlides: song.sections.length,
     );

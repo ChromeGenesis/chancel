@@ -168,7 +168,8 @@ class SongSlidePreviewGrid extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (ctx, idx) {
         final section = sections[idx];
-        if (section.lines.isEmpty) return const SizedBox.shrink();
+        final renderedLines = section.renderedLines;
+        if (renderedLines.isEmpty) return const SizedBox.shrink();
 
         final isChorus = section.name.toLowerCase().contains('chorus');
         final isBridge = section.name.toLowerCase().contains('bridge');
@@ -222,7 +223,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 5),
-              ...section.lines.map((line) {
+              ...renderedLines.map((line) {
                 final parsed = ParsedLyricLine.parse(line);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 1.5),
