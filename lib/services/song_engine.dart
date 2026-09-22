@@ -234,6 +234,118 @@ class SongEngine {
     _songs = _songMap.values.toList();
   }
 
+  /// SQLite error strings for a corrupt database image. The sqlite3 Dart
+  /// package surfaces these as SqliteException with these messages (extended
+  /// codes 11/26); matching on text keeps us dependency-free and catches the
+  /// "opened fine but pages are garbage" case that slips past open().
+  static bool _isCorruption(Object e) {
+    // 'database disk image is malformed' is covered by 'malformed'.
+    final m = e.toString().toLowerCase();
+    return m.contains('malformed') ||
+        m.contains('file is not a database') ||
+        m.contains('unsupported file format');
+  }
+
+  /// In-flight heal guard so concurrent corruption triggers (search +
+  /// custom-song load firing together) share one reset instead of racing
+  /// delete/write cycles on the same file.
+  Future<bool>? _healInFlight;
+
+  /// Opens the songs database with the standard pragma set. SSOT for
+  /// connection setup across cold open, restore, and post-heal reopen.
+  Database _openSongsDatabase(String path) {
+    final db = sqlite3.open(path);
+    db.execute('PRAGMA mmap_size = 268435456;');
+    db.execute('PRAGMA cache_size = -16384;');
+    db.execute('PRAGMA temp_store = MEMORY;');
+    return db;
+  }
+
+  /// Nukes the corrupt local DB copy and replaces it with the pristine
+  /// bundled asset, then fully restores service: reopens the main
+  /// connection, verifies FTS integrity, reloads custom songs + the library
+  /// index, and brings the search worker back up on the repaired file.
+  ///
+  /// The worker's connection is closed BEFORE any file deletion — Windows
+  /// refuses to delete or replace files with open handles. Single-flight
+  /// via [_healInFlight]. Returns true when the reset succeeded.
+  Future<bool> _resetDatabaseFromAsset() {
+    return _healInFlight ??= _doResetDatabaseFromAsset().whenComplete(() {
+      _healInFlight = null;
+    });
+  }
+
+  Future<bool> _doResetDatabaseFromAsset() async {
+    final dbPath = _dbPath;
+    if (dbPath == null) return false;
+    SongSearchWorker.closeDatabase();
+    try {
+      _db?.close();
+    } catch (_) {}
+    _db = null;
+
+    // Replace the file, retrying briefly in case the worker isolate hasn't
+    // processed close_db yet (handle-release latency, mainly on Windows).
+    Uint8List? assetBytes;
+    var replaced = false;
+    for (var attempt = 0; attempt < 3 && !replaced; attempt++) {
+      if (attempt > 0) {
+        SongSearchWorker.closeDatabase();
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+      }
+      try {
+        for (final suffix in ['', '-wal', '-shm', '.stamp']) {
+          final f = File('$dbPath$suffix');
+          try {
+            if (f.existsSync()) f.deleteSync();
+          } catch (_) {}
+        }
+        final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
+        assetBytes ??= assetByteData.buffer.asUint8List(
+          assetByteData.offsetInBytes,
+          assetByteData.lengthInBytes,
+        );
+        await File(dbPath).writeAsBytes(assetBytes, flush: true);
+        replaced = true;
+      } catch (_) {}
+    }
+    if (!replaced) {
+      Logger.error('Failed to replace corrupt songs database from asset.');
+      return false;
+    }
+
+    try {
+      _db = _openSongsDatabase(dbPath);
+      _db!.execute(
+        "INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');",
+      );
+      // Restore in-memory state from the repaired DB (the bundled asset's
+      // custom_songs rows). Bundled-row decode on the UI isolate is fine
+      // here: this runs once per heal, a rare path.
+      _customSongs = _queryCustomSongs(_db!);
+      _rebuildIndex(_queryBundledSongsOnConnection());
+      // Mark the healed copy as the current asset version so the next
+      // launch takes the warm path instead of re-copying the 56 MB asset.
+      try {
+        File(
+          '$dbPath.stamp',
+        ).writeAsStringSync('$_kWorshipSongsDbVersion', flush: true);
+      } catch (_) {}
+      // Bring the worker back up and re-sync its custom library.
+      SongSearchWorker.reopenDatabase(dbPath);
+      SongSearchWorker.syncCustomSongs(_customSongs);
+      Logger.error('Songs database reset from bundled asset after corruption.');
+      return true;
+    } catch (e) {
+      Logger.error('Post-reset restore failed: $e');
+      try {
+        _db?.close();
+      } catch (_) {}
+      _db = null;
+      return false;
+    }
+  }
+
   Future<void> _initDatabase() async {
     if (_db != null) return;
     try {
@@ -276,10 +388,7 @@ class SongEngine {
       }
 
       try {
-        _db = sqlite3.open(dbFile.path);
-        _db!.execute('PRAGMA mmap_size = 268435456;');
-        _db!.execute('PRAGMA cache_size = -16384;');
-        _db!.execute('PRAGMA temp_store = MEMORY;');
+        _db = _openSongsDatabase(dbFile.path);
         // Verify a fresh copy end-to-end; on warm launches just touch the
         // FTS root pages (a full integrity-check over 4,346 songs with
         // complete lyrics is far too expensive to run on the UI isolate
@@ -290,7 +399,12 @@ class SongEngine {
           );
           writeStamp();
         } else {
+          // Cheap corruption probe on warm launches: touch the FTS root
+          // pages AND a real custom_songs read so garbage pages surface
+          // here, where we can heal, instead of at query time where the
+          // UI silently degrades to seed data.
           _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
+          _db!.select('SELECT id FROM custom_songs LIMIT 1;');
         }
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
@@ -310,11 +424,14 @@ class SongEngine {
           _db?.close();
         } catch (_) {}
         _db = null;
-        try {
-          if (dbFile.existsSync()) {
-            dbFile.deleteSync();
-          }
-        } catch (_) {}
+        // Sidecars must go too: a stale -wal/-shm left beside a fresh DB
+        // copy can fail WAL recovery on next open and re-corrupt it.
+        for (final suffix in ['', '-wal', '-shm', '.stamp']) {
+          final f = File('${dbFile.path}$suffix');
+          try {
+            if (f.existsSync()) f.deleteSync();
+          } catch (_) {}
+        }
         if (assetBytes == null) {
           final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
           assetBytes = assetByteData.buffer.asUint8List(
@@ -323,7 +440,7 @@ class SongEngine {
           );
         }
         await dbFile.writeAsBytes(assetBytes, flush: true);
-        _db = sqlite3.open(dbFile.path);
+        _db = _openSongsDatabase(dbFile.path);
         writeStamp();
       }
     } catch (e) {
@@ -454,7 +571,16 @@ class SongEngine {
           candidates.add(SongItem.fromDbRow(row));
         }
       } catch (e) {
-        Logger.error('FTS search error: $e');
+        if (_isCorruption(e)) {
+          Logger.error('Corrupt DB during song search, healing: $e');
+          // This path is sync, so the heal runs in the background: the
+          // DB is rebuilt from the bundled asset and subsequent searches
+          // hit the repaired copy. This query still returns custom +
+          // default-song matches.
+          unawaited(_resetDatabaseFromAsset());
+        } else {
+          Logger.error('FTS search error: $e');
+        }
       }
     }
 
@@ -480,27 +606,44 @@ class SongEngine {
     return SongSearchRanker.rankSongs(candidates, clean, usage: _usageCounts);
   }
 
+  /// Pure custom_songs query + decode (no heal logic) so the normal load
+  /// path and the post-heal restore share one implementation.
+  List<SongItem> _queryCustomSongs(Database db) {
+    final result = db.select('''
+      SELECT id, title, artist, musical_key, ccli, category, sections_json
+      FROM custom_songs
+      ORDER BY created_at DESC;
+    ''');
+    return [
+      for (final row in result)
+        SongItem.fromDbRow(
+          row,
+          keyColumn: 'musical_key',
+          artistFallback: 'Custom Artist',
+          categoryFallback: 'Custom',
+        ),
+    ];
+  }
+
   Future<List<SongItem>> _loadCustomSongs() async {
-    final List<SongItem> songs = [];
+    List<SongItem> songs = [];
     if (_db != null) {
       try {
-        final result = _db!.select('''
-          SELECT id, title, artist, musical_key, ccli, category, sections_json
-          FROM custom_songs
-          ORDER BY created_at DESC;
-        ''');
-        for (final row in result) {
-          songs.add(
-            SongItem.fromDbRow(
-              row,
-              keyColumn: 'musical_key',
-              artistFallback: 'Custom Artist',
-              categoryFallback: 'Custom',
-            ),
-          );
-        }
+        songs = _queryCustomSongs(_db!);
       } catch (e) {
-        Logger.error('Error querying custom_songs from worship_songs.db: $e');
+        if (_isCorruption(e)) {
+          Logger.error('Corrupt DB reading custom_songs, healing: $e');
+          await _resetDatabaseFromAsset();
+          if (_db != null) {
+            try {
+              songs = _queryCustomSongs(_db!);
+            } catch (e2) {
+              Logger.error('Post-heal custom_songs retry failed: $e2');
+            }
+          }
+        } else {
+          Logger.error('Error querying custom_songs from worship_songs.db: $e');
+        }
       }
     }
 

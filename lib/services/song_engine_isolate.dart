@@ -234,6 +234,21 @@ class SongSearchWorker {
     _worker.sendMessage({'type': 'record_usage', 'songId': songId});
   }
 
+  /// Tells the worker to close its SQLite connection immediately.
+  ///
+  /// Called BEFORE the main isolate deletes/replaces a corrupt DB file:
+  /// Windows refuses file deletion while any handle is open, so the worker
+  /// must release its handle first or the heal silently fails.
+  static void closeDatabase() {
+    _worker.sendMessage({'type': 'close_db'});
+  }
+
+  /// Tells the worker to reopen its SQLite connection after the main
+  /// isolate has rebuilt the database file from the bundled asset.
+  static void reopenDatabase(String dbPath) {
+    _worker.sendMessage({'type': 'reopen_db', 'dbPath': dbPath});
+  }
+
   /// Performs async song search in background isolate.
   static Future<List<SongItem>?> searchSongs({
     required String query,
@@ -250,6 +265,7 @@ class SongSearchWorker {
     mainSendPort.send(commandPort.sendPort);
 
     Database? db;
+    String? dbPath;
     SendPort? replyPort;
     List<SongItem> customSongs = [];
     final Map<String, ({int count, int lastUsed})> usageCounts = {};
@@ -259,7 +275,7 @@ class SongSearchWorker {
       final type = message['type'] as String?;
 
       if (type == 'init') {
-        final dbPath = message['dbPath'] as String;
+        final msgPath = message['dbPath'] as String;
         final rawCustom = message['customSongs'] as List<dynamic>? ?? [];
         customSongs = rawCustom
             .map((e) => SongItem.fromJson(Map<String, dynamic>.from(e as Map)))
@@ -268,7 +284,8 @@ class SongSearchWorker {
         final readyPort = message['readyPort'] as SendPort?;
 
         try {
-          db = sqlite3.open(dbPath);
+          db = sqlite3.open(msgPath);
+          dbPath = msgPath;
           db!.execute('PRAGMA journal_mode = WAL;');
           db!.execute('PRAGMA synchronous = NORMAL;');
           db!.execute(
@@ -300,12 +317,50 @@ class SongSearchWorker {
             } catch (_) {}
           }
           db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
+          db!.select('SELECT id FROM custom_songs LIMIT 1;');
           readyPort?.send('ready');
           // Built after 'ready' so the UI starts searching immediately; the
           // one-off index build only delays the worker's first few requests.
           _ensureTrigramIndex(db!);
         } catch (e) {
           readyPort?.send('error: $e');
+        }
+      } else if (type == 'close_db') {
+        // Release the file handle so the main isolate can delete/replace
+        // the corrupt database file (mandatory on Windows).
+        try {
+          db?.close();
+        } catch (_) {}
+        db = null;
+      } else if (type == 'reopen_db') {
+        // The main isolate rebuilt the DB from the bundled asset; reconnect
+        // with the same pragma setup as init and rebuild the lazy trigram
+        // twin (the fresh copy doesn't have it).
+        try {
+          db?.close();
+        } catch (_) {}
+        db = null;
+        final newPath = (message['dbPath'] as String?) ?? dbPath;
+        if (newPath != null) {
+          try {
+            db = sqlite3.open(newPath);
+            dbPath = newPath;
+            db!.execute('PRAGMA journal_mode = WAL;');
+            db!.execute('PRAGMA synchronous = NORMAL;');
+            db!.execute('PRAGMA mmap_size = 268435456;');
+            db!.execute('PRAGMA cache_size = -16384;');
+            db!.execute('PRAGMA temp_store = MEMORY;');
+            db!.execute(kEnsureSongUsageSql);
+            ensureSearchColumns(db!);
+            db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
+            _ensureTrigramIndex(db!);
+          } catch (e) {
+            Logger.warning('Worker reopen_db failed: $e');
+            try {
+              db?.close();
+            } catch (_) {}
+            db = null;
+          }
         }
       } else if (type == 'record_usage') {
         final songId = message['songId'] as String? ?? '';
@@ -406,6 +461,15 @@ class SongSearchWorker {
                 }
               }
             } catch (e) {
+              final m = e.toString().toLowerCase();
+              if (m.contains('malformed') ||
+                  m.contains('not a database') ||
+                  m.contains('unsupported file format')) {
+                // Propagate corruption so the main isolate can heal the DB
+                // and the user gets a retry instead of silently empty search.
+                replyPort?.send({'id': id, 'error': 'db-corrupt'});
+                return;
+              }
               Logger.warning('Song FTS search failed: $e');
             }
 
