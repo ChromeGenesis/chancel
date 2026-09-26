@@ -21,8 +21,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v13: rebuilt 2 missing songs_fts_tri rows (Kirk Franklin, Paul Enenche).
-  static const int _kWorshipSongsDbVersion = 13;
+  /// v14: The Hill (Travis Greene) rebuilt to full official text.
+  static const int _kWorshipSongsDbVersion = 14;
 
   Database? _db;
   String? _dbPath;
