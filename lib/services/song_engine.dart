@@ -21,9 +21,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v9: clobber local copy so existing installs pick up the refreshed
-  /// bundled library; the Efik/Ibibio pack re-seeds itself after the copy.
-  static const int _kWorshipSongsDbVersion = 9;
+  /// v10: Hillsong audit wave 1 (batches 1-12 partial, 175/506 rows
+  /// verified: corrected lyrics/sections, artist brands, CCLI numbers).
+  static const int _kWorshipSongsDbVersion = 10;
 
   Database? _db;
   String? _dbPath;
