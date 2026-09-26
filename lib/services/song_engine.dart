@@ -21,9 +21,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v12: Hillsong audit complete (all 34 batches verified, pruned to
-  /// Worship/UNITED/Y&F 1999+ — 411 rows).
-  static const int _kWorshipSongsDbVersion = 12;
+  /// v13: rebuilt 2 missing songs_fts_tri rows (Kirk Franklin, Paul Enenche).
+  static const int _kWorshipSongsDbVersion = 13;
 
   Database? _db;
   String? _dbPath;
