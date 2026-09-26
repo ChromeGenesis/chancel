@@ -21,9 +21,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v11: Hillsong audit wave 1 continued (batch 12 completed, 180/506
-  /// rows verified).
-  static const int _kWorshipSongsDbVersion = 11;
+  /// v12: Hillsong audit complete (all 34 batches verified, pruned to
+  /// Worship/UNITED/Y&F 1999+ — 411 rows).
+  static const int _kWorshipSongsDbVersion = 12;
 
   Database? _db;
   String? _dbPath;
