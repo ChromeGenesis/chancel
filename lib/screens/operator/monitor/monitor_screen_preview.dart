@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import '../../../widgets/shared/text_style_cache.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_theme_renderer.dart';
+import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/splash/church_splash_view.dart';
 import '../../tv/tv_alert_ticker.dart';
 import '../../tv/tv_countdown_render.dart';
@@ -294,6 +294,7 @@ class MonitorScreenPreview extends StatelessWidget {
                 children: [
                   Row(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Flexible(
                         child: Text(
@@ -311,21 +312,11 @@ class MonitorScreenPreview extends StatelessWidget {
                       ),
                       if (run.count > 1) ...[
                         const SizedBox(width: 6),
-                        Text(
-                          '×${run.count}',
-                          style: DisplayThemeRenderer.getTextStyle(
-                            fontSize: (calculatedBodySize * 0.5).clamp(
-                              6.0,
-                              18.0,
-                            ),
-                            fontWeight: FontWeight.bold,
-                            color: DisplayThemeRenderer.getHeaderColor(
-                              state,
-                            ).withAlpha(200),
-                            fontFamily: theme.fontFamily,
-                            lineHeight: 1.2,
-                            isPreview: isPreview,
-                          ),
+                        InfoPill(
+                          label: '×${run.count}',
+                          icon: Icons.repeat,
+                          color: DisplayThemeRenderer.getHeaderColor(state),
+                          fontSize: (calculatedBodySize * 0.4).clamp(6.0, 15.0),
                         ),
                       ],
                     ],

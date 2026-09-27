@@ -159,7 +159,7 @@ class SongSectionsPane extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.center,
                                 children: [
                                   Expanded(
                                     child: Text(
@@ -175,8 +175,13 @@ class SongSectionsPane extends StatelessWidget {
                                     ),
                                   ),
                                   if (run.count > 1) ...[
-                                    const SizedBox(width: 6),
-                                    _RepeatBadge(count: run.count),
+                                    const SizedBox(width: 5),
+                                    InfoPill(
+                                      label: '×${run.count}',
+                                      icon: Icons.repeat,
+                                      color: colors.goldPrimary,
+                                      fontSize: 10.5,
+                                    ),
                                   ],
                                 ],
                               ),
@@ -204,35 +209,6 @@ class SongSectionsPane extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Non-interactive repeat-count badge (×N). GlassChip is tap-oriented, so a
-/// static badge keeps this display-only.
-class _RepeatBadge extends StatelessWidget {
-  final int count;
-  const _RepeatBadge({required this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      margin: const EdgeInsets.only(top: 1),
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: colors.goldPrimary.withAlpha(40),
-        borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: colors.goldPrimary.withAlpha(110)),
-      ),
-      child: Text(
-        '×$count',
-        style: OutfitStyle.get(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: colors.goldPrimary,
-        ),
       ),
     );
   }

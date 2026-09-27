@@ -231,7 +231,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           Expanded(
                             child: Text(
@@ -245,14 +245,12 @@ class SongSlidePreviewGrid extends StatelessWidget {
                             ),
                           ),
                           if (run.count > 1) ...[
-                            const SizedBox(width: 6),
-                            Text(
-                              '×${run.count}',
-                              style: OutfitStyle.get(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: accent,
-                              ),
+                            const SizedBox(width: 5),
+                            InfoPill(
+                              label: '×${run.count}',
+                              icon: Icons.repeat,
+                              color: accent,
+                              fontSize: 10,
                             ),
                           ],
                         ],
