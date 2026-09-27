@@ -35,6 +35,24 @@ class SongSection {
   /// Lines as displayed/projected — with multipliers expanded.
   List<String> get renderedLines => expandLines(lines);
 
+  /// Collapses consecutive duplicate lines into (line, count) runs for
+  /// compact display (detail cards, previews, projector badges). Storage
+  /// and projection sing-order keep the expanded lines; only the view
+  /// folds repeats, so a 6x vamp renders as one row with a ×6 badge.
+  static List<({String line, int count})> collapseRuns(
+    List<String> lines,
+  ) {
+    final runs = <({String line, int count})>[];
+    for (final line in lines) {
+      if (runs.isNotEmpty && runs.last.line == line) {
+        runs[runs.length - 1] = (line: line, count: runs.last.count + 1);
+      } else {
+        runs.add((line: line, count: 1));
+      }
+    }
+    return runs;
+  }
+
   Map<String, dynamic> toJson() => {'name': name, 'lines': lines};
 
   factory SongSection.fromJson(Map<String, dynamic> json) => SongSection(

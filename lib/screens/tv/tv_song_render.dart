@@ -62,11 +62,12 @@ class TvSongRender extends StatelessWidget {
         const SizedBox(height: 24),
         // (#92) Parse lyric lines once per slide payload — shared with
         // getSongScale via DisplayThemeRenderer.parseLyricLines.
-        ...DisplayThemeRenderer.parseLyricLines(
-          songSlide.lines,
-        ).asMap().entries.map((entry) {
-          final line = songSlide.lines[entry.key];
-          final parsed = entry.value;
+        // Consecutive duplicate lines collapse to one row with a ×N badge
+        // so vamps don't fill the screen; sing order still follows the
+        // expanded payload lines.
+        ...SongSection.collapseRuns(songSlide.lines).map((run) {
+          final line = run.line;
+          final parsed = ParsedLyricLine.parse(line);
           final showSub = theme.showTranslation && parsed.hasTranslation;
           final primaryText = theme.showTranslation
               ? (parsed.hasTranslation ? parsed.primary : line)
@@ -77,16 +78,55 @@ class TvSongRender extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  primaryText,
-                  textAlign: TextAlign.center,
-                  style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: calculatedBodySize,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    fontFamily: theme.fontFamily,
-                    lineHeight: 1.25,
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        primaryText,
+                        textAlign: TextAlign.center,
+                        style: DisplayThemeRenderer.getTextStyle(
+                          fontSize: calculatedBodySize,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          fontFamily: theme.fontFamily,
+                          lineHeight: 1.25,
+                        ),
+                      ),
+                    ),
+                    if (run.count > 1) ...[
+                      const SizedBox(width: 10),
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: DisplayThemeRenderer.getHeaderColor(
+                              state,
+                            ).withAlpha(160),
+                          ),
+                        ),
+                        child: Text(
+                          '×${run.count}',
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize: (calculatedBodySize * 0.45).clamp(
+                              14.0,
+                              40.0,
+                            ),
+                            fontWeight: FontWeight.bold,
+                            color: DisplayThemeRenderer.getHeaderColor(state),
+                            fontFamily: theme.fontFamily,
+                            lineHeight: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 if (showSub) ...[
                   const SizedBox(height: 2),

@@ -130,7 +130,9 @@ class MonitorScreenPreview extends StatelessWidget {
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
       multiplier = DisplayThemeRenderer.getSongScale(
-        state.activeSongSlide!.lines,
+        SongSection.collapseRuns(
+          state.activeSongSlide!.lines,
+        ).map((r) => r.line).toList(),
         isPreview: isPreview,
         showTranslation: theme.showTranslation,
       );
@@ -276,11 +278,13 @@ class MonitorScreenPreview extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          ...state.activeSongSlide!.lines.map((l) {
-            final parsed = ParsedLyricLine.parse(l);
+          ...SongSection.collapseRuns(state.activeSongSlide!.lines).map((
+            run,
+          ) {
+            final parsed = ParsedLyricLine.parse(run.line);
             final showSub = theme.showTranslation && parsed.hasTranslation;
             final primaryText = theme.showTranslation
-                ? (parsed.hasTranslation ? parsed.primary : l)
+                ? (parsed.hasTranslation ? parsed.primary : run.line)
                 : parsed.primary;
 
             return Padding(
@@ -288,17 +292,43 @@ class MonitorScreenPreview extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    primaryText,
-                    textAlign: TextAlign.center,
-                    style: DisplayThemeRenderer.getTextStyle(
-                      fontSize: calculatedBodySize,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                      fontFamily: theme.fontFamily,
-                      lineHeight: 1.2,
-                      isPreview: isPreview,
-                    ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          primaryText,
+                          textAlign: TextAlign.center,
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize: calculatedBodySize,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            fontFamily: theme.fontFamily,
+                            lineHeight: 1.2,
+                            isPreview: isPreview,
+                          ),
+                        ),
+                      ),
+                      if (run.count > 1) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '×${run.count}',
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize: (calculatedBodySize * 0.5).clamp(
+                              6.0,
+                              18.0,
+                            ),
+                            fontWeight: FontWeight.bold,
+                            color: DisplayThemeRenderer.getHeaderColor(
+                              state,
+                            ).withAlpha(200),
+                            fontFamily: theme.fontFamily,
+                            lineHeight: 1.2,
+                            isPreview: isPreview,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   if (showSub) ...[
                     const SizedBox(height: 1),

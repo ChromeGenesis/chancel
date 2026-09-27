@@ -149,7 +149,7 @@ class SongSectionsPane extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      ..._collapseConsecutiveRuns(section.renderedLines).map((
+                      ...SongSection.collapseRuns(section.renderedLines).map((
                         run,
                       ) {
                         final parsed = ParsedLyricLine.parse(run.line);
@@ -207,27 +207,6 @@ class SongSectionsPane extends StatelessWidget {
       ),
     );
   }
-}
-
-/// One run of consecutive identical rendered lines: a line sung 4x in a row
-/// collapses to a single display row with a ×4 badge. Projection still uses
-/// the expanded lines, so sing order is unaffected.
-class _LineRun {
-  final String line;
-  final int count;
-  const _LineRun(this.line, this.count);
-}
-
-List<_LineRun> _collapseConsecutiveRuns(List<String> lines) {
-  final runs = <_LineRun>[];
-  for (final line in lines) {
-    if (runs.isNotEmpty && runs.last.line == line) {
-      runs[runs.length - 1] = _LineRun(line, runs.last.count + 1);
-    } else {
-      runs.add(_LineRun(line, 1));
-    }
-  }
-  return runs;
 }
 
 /// Non-interactive repeat-count badge (×N). GlassChip is tap-oriented, so a

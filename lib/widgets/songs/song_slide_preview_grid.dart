@@ -223,21 +223,39 @@ class SongSlidePreviewGrid extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 5),
-              ...renderedLines.map((line) {
-                final parsed = ParsedLyricLine.parse(line);
+              ...SongSection.collapseRuns(renderedLines).map((run) {
+                final parsed = ParsedLyricLine.parse(run.line);
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 1.5),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        parsed.hasTranslation ? parsed.primary : line,
-                        style: OutfitStyle.get(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: colors.textPrimary,
-                          height: 1.3,
-                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              parsed.hasTranslation ? parsed.primary : run.line,
+                              style: OutfitStyle.get(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: colors.textPrimary,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                          if (run.count > 1) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              '×${run.count}',
+                              style: OutfitStyle.get(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       if (parsed.hasTranslation)
                         Padding(

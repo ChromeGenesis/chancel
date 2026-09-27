@@ -332,8 +332,12 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       );
     } else if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
+      // Scale from the collapsed rows (what the projector actually shows),
+      // not the expanded sing order — otherwise vamps shrink the font.
       multiplier = DisplayThemeRenderer.getSongScale(
-        state.activeSongSlide!.lines,
+        SongSection.collapseRuns(
+          state.activeSongSlide!.lines,
+        ).map((r) => r.line).toList(),
       );
     }
 
