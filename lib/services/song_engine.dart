@@ -22,11 +22,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v17: busy_timeout on all worship connections; Ihe row completed
-  /// (full chorus + bought-with-the-blood tag); added Who Is Like You
-  /// (Dunsin Oyekan), I Will Exalt You Lord (Klement Ola-Daniels),
-  /// Thank You Lord (CalledOut Music).
-  static const int _kWorshipSongsDbVersion = 17;
+  /// v18: completed I Will Exalt You Lord; added Aniewo Tente Jehovah
+  /// (Uma Ukpai), Victory (Eben), Joy Overflow (Joe Praize).
+  static const int _kWorshipSongsDbVersion = 18;
 
   Database? _db;
   String? _dbPath;
