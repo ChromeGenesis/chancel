@@ -15,8 +15,8 @@
     },
     {
       "path": "assets/data/worship_songs.db",
-      "sha256": "430ac148c14ee85edb782306e23ff5180f72b18f70f9079ddee60ea0dc9ea105",
-      "bytes": 57901056
+      "sha256": "fc02e030f58d0f634daeadb5ec32985d3daf67a0f9d72562f697b4bf8e5709c0",
+      "bytes": 57929728
     },
     {
       "path": "assets/data/model_quantized.onnx",

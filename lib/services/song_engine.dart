@@ -22,9 +22,11 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v16: Oceans bridge back to one section; section cards collapse
-  /// consecutive duplicate lines with a ×N badge (projection unaffected).
-  static const int _kWorshipSongsDbVersion = 16;
+  /// v17: busy_timeout on all worship connections; Ihe row completed
+  /// (full chorus + bought-with-the-blood tag); added Who Is Like You
+  /// (Dunsin Oyekan), I Will Exalt You Lord (Klement Ola-Daniels),
+  /// Thank You Lord (CalledOut Music).
+  static const int _kWorshipSongsDbVersion = 17;
 
   Database? _db;
   String? _dbPath;
@@ -375,6 +377,10 @@ class SongEngine {
   /// connection setup across cold open, restore, and post-heal reopen.
   Database _openSongsDatabase(String path) {
     final db = sqlite3.open(path);
+    // Wait (instead of failing instantly) when the search worker holds the
+    // write lock: the default busy timeout is 0, so concurrent startup
+    // writes used to die as silent SQLITE_BUSY errors mid-flow.
+    db.execute('PRAGMA busy_timeout = 5000;');
     db.execute('PRAGMA mmap_size = 268435456;');
     db.execute('PRAGMA cache_size = -16384;');
     db.execute('PRAGMA temp_store = MEMORY;');

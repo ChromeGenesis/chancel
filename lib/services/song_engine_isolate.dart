@@ -297,6 +297,7 @@ class SongSearchWorker {
         try {
           db = sqlite3.open(msgPath);
           dbPath = msgPath;
+          db!.execute('PRAGMA busy_timeout = 5000;');
           db!.execute('PRAGMA journal_mode = WAL;');
           db!.execute('PRAGMA synchronous = NORMAL;');
           db!.execute(
@@ -356,6 +357,7 @@ class SongSearchWorker {
           try {
             db = sqlite3.open(newPath);
             dbPath = newPath;
+            db!.execute('PRAGMA busy_timeout = 5000;');
             db!.execute('PRAGMA journal_mode = WAL;');
             db!.execute('PRAGMA synchronous = NORMAL;');
             db!.execute('PRAGMA mmap_size = 268435456;');
