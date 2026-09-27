@@ -22,8 +22,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v26: added Boo Ekom Anam-akpaniko + K'edi Obong Utibe (Efik Hymn 47).
-  static const int _kWorshipSongsDbVersion = 26;
+  /// v27: Draw rebuilt to published text; repeat-collapse badges on all
+  /// song surfaces; added Ebube Dike (Chinyere Udoma).
+  static const int _kWorshipSongsDbVersion = 27;
 
   Database? _db;
   String? _dbPath;

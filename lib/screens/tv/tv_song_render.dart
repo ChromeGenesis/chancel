@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../widgets/shared/text_style_cache.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
+import '../../widgets/glass_widgets.dart';
 
 class TvSongRender extends StatelessWidget {
   final DisplayState state;
@@ -80,7 +80,7 @@ class TvSongRender extends StatelessWidget {
               children: [
                 Row(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Flexible(
                       child: Text(
@@ -97,33 +97,19 @@ class TvSongRender extends StatelessWidget {
                     ),
                     if (run.count > 1) ...[
                       const SizedBox(width: 10),
-                      Container(
-                        margin: const EdgeInsets.only(top: 4),
+                      InfoPill(
+                        label: '×${run.count}',
+                        icon: Icons.repeat,
+                        color: DisplayThemeRenderer.getHeaderColor(state),
+                        fontSize: (calculatedBodySize * 0.42).clamp(
+                          14.0,
+                          40.0,
+                        ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
-                          vertical: 3,
+                          vertical: 4,
                         ),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: DisplayThemeRenderer.getHeaderColor(
-                              state,
-                            ).withAlpha(160),
-                          ),
-                        ),
-                        child: Text(
-                          '×${run.count}',
-                          style: DisplayThemeRenderer.getTextStyle(
-                            fontSize: (calculatedBodySize * 0.45).clamp(
-                              14.0,
-                              40.0,
-                            ),
-                            fontWeight: FontWeight.bold,
-                            color: DisplayThemeRenderer.getHeaderColor(state),
-                            fontFamily: theme.fontFamily,
-                            lineHeight: 1.2,
-                          ),
-                        ),
+                        borderRadius: 8.0,
                       ),
                     ],
                   ],
