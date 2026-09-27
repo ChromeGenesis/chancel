@@ -22,8 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v23: Ancient Words tags corrected to official + CCLI; Aniewo glossed.
-  static const int _kWorshipSongsDbVersion = 23;
+  /// v24: added You Reign Forever (1Spirit & Theophilus Sunday).
+  static const int _kWorshipSongsDbVersion = 24;
 
   Database? _db;
   String? _dbPath;
