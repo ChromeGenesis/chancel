@@ -22,8 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v19: added Ebube Dike - Hail My Jesus (Avantii Uzor ft. Dare David).
-  static const int _kWorshipSongsDbVersion = 19;
+  /// v20: added Eze Mo (Neon Adejo, lyrics user-supplied via LyricFind).
+  static const int _kWorshipSongsDbVersion = 20;
 
   Database? _db;
   String? _dbPath;
