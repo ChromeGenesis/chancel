@@ -149,23 +149,36 @@ class SongSectionsPane extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      ...section.renderedLines.map((l) {
-                        final parsed = ParsedLyricLine.parse(l);
+                      ..._collapseConsecutiveRuns(section.renderedLines).map((
+                        run,
+                      ) {
+                        final parsed = ParsedLyricLine.parse(run.line);
                         return Padding(
                           padding: const EdgeInsets.symmetric(vertical: 2.5),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                parsed.hasTranslation
-                                    ? parsed.primary
-                                    : l,
-                                style: OutfitStyle.get(
-                                  color: colors.foreground,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.35,
-                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      parsed.hasTranslation
+                                          ? parsed.primary
+                                          : run.line,
+                                      style: OutfitStyle.get(
+                                        color: colors.foreground,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                  if (run.count > 1) ...[
+                                    const SizedBox(width: 6),
+                                    _RepeatBadge(count: run.count),
+                                  ],
+                                ],
                               ),
                               if (parsed.hasTranslation)
                                 Padding(
@@ -191,6 +204,56 @@ class SongSectionsPane extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// One run of consecutive identical rendered lines: a line sung 4x in a row
+/// collapses to a single display row with a ×4 badge. Projection still uses
+/// the expanded lines, so sing order is unaffected.
+class _LineRun {
+  final String line;
+  final int count;
+  const _LineRun(this.line, this.count);
+}
+
+List<_LineRun> _collapseConsecutiveRuns(List<String> lines) {
+  final runs = <_LineRun>[];
+  for (final line in lines) {
+    if (runs.isNotEmpty && runs.last.line == line) {
+      runs[runs.length - 1] = _LineRun(line, runs.last.count + 1);
+    } else {
+      runs.add(_LineRun(line, 1));
+    }
+  }
+  return runs;
+}
+
+/// Non-interactive repeat-count badge (×N). GlassChip is tap-oriented, so a
+/// static badge keeps this display-only.
+class _RepeatBadge extends StatelessWidget {
+  final int count;
+  const _RepeatBadge({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      margin: const EdgeInsets.only(top: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.goldPrimary.withAlpha(40),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: colors.goldPrimary.withAlpha(110)),
+      ),
+      child: Text(
+        '×$count',
+        style: OutfitStyle.get(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: colors.goldPrimary,
+        ),
       ),
     );
   }

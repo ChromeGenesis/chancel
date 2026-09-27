@@ -22,11 +22,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v15: library self-heal hardening (decode-empty routes to reset,
-  /// quick_check probe, user-visible notice); Kadosh (PV Idemudia) +
-  /// In Moments Like These (Maranatha) added; Oceans bridge split into
-  /// per-round sections.
-  static const int _kWorshipSongsDbVersion = 15;
+  /// v16: Oceans bridge back to one section; section cards collapse
+  /// consecutive duplicate lines with a ×N badge (projection unaffected).
+  static const int _kWorshipSongsDbVersion = 16;
 
   Database? _db;
   String? _dbPath;
