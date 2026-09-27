@@ -60,7 +60,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     AlertItem(
       id: 'sanctuary_notice',
       text:
-          'Welcome to Mcfan Outreach â€” Please ensure all mobile devices and ringers are silenced during service.',
+          'Welcome to Mcfan Outreach — Please ensure all mobile devices and ringers are silenced during service.',
       category: 'Notice',
       iconName: 'notifications_active',
       style: 'midnight',

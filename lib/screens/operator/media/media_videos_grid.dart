@@ -56,7 +56,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
   // Signature of the DisplayState fields this grid actually renders. The
   // display sync notifies far more often (state reloads, broadcast cycles)
   // than these change, and the live card's 4 Hz progress arrives via the
-  // videoProgress notifier â€” so anything else skips the setState entirely.
+  // videoProgress notifier — so anything else skips the setState entirely.
   String _lastRenderSignature = '';
 
   String _renderSignature() {
@@ -165,7 +165,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       imagePath: path,
                     );
 
-                    // The live card's position/progress ticks at 4 Hz â€” listen
+                    // The live card's position/progress ticks at 4 Hz — listen
                     // to the progress notifier instead of rebuilding the grid.
                     Widget buildCard(VideoProgress vp) {
                       final posMs = isLive ? vp.positionMs : 0;
