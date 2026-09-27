@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import 'screens/tv/tv_display_screen.dart';
 import 'services/display_sync.dart';
 import 'services/logger.dart';
 import 'services/settings_service.dart';
+import 'services/single_instance_guard.dart';
 import 'services/theme_service.dart';
 
 void main(List<String> args) async {
@@ -58,6 +60,14 @@ void main(List<String> args) async {
         arguments: windowArguments,
       ),
     );
+    return;
+  }
+
+  // Single-instance guard (main window only): two processes sharing one
+  // app-data dir corrupt worship_songs.db via stamp ping-pong + concurrent
+  // startup writes. Runs before any engine touches SQLite.
+  if (!await SingleInstanceGuard.acquire()) {
+    runApp(const _AlreadyRunningApp());
     return;
   }
 
@@ -288,6 +298,7 @@ class SmoothDesktopScrollBehavior extends MaterialScrollBehavior {
 }
 
 class RhemaTvApp extends StatelessWidget {
+
   final WindowController? windowController;
   final Map<String, dynamic> arguments;
 
@@ -306,6 +317,47 @@ class RhemaTvApp extends StatelessWidget {
       home: TvDisplayScreen(
         windowId: windowController?.windowId,
         arguments: arguments,
+      ),
+    );
+  }
+}
+
+/// Shown when a second main-window instance launches while one is already
+/// running. Quits instead of booting so two processes never share SQLite.
+class _AlreadyRunningApp extends StatelessWidget {
+  const _AlreadyRunningApp();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Rhema Live',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(),
+      home: Scaffold(
+        backgroundColor: Colors.black,
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.info_outline, color: Colors.amber, size: 40),
+              const SizedBox(height: 16),
+              const Text(
+                'Rhema Live is already running.',
+                style: TextStyle(color: Colors.white, fontSize: 18),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Only one copy can run at a time. Check your taskbar.',
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () => exit(0),
+                child: const Text('Quit'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

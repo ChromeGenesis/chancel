@@ -22,8 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v25: added Owo Oluwa M'be L'ori Aiye Mi (P. Daniel Olawande).
-  static const int _kWorshipSongsDbVersion = 25;
+  /// v26: added Boo Ekom Anam-akpaniko + K'edi Obong Utibe (Efik Hymn 47).
+  static const int _kWorshipSongsDbVersion = 26;
 
   Database? _db;
   String? _dbPath;
@@ -488,8 +488,14 @@ class SongEngine {
       bool needsCopy = !dbFile.existsSync();
       if (!needsCopy) {
         try {
+          // Only EVER upgrade: if the on-disk copy claims a NEWER asset
+          // version than this build (e.g. a stale second install sharing
+          // this app-data dir), leave it alone. The old != comparison let
+          // an outdated exe overwrite a fresh copy with its stale baked
+          // asset on every launch (stamp ping-pong), which is how shared
+          // copies got chewed up. Missing/unreadable stamp still re-copies.
           needsCopy =
-              int.parse(stampFile.readAsStringSync().trim()) !=
+              int.parse(stampFile.readAsStringSync().trim()) <
               _kWorshipSongsDbVersion;
         } catch (_) {
           needsCopy = true;
