@@ -115,7 +115,7 @@ class ServiceCueCard extends StatelessWidget {
                   child: MouseRegion(
                     cursor: SystemMouseCursors.grab,
                     child: Tooltip(
-                      message: 'Hold to drag and reorder â€¢ Click to toggle complete',
+                      message: 'Hold to drag and reorder • Click to toggle complete',
                       child: GestureDetector(
                         onTap: onToggleCompleted,
                         child: Container(
@@ -231,7 +231,7 @@ class ServiceCueCard extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 5),
                                 child: Text(
-                                  'â€¢',
+                                  '•',
                                   style: OutfitStyle.get(
                                     color: colors.textSecondary.withAlpha(120),
                                     fontSize: 10,

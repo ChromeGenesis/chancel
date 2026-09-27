@@ -209,7 +209,7 @@ class _PhotoCardItem extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   // Ambient blurred backdrop so the container always matches the
-                  // image tones. Decoded at 200 px â€” blurred past recognition,
+                  // image tones. Decoded at 200 px — blurred past recognition,
                   // a thumbnail decode is visually identical to the 48 MB
                   // camera original but costs ~0.1% of the memory.
                   ImageFiltered(
