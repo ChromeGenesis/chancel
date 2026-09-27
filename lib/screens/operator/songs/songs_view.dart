@@ -100,23 +100,51 @@ class SongsViewState extends State<SongsView> {
     _filterSongs();
   }
 
-  void _showArtistFilterPopover() {
+  void _showFilterPopover(FilterPopoverMode initialMode) {
     final box = _filterButtonKey.currentContext?.findRenderObject();
     final anchor = box is RenderBox && box.attached
         ? box.localToGlobal(Offset.zero)
         : Offset.zero;
     showArtistFilterPopover(
       context,
-      artists: _getArtistDirectory(),
-      selectedKeys: _activeArtistKeys,
-      onToggle: _toggleArtistFilter,
-      onClearAll: _clearArtistFilters,
+      artistFacet: FilterFacet(
+        entries: _getArtistDirectory(),
+        selectedKeys: _activeArtistKeys,
+        onToggle: _toggleArtistFilter,
+        onClearAll: _clearArtistFilters,
+      ),
+      languageFacet: FilterFacet(
+        entries: _getLanguageDirectory(),
+        selectedKeys: _activeLanguageKeys,
+        onToggle: _toggleLanguageFilter,
+        onClearAll: _clearLanguageFilters,
+      ),
+      initialMode: initialMode,
       anchorOffset: anchor,
     );
   }
 
   // --- Language filter state (same mechanics as artist filter) ---
   final Set<String> _activeLanguageKeys = {};
+
+  /// Language directory, cached on the library list identity — mirrors
+  /// [_getArtistDirectory]. Never rebuilt per call: the build scans every
+  /// song's lyrics, so an uncached fallback here would re-scan the whole
+  /// library each time the popover or a chip needed a label.
+  List<ArtistEntry>? _languageDirectory;
+  List<SongItem>? _languageDirectorySource;
+
+  List<ArtistEntry> _getLanguageDirectory() {
+    final source = _songEngine.songs;
+    if (!identical(_languageDirectorySource, source)) {
+      _languageDirectory = ArtistDirectory.buildLanguageDirectory([
+        ...source,
+        ..._songEngine.customSongs,
+      ]);
+      _languageDirectorySource = source;
+    }
+    return _languageDirectory!;
+  }
 
   void _toggleLanguageFilter(String matchKey) {
     setState(() {
@@ -134,31 +162,15 @@ class SongsViewState extends State<SongsView> {
     _filterSongs();
   }
 
-  void _showLanguageFilterPopover() {
-    final box = _filterButtonKey.currentContext?.findRenderObject();
-    final anchor = box is RenderBox && box.attached
-        ? box.localToGlobal(Offset.zero)
-        : Offset.zero;
-    showArtistFilterPopover(
-      context,
-      artists: ArtistDirectory.buildLanguageDirectory([
-        ..._songEngine.songs,
-        ..._songEngine.customSongs,
-      ]),
-      selectedKeys: _activeLanguageKeys,
-      onToggle: _toggleLanguageFilter,
-      onClearAll: _clearLanguageFilters,
-      anchorOffset: anchor,
-      mode: FilterPopoverMode.language,
-    );
-  }
+  void _showLanguageFilterPopover() =>
+      _showFilterPopover(FilterPopoverMode.language);
 
   /// Display name for a folded language key, from the live directory.
   String _languageNameFor(String key) {
-    for (final e in ArtistDirectory.buildLanguageDirectory([
-      ..._songEngine.songs,
-      ..._songEngine.customSongs,
-    ])) {
+    // Cached directory lookup — this runs per language chip on every build;
+    // rebuilding the directory here scanned the whole library's lyrics per
+    // chip.
+    for (final e in _getLanguageDirectory()) {
       if (e.matchKey == key) return e.name;
     }
     return key;
@@ -182,7 +194,7 @@ class SongsViewState extends State<SongsView> {
   }
 
   /// Public keyboard hook: opens the artist filter popover (Ctrl+Y).
-  void openArtistFilter() => _showArtistFilterPopover();
+  void openArtistFilter() => _showFilterPopover(FilterPopoverMode.artist);
 
   /// Public keyboard hook: opens the language filter popover (Ctrl+G).
   void openLanguageFilter() => _showLanguageFilterPopover();
@@ -609,6 +621,42 @@ class SongsViewState extends State<SongsView> {
     );
   }
 
+  /// Dismissible banner for [SongEngine.libraryNotice] (library self-heal /
+  /// degraded-library states). Amber alert accent via the shared AlertItem
+  /// tokens; solid-ish fill so body text stays legible over artwork.
+  Widget _buildLibraryNoticeBanner(RhemaColors colors, String message) {
+    final accent = AlertItem.colorForStyle('amber');
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: accent.withAlpha(30),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: accent.withAlpha(110)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            AlertItem.iconForName('info'),
+            size: 16,
+            color: accent,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(fontSize: 12, color: colors.textPrimary),
+            ),
+          ),
+          const SizedBox(width: 4),
+          InkWell(
+            onTap: () => _songEngine.libraryNotice.value = null,
+            child: Icon(Icons.close, size: 16, color: colors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -625,7 +673,10 @@ class SongsViewState extends State<SongsView> {
     final customSongIds = _songEngine.customSongs.map((s) => s.id).toSet();
 
     return ListenableBuilder(
-      listenable: _songLiveSelector,
+      listenable: Listenable.merge([
+        _songLiveSelector,
+        _songEngine.libraryNotice,
+      ]),
       builder: (context, _) {
         return Row(
           children: [
@@ -634,6 +685,15 @@ class SongsViewState extends State<SongsView> {
               flex: 4,
               child: Column(
                 children: [
+                  // Library self-heal notice (SongEngine.libraryNotice).
+                  // Dismissible; services set it, this screen clears it.
+                  if (_songEngine.libraryNotice.value != null) ...[
+                    _buildLibraryNoticeBanner(
+                      colors,
+                      _songEngine.libraryNotice.value!,
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Row(
                     children: [
                       Expanded(
@@ -665,7 +725,8 @@ class SongsViewState extends State<SongsView> {
                       _ArtistFilterButton(
                         buttonKey: _filterButtonKey,
                         isActive: _activeArtistKeys.isNotEmpty,
-                        onTap: _showArtistFilterPopover,
+                        onTap: () =>
+                            _showFilterPopover(FilterPopoverMode.artist),
                       ),
                       const SizedBox(width: 6),
                       GlassIconButton(

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -21,8 +22,11 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v14: The Hill (Travis Greene) rebuilt to full official text.
-  static const int _kWorshipSongsDbVersion = 14;
+  /// v15: library self-heal hardening (decode-empty routes to reset,
+  /// quick_check probe, user-visible notice); Kadosh (PV Idemudia) +
+  /// In Moments Like These (Maranatha) added; Oceans bridge split into
+  /// per-round sections.
+  static const int _kWorshipSongsDbVersion = 15;
 
   Database? _db;
   String? _dbPath;
@@ -96,6 +100,12 @@ class SongEngine {
   List<SongItem> get songs => _songs;
   List<SongItem> get customSongs => _customSongs;
   bool get isLoaded => _isLoaded;
+
+  /// User-visible library notice (null = none). Set when the song library
+  /// self-heals from a corrupt copy or ends up degraded, so the silent
+  /// fallbacks below can never strand the UI on a partial library again.
+  /// Rendered and dismissed by the songs screen; services only ever set it.
+  final ValueNotifier<String?> libraryNotice = ValueNotifier<String?>(null);
 
   SongItem? getSongById(String id) {
     final cached = _songMap[id];
@@ -225,6 +235,43 @@ class SongEngine {
             // perf: still load the library, just back on the UI thread.
             Logger.error('Background bundled-song decode failed: $e');
             bundled = _queryBundledSongsOnConnection();
+          }
+          // An empty decode against a non-empty songs table means page-level
+          // rot the warm probe didn't catch (seen 2026-09: malformed songs
+          // table, probe green, library silently custom-only). Heal from the
+          // bundled asset instead of running degraded — once, then re-query.
+          if (bundled.isEmpty) {
+            var songCount = 0;
+            try {
+              songCount = _db!
+                  .select('SELECT COUNT(*) AS c FROM songs;')
+                  .first
+                  .values
+                  .first as int;
+            } catch (_) {}
+            if (songCount > 0) {
+              Logger.error(
+                'Bundled song decode empty with $songCount songs rows — resetting from asset.',
+              );
+              libraryNotice.value =
+                  'Song library looked incomplete — repaired from the bundled copy.';
+              if (await _resetDatabaseFromAsset()) {
+                try {
+                  bundled = await Isolate.run(
+                    () => _queryBundledSongsInIsolate(dbPath),
+                  );
+                } catch (e) {
+                  Logger.error('Post-repair bundled decode failed: $e');
+                  bundled = _queryBundledSongsOnConnection();
+                }
+              }
+              if (bundled.isEmpty) {
+                libraryNotice.value =
+                    'Song library is incomplete (saved songs only). Restart the app — if this persists, reinstall.';
+              } else {
+                libraryNotice.value = null;
+              }
+            }
           }
         }
         _rebuildIndex(bundled);
@@ -409,6 +456,8 @@ class SongEngine {
       // Bring the worker back up and re-sync its custom library.
       SongSearchWorker.reopenDatabase(dbPath);
       SongSearchWorker.syncCustomSongs(_customSongs);
+      libraryNotice.value =
+          'Song library was repaired from the bundled copy.';
       Logger.error('Songs database reset from bundled asset after corruption.');
       return true;
     } catch (e) {
@@ -480,6 +529,16 @@ class SongEngine {
           // UI silently degrades to seed data.
           _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
           _db!.select('SELECT id FROM custom_songs LIMIT 1;');
+          // Root pages can stay readable while table leaf pages rot (seen
+          // 2026-09: malformed songs/custom/fts tables, probe above green,
+          // bundled decode empty). PRAGMA quick_check walks the btree
+          // structure and is far cheaper than a full integrity-check; any
+          // non-ok row throws into the heal path below.
+          final qc = _db!.select('PRAGMA quick_check;');
+          for (final r in qc) {
+            final msg = r.values.first.toString();
+            if (msg != 'ok') throw StateError('songs quick_check: $msg');
+          }
         }
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
@@ -518,6 +577,8 @@ class SongEngine {
         await dbFile.writeAsBytes(assetBytes, flush: true);
         _db = _openSongsDatabase(dbFile.path);
         writeStamp();
+        libraryNotice.value =
+            'Song library was repaired from the bundled copy.';
       }
     } catch (e) {
       Logger.error('Failed to open worship_songs.db: $e');
