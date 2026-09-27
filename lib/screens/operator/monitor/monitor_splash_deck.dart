@@ -224,15 +224,22 @@ class MonitorSplashDeck extends StatelessWidget {
                   size: 32,
                   iconSize: 15,
                   tooltip: 'Previous template',
-                  onPressed: () {
-                    if (templates.isEmpty) return;
-                    final prevIdx =
-                        (currentIndex - 1 + templates.length) %
-                        templates.length;
-                    final target = templates[prevIdx];
-                    displaySync.updateChurchSplash(target);
-                    displaySync.showSplash();
-                  },
+                      onPressed: () {
+                        if (templates.isEmpty) return;
+                        final prevIdx =
+                            (currentIndex - 1 + templates.length) %
+                            templates.length;
+                        // Template switching changes the look; the motion
+                        // style + amount are live operator choices and ride
+                        // along so stepping never resets them.
+                        final target = templates[prevIdx].copyWith(
+                          animation: currentSplash.animation,
+                          animationIntensity:
+                              currentSplash.animationIntensity,
+                        );
+                        displaySync.updateChurchSplash(target);
+                        displaySync.showSplash();
+                      },
                 ),
                 const SizedBox(width: 6),
                 GlassIconButton(
@@ -241,13 +248,17 @@ class MonitorSplashDeck extends StatelessWidget {
                   iconSize: 15,
                   isActive: true,
                   tooltip: 'Next template',
-                  onPressed: () {
-                    if (templates.isEmpty) return;
-                    final nextIdx = (currentIndex + 1) % templates.length;
-                    final target = templates[nextIdx];
-                    displaySync.updateChurchSplash(target);
-                    displaySync.showSplash();
-                  },
+                      onPressed: () {
+                        if (templates.isEmpty) return;
+                        final nextIdx = (currentIndex + 1) % templates.length;
+                        final target = templates[nextIdx].copyWith(
+                          animation: currentSplash.animation,
+                          animationIntensity:
+                              currentSplash.animationIntensity,
+                        );
+                        displaySync.updateChurchSplash(target);
+                        displaySync.showSplash();
+                      },
                 ),
               ],
             );

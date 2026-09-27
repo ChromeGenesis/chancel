@@ -147,6 +147,8 @@ class SplashTemplateStore extends ChangeNotifier {
               ? fallbackSubtitle
               : current.tagline,
           template: style,
+          animation: current.animation,
+          animationIntensity: current.animationIntensity,
         );
   }
 
@@ -165,6 +167,8 @@ class SplashTemplateStore extends ChangeNotifier {
             template: t.id,
             imagePath: current.imagePath,
             id: 'tpl-${t.id}',
+            animation: current.animation,
+            animationIntensity: current.animationIntensity,
           ),
         )
         .toList();
@@ -227,6 +231,8 @@ class SplashTemplateStore extends ChangeNotifier {
               template: t.id,
               imagePath: current.imagePath,
               id: 'tpl-${t.id}',
+              animation: current.animation,
+              animationIntensity: current.animationIntensity,
             );
             _templates.add(newInfo);
             db.saveSplashTemplate(newInfo, sortOrder: _templates.length - 1);

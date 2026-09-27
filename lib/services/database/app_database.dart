@@ -14,7 +14,7 @@ part 'app_database_plans.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
-  static const int _currentSchemaVersion = 3;
+  static const int _currentSchemaVersion = 4;
   Database? _db;
   bool _isInitialized = false;
 
@@ -75,8 +75,34 @@ class AppDatabase {
       // Older version: the IF NOT EXISTS DDL is idempotent, so re-running it
       // upgrades in place without touching existing data.
       _createTables();
+      _migrateToV4(currentVersion);
     }
     _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
+  }
+
+  /// v4: splash animation fields on church_logo_templates. Fresh DBs get
+  /// them from [_createTables]; existing DBs are altered in place (IF NOT
+  /// EXISTS DDL alone can't add columns to a live table).
+  void _migrateToV4(int currentVersion) {
+    if (currentVersion >= 4) return;
+    try {
+      final cols = _db!
+          .select('PRAGMA table_info(church_logo_templates);')
+          .map((r) => r['name'] as String)
+          .toSet();
+      if (!cols.contains('animation')) {
+        _db!.execute(
+          "ALTER TABLE church_logo_templates ADD COLUMN animation TEXT NOT NULL DEFAULT 'emblem_pulse';",
+        );
+      }
+      if (!cols.contains('animation_intensity')) {
+        _db!.execute(
+          'ALTER TABLE church_logo_templates ADD COLUMN animation_intensity REAL NOT NULL DEFAULT 0;',
+        );
+      }
+    } catch (e) {
+      Logger.error('AppDatabase._migrateToV4 error: $e');
+    }
   }
 
   void _createTables() {
@@ -170,6 +196,8 @@ class AppDatabase {
         monogram TEXT,
         template TEXT NOT NULL,
         image_path TEXT,
+        animation TEXT NOT NULL DEFAULT 'emblem_pulse',
+        animation_intensity REAL NOT NULL DEFAULT 0,
         sort_order INTEGER NOT NULL DEFAULT 0,
         updated_at INTEGER NOT NULL
       );
@@ -387,7 +415,7 @@ class AppDatabase {
     if (_db == null) return [];
     try {
       final result = _db!.select(
-        'SELECT id, name, tagline, monogram, template, image_path, sort_order FROM church_logo_templates ORDER BY sort_order ASC;',
+        'SELECT id, name, tagline, monogram, template, image_path, animation, animation_intensity, sort_order FROM church_logo_templates ORDER BY sort_order ASC;',
       );
       return result.map((row) {
         return ChurchSplashInfo(
@@ -397,6 +425,9 @@ class AppDatabase {
           monogram: (row['monogram'] as String?) ?? '',
           template: (row['template'] as String?) ?? 'clean',
           imagePath: (row['image_path'] as String?) ?? '',
+          animation: (row['animation'] as String?) ?? 'emblem_pulse',
+          animationIntensity:
+              (row['animation_intensity'] as num?)?.toDouble() ?? 0.0,
         );
       }).toList();
     } catch (e) {
@@ -411,8 +442,8 @@ class AppDatabase {
     if (_db == null) return;
     try {
       final stmt = _db!.prepare('''
-        INSERT OR REPLACE INTO church_logo_templates (id, name, tagline, monogram, template, image_path, sort_order, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+        INSERT OR REPLACE INTO church_logo_templates (id, name, tagline, monogram, template, image_path, animation, animation_intensity, sort_order, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
       ''');
       stmt.execute([
         splash.id,
@@ -421,6 +452,8 @@ class AppDatabase {
         splash.monogram,
         splash.template,
         splash.imagePath,
+        splash.animation,
+        splash.animationIntensity,
         sortOrder,
         DateTime.now().millisecondsSinceEpoch,
       ]);
@@ -440,8 +473,8 @@ class AppDatabase {
       _db!.execute('DELETE FROM church_logo_templates;');
       final now = DateTime.now().millisecondsSinceEpoch;
       final stmt = _db!.prepare('''
-        INSERT INTO church_logo_templates (id, name, tagline, monogram, template, image_path, sort_order, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+        INSERT INTO church_logo_templates (id, name, tagline, monogram, template, image_path, animation, animation_intensity, sort_order, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
       ''');
       for (int i = 0; i < templates.length; i++) {
         final t = templates[i];
@@ -452,6 +485,8 @@ class AppDatabase {
           t.monogram,
           t.template,
           t.imagePath,
+          t.animation,
+          t.animationIntensity,
           i,
           now,
         ]);
