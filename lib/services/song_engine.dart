@@ -22,9 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v18: completed I Will Exalt You Lord; added Aniewo Tente Jehovah
-  /// (Uma Ukpai), Victory (Eben), Joy Overflow (Joe Praize).
-  static const int _kWorshipSongsDbVersion = 18;
+  /// v19: added Ebube Dike - Hail My Jesus (Avantii Uzor ft. Dare David).
+  static const int _kWorshipSongsDbVersion = 19;
 
   Database? _db;
   String? _dbPath;
