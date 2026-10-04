@@ -134,82 +134,143 @@ abstract final class ArtistDirectory {
       _genericLabels.contains(foldArtist(artistName));
 
   // ── Language filter ──────────────────────────────────────────────────
-  // Languages are derived from the artist/category free text (e.g.
-  // "Efik-Ibibio Traditional" → Efik/Ibibio, "Yoruba Praise" → Yoruba).
-  // No schema change: the marker table below is the SSOT. Songs matching
-  // no marker are bucketed as "Other" so the filter partitions cleanly.
+  // Two-tier language derivation. Tier 1 (cheap): artist/category text
+  // markers. Tier 2: in-lyrics word signals — the bundled DB's artist
+  // strings often don't state the language (e.g. "Nathaniel Bassey ft.
+  // Dunsin Oyekan | Olorun Agbaye" is Yoruba but unmarked), so the
+  // signals below fire against the folded lyrics text. English is the
+  // explicit default bucket (the library is overwhelmingly English),
+  // so the filter partitions cleanly — there is no vague "Other".
   static const Map<String, List<String>> _languageMarkers = {
+    'English': ['english'],
     'Efik/Ibibio': ['efik', 'ibibio', 'akwa ibom', 'calabar'],
     'Yoruba': ['yoruba'],
     'Igbo': ['igbo', 'ibo'],
     'Hausa': ['hausa'],
     'Pidgin': ['pidgin', 'broken'],
+    'French': ['french', 'français'],
+    'Spanish': ['spanish', 'español'],
     'Latin': ['latin', 'gregorian'],
   };
 
-  /// All languages a song is attributable to, from its artist and category
-  /// text. Empty set → treated as "Other" by [buildLanguageDirectory].
+  /// Tier-2 in-lyrics signals: distinctive multi-letter phrases only.
+  /// Ambiguous short tokens ('san', 'orun', 'kwa', single letters) are
+  /// deliberately excluded — they false-positive on English/Latin text.
+  /// Matching is diacritic-folded, so 'dúpẹ' also hits 'dupẹ'.
+  static const Map<String, List<String>> _lyricSignals = {
+    'Yoruba': [
+      'dúpẹ',
+      'ọpẹ',
+      'olúwa',
+      'ọlọ́run',
+      'olorun',
+      'olórun',
+      'jésù',
+      'gbogbo',
+      'ìwọ',
+      'àwọn',
+      'ẹ̀yin',
+      'ẹlẹ́dàá',
+      'oore',
+      'agbára',
+      'ìjọba',
+      'olori oko',
+      'kabi o osi',
+      'aribitirabata',
+      'iwo l',
+      'ta l',
+      'mo wa',
+      'oore ofe',
+      'olorun agbaye',
+      'ijoba orun',
+    ],
+    'Igbo': [
+      'chukwu',
+      'onye',
+      'na-achị',
+      'ekwueme',
+      'nara ekele',
+      'ebezina',
+      'eze ebube',
+      'eze ndi eze',
+      'okemmuo',
+      'ibuchukwu',
+      'tobechukwu',
+      'amaram',
+      'bulie',
+      'oke mmiri',
+      'chukwu okike',
+      'idi ebube',
+      'akpoaza',
+      'chim di nma',
+      'onye nwe',
+      'chukwu idinma',
+    ],
+    'Spanish': ['corazón', 'dios', 'cristo jesús', 'te amo'],
+    'French': ['je suis prêt', 'mon dieu', 'seigneur'],
+    'Latin': ['sanctus dominus', 'agnus dei', 'kyrie eleison'],
+  };
+
+  /// Per-song memo of [languagesForSong]. `SongItem` is immutable (all
+  /// fields final), so the derived language set can be cached against the
+  /// instance for its whole lifetime and is dropped with it by the GC.
+  /// Every repeated consumer — directory builds, each filter pass over the
+  /// library, search-worker probes — becomes a set lookup instead of an
+  /// O(lyrics) join + diacritic fold.
+  static final Expando<Set<String>> _languagesBySong = Expando(
+    'ArtistDirectory.languagesForSong',
+  );
+
+  /// All languages a song is attributable to: tier-1 text markers on
+  /// artist/category, then tier-2 in-lyrics signals. Falls back to
+  /// English when nothing matches (the library's default language).
   static Set<String> languagesForSong(SongItem song) {
+    final cached = _languagesBySong[song];
+    if (cached != null) return cached;
+
     final hay = foldArtist('${song.artist} ${song.category}');
-    return {
+    final langs = <String>{
       for (final entry in _languageMarkers.entries)
         if (entry.value.any(hay.contains)) entry.key,
     };
+    if (langs.isEmpty) {
+      final lyrics = foldArtist(
+        song.sections.expand((s) => s.lines).join(' ').toLowerCase(),
+      );
+      for (final entry in _lyricSignals.entries) {
+        if (entry.value.any(lyrics.contains)) langs.add(entry.key);
+      }
+    }
+    final result = langs.isEmpty ? const {'English'} : Set.unmodifiable(langs);
+    _languagesBySong[song] = result;
+    return result;
   }
 
   /// Builds the language directory (name + song count), sorted by count
-  /// descending — the choir thinks in "what do we have most of". Songs
-  /// with no language marker land in a trailing "Other" bucket.
+  /// descending — the choir thinks in "what do we have most of". English
+  /// is the fallback bucket, so the directory partitions the library with
+  /// no "Other" catch-all.
   static List<ArtistEntry> buildLanguageDirectory(List<SongItem> songs) {
     final counts = <String, int>{};
-    var other = 0;
     for (final song in songs) {
-      final langs = languagesForSong(song);
-      if (langs.isEmpty) {
-        other++;
-      } else {
-        for (final l in langs) {
-          counts[l] = (counts[l] ?? 0) + 1;
-        }
+      for (final l in languagesForSong(song)) {
+        counts[l] = (counts[l] ?? 0) + 1;
       }
     }
-    final entries = [
+    return [
       for (final e in counts.entries)
         ArtistEntry(
           name: e.key,
           matchKey: e.key.toLowerCase(),
           songCount: e.value,
         ),
-      if (other > 0)
-        const ArtistEntry(
-          name: 'Other',
-          matchKey: 'other',
-          songCount: 0,
-        ),
-    ];
-    // Patch the Other count (computed above, not via marker scan).
-    return entries.map((e) {
-      if (e.matchKey == 'other') {
-        return ArtistEntry(
-          name: e.name,
-          matchKey: e.matchKey,
-          songCount: other,
-        );
-      }
-      return e;
-    }).toList()
-      ..sort((a, b) => b.songCount.compareTo(a.songCount));
+    ]..sort((a, b) => b.songCount.compareTo(a.songCount));
   }
 
   /// True when [song] belongs to at least one language in [languageKeys]
-  /// (folded: lowercase). Empty set = no filter. "other" matches songs
-  /// with no recognized language marker.
+  /// (folded: lowercase). Empty set = no filter.
   static bool songMatchesLanguages(SongItem song, Set<String> languageKeys) {
     if (languageKeys.isEmpty) return true;
-    if (languageKeys.contains('other') &&
-        languagesForSong(song).isEmpty) {
-      return true;
-    }
     return languagesForSong(
       song,
     ).any((l) => languageKeys.contains(l.toLowerCase()));
