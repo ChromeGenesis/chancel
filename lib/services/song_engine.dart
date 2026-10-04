@@ -22,9 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v28: fixed mojibake strings; added Mma Mma (Buchi) + Victory Belongs
-  /// to Jesus, official text (Todd Dulaney).
-  static const int _kWorshipSongsDbVersion = 28;
+  /// v29: added 10 traditional choruses (Morning Devotion medley).
+  static const int _kWorshipSongsDbVersion = 29;
 
   Database? _db;
   String? _dbPath;
