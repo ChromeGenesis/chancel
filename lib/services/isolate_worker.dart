@@ -15,6 +15,7 @@ import 'logger.dart';
 class IsolateWorker<T> {
   SendPort? _workerPort;
   ReceivePort? _responsePort;
+  Isolate? _isolate;
   bool _isReady = false;
   bool _isSpawning = false;
   Completer<void>? _readyCompleter;
@@ -54,7 +55,7 @@ class IsolateWorker<T> {
 
     try {
       final initPort = ReceivePort();
-      await Isolate.spawn(workerEntry, initPort.sendPort);
+      _isolate = await Isolate.spawn(workerEntry, initPort.sendPort);
 
       final workerPort = await initPort.first.timeout(
         const Duration(seconds: 10),
@@ -144,5 +145,33 @@ class IsolateWorker<T> {
   void sendMessage(Map<String, dynamic> message) {
     if (!_isReady || _workerPort == null) return;
     _workerPort!.send(message);
+  }
+
+  /// Kills the worker isolate and releases ports. Without this, spawned
+  /// isolates keep the Dart VM (and its SQLite handles) alive after the
+  /// window is destroyed — the process lingers invisibly, and the next
+  /// launch shares the DB file with a zombie.
+  void shutdown() {
+    try {
+      _responsePort?.close();
+    } catch (_) {}
+    _responsePort = null;
+    _workerPort = null;
+    try {
+      _isolate?.kill(priority: Isolate.immediate);
+    } catch (_) {}
+    _isolate = null;
+    _isReady = false;
+    _isSpawning = false;
+    for (final c in _pending.values) {
+      try {
+        if (!c.isCompleted) c.complete(null);
+      } catch (_) {}
+    }
+    _pending.clear();
+    try {
+      _readyCompleter?.complete();
+    } catch (_) {}
+    _readyCompleter = null;
   }
 }

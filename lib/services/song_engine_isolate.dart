@@ -235,6 +235,13 @@ class SongSearchWorker {
     _worker.sendMessage({'type': 'record_usage', 'songId': songId});
   }
 
+  /// Kills the worker isolate (see [IsolateWorker.shutdown]). Called on
+  /// window close so the process actually exits instead of lingering on
+  /// the DB file.
+  static void shutdown() {
+    _worker.shutdown();
+  }
+
   /// Tells the worker to close its SQLite connection immediately.
   ///
   /// Called BEFORE the main isolate deletes/replaces a corrupt DB file:
