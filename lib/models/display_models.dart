@@ -421,19 +421,7 @@ class DisplayState {
       'activeScripture': scripture?.toJson(),
       'activeSongSlide': songSlide?.toJson(),
       'activeMedia': media?.toJson(),
-      'activeCountdown': liveCountdown == null
-          ? null
-          : (liveCountdown.isRunning
-                ? liveCountdown
-                      .copyWith(
-                        isRunning: false,
-                        remainingSeconds: liveCountdown
-                            .calculateRemainingSeconds()
-                            .clamp(0, liveCountdown.totalSeconds),
-                        targetEpochMs: 0,
-                      )
-                      .toJson()
-                : liveCountdown.toJson()),
+      'activeCountdown': liveCountdown?.toJson(),
       'activeAlert': activeAlert?.toJson(),
       'imageZoom': imageZoom,
       'activePhotoPath': activePhotoPath,
