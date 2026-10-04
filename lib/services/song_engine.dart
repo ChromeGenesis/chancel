@@ -22,9 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v30: added Glory Song, Onye, Ama; Capable God completed; K'edi
-  /// Obong chorus glossed.
-  static const int _kWorshipSongsDbVersion = 30;
+  /// v31: Yoruba Winners batch fully glossed (~215 lines).
+  static const int _kWorshipSongsDbVersion = 31;
 
   Database? _db;
   String? _dbPath;
