@@ -338,6 +338,11 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         SongSection.collapseRuns(
           state.activeSongSlide!.lines,
         ).map((r) => r.line).toList(),
+        // Must match the live-monitor preview: without this the projector
+        // always assumed the translation lines were shown, shrinking the
+        // lyric font on slides where they were hidden and making the
+        // operator's preview disagree with the real output.
+        showTranslation: theme.showTranslation,
       );
     }
 
@@ -579,7 +584,6 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
         ),
         state: state,
         calculatedHeaderSize: calculatedHeaderSize,
-        calculatedSubSize: calculatedSubSize,
         calculatedBodySize: calculatedBodySize,
       );
     }

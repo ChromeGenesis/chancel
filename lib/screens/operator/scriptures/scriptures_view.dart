@@ -23,6 +23,12 @@ import 'verse_stepper_bar.dart';
 class ScripturesView extends StatefulWidget {
   final String activeTranslation;
   final ValueChanged<String>? onSelectTranslation;
+
+  /// Fired as ↑/↓ move the translation highlight — the operator console
+  /// re-renders in the browsed translation (workspace list + Live Monitor)
+  /// WITHOUT touching the projector. Distinct from [onSelectTranslation],
+  /// which is the explicit commit (Enter / row tap) that does go live.
+  final ValueChanged<String>? onBrowseTranslation;
   final ValueChanged<VerseItem> onSelectVerse;
   final VoidCallback onPrevVerse;
   final VoidCallback onNextVerse;
@@ -68,6 +74,7 @@ class ScripturesView extends StatefulWidget {
     super.key,
     required this.activeTranslation,
     this.onSelectTranslation,
+    this.onBrowseTranslation,
     required this.onSelectVerse,
     required this.onPrevVerse,
     required this.onNextVerse,
@@ -109,6 +116,22 @@ class ScripturesViewState extends State<ScripturesView> {
   bool _isSearching = false;
   bool _isSearchMode = false;
 
+  /// True once a search result has been confirmed (row tap, Enter, stepper
+  /// arrow) or a live verse has landed — i.e. the list is showing a resolved
+  /// CHAPTER, not the filtered output of the search bar.
+  ///
+  /// The search field keeps displaying the selected verse's reference in that
+  /// state, which makes its text look like a pending query. Programmatic
+  /// re-evaluations of that text (translation switch, testament filter)
+  /// therefore have to know it is display text, not input: re-running it would
+  /// flip [_isSearchMode] back on and collapse the chapter to a one-result
+  /// search. Set by [_onVerseChosen] / [_onDisplaySyncChanged], cleared only
+  /// by a genuine edit in the search field (see [_onSearchChanged]).
+  bool _chapterContextResolved = false;
+
+  @visibleForTesting
+  bool get hasResolvedChapterContext => _chapterContextResolved;
+
   // ── Strong's definition-search mode ─────────────────────────────────
   // When active, the search field queries the Strong's lexicon (FTS5 over
   // Greek/Hebrew definitions) instead of verse text. Results render as
@@ -139,14 +162,32 @@ class ScripturesViewState extends State<ScripturesView> {
   bool get isTranslationDropdownOpen =>
       translationSelectKey.currentState?.isOpen ?? false;
 
-  void openTranslationDropdown({
-    bool selectNext = false,
-    bool selectPrev = false,
-  }) {
-    translationSelectKey.currentState?.openDropdown(
-      selectNext: selectNext,
-      selectPrev: selectPrev,
-    );
+  /// Single source of truth for what ↑/↓ mean on the scripture toolbar.
+  ///
+  /// Returns true when the GLOBAL hardware-key handler must consume the
+  /// event: the menu was closed, so open it on the active translation.
+  ///
+  /// Returns false when the key must fall through to the open menu's own
+  /// Focus node instead. That fall-through is the whole fix for the
+  /// "arrow keys skip a translation" bug: Flutter delivers a key to
+  /// HardwareKeyboard handlers AND the focus tree independently
+  /// (HardwareKeyboard.handleKeyEvent OR-s the two results instead of
+  /// short-circuiting), so nudging the highlight here as well advanced it
+  /// TWICE per press and made the list oscillate, skipping every other
+  /// row. Exactly one owner per keypress.
+  ///
+  /// Opening deliberately does NOT pre-shift the start index: the first
+  /// press must land on the row below the active translation, not one past
+  /// it. (The Ctrl+←/→ toolbar cycle wants the opposite and therefore calls
+  /// [GlassSelectState.openDropdown] directly with selectNext/selectPrev.)
+  bool handleTranslationArrowKey({required bool forward}) {
+    if (isTranslationDropdownOpen) return false;
+    translationSelectKey.currentState?.openDropdown();
+    return true;
+  }
+
+  void openTranslationDropdown() {
+    translationSelectKey.currentState?.openDropdown();
   }
 
   /// Cycles the scripture toolbar: Strong's toggle → testament filter
@@ -199,8 +240,14 @@ class ScripturesViewState extends State<ScripturesView> {
   void didUpdateWidget(ScripturesView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.activeTranslation != widget.activeTranslation) {
-      if (_searchController.text.trim().isNotEmpty) {
-        _onSearchChanged(_searchController.text);
+      // The parent already reloads browseVerses/chapterVerses for the new
+      // translation on every change path (browse, commit, settings), so the
+      // chapter view needs nothing from here. Re-running the search-bar text
+      // is actively wrong once a result is confirmed: that text is the
+      // selected verse's reference, and re-evaluating it drops the operator
+      // out of the chapter into a single-result search.
+      if (!_chapterContextResolved && _searchController.text.trim().isNotEmpty) {
+        _onSearchChanged(_searchController.text, userInitiated: false);
       }
     }
     if (!identical(oldWidget.browseVerses, widget.browseVerses)) {
@@ -388,6 +435,9 @@ class ScripturesViewState extends State<ScripturesView> {
         baseOffset: 0,
         extentOffset: liveRef.length,
       );
+      // The list is about to render the chapter around the live verse, so the
+      // reference now sitting in the search field is display text.
+      _chapterContextResolved = true;
       if (mounted) setState(() {});
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -426,7 +476,17 @@ class ScripturesViewState extends State<ScripturesView> {
     );
   }
 
-  void _onSearchChanged(String query) {
+  /// Search-bar evaluation.
+  ///
+  /// [userInitiated] is true when the operator actually edited the field —
+  /// the only event that means the text is a live query again and may
+  /// collapse a resolved chapter back into search results. Programmatic
+  /// callers (translation switch, testament filter) pass false so a resolved
+  /// chapter stays resolved.
+  void _onSearchChanged(String query, {bool userInitiated = true}) {
+    if (userInitiated) {
+      _chapterContextResolved = false;
+    }
     _debounceTimer?.cancel();
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
@@ -519,6 +579,8 @@ class ScripturesViewState extends State<ScripturesView> {
   void _toggleStrongsMode() {
     setState(() {
       _isStrongsMode = !_isStrongsMode;
+      // Flipping the mode makes the field a lexicon query again.
+      _chapterContextResolved = false;
       _isSearchMode = false;
       _isSearching = false;
       _searchResults = [];
@@ -533,6 +595,9 @@ class ScripturesViewState extends State<ScripturesView> {
   void _onVerseChosen(VerseItem item) {
     _debounceTimer?.cancel();
     _searchSeq++;
+    // From here on the field shows a reference, not a query: the chapter the
+    // parent loads for this verse owns the list.
+    _chapterContextResolved = true;
     _isSearchMode = false;
     _searchResults = [];
     _isSearching = false;
@@ -605,8 +670,11 @@ class ScripturesViewState extends State<ScripturesView> {
     final text = _searchController.text.trim();
     // In Strong's mode the testament filter scopes the lexicon search
     // (OT → Hebrew, NT → Greek), so a re-run is always meaningful there.
-    if (text.isNotEmpty) {
-      _onSearchChanged(text);
+    // Otherwise a resolved chapter must survive the filter change too — same
+    // reasoning as the translation switch: the field holds a reference, and
+    // re-running it would collapse the chapter back to one search hit.
+    if (text.isNotEmpty && !_chapterContextResolved) {
+      _onSearchChanged(text, userInitiated: false);
     }
   }
 
@@ -743,6 +811,8 @@ class ScripturesViewState extends State<ScripturesView> {
                     badge: 'Online',
                   ),
                 ],
+                onHighlightChanged: (val) =>
+                    widget.onBrowseTranslation?.call(val),
                 onChanged: (val) {
                   if (val != null && widget.onSelectTranslation != null) {
                     widget.onSelectTranslation!(val);

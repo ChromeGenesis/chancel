@@ -42,19 +42,72 @@ class DisplaySyncService extends ChangeNotifier {
 
   bool get previewMode => _previewMode;
 
-  /// The real, projector-facing state — unaffected by preview mode. Used by
-  /// the main window's IPC state handler so a previewing operator never leaks
-  /// the preview to the TV window.
+  /// ── Local scripture browse overlay ──────────────────────────────────
+  /// The verse the operator is *browsing* rather than projecting — shown by
+  /// the Live Monitor pane while ↑/↓ walk the translation selector.
+  ///
+  /// Deliberately NOT [_state]: the projector window receives broadcasts of
+  /// the live state only, so traversal updates the operator console in real
+  /// time and never reaches the congregation until the operator commits.
+  ({VerseItem verse, List<InterlinearWordData>? words})? _localScripturePreview;
+
+  ({VerseItem verse, List<InterlinearWordData>? words})?
+  get localScripturePreview => _localScripturePreview;
+
+  /// Shows [verse] on the operator console only. [words] carries Strong's
+  /// data for the `KJV S` preview; pass null for a plain translation (which
+  /// clears any interlinear the live state was holding).
+  void setLocalScripturePreview(
+    VerseItem verse, {
+    List<InterlinearWordData>? words,
+  }) {
+    final next = (verse: verse, words: words);
+    final cur = _localScripturePreview;
+    if (cur != null &&
+        cur.verse.reference == verse.reference &&
+        cur.verse.translation == verse.translation &&
+        cur.verse.text == verse.text) {
+      return;
+    }
+    _localScripturePreview = next;
+    notifyListeners();
+  }
+
+  /// Drops the browse overlay so the operator console falls back to whatever
+  /// the projector is actually showing.
+  void clearLocalScripturePreview() {
+    if (_localScripturePreview == null) return;
+    _localScripturePreview = null;
+    notifyListeners();
+  }
+
+  /// The real, projector-facing state — unaffected by preview mode or by the
+  /// browse overlay. Used by the main window's IPC state handler so neither a
+  /// previewing operator nor an arrow-key browse ever leaks to the TV window.
   DisplayState get liveState => _state;
 
-  /// The state the UI should render: the local preview when active, else
-  /// the live state.
-  DisplayState get state => _previewMode ? _previewState : _state;
+  /// The state the UI should render: the local preview when active, else the
+  /// live state — with the browse overlay (if any) laid on top.
+  DisplayState get state {
+    final base = _previewMode ? _previewState : _state;
+    final local = _localScripturePreview;
+    if (local == null) return base;
+    return base.copyWith(
+      activeScripture: local.verse,
+      interlinearWords: local.words,
+      showInterlinear: local.words != null && local.words!.isNotEmpty,
+      clearInterlinear: local.words == null,
+    );
+  }
 
   /// The state the next mutation should write to.
   DisplayState get _target => _previewMode ? _previewState : _state;
 
   void _commit(DisplayState next) {
+    // Any real display action supersedes the browse overlay — otherwise the
+    // operator console would keep rendering a previewed verse that the
+    // projector has already moved past.
+    _localScripturePreview = null;
     if (_previewMode) {
       _previewState = next;
       notifyListeners();
@@ -68,6 +121,11 @@ class DisplaySyncService extends ChangeNotifier {
   /// Enters/exits preview mode. Entering starts from a copy of the current live
   /// state so the operator sees where the projector is before previewing.
   void setPreviewMode(bool value) {
+    // Leaving rehearsal mode drops the browse overlay too — the operator is
+    // back on whatever the projector is really showing. Handled BEFORE the
+    // no-op guard: switching preview OFF while it was already off is exactly
+    // how a stale overlay gets cleared.
+    if (!value) clearLocalScripturePreview();
     if (_previewMode == value) return;
     if (value) _previewState = _state;
     _previewMode = value;
@@ -80,6 +138,7 @@ class DisplaySyncService extends ChangeNotifier {
   void applyPreview() {
     if (!_previewMode) return;
     _previewMode = false;
+    _localScripturePreview = null;
     _state = _previewState;
     _saveState();
   }

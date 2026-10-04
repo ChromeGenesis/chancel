@@ -39,7 +39,9 @@ class TvSongRender extends StatelessWidget {
             Text(
               songSlide.sectionName.toUpperCase(),
               style: DisplayThemeRenderer.getTextStyle(
-                fontSize: calculatedSubSize,
+                fontSize: DisplayThemeRenderer.getSlideLabelSize(
+                  calculatedHeaderSize,
+                ),
                 fontWeight: FontWeight.w800,
                 color: DisplayThemeRenderer.getHeaderColor(state),
                 fontFamily: theme.fontFamily,
@@ -60,14 +62,14 @@ class TvSongRender extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        // (#92) Parse lyric lines once per slide payload — shared with
-        // getSongScale via DisplayThemeRenderer.parseLyricLines.
-        // Consecutive duplicate lines collapse to one row with a ×N badge
-        // so vamps don't fill the screen; sing order still follows the
-        // expanded payload lines.
-        ...SongSection.collapseRuns(songSlide.lines).map((run) {
+        // Collapse + parse happens once per slide payload via
+        // DisplayThemeRenderer.collapseAndParseLyrics (shared with the
+        // live-monitor preview). Consecutive duplicate lines collapse to
+        // one row with a ×N badge so vamps don't fill the screen; sing
+        // order still follows the expanded payload lines.
+        ...DisplayThemeRenderer.collapseAndParseLyrics(songSlide.lines).map((run) {
           final line = run.line;
-          final parsed = ParsedLyricLine.parse(line);
+          final parsed = run.parsed;
           final showSub = theme.showTranslation && parsed.hasTranslation;
           final primaryText = theme.showTranslation
               ? (parsed.hasTranslation ? parsed.primary : line)
@@ -115,18 +117,21 @@ class TvSongRender extends StatelessWidget {
                   ],
                 ),
                 if (showSub) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     parsed.translation!,
                     textAlign: TextAlign.center,
                     style: DisplayThemeRenderer.getTextStyle(
-                      fontSize: (calculatedBodySize * 0.58).clamp(16.0, 50.0),
-                      fontWeight: FontWeight.w500,
+                      fontSize:
+                          DisplayThemeRenderer.getLyricTranslationSize(
+                            calculatedBodySize,
+                          ),
+                      fontWeight: FontWeight.w600,
                       color: DisplayThemeRenderer.getHeaderColor(
                         state,
-                      ).withAlpha(220),
+                      ).withAlpha(235),
                       fontFamily: theme.fontFamily,
-                      lineHeight: 1.2,
+                      lineHeight: 1.25,
                     ).copyWith(fontStyle: FontStyle.italic),
                   ),
                 ],
@@ -138,9 +143,13 @@ class TvSongRender extends StatelessWidget {
         Text(
           '${songSlide.songTitle} • ${songSlide.songArtist}',
           style: OutfitStyle.get(
-            fontSize: 15,
+            // Was a hardcoded 15 px — invisible from the back rows, so the
+            // congregation could not tell which song was on screen.
+            fontSize: DisplayThemeRenderer.getSongFooterSize(
+              calculatedBodySize,
+            ),
             letterSpacing: 2,
-            color: Colors.white38,
+            color: Colors.white70,
           ),
         ),
       ],

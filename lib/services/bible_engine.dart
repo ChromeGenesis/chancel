@@ -251,6 +251,17 @@ class BibleEngine {
     String translation = 'KJV',
   }) => _BibleDataset.getVerseText(reference, translation: translation);
 
+  /// True when [getVerseText] found no real text for [reference] in the
+  /// requested translation and fell back to echoing the reference back.
+  ///
+  /// The dataset is only shipped offline for a handful of translations; the
+  /// rest resolve through the network API. With no connection — exactly the
+  /// situation mid-service — the lookup "succeeds" and hands back "John 3:16".
+  /// Projecting that as a verse body blanks the screen, so callers must keep
+  /// whatever verse text they already had instead of pushing the echo.
+  static bool isUnresolvedVerseText(String text, String reference) =>
+      text.trim() == reference.trim();
+
   static Future<List<VerseItem>> getChapterVerses(
     String bookName,
     int chapterNum, {

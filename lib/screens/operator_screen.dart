@@ -36,10 +36,10 @@ class OperatorScreen extends StatefulWidget {
   const OperatorScreen({super.key});
 
   @override
-  State<OperatorScreen> createState() => _OperatorScreenState();
+  State<OperatorScreen> createState() => OperatorScreenState();
 }
 
-class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
+class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   final DisplayService _displayService = DisplayService.instance;
   final SettingsService _settings = SettingsService.instance;
@@ -51,7 +51,27 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   final FocusNode _mediaSearchFocusNode = FocusNode();
 
   OperatorWorkspace _activeTab = OperatorWorkspace.scriptures;
+
+  /// The translation the workspace renders. ↑/↓ traversal in the translation
+  /// selector moves this so the operator console (verse list + Live Monitor)
+  /// updates in real time, while [_committedTranslation] — and therefore the
+  /// projector — stays put until Enter commits.
   String _activeTranslation = 'KJV';
+
+  /// The translation actually on air. Only [onSelectTranslation] (Enter or a
+  /// row tap) moves this.
+  String _committedTranslation = 'KJV';
+
+  /// Non-null while an ↑/↓ traversal is in flight: the translation to restore
+  /// on Ctrl+Z. Cleared on commit, so undo never crosses a commit boundary.
+  String? _translationBeforeBrowse;
+
+  // Guards against out-of-order async work during rapid arrow traversal:
+  // every press kicks off a chapter query, and without a sequence check a
+  // slow earlier lookup can land last and repaint the workspace with the
+  // translation the operator already arrowed past.
+  int _browseLoadSeq = 0;
+  int _localPreviewSeq = 0;
 
   // AI Speech State
   bool _isListening = false;
@@ -77,6 +97,12 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   List<VerseItem> _browseVerses = [];
   List<VerseItem> _chapterVerses = [];
 
+  /// The reference the verse pane is currently navigating to, set by
+  /// [_loadChapterForVerse] — the single source of truth for "the pane has
+  /// already been told about this verse", so [_syncWorkspaceToLiveVerse]
+  /// can tell a genuine external change from its own echo.
+  String _workspaceRef = '';
+
   // ── Interlinear (KJV S) ────────────────────────────────────────────
   // Populated when _activeTranslation == 'KJV S'. Maps
   // "book|chapter|verse" → interlinear word list. Capped: every visited
@@ -84,7 +110,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   late final InterlinearController _interlinear = InterlinearController()
     ..addListener(_onInterlinearUpdate);
 
-  bool get _isStrongs => _activeTranslation.toUpperCase() == 'KJV S';
+  bool get _isStrongs => _isStrongsFor(_activeTranslation);
+
+  /// Strong's test for an arbitrary translation, so async work issued for a
+  /// specific translation doesn't have to consult the mutable
+  /// [_activeTranslation] and can race against it.
+  static bool _isStrongsFor(String translation) =>
+      translation.toUpperCase() == 'KJV S';
 
   /// The DB code to query for scripture content — Strong's mode reads the
   /// KJV database and layers interlinear data on top.
@@ -114,6 +146,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     super.initState();
     windowManager.addListener(this);
     _activeTranslation = _settings.defaultTranslation;
+    _committedTranslation = _settings.defaultTranslation;
     final activeSongId = _displaySync.state.activeSongSlide?.songId;
     final activeSong = activeSongId != null
         ? _songEngine.getSongById(activeSongId)
@@ -147,8 +180,45 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   void _onDisplayUpdate() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    _syncWorkspaceToLiveVerse();
   }
+
+  /// Keeps the middle verse pane on the chapter the projector is showing.
+  ///
+  /// Every in-app selection path (card tap, Enter, stepper arrow, next/prev)
+  /// funnels through [_selectVerse], which loads the chapter itself. Cues
+  /// fired from the schedule do not: ServiceOrderService pushes straight to
+  /// [DisplaySyncService], so with nothing listening here the pane kept
+  /// whatever chapter it was last on — Genesis 1 on a fresh session — while
+  /// the monitor and projector moved somewhere else entirely.
+  ///
+  /// Reads [DisplaySyncService.liveState], not `state`: the local browse
+  /// overlay can hold a previewed verse, and chasing that would load chapters
+  /// for wording the congregation has not been shown yet.
+  ///
+  /// Compare against [_workspaceRef] rather than re-deriving "is the chapter
+  /// the same" — a reference can change within one chapter (the pane already
+  /// shows it, so the load is a cheap early-return) and this keeps the
+  /// translation-change echoes from [_selectVerse] itself from looping.
+  void _syncWorkspaceToLiveVerse() {
+    final ref = _displaySync.liveState.activeScripture?.reference ?? '';
+    if (!shouldFollowLiveVerse(ref, _workspaceRef)) return;
+    unawaited(_loadChapterForVerse(ref));
+  }
+
+  /// Whether a change to the live verse should move the verse pane.
+  ///
+  /// Two cases must NOT follow:
+  ///  - [liveRef] is empty — the projector is showing a song/splash/blank, and
+  ///    there is no chapter to navigate to. Following would blank the pane.
+  ///  - [liveRef] is what the pane is already aligned with — that is our own
+  ///    echo coming back through [DisplaySyncService], and following it would
+  ///    issue a second, duplicate chapter load for every selection.
+  @visibleForTesting
+  static bool shouldFollowLiveVerse(String liveRef, String workspaceRef) =>
+      liveRef.isNotEmpty && liveRef != workspaceRef;
 
   /// Rebuilds the workspace when the interlinear cache changes (batch loads
   /// land after the chapter render, hydrate calls come from the view).
@@ -159,7 +229,14 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   void _onSettingsUpdate() {
     if (!mounted) return;
     if (_activeTranslation != _settings.defaultTranslation) {
-      setState(() => _activeTranslation = _settings.defaultTranslation);
+      // A settings-driven translation change is a commit, not a browse: it
+      // must drop the traversal state so Ctrl+Z can't undo past it.
+      _translationBeforeBrowse = null;
+      setState(() {
+        _activeTranslation = _settings.defaultTranslation;
+        _committedTranslation = _settings.defaultTranslation;
+      });
+      _displaySync.clearLocalScripturePreview();
       _loadBrowseChapter();
     } else {
       setState(() {});
@@ -244,16 +321,35 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Future<void> _loadBrowseChapter() async {
-    final dbCode = _scriptureDbCode;
-    final verses = await BibleEngine.getChapterVerses(
-      _browseBook,
-      _browseChapter,
-      translation: dbCode,
-    );
-    if (mounted) {
+    await _refreshBrowseSurface(_activeTranslation);
+  }
+
+  Future<void> _loadChapterForVerse(String ref) async {
+    final parsed = BibleEngine.parseReferenceString(ref);
+    if (parsed != null) {
+      // Record the intent BEFORE awaiting: the chapter query is async, and a
+      // second notification for the same ref arriving while it is in flight
+      // must not queue a duplicate load.
+      _workspaceRef = ref;
+      if (_browseBook == parsed.book && _browseChapter == parsed.chapter) {
+        return; // Already viewing this chapter — skip redundant async query and list rebuild
+      }
+      final dbCode = _scriptureDbCode;
+      final seq = ++_browseLoadSeq;
+      final verses = await BibleEngine.getChapterVerses(
+        parsed.book,
+        parsed.chapter,
+        translation: dbCode,
+      );
+      // Same supersession rule as _refreshBrowseSurface: a chapter jump that
+      // overlaps an in-flight translation browse must not win the race and
+      // repaint the workspace with verses from the wrong translation.
+      if (!mounted || seq != _browseLoadSeq) return;
       setState(() {
-        _browseVerses = verses;
+        _browseBook = parsed.book;
+        _browseChapter = parsed.chapter;
         _chapterVerses = verses;
+        _browseVerses = verses;
       });
       if (_isStrongs) {
         await _interlinear.loadForVerses(verses);
@@ -261,42 +357,12 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     }
   }
 
-  Future<void> _loadChapterForVerse(String ref) async {
-    final parsed = BibleEngine.parseReferenceString(ref);
-    if (parsed != null) {
-      if (_browseBook == parsed.book && _browseChapter == parsed.chapter) {
-        return; // Already viewing this chapter — skip redundant async query and list rebuild
-      }
-      final dbCode = _scriptureDbCode;
-      final verses = await BibleEngine.getChapterVerses(
-        parsed.book,
-        parsed.chapter,
-        translation: dbCode,
-      );
-      if (mounted) {
-        setState(() {
-          _browseBook = parsed.book;
-          _browseChapter = parsed.chapter;
-          _chapterVerses = verses;
-          _browseVerses = verses;
-        });
-        if (_isStrongs) {
-          await _interlinear.loadForVerses(verses);
-        }
-      }
-    }
-  }
-
-  /// Fetches [verse] text in [translation] and updates the display state without
-  /// overriding an active non-scripture presentation (e.g. Splash, Song, Video).
-  ///
-  /// Returns false when the translation could not be resolved (not bundled
-  /// offline + no network); the live verse is then left untouched so the
-  /// projector never shows a bare reference.
-  Future<bool> _updateLiveVerseTranslation(
-    VerseItem verse,
-    String translation,
-  ) async {
+  /// Fetches [verse] text in [translation], plus Strong's words when [translation]
+  /// is `KJV S`. Returns null when the translation could not be resolved (not
+  /// bundled offline + no network) — callers must then leave the verse exactly
+  /// as it is so the display never shows a bare reference.
+  Future<({VerseItem verse, List<InterlinearWordData>? words})?>
+  _resolveVerseIn(VerseItem verse, String translation) async {
     final isStrongs = translation.toUpperCase() == 'KJV S';
     final dbCode = isStrongs ? 'KJV' : translation;
     final updatedText = await BibleEngine.getVerseText(
@@ -304,21 +370,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       translation: dbCode,
     );
     if (BibleEngine.isUnresolvedVerseText(updatedText, verse.reference)) {
-      // The requested translation isn't bundled and the network lookup
-      // failed. Echoing the reference back would blank the verse on the
-      // projector mid-service, so keep the live verse exactly as it is and
-      // tell the operator why nothing moved.
-      if (mounted) {
-        GlassSnackbar.show(
-          context,
-          type: SnackType.warning,
-          title: '$translation unavailable offline',
-          message:
-              'Kept the live verse in its current translation — check the '
-              'network connection or pick a bundled translation.',
-        );
-      }
-      return false;
+      return null;
     }
     final updatedVerse = VerseItem(
       reference: verse.reference,
@@ -328,23 +380,86 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       text: updatedText,
       translation: translation,
     );
-    if (isStrongs) {
-      final words = await BibleInterlinear.getVerseInterlinear(
-        updatedVerse.book,
-        updatedVerse.chapter,
-        updatedVerse.verse,
-      );
-      _displaySync.updateActiveScripture(
-        updatedVerse,
-        words: _interlinearDataOf(words),
-      );
-    } else {
-      _displaySync.updateActiveScripture(updatedVerse);
+    if (!isStrongs) return (verse: updatedVerse, words: null);
+    final words = await BibleInterlinear.getVerseInterlinear(
+      updatedVerse.book,
+      updatedVerse.chapter,
+      updatedVerse.verse,
+    );
+    return (verse: updatedVerse, words: _interlinearDataOf(words));
+  }
+
+  /// Warns that a translation could not be resolved and nothing moved. Shared
+  /// by the browse and commit paths — but only the commit path calls it, since
+  /// a warning per arrow press would be a stream of snackbars mid-traversal.
+  void _warnTranslationUnavailable(String translation) {
+    if (!mounted) return;
+    GlassSnackbar.show(
+      context,
+      type: SnackType.warning,
+      title: '$translation unavailable offline',
+      message:
+          'Kept the live verse in its current translation — check the '
+          'network connection or pick a bundled translation.',
+    );
+  }
+
+  /// Fetches [verse] text in [translation] and updates the display state without
+  /// overriding an active non-scripture presentation (e.g. Splash, Song, Video).
+  ///
+  /// This is the COMMIT path — it reaches the projector. For local-only
+  /// previews see [_previewLiveVerseTranslation].
+  ///
+  /// Returns false when the translation could not be resolved; the live verse
+  /// is then left untouched so the projector never shows a bare reference.
+  Future<bool> _updateLiveVerseTranslation(
+    VerseItem verse,
+    String translation,
+  ) async {
+    final resolved = await _resolveVerseIn(verse, translation);
+    if (resolved == null) {
+      _warnTranslationUnavailable(translation);
+      return false;
     }
+    _displaySync.updateActiveScripture(
+      resolved.verse,
+      words: resolved.words,
+    );
     return true;
   }
 
+  /// Re-renders the Live Monitor pane in [translation] WITHOUT touching the
+  /// projector: [DisplaySyncService.setLocalScripturePreview] layers the verse
+  /// over the state the operator console renders, and the broadcast the TV
+  /// window listens to is never sent.
+  ///
+  /// Used by ↑/↓ traversal. Silently keeps the previous text when the
+  /// translation can't be resolved — the operator is still moving through the
+  /// list and will land on something bundled.
+  Future<void> _previewLiveVerseTranslation(
+    VerseItem verse,
+    String translation,
+  ) async {
+    final seq = ++_localPreviewSeq;
+    final resolved = await _resolveVerseIn(verse, translation);
+    // A slower earlier lookup must not overwrite a newer arrow press.
+    if (!mounted || seq != _localPreviewSeq) return;
+    if (resolved == null) return;
+    _displaySync.setLocalScripturePreview(
+      resolved.verse,
+      words: resolved.words,
+    );
+  }
+
   Future<void> _selectVerse(VerseItem verse) async {
+    // Pushing a verse puts [_activeTranslation] — which may be a browsed but
+    // uncommitted one — on the projector, so the traversal is over. Clear the
+    // undo target before any await so Ctrl+Z can't revert across this.
+    _translationBeforeBrowse = null;
+    _committedTranslation = _activeTranslation;
+    _localPreviewSeq++;
+    _displaySync.clearLocalScripturePreview();
+
     VerseItem verseToPush = verse;
     final dbCode = _scriptureDbCode;
     if (verse.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
@@ -425,10 +540,109 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     }
   }
 
+  /// ↑/↓ traversal: move the workspace (and the Live Monitor pane) to
+  /// [translation] in real time WITHOUT broadcasting to the projector.
+  ///
+  /// Remember the pre-traversal translation on the first move so Ctrl+Z has
+  /// something to restore. A move back onto [_committedTranslation] cancels
+  /// the traversal — there is nothing left to preview or undo.
+  Future<void> _browseTranslation(String translation) async {
+    if (translation == _activeTranslation) return;
+    if (translation.toUpperCase() == _committedTranslation.toUpperCase()) {
+      await _undoTranslationBrowse();
+      return;
+    }
+    _translationBeforeBrowse ??= _activeTranslation;
+    // The browsed translation is the source of truth for BOTH the workspace
+    // and the dropdown, so the dropdown's own preview echo re-enters here.
+    // Guarding on the translation itself makes the whole traversal
+    // re-entrant-safe without needing the seq numbers below to guess.
+    setState(() {
+      _activeTranslation = translation;
+    });
+    await _refreshBrowseSurface(translation);
+
+    // The Live Monitor pane previews the same verse in the browsed
+    // translation so the operator can compare wordings without the
+    // congregation seeing anything.
+    final live = _displaySync.liveState.activeScripture;
+    if (live != null) {
+      await _previewLiveVerseTranslation(live, translation);
+    }
+  }
+
+  /// Reloads the workspace for [translation] and ignores any result whose
+  /// translation is no longer the browsed one.
+  ///
+  /// Holding the translation explicitly (rather than letting each load read
+  /// [_activeTranslation] for itself) is what stops the snap-back: three
+  /// fast presses fire three overlapping chapter queries, and without this
+  /// the slowest one wins the race and repaints the workspace with a
+  /// translation the operator arrowed past 2–3 clicks ago.
+  Future<void> _refreshBrowseSurface(String translation) async {
+    final seq = ++_browseLoadSeq;
+    final dbCode = _isStrongsFor(translation)
+        ? 'KJV'
+        : translation;
+    final verses = await BibleEngine.getChapterVerses(
+      _browseBook,
+      _browseChapter,
+      translation: dbCode,
+    );
+    // Both conditions matter: the newest request must win, and the workspace
+    // must still be showing the translation this load was issued for.
+    if (!mounted ||
+        seq != _browseLoadSeq ||
+        _activeTranslation != translation) {
+      return;
+    }
+    setState(() {
+      _browseVerses = verses;
+      _chapterVerses = verses;
+    });
+    if (_isStrongsFor(translation)) {
+      await _interlinear.loadForVerses(verses);
+    }
+  }
+
+  /// Ctrl+Z: abandon an in-flight ↑/↓ traversal and restore the translation
+  /// in use before it. A no-op when nothing is being browsed — including
+  /// after a commit, since undo must not cross that boundary.
+  Future<bool> _undoTranslationBrowse() async {
+    final previous = _translationBeforeBrowse;
+    if (previous == null) return false;
+    _translationBeforeBrowse = null;
+    _localPreviewSeq++;
+    setState(() {
+      _activeTranslation = previous;
+    });
+    await _refreshBrowseSurface(previous);
+    // Drop the overlay so the monitor snaps back to what the projector has
+    // actually been showing all along.
+    _displaySync.clearLocalScripturePreview();
+    return true;
+  }
+
+  /// Enter / row tap: COMMIT [newTranslation] to the projector.
   Future<void> _changeTranslation(String newTranslation) async {
-    if (_activeTranslation == newTranslation) return;
+    // Committing ends the traversal — Ctrl+Z must not undo across this.
+    _translationBeforeBrowse = null;
+    if (_committedTranslation.toUpperCase() == newTranslation.toUpperCase()) {
+      // Already on air in this translation; just drop any browse overlay so
+      // the monitor stops showing the previewed wording.
+      _localPreviewSeq++;
+      _displaySync.clearLocalScripturePreview();
+      if (_activeTranslation != newTranslation) {
+        setState(() {
+          _activeTranslation = newTranslation;
+        });
+        await _loadBrowseChapter();
+      }
+      return;
+    }
     setState(() {
       _activeTranslation = newTranslation;
+      _committedTranslation = newTranslation;
     });
     _settings.defaultTranslation = newTranslation;
     await _loadBrowseChapter();
@@ -437,7 +651,10 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // translation immediately. _updateLiveVerseTranslation already warns
     // the operator when the translation cannot be resolved, so only
     // announce the change when the live verse actually moved.
-    final live = _displaySync.state.activeScripture;
+    // Read from liveState, not state: `state` may still carry a browse
+    // overlay, and re-translating a preview back onto itself is a no-op that
+    // would silently drop the verse's real provenance.
+    final live = _displaySync.liveState.activeScripture;
     var liveVerseUpdated = live == null;
     if (live != null) {
       liveVerseUpdated = await _updateLiveVerseTranslation(
@@ -551,9 +768,14 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     SettingsModal.show(
       context,
       onSaved: (changes) async {
-        _activeTranslation = _settings.defaultTranslation;
+        _translationBeforeBrowse = null;
+        setState(() {
+          _activeTranslation = _settings.defaultTranslation;
+          _committedTranslation = _settings.defaultTranslation;
+        });
+        _displaySync.clearLocalScripturePreview();
         await _loadBrowseChapter();
-        final live = _displaySync.state.activeScripture;
+        final live = _displaySync.liveState.activeScripture;
         if (live != null) {
           await _updateLiveVerseTranslation(live, _activeTranslation);
         }
@@ -733,6 +955,18 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           break;
       }
       return true;
+    }
+
+    if (event.logicalKey == LogicalKeyboardKey.keyZ &&
+        HardwareKeyboard.instance.isControlPressed) {
+      // Undo an in-flight ↑/↓ translation traversal. Only consumes the key
+      // when one is actually pending — otherwise this falls through so the
+      // focused text field keeps its own native undo.
+      if (_activeTab == OperatorWorkspace.scriptures &&
+          _translationBeforeBrowse != null) {
+        unawaited(_undoTranslationBrowse());
+        return true;
+      }
     }
 
     if (event.logicalKey == LogicalKeyboardKey.keyS &&
@@ -936,6 +1170,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
           key: _scripturesViewKey,
           activeTranslation: _activeTranslation,
           onSelectTranslation: _changeTranslation,
+          onBrowseTranslation: _browseTranslation,
           searchFocusNode: _scripturesSearchFocusNode,
           onSelectVerse: _selectVerse,
           onPrevVerse: _prevVerse,
