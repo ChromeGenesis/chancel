@@ -10,7 +10,7 @@ import 'logger.dart';
 import 'transcript_corrector.dart';
 
 /// Owns the live-speech → scripture-citation pipeline that used to live in
-/// `_OperatorScreenState`:
+/// `OperatorScreenState`:
 ///
 ///  * the rolling window of recent transcript segments (raw + corrected) and
 ///    their sequence ids,

@@ -22,6 +22,15 @@ class GlassSelect<T> extends StatefulWidget {
   final T value;
   final List<GlassSelectItem<T>> items;
   final ValueChanged<T?> onChanged;
+
+  /// Fired when the open menu's highlight moves, and once on open with the
+  /// row the menu starts on.
+  ///
+  /// This is the *browse* channel: it reports intent without committing, so
+  /// a caller can preview the highlighted value locally (e.g. re-render the
+  /// scriptures workspace in that translation) while [onChanged] stays the
+  /// explicit commit that reaches the projector.
+  final ValueChanged<T>? onHighlightChanged;
   final String? label;
   final Widget? prefixIcon;
   final double? menuWidth;
@@ -32,6 +41,7 @@ class GlassSelect<T> extends StatefulWidget {
     required this.value,
     required this.items,
     required this.onChanged,
+    this.onHighlightChanged,
     this.label,
     this.prefixIcon,
     this.menuWidth,
@@ -47,6 +57,12 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
   final GlobalKey<_GlassSelectDropdownOverlayState<T>> _overlayKey =
       GlobalKey<_GlassSelectDropdownOverlayState<T>>();
   final FocusNode _fieldFocusNode = FocusNode();
+  // Focus owner captured when the menu opens, so a dismiss (Escape / outside
+  // tap) can hand focus back where it came from. Without this, closing the
+  // menu dropped focus on whatever ancestor happened to be focusable, which
+  // in the scriptures workspace meant the operator's search box silently lost
+  // focus the moment they pressed ↑/↓ to browse translations.
+  FocusNode? _focusBeforeOpen;
   OverlayEntry? _overlayEntry;
   // Drives highlight navigation when the dropdown is already open.
   // Signalled by selectNextItem (+1) / selectPrevItem (-1).
@@ -56,17 +72,31 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
 
   @override
   void dispose() {
+    // Dispose order matters: tear the overlay down first and WITHOUT
+    // setState — `mounted` is still true while `dispose` runs, so the
+    // old `_removeOverlay(); _fieldFocusNode.dispose();` path called
+    // setState on an already-defunct element and tripped a framework
+    // assertion on every screen teardown that had a menu open.
+    _removeOverlay(allowSetState: false);
     _fieldFocusNode.dispose();
-    _removeOverlay();
     super.dispose();
   }
+
+  /// The value last reported through [onHighlightChanged]. A parent that
+  /// previews the browsed row will feed it straight back in as [value], and
+  /// that echo must NOT be mistaken for an external change.
+  T? _lastPreviewedValue;
 
   @override
   void didUpdateWidget(GlassSelect<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.value != widget.value) {
-      _removeOverlay();
-    }
+    if (oldWidget.value == widget.value) return;
+    // Preview echo: the owner re-rendered with the row we ourselves just
+    // highlighted. Closing here would slam the menu shut on the very first
+    // ↑/↓ press — the highlight would move and the menu would vanish in the
+    // same frame, so browsing became impossible.
+    if (isOpen && _lastPreviewedValue == widget.value) return;
+    _removeOverlay();
   }
 
   void openDropdown({
@@ -119,6 +149,9 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
     final effectiveMaxHeight = math.min(widget.menuMaxHeight ?? 280, available);
 
     _overlayNotifier = ValueNotifier<int>(0);
+    // Remember who had focus so a dismiss can hand it back. The overlay's
+    // own Focus node takes over once the menu is inserted.
+    _focusBeforeOpen = FocusManager.instance.primaryFocus;
 
     _overlayEntry = OverlayEntry(
       builder: (ctx) => _GlassSelectDropdownOverlay<T>(
@@ -132,8 +165,12 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
         maxHeight: effectiveMaxHeight,
         openUpward: openUpward,
         notifier: _overlayNotifier!,
+        onHighlightChanged: (val) {
+          _lastPreviewedValue = val;
+          widget.onHighlightChanged?.call(val);
+        },
         onSelect: (val) {
-          _removeOverlay();
+          _removeOverlay(restoreFocus: false);
           // Keep focus on the select field after committing — otherwise it
           // falls through to whatever focusable ancestor happens to be
           // nearest (e.g. the scriptures search field) and arrows appear to
@@ -141,7 +178,7 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
           _fieldFocusNode.requestFocus();
           widget.onChanged(val);
         },
-        onDismiss: _removeOverlay,
+        onDismiss: () => _removeOverlay(restoreFocus: true),
       ),
     );
 
@@ -151,6 +188,7 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
   }
 
   void closeDropdown() {
+    _lastPreviewedValue = null;
     _removeOverlay();
   }
 
@@ -173,15 +211,27 @@ class GlassSelectState<T> extends State<GlassSelect<T>> {
     return overlay.moveHighlight(forward ? 1 : -1, wrap: false);
   }
 
-  void _removeOverlay() {
+  void _removeOverlay({bool allowSetState = true, bool restoreFocus = false}) {
     if (_overlayEntry != null) {
       _overlayEntry?.remove();
       _overlayEntry?.dispose();
       _overlayEntry = null;
+      // Clear the preview-echo guard: the menu is gone, so a later value
+      // change is a genuine external one again.
+      _lastPreviewedValue = null;
       _overlayNotifier?.dispose();
       _overlayNotifier = null;
       if (GlassSelect._openCount > 0) GlassSelect._openCount--;
-      if (mounted) setState(() {});
+      if (allowSetState && mounted) setState(() {});
+      // Abandoning the browse must leave the operator exactly where they
+      // were — still typing in the search box.
+      if (restoreFocus) {
+        final previous = _focusBeforeOpen;
+        _focusBeforeOpen = null;
+        if (previous != null && previous.canRequestFocus) {
+          previous.requestFocus();
+        }
+      }
     }
   }
 
@@ -297,6 +347,7 @@ class _GlassSelectDropdownOverlay<T> extends StatefulWidget {
   final bool openUpward;
   final ValueNotifier<int> notifier;
   final ValueChanged<T> onSelect;
+  final ValueChanged<T>? onHighlightChanged;
   final VoidCallback onDismiss;
 
   const _GlassSelectDropdownOverlay({
@@ -311,6 +362,7 @@ class _GlassSelectDropdownOverlay<T> extends StatefulWidget {
     required this.openUpward,
     required this.notifier,
     required this.onSelect,
+    required this.onHighlightChanged,
     required this.onDismiss,
   });
 
@@ -337,8 +389,23 @@ class _GlassSelectDropdownOverlayState<T>
       if (mounted) {
         _focusNode.requestFocus();
         _scrollToIndex(_highlightedIndex, animate: false);
+        // Report the row the menu OPENED on. Callers preview this too, so a
+        // menu opened directly onto a pre-shifted row (the Ctrl+←/→ toolbar
+        // cycle uses openDropdown(selectNext:)) previews that row rather
+        // than the stale committed value.
+        _emitHighlight();
       }
     });
+  }
+
+  /// The value the highlight currently sits on.
+  T? get highlightedValue =>
+      widget.items.isEmpty ? null : widget.items[_highlightedIndex].value;
+
+  /// Announces the highlighted row to the owner's browse channel.
+  void _emitHighlight() {
+    final value = highlightedValue;
+    if (value != null) widget.onHighlightChanged?.call(value);
   }
 
   @override
@@ -392,6 +459,9 @@ class _GlassSelectDropdownOverlayState<T>
       if (_highlightedIndex < 0) _highlightedIndex += widget.items.length;
     });
     _scrollToIndex(_highlightedIndex);
+    // Browsing, not committing: the owner may re-render locally, but the
+    // projector stays where it is until Enter / a row tap.
+    _emitHighlight();
     return true;
   }
 
@@ -434,9 +504,16 @@ class _GlassSelectDropdownOverlayState<T>
     final colors = context.colors;
     final isDark = context.isDark;
     final hasSubtitles = widget.items.any((it) => it.subtitle != null);
-    final minW = hasSubtitles ? 210.0 : widget.targetSize.width;
-    final effectiveWidth =
-        widget.customWidth ?? minW.clamp(widget.targetSize.width, 320.0);
+    final fieldWidth = widget.targetSize.width;
+    final minW = hasSubtitles ? 210.0 : fieldWidth;
+    // Order the clamp limits before clamping. [double.clamp] throws when
+    // lowerLimit > upperLimit, and a field wider than 320 px made the raw
+    // `minW.clamp(fieldWidth, 320)` throw ArgumentError on every build — so
+    // any wide GlassSelect (media sort, theme controls, cue pickers) showed
+    // a red error box instead of its menu.
+    final lower = math.min(fieldWidth, 320.0);
+    final upper = math.max(fieldWidth, 320.0);
+    final effectiveWidth = widget.customWidth ?? minW.clamp(lower, upper);
 
     return Stack(
       children: [
@@ -507,6 +584,7 @@ class _GlassSelectDropdownOverlayState<T>
                             onEnter: (_) {
                               if (_highlightedIndex != i) {
                                 setState(() => _highlightedIndex = i);
+                                _emitHighlight();
                               }
                             },
                             child: GestureDetector(

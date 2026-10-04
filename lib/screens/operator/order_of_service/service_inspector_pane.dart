@@ -30,10 +30,10 @@ class ServiceInspectorPane extends StatefulWidget {
   });
 
   @override
-  State<ServiceInspectorPane> createState() => _ServiceInspectorPaneState();
+  State<ServiceInspectorPane> createState() => ServiceInspectorPaneState();
 }
 
-class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
+class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _subtitleController = TextEditingController();
@@ -41,6 +41,11 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
   bool _isEditingHeader = false;
   String? _loadedScriptureText;
   bool _isLoadingScripture = false;
+
+  /// Monotonic counter for scripture resolutions. Selecting a new cue starts a
+  /// fresh async load, so a slow earlier cue must not land last and repaint
+  /// the inspector with wording for a cue that is no longer selected.
+  int _scriptureLoadSeq = 0;
 
   @override
   void initState() {
@@ -95,6 +100,9 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
     final ref = cue.scriptureRef ?? cue.title;
     final translation = cue.translation ?? 'KJV';
 
+    // Hold the ref explicitly: this awaits a database/network resolution, and
+    // by the time it returns the operator may have selected a different cue.
+    final seq = ++_scriptureLoadSeq;
     setState(() => _isLoadingScripture = true);
     final verse = await BibleEngine.resolveVerse(
       ref,
@@ -102,13 +110,39 @@ class _ServiceInspectorPaneState extends State<ServiceInspectorPane> {
       fallbackText: cue.subtitle.isNotEmpty ? cue.subtitle : 'Scripture reading',
     );
 
-    if (mounted) {
-      setState(() {
-        _loadedScriptureText = verse?.text ?? cue.subtitle;
-        _isLoadingScripture = false;
-      });
+    // Both checks are load-bearing: the newest request wins, and the selected
+    // cue must still be the one this resolution was issued for.
+    if (isStaleScriptureResult(
+      mounted: mounted,
+      seq: seq,
+      latestSeq: _scriptureLoadSeq,
+      requestedCueId: cue.id,
+      selectedCueId: widget.cue?.id,
+    )) {
+      return;
     }
+    setState(() {
+      _loadedScriptureText = verse?.text ?? cue.subtitle;
+      _isLoadingScripture = false;
+    });
   }
+
+  /// Whether a finished scripture resolution must be discarded instead of
+  /// repainting the inspector.
+  ///
+  /// Both conditions are load-bearing. [seq != latestSeq] stops a slow earlier
+  /// selection winning the race; [requestedCueId != selectedCueId] is the
+  /// belt-and-braces check for a resolution issued before the pane rebuilt,
+  /// where the counter has already been reissued by a later selection.
+  @visibleForTesting
+  static bool isStaleScriptureResult({
+    required bool mounted,
+    required int seq,
+    required int latestSeq,
+    required String requestedCueId,
+    required String? selectedCueId,
+  }) =>
+      !mounted || seq != latestSeq || requestedCueId != selectedCueId;
 
   @override
   Widget build(BuildContext context) {

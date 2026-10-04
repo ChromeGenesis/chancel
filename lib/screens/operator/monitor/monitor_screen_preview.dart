@@ -251,7 +251,6 @@ class MonitorScreenPreview extends StatelessWidget {
         child: TvScriptureRender(
           state: state,
           calculatedHeaderSize: calculatedHeaderSize,
-          calculatedSubSize: calculatedSubSize,
           calculatedBodySize: calculatedBodySize,
           isPreview: isPreview,
         ),
@@ -270,7 +269,10 @@ class MonitorScreenPreview extends StatelessWidget {
           Text(
             state.activeSongSlide!.sectionName.toUpperCase(),
             style: DisplayThemeRenderer.getTextStyle(
-              fontSize: calculatedHeaderSize,
+              fontSize: DisplayThemeRenderer.getSlideLabelSize(
+                calculatedHeaderSize,
+                isPreview: isPreview,
+              ),
               fontWeight: FontWeight.w800,
               color: DisplayThemeRenderer.getHeaderColor(state),
               fontFamily: theme.fontFamily,
@@ -278,10 +280,10 @@ class MonitorScreenPreview extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          ...SongSection.collapseRuns(state.activeSongSlide!.lines).map((
-            run,
-          ) {
-            final parsed = ParsedLyricLine.parse(run.line);
+          ...DisplayThemeRenderer.collapseAndParseLyrics(
+            state.activeSongSlide!.lines,
+          ).map((run) {
+            final parsed = run.parsed;
             final showSub = theme.showTranslation && parsed.hasTranslation;
             final primaryText = theme.showTranslation
                 ? (parsed.hasTranslation ? parsed.primary : run.line)
@@ -327,11 +329,15 @@ class MonitorScreenPreview extends StatelessWidget {
                       parsed.translation!,
                       textAlign: TextAlign.center,
                       style: DisplayThemeRenderer.getTextStyle(
-                        fontSize: (calculatedBodySize * 0.58).clamp(6.0, 20.0),
-                        fontWeight: FontWeight.w500,
+                        fontSize:
+                            DisplayThemeRenderer.getLyricTranslationSize(
+                              calculatedBodySize,
+                              isPreview: isPreview,
+                            ),
+                        fontWeight: FontWeight.w600,
                         color: DisplayThemeRenderer.getHeaderColor(
                           state,
-                        ).withAlpha(220),
+                        ).withAlpha(235),
                         fontFamily: theme.fontFamily,
                         lineHeight: 1.15,
                         isPreview: isPreview,
@@ -346,9 +352,12 @@ class MonitorScreenPreview extends StatelessWidget {
           Text(
             '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
             style: OutfitStyle.get(
-              fontSize: 9,
+              fontSize: DisplayThemeRenderer.getSongFooterSize(
+                calculatedBodySize,
+                isPreview: isPreview,
+              ),
               letterSpacing: 1,
-              color: Colors.white38,
+              color: Colors.white70,
             ),
           ),
         ],

@@ -208,6 +208,55 @@ class DisplayThemeRenderer {
     }
   }
 
+  /// Font size for the label attached to a slide's identity — the scripture
+  /// translation badge ("NLT", "KJV S") beside the reference, and the song
+  /// section heading ("CHORUS") above the lyrics.
+  ///
+  /// Sized against the slide's REFERENCE line, not its body: these are the
+  /// labels the congregation needs to read from the back rows ("which
+  /// translation am I hearing?"), so they track the scale the operator
+  /// picked for the reference and never fall below a legibility floor. The
+  /// scripture badge used to be headerSize * 0.5 — about 20 px on a 1080 px
+  /// screen, i.e. invisible from the pews.
+  static double getSlideLabelSize(
+    double headerSize, {
+    bool isPreview = false,
+  }) {
+    final ratio = isPreview ? 0.85 : 0.9;
+    final floor = isPreview ? 11.0 : 30.0;
+    final ceiling = isPreview ? 34.0 : 96.0;
+    return (headerSize * ratio).clamp(floor, ceiling);
+  }
+
+  /// Font size for the "Song • Artist" footer on a song slide.
+  ///
+  /// Was a flat 15 px regardless of the slide's type scale — on a 1080p
+  /// projector that is roughly 1.4 % of the screen height, so the
+  /// congregation had no way to tell which song was up. Scaled off the
+  /// lyric body so it shrinks with dense slides instead of vanishing.
+  static double getSongFooterSize(
+    double bodySize, {
+    bool isPreview = false,
+  }) {
+    final floor = isPreview ? 7.0 : 24.0;
+    final ceiling = isPreview ? 26.0 : 68.0;
+    return (bodySize * 0.6).clamp(floor, ceiling);
+  }
+
+  /// Font size for the translated lyric line rendered under a song's primary
+  /// line. Reads as a caption only in name — from the back of a sanctuary it
+  /// needs to be close to the lyric itself, so it sits at 0.72x the primary
+  /// (was 0.58, which rendered ~32 px against a 56 px lyric and washed out
+  /// under projector gamma).
+  static double getLyricTranslationSize(
+    double bodySize, {
+    bool isPreview = false,
+  }) {
+    final floor = isPreview ? 7.0 : 22.0;
+    final ceiling = isPreview ? 24.0 : 72.0;
+    return (bodySize * 0.72).clamp(floor, ceiling);
+  }
+
   /// Auto-shrink multiplier for long scripture text.
   /// Generously preserves large typography while preventing overflow.
   static double getScriptureScale(String text, {bool isPreview = false}) {
@@ -243,6 +292,36 @@ class DisplayThemeRenderer {
       );
     }
     return _lastParsedLyrics!;
+  }
+
+  // The projector and the operator's live-monitor preview render the same
+  // collapsed lyric rows, and both need the primary/translation split. They
+  // used to call ParsedLyricLine.parse themselves (despite comments
+  // claiming a shared memo), so the two surfaces could drift apart. One
+  // identity-keyed collapse+parse keeps them in lockstep and runs the
+  // trailing-paren/bracket regexes once per payload instead of once per
+  // row per rebuild.
+  static List<String>? _lastRunsInput;
+  static List<({String line, int count, ParsedLyricLine parsed})>? _lastRuns;
+
+  /// Collapses consecutive duplicate lyric lines and parses each survivor
+  /// into its primary/translation parts — exactly what a song slide shows.
+  static List<({String line, int count, ParsedLyricLine parsed})>
+  collapseAndParseLyrics(List<String> lines) {
+    if (!identical(lines, _lastRunsInput)) {
+      final runs = SongSection.collapseRuns(lines);
+      _lastRunsInput = lines;
+      _lastRuns = List.generate(
+        runs.length,
+        (i) => (
+          line: runs[i].line,
+          count: runs[i].count,
+          parsed: ParsedLyricLine.parse(runs[i].line),
+        ),
+        growable: false,
+      );
+    }
+    return _lastRuns!;
   }
 
   /// Auto-shrink multiplier for song slides, based on line count and the

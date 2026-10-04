@@ -5,6 +5,59 @@ import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../widgets/glass_widgets.dart';
 
+/// The "which translation is this?" badge beside the scripture reference.
+///
+/// Rendered as a filled pill rather than dimmed inline text: on a projector
+/// the congregation has to identify the translation from the back rows, and
+/// a low-alpha run of text next to a bright bold reference reads as part of
+/// the reference rather than as a label of its own.
+class _TranslationBadge extends StatelessWidget {
+  final String label;
+  final double fontSize;
+  final Color accent;
+  final String fontFamily;
+  final bool isPreview;
+
+  const _TranslationBadge({
+    required this.label,
+    required this.fontSize,
+    required this.accent,
+    required this.fontFamily,
+    required this.isPreview,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: fontSize * 0.5,
+        vertical: fontSize * 0.16,
+      ),
+      decoration: BoxDecoration(
+        color: accent.withAlpha(isPreview ? 22 : 34),
+        borderRadius: BorderRadius.circular(fontSize * 0.45),
+        border: Border.all(
+          color: accent.withAlpha(isPreview ? 90 : 170),
+          width: isPreview ? 0.8 : 2.0,
+        ),
+      ),
+      child: Text(
+        label.toUpperCase(),
+        style: DisplayThemeRenderer.getTextStyle(
+          fontSize: fontSize,
+          fontWeight: FontWeight.w800,
+          // Full accent opacity — the dimmed withAlpha(200) variant lost
+          // contrast against the bright radial background at distance.
+          color: accent,
+          fontFamily: fontFamily,
+          lineHeight: 1.1,
+          isPreview: isPreview,
+        ),
+      ),
+    );
+  }
+}
+
 /// Renders the active scripture for the TV projector. Also reused (with
 /// [isPreview] = true) by the operator's live-monitor preview so both
 /// surfaces — including Strong's interlinear and the lexicon spotlight —
@@ -12,7 +65,6 @@ import '../../widgets/glass_widgets.dart';
 class TvScriptureRender extends StatelessWidget {
   final DisplayState state;
   final double calculatedHeaderSize;
-  final double calculatedSubSize;
   final double calculatedBodySize;
 
   /// True when rendering inside the operator's live-monitor preview:
@@ -23,7 +75,6 @@ class TvScriptureRender extends StatelessWidget {
     super.key,
     required this.state,
     required this.calculatedHeaderSize,
-    required this.calculatedSubSize,
     required this.calculatedBodySize,
     this.isPreview = false,
   });
@@ -80,18 +131,16 @@ class TvScriptureRender extends StatelessWidget {
                 ),
               ),
               if (theme.showTranslation) ...[
-                const SizedBox(width: 14),
-                Text(
-                  scripture.translation.toUpperCase(),
-                  style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: calculatedSubSize,
-                    fontWeight: FontWeight.bold,
-                    color: DisplayThemeRenderer.getHeaderColor(
-                      state,
-                    ).withAlpha(200),
-                    fontFamily: theme.fontFamily,
+                const SizedBox(width: 18),
+                _TranslationBadge(
+                  label: scripture.translation,
+                  fontSize: DisplayThemeRenderer.getSlideLabelSize(
+                    calculatedHeaderSize,
                     isPreview: isPreview,
                   ),
+                  accent: DisplayThemeRenderer.getHeaderColor(state),
+                  fontFamily: theme.fontFamily,
+                  isPreview: isPreview,
                 ),
               ],
             ],
