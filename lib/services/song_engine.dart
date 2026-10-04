@@ -865,6 +865,14 @@ class SongEngine {
     SongSearchWorker.recordUsage(songId);
   }
 
+  /// Kills the background search worker isolate. Called on window close so
+  /// the process exits instead of lingering invisibly on the DB file.
+  void shutdownSearchWorker() {
+    try {
+      SongSearchWorker.shutdown();
+    } catch (_) {}
+  }
+
   /// Single SSOT write of one custom song row into worship_songs.db,
   /// shared by [addSong] and [updateCustomSong].
   void _persistCustomSongRow(SongItem song, int now) {

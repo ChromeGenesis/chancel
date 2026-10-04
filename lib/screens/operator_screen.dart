@@ -1,4 +1,5 @@
 import 'dart:async' show unawaited;
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
@@ -206,7 +207,20 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       );
     } catch (_) {}
 
+    // Kill the search worker isolate: spawned isolates keep the Dart VM
+    // (and its SQLite handles) alive after the window is destroyed, which
+    // is why the process used to linger invisibly — and why the next
+    // launch ended up sharing the DB file with a zombie.
+    try {
+      SongEngine.instance.shutdownSearchWorker();
+    } catch (_) {}
+
     await windowManager.destroy();
+
+    // Backstop: with all windows gone nothing should keep the VM alive,
+    // but media players and third-party isolates don't always agree —
+    // guarantee the process (and its DB handles) actually dies here.
+    exit(0);
   }
 
   @override
@@ -275,7 +289,11 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   /// Fetches [verse] text in [translation] and updates the display state without
   /// overriding an active non-scripture presentation (e.g. Splash, Song, Video).
-  Future<void> _updateLiveVerseTranslation(
+  ///
+  /// Returns false when the translation could not be resolved (not bundled
+  /// offline + no network); the live verse is then left untouched so the
+  /// projector never shows a bare reference.
+  Future<bool> _updateLiveVerseTranslation(
     VerseItem verse,
     String translation,
   ) async {
@@ -285,6 +303,23 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       verse.reference,
       translation: dbCode,
     );
+    if (BibleEngine.isUnresolvedVerseText(updatedText, verse.reference)) {
+      // The requested translation isn't bundled and the network lookup
+      // failed. Echoing the reference back would blank the verse on the
+      // projector mid-service, so keep the live verse exactly as it is and
+      // tell the operator why nothing moved.
+      if (mounted) {
+        GlassSnackbar.show(
+          context,
+          type: SnackType.warning,
+          title: '$translation unavailable offline',
+          message:
+              'Kept the live verse in its current translation — check the '
+              'network connection or pick a bundled translation.',
+        );
+      }
+      return false;
+    }
     final updatedVerse = VerseItem(
       reference: verse.reference,
       book: verse.book,
@@ -306,6 +341,7 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } else {
       _displaySync.updateActiveScripture(updatedVerse);
     }
+    return true;
   }
 
   Future<void> _selectVerse(VerseItem verse) async {
@@ -316,14 +352,19 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
         verse.reference,
         translation: dbCode,
       );
-      verseToPush = VerseItem(
-        reference: verse.reference,
-        book: verse.book,
-        chapter: verse.chapter,
-        verse: verse.verse,
-        text: updatedText,
-        translation: _activeTranslation,
-      );
+      // Only swap in the active translation when the lookup actually
+      // resolved. On failure getVerseText echoes the reference back, which
+      // would put "John 3:16" on the projector in place of the verse.
+      if (!BibleEngine.isUnresolvedVerseText(updatedText, verse.reference)) {
+        verseToPush = VerseItem(
+          reference: verse.reference,
+          book: verse.book,
+          chapter: verse.chapter,
+          verse: verse.verse,
+          text: updatedText,
+          translation: _activeTranslation,
+        );
+      }
     }
     if (_isStrongs) {
       // Tag with KJV S for display decisions.
@@ -392,12 +433,19 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.defaultTranslation = newTranslation;
     await _loadBrowseChapter();
 
-    // If a verse is currently live or in monitor, update it to the new translation immediately.
+    // If a verse is currently live or in monitor, update it to the new
+    // translation immediately. _updateLiveVerseTranslation already warns
+    // the operator when the translation cannot be resolved, so only
+    // announce the change when the live verse actually moved.
     final live = _displaySync.state.activeScripture;
+    var liveVerseUpdated = live == null;
     if (live != null) {
-      await _updateLiveVerseTranslation(live, newTranslation);
+      liveVerseUpdated = await _updateLiveVerseTranslation(
+        live,
+        newTranslation,
+      );
     }
-    if (mounted) {
+    if (mounted && liveVerseUpdated) {
       GlassSnackbar.show(
         context,
         type: SnackType.info,
@@ -604,6 +652,25 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       return false;
     }
 
+    // ↑/↓ drive the scripture translation list on the scriptures workspace.
+    // This runs BEFORE the isInputFocused bail-out below: that tab parks
+    // focus in its single-line search box, where ↑/↓ carry no caret
+    // meaning, so swallowing them there made the arrows look dead until
+    // the operator happened to click something else first.
+    if (_activeTab == OperatorWorkspace.scriptures &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        (event.logicalKey == LogicalKeyboardKey.arrowDown ||
+            event.logicalKey == LogicalKeyboardKey.arrowUp)) {
+      // Policies for who owns ↑/↓ live with the view that owns the widget —
+      // see ScripturesViewState.handleTranslationArrowKey, which returns
+      // false while the menu is open so the key reaches the menu's own
+      // Focus node exactly once.
+      return _scripturesViewKey.currentState?.handleTranslationArrowKey(
+            forward: event.logicalKey == LogicalKeyboardKey.arrowDown,
+          ) ??
+          false;
+    }
+
     // Check if input/editable field is currently focused across any workspace
     final primaryFocus = FocusManager.instance.primaryFocus;
     final focusContext = primaryFocus?.context;
@@ -804,26 +871,13 @@ class _OperatorScreenState extends State<OperatorScreen> with WindowListener {
       }
       return false;
     } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-      if (_activeTab == OperatorWorkspace.scriptures) {
-        // Always route through openDropdown: when the menu is closed it
-        // opens, when open it nudges the highlight. (This handler consumes
-        // events before the dropdown's own Focus can, so a closed-over
-        // guard previously left an open menu deaf to ↑/↓.)
-        _scripturesViewKey.currentState?.openTranslationDropdown(
-          selectNext: true,
-        );
-        return true;
-      } else if (_activeTab == OperatorWorkspace.songs) {
+      // Scripture ↑/↓ already returned above (they own the translation list).
+      if (_activeTab == OperatorWorkspace.songs) {
         _songsViewKey.currentState?.moveSelection(1);
         return true;
       }
     } else if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-      if (_activeTab == OperatorWorkspace.scriptures) {
-        _scripturesViewKey.currentState?.openTranslationDropdown(
-          selectPrev: true,
-        );
-        return true;
-      } else if (_activeTab == OperatorWorkspace.songs) {
+      if (_activeTab == OperatorWorkspace.songs) {
         _songsViewKey.currentState?.moveSelection(-1);
         return true;
       }
