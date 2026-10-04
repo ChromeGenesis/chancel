@@ -22,9 +22,8 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v32: full-compilation gloss — every remaining Efik/Yoruba/Igbo line
-  /// translated inline (Mudiana/Aribirabata/Olorun-Agbaye verified via web).
-  static const int _kWorshipSongsDbVersion = 32;
+  /// v33: added Amanam (Progress Effiong, verified vs songlyrics.com).
+  static const int _kWorshipSongsDbVersion = 33;
 
   Database? _db;
   String? _dbPath;
