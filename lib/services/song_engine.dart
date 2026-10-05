@@ -22,9 +22,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v34: removed Keep Me Burning (Theo); added Give Me Oil (Joe Mettle,
-  /// verified vs letras.com).
-  static const int _kWorshipSongsDbVersion = 34;
+  /// v35: victory dupe merged to official; 2 broken Efik stubs rebuilt;
+  /// Elohim Adonai x2 expanded.
+  static const int _kWorshipSongsDbVersion = 35;
 
   Database? _db;
   String? _dbPath;
