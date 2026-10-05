@@ -261,11 +261,55 @@ class DisplayState {
   final LiveSongSlidePayload? activeSongSlide;
   final MediaItem? activeMedia;
   final CountdownItem? activeCountdown;
+
+  /// A countdown running *over* the current content instead of replacing it.
+  ///
+  /// Kept out of [activeCountdown] on purpose: [toJson] ships
+  /// [activeCountdown] only while the content type *is* a countdown, whereas
+  /// this field is serialized unconditionally so a persistent overlay timer
+  /// survives every content transition, projector restart and reload.
+  final OverlayTimer? overlayTimer;
   final AlertItem? activeAlert;
   final ChurchSplashInfo churchSplash;
   final DisplayThemeConfig theme;
 
   ChurchSplashInfo get churchLogo => churchSplash;
+
+  /// Whether the alert lower-third ticker owns the bottom band right now.
+  ///
+  /// SSOT for the predicate the projector, the confidence monitor and the
+  /// monitor's alert deck all need before they paint (or dodge) the ticker; it
+  /// had been re-typed at four call sites. A live alert paints even while the
+  /// console is not "live" itself, which is why the alert's own flag counts.
+  bool get isAlertOnAir =>
+      activeAlert != null && (isLive || activeAlert!.isLive);
+
+  /// Identity of the single item currently on air, used to bind item-specific
+  /// overlay timers. One string, so both the projector and the operator agree
+  /// on when "the slide changed" — SSOT for that question.
+  ///
+  /// Empty for splash/standby and for the full-screen countdown itself:
+  /// nothing item-scoped is on air, so an item-bound timer is released.
+  String get contentKey {
+    switch (contentType) {
+      case ContentType.scripture:
+        final v = activeScripture;
+        return v == null ? '' : 'scripture:${v.book} ${v.chapter}:${v.verse}';
+      case ContentType.song:
+        final s = activeSongSlide;
+        return s == null ? '' : 'song:${s.songId}:${s.slideIndex}';
+      case ContentType.media:
+        final m = activeMedia;
+        return m == null ? '' : 'media:${m.id}';
+      case ContentType.photo:
+        return activePhotoPath.isEmpty ? '' : 'photo:$activePhotoPath';
+      case ContentType.video:
+        return activeVideoPath.isEmpty ? '' : 'video:$activeVideoPath';
+      case ContentType.splash:
+      case ContentType.countdown:
+        return '';
+    }
+  }
 
   /// Scale factor applied to the projected full-bleed image (Ctrl+/Ctrl− on
   /// the operator console). Only affects photo rendering.
@@ -317,6 +361,7 @@ class DisplayState {
     this.activeSongSlide,
     this.activeMedia,
     this.activeCountdown,
+    this.overlayTimer,
     this.activeAlert,
     this.imageZoom = 1.0,
     this.activePhotoPath = '',
@@ -345,6 +390,8 @@ class DisplayState {
     LiveSongSlidePayload? activeSongSlide,
     MediaItem? activeMedia,
     CountdownItem? activeCountdown,
+    OverlayTimer? overlayTimer,
+    bool clearOverlayTimer = false,
     AlertItem? activeAlert,
     bool clearAlert = false,
     double? imageZoom,
@@ -374,6 +421,9 @@ class DisplayState {
       activeSongSlide: activeSongSlide ?? this.activeSongSlide,
       activeMedia: activeMedia ?? this.activeMedia,
       activeCountdown: activeCountdown ?? this.activeCountdown,
+      overlayTimer: clearOverlayTimer
+          ? null
+          : (overlayTimer ?? this.overlayTimer),
       activeAlert: clearAlert ? null : (activeAlert ?? this.activeAlert),
       imageZoom: imageZoom ?? this.imageZoom,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
@@ -422,6 +472,10 @@ class DisplayState {
       'activeSongSlide': songSlide?.toJson(),
       'activeMedia': media?.toJson(),
       'activeCountdown': liveCountdown?.toJson(),
+      // Serialized unconditionally: this is what lets a persistent overlay
+      // timer keep running while the content underneath changes (or while the
+      // projector window is rebuilt from a broadcast/persisted payload).
+      'overlayTimer': overlayTimer?.toJson(),
       'activeAlert': activeAlert?.toJson(),
       'imageZoom': imageZoom,
       'activePhotoPath': activePhotoPath,
@@ -461,6 +515,11 @@ class DisplayState {
     activeCountdown: json['activeCountdown'] != null
         ? CountdownItem.fromJson(
             json['activeCountdown'] as Map<String, dynamic>,
+          )
+        : null,
+    overlayTimer: json['overlayTimer'] != null
+        ? OverlayTimer.fromJson(
+            json['overlayTimer'] as Map<String, dynamic>,
           )
         : null,
     activeAlert: json['activeAlert'] != null

@@ -4,8 +4,15 @@ import '../models/models.dart';
 /// Prepared query tokens produced by [SongSearchRanker.prepareQuery]; pass it
 /// back into [SongSearchRanker.rankSongs] to avoid preparing the same query
 /// twice per search.
+///
+/// [queryLower] keeps punctuation so it can be bound straight into the SQL
+/// `LIKE`/equality predicates, which compare against raw normalized columns.
+/// [phraseQuery] is the punctuation-free form used by every Dart-side phrase
+/// match (see [SongSearchRanker.phraseText]).
 typedef PreparedSongQuery = ({
   String queryLower,
+  String phraseQuery,
+  String phraseFts,
   List<String> rawTokens,
   List<String> evalTokens,
   String ftsTokens,
@@ -15,6 +22,10 @@ typedef PreparedSongQuery = ({
 /// `SongItem.sections` list identity (the list is final on SongItem, and a
 /// song edit produces a new list), so each song's lyrics are normalized once
 /// instead of on every keystroke that rescores it.
+///
+/// [lineLowers] holds the [phraseText] form (punctuation collapsed to spaces)
+/// so [phraseMatchQuality] sees real word boundaries; the word sets below are
+/// derived from the same string, so they are unaffected.
 class _SongLyricNorm {
   final List<String> lineLowers; // flattened (section, line) normalized text
   final List<bool> isChorus; // one flag per line, flattened
@@ -34,6 +45,11 @@ class _SongLyricNorm {
 /// Ensures Title and Artist/Writer matches take strict priority over verse/chorus lyrics,
 /// while still allowing full-phrase lyric searches to surface relevant songs.
 abstract final class SongSearchRanker {
+  /// Score added per phrase tier. Must stay comfortably above the maximum
+  /// additive score a phrase-less song can reach (coverage alone stacks to
+  /// ~325,000 pts), so that an exact contiguous phrase match can never be
+  /// outranked by scattered bag-of-words relevance.
+  static const double _phraseTierStep = 1000000.0;
   // English stop words that are NOT common functional words or verbs in
   // African or regional languages (e.g. 'to', 'so' in Yoruba/Igbo/Hausa).
   static const Set<String> _stopWords = {
@@ -141,6 +157,23 @@ abstract final class SongSearchRanker {
     return normalizeDiacritics(text).toLowerCase().replaceAll("'", '');
   }
 
+  /// Punctuation-free, whitespace-collapsed form used for every phrase
+  /// comparison in the ranker (titles, artists, lyrics, and the query).
+  ///
+  /// [normalizeForSearch] deliberately keeps punctuation so its output stays
+  /// bindable into the SQL `LIKE` predicates, but that means a comma or dash
+  /// sitting between two words silently breaks an otherwise word-for-word
+  /// sequence: the lyric "Lord, come and give you" would not register as a
+  /// phrase hit for the query "lord come", and would fall back to bag-of-words
+  /// scoring. Collapsing every non-word character to a space makes phrase
+  /// matching genuinely word-for-word while keeping word boundaries intact.
+  static String phraseText(String text) {
+    if (text.isEmpty) return '';
+    return normalizeForSearch(
+      text,
+    ).replaceAll(_kNonWordChars, ' ').replaceAll(_kWhitespaceRun, ' ').trim();
+  }
+
   /// Curated worship transliterations and Nigerian Pidgin expansions,
   /// matching alternative spellings (e.g. "yaweh" ↔ "yahweh" ↔ "yhwh") seamlessly.
   static const Map<String, List<String>> _synonyms = {
@@ -214,7 +247,7 @@ abstract final class SongSearchRanker {
     for (final sec in sections) {
       final isChorus = sec.name.toLowerCase().contains('chorus');
       for (final line in sec.lines) {
-        final lLower = normalizeForSearch(line);
+        final lLower = phraseText(line);
         lineLowers.add(lLower);
         lineChorus.add(isChorus);
         final words = lLower
@@ -239,6 +272,9 @@ abstract final class SongSearchRanker {
   /// 2 = Exact word-boundary match (e.g. "full of your" in "the earth is full of your glory")
   /// 1 = Prefix phrase match (e.g. "full of you" in "full of your glory")
   /// 0 = No phrase match
+  ///
+  /// Both [text] and [queryLower] are expected to already be in [phraseText]
+  /// form so punctuation never splits a genuine word-for-word sequence.
   static int phraseMatchQuality(
     String text,
     String queryLower,
@@ -276,6 +312,7 @@ abstract final class SongSearchRanker {
     final clean = query.trim();
     final normalized = normalizeForSearch(clean);
     final queryLower = normalized.replaceAll(_kWhitespaceRun, ' ');
+    final phraseQuery = phraseText(clean);
     final rawTokens = normalized
         .replaceAll(_kNonWordChars, ' ')
         .split(_kWhitespaceRun)
@@ -298,8 +335,16 @@ abstract final class SongSearchRanker {
     // Two-tier FTS query:
     // 1. Exact / prefix phrase: '"all raw tokens"*' and synonym phrase expansions.
     // 2. Broad AND net over significant tokens.
+    //
+    // [phraseFts] is the phrase half on its own. Callers run it as a separate
+    // pre-filter so exact phrase hits reach the Dart re-rank window even when
+    // the SQL `LIKE` boost misses them (that boost is punctuation-sensitive,
+    // while the FTS tokenizer is not, so "Lord, come" and "we're" style
+    // phrases were landing past the window and were never re-scored).
+    final String phraseFts;
     final String ftsTokens;
     if (rawTokens.isEmpty) {
+      phraseFts = '';
       ftsTokens = '';
     } else if (rawTokens.length >= 2) {
       final phrase = rawTokens.join(' ');
@@ -314,18 +359,20 @@ abstract final class SongSearchRanker {
           }
         }
       }
-      if (altPhrases.isNotEmpty) {
-        final altJoined = altPhrases.join(' OR ');
-        ftsTokens = '("$phrase"* OR $altJoined OR ($andTier))';
-      } else {
-        ftsTokens = '("$phrase"* OR ($andTier))';
-      }
+      phraseFts = altPhrases.isNotEmpty
+          ? '"$phrase"* OR ${altPhrases.join(' OR ')}'
+          : '"$phrase"*';
+      ftsTokens = '($phraseFts OR ($andTier))';
     } else {
+      // A single token has no phrase form distinct from the AND tier.
+      phraseFts = '';
       ftsTokens = andTier;
     }
 
     return (
       queryLower: queryLower,
+      phraseQuery: phraseQuery,
+      phraseFts: phraseFts,
       rawTokens: rawTokens,
       evalTokens: evalTokens,
       ftsTokens: ftsTokens,
@@ -334,11 +381,27 @@ abstract final class SongSearchRanker {
 
   /// Calculates relevance score for a [SongItem].
   ///
-  /// Score hierarchy:
+  /// Score hierarchy (see also [_phraseTierStep]):
   /// 1. Exact / Prefix Phrase matches (Title, Chorus, Lyrics, Artist): 110,000 - 200,000+ pts
   ///    (Exact phrase matches wherever they appear strictly beat partial token title matches)
   /// 2. Multi-word Token Coverage (Title+Artist cross-match, Chorus, Lyrics): 30,000 - 95,000 pts
   /// 3. Partial Token matches: 300 - 35,000 pts
+  ///
+  /// The tiers above are additive, so on their own they let a song that merely
+  /// *contains every query token* somewhere outscore a song holding the exact
+  /// phrase: coverage can stack past 300,000 pts (cross-field 95k + title 75k +
+  /// artist 65k + chorus 45k + lyrics 30k) while a lyric phrase hit is worth
+  /// 120-145k. That is why searching a short phrase surfaced scattered,
+  /// fragmented matches above the real one, and why widening the query made it
+  /// appear — a longer query dilutes coverage but keeps the phrase. Phrase
+  /// quality is therefore also applied as a *lexicographic* tier
+  /// ([_phraseTierStep]) that no amount of coverage can outrank.
+  /// [preparedPhrase] is the punctuation-free query from [prepareQuery]'
+  /// [PreparedSongQuery.phraseQuery] — pass it whenever the query has already
+  /// been prepared, which is every search path: it is a property of the query,
+  /// not of the song, so deriving it per candidate re-normalized the same
+  /// string once per song per keystroke. Omitted (tests, one-off calls) it is
+  /// derived from [queryLower].
   static double scoreSong({
     required String title,
     required String artist,
@@ -346,24 +409,27 @@ abstract final class SongSearchRanker {
     required String queryLower,
     List<String>? rawTokens,
     List<String>? evalTokens,
+    String? preparedPhrase,
   }) {
     if (queryLower.isEmpty) return 0.0;
+    // Punctuation-free form: phrase matching must survive lyric punctuation
+    // ("Lord, come" vs the query "lord come").
+    final phraseQuery = preparedPhrase ?? phraseText(queryLower);
+    if (phraseQuery.isEmpty) return 0.0;
     final tokens = (rawTokens != null && rawTokens.isNotEmpty)
         ? rawTokens
         : (evalTokens ?? const <String>[]);
     if (tokens.isEmpty) return 0.0;
 
-    final tLower = normalizeForSearch(title).trim();
-    final aLower = normalizeForSearch(artist).trim();
+    final tLower = phraseText(title);
+    final aLower = phraseText(artist);
     double score = 0.0;
 
     final tWords = tLower
-        .replaceAll(_kNonWordChars, ' ')
         .split(_kWhitespaceRun)
         .where((w) => w.isNotEmpty)
         .toSet();
     final aWords = aLower
-        .replaceAll(_kNonWordChars, ' ')
         .split(_kWhitespaceRun)
         .where((w) => w.isNotEmpty)
         .toSet();
@@ -393,10 +459,10 @@ abstract final class SongSearchRanker {
     // -----------------------------------------------------------------------
 
     // 1.1 Title Phrase Matching
-    int tMatch = phraseMatchQuality(tLower, queryLower, tokens);
-    bool tExact = tLower == queryLower;
-    bool tStart = tLower.startsWith(queryLower);
-    bool tContains = tLower.contains(queryLower);
+    int tMatch = phraseMatchQuality(tLower, phraseQuery, tokens);
+    bool tExact = tLower == phraseQuery;
+    bool tStart = tLower.startsWith(phraseQuery);
+    bool tContains = tLower.contains(phraseQuery);
 
     for (final alt in altQueries) {
       if (!tExact && tLower == alt) tExact = true;
@@ -419,10 +485,10 @@ abstract final class SongSearchRanker {
     }
 
     // 1.2 Artist Phrase Matching
-    int aMatch = phraseMatchQuality(aLower, queryLower, tokens);
-    bool aExact = aLower == queryLower;
-    bool aStart = aLower.startsWith(queryLower);
-    bool aContains = aLower.contains(queryLower);
+    int aMatch = phraseMatchQuality(aLower, phraseQuery, tokens);
+    bool aExact = aLower == phraseQuery;
+    bool aStart = aLower.startsWith(phraseQuery);
+    bool aContains = aLower.contains(phraseQuery);
 
     for (final alt in altQueries) {
       if (!aExact && aLower == alt) aExact = true;
@@ -456,7 +522,7 @@ abstract final class SongSearchRanker {
     for (var li = 0; li < lineLowers.length; li++) {
       if (isMultiWord) {
         final line = lineLowers[li];
-        var q = phraseMatchQuality(line, queryLower, tokens);
+        var q = phraseMatchQuality(line, phraseQuery, tokens);
         for (final alt in altQueries) {
           final altQ = phraseMatchQuality(line, alt, tokens);
           if (altQ > q) q = altQ;
@@ -519,7 +585,8 @@ abstract final class SongSearchRanker {
     // All tokens in Title
     if (titleMatched == totalTokens) {
       score += 75000.0;
-      final ratio = queryLower.length / (tLower.isNotEmpty ? tLower.length : 1);
+      final ratio =
+          phraseQuery.length / (tLower.isNotEmpty ? tLower.length : 1);
       score += (ratio > 1.0 ? 1.0 : ratio) * 10000.0;
     } else if (titleMatched > 0) {
       score += (titleMatched / totalTokens) * 35000.0;
@@ -528,7 +595,8 @@ abstract final class SongSearchRanker {
     // All tokens in Artist
     if (artistMatched == totalTokens) {
       score += 65000.0;
-      final ratio = queryLower.length / (aLower.isNotEmpty ? aLower.length : 1);
+      final ratio =
+          phraseQuery.length / (aLower.isNotEmpty ? aLower.length : 1);
       score += (ratio > 1.0 ? 1.0 : ratio) * 5000.0;
     } else if (artistMatched > 0) {
       score += (artistMatched / totalTokens) * 20000.0;
@@ -548,7 +616,44 @@ abstract final class SongSearchRanker {
       score += (lyricMatched / totalTokens) * 10000.0;
     }
 
-    return score;
+    return score +
+        _phraseTier(
+              tExact,
+              tMatch,
+              aExact,
+              aMatch,
+              tContains,
+              aContains,
+              bestLyricPhrase,
+              isMultiWord,
+            ) *
+            _phraseTierStep;
+  }
+
+  /// Lexicographic phrase tier applied on top of the additive [scoreSong]
+  /// score. Returns 5 (exact phrase in title) down to 0 (no phrase at all).
+  ///
+  /// Kept as a separate multiplier rather than folded into the additive score
+  /// because the additive tiers alone cannot express "an exact phrase always
+  /// wins": coverage points can exceed any fixed phrase bonus.
+  static int _phraseTier(
+    bool tExact,
+    int tMatch,
+    bool aExact,
+    int aMatch,
+    bool tContains,
+    bool aContains,
+    int bestLyricPhrase,
+    bool isMultiWord,
+  ) {
+    if (tExact || tMatch == 2) return 5; // exact phrase in TITLE
+    if (aExact || aMatch == 2) return 4; // exact phrase in ARTIST
+    if (isMultiWord && bestLyricPhrase == 2) return 3; // exact phrase in LYRICS
+    if (tMatch == 1 || aMatch == 1 || bestLyricPhrase == 1) {
+      return 2; // query is a prefix of a longer phrase
+    }
+    if (tContains || aContains) return 1; // raw substring only
+    return 0; // bag of words / fuzzy
   }
 
   /// Returns the top custom-song matches for [query], ordered by relevance.
@@ -561,7 +666,7 @@ abstract final class SongSearchRanker {
     int cap = 0,
   }) {
     final prep = qPrep ?? prepareQuery(query);
-    if (prep.queryLower.isEmpty) return const [];
+    if (prep.phraseQuery.isEmpty) return const [];
 
     final scored = <({SongItem song, double score})>[];
     for (final song in songs) {
@@ -570,6 +675,7 @@ abstract final class SongSearchRanker {
         artist: song.artist,
         sections: song.sections,
         queryLower: prep.queryLower,
+        preparedPhrase: prep.phraseQuery,
         rawTokens: prep.rawTokens,
         evalTokens: prep.evalTokens,
       );
@@ -600,7 +706,7 @@ abstract final class SongSearchRanker {
     int cap = 0,
   }) {
     final prep = qPrep ?? prepareQuery(query);
-    if (prep.queryLower.isEmpty) return songs.toList();
+    if (prep.phraseQuery.isEmpty) return songs.toList();
 
     // With [cap] > 0 only the head of an already SQL-ordered candidate window
     // is re-scored in Dart; the tail keeps its SQL order untouched. SQL has
@@ -625,6 +731,7 @@ abstract final class SongSearchRanker {
         artist: song.artist,
         sections: song.sections,
         queryLower: prep.queryLower,
+        preparedPhrase: prep.phraseQuery,
         rawTokens: prep.rawTokens,
         evalTokens: prep.evalTokens,
       );
@@ -665,7 +772,7 @@ abstract final class SongSearchRanker {
     }
 
     final qPrep = prepareQuery(clean);
-    if (qPrep.queryLower.isEmpty) return null;
+    if (qPrep.phraseQuery.isEmpty) return null;
 
     LyricMatchResult? bestResult;
     double bestScore = 0.0;
@@ -686,13 +793,13 @@ abstract final class SongSearchRanker {
         final parsed = ParsedLyricLine.parse(rawLine);
 
         // Evaluate primary line
-        final pLower = normalizeForSearch(parsed.primary);
+        final pLower = phraseText(parsed.primary);
         double lineScore = 0.0;
         bool isFull = false;
 
         final phraseQ = phraseMatchQuality(
           pLower,
-          qPrep.queryLower,
+          qPrep.phraseQuery,
           qPrep.rawTokens,
         );
         if (phraseQ == 2) {
@@ -701,7 +808,7 @@ abstract final class SongSearchRanker {
         } else if (phraseQ == 1) {
           lineScore += 1500.0;
           isFull = true;
-        } else if (pLower.contains(qPrep.queryLower)) {
+        } else if (pLower.contains(qPrep.phraseQuery)) {
           lineScore += 1000.0;
           isFull = true;
         }
@@ -728,10 +835,10 @@ abstract final class SongSearchRanker {
 
         // Evaluate translation if present
         if (parsed.hasTranslation) {
-          final tLower = normalizeForSearch(parsed.translation!);
+          final tLower = phraseText(parsed.translation!);
           final tPhraseQ = phraseMatchQuality(
             tLower,
-            qPrep.queryLower,
+            qPrep.phraseQuery,
             qPrep.rawTokens,
           );
           if (tPhraseQ == 2) {
@@ -740,7 +847,7 @@ abstract final class SongSearchRanker {
           } else if (tPhraseQ == 1) {
             lineScore += 1200.0;
             isFull = true;
-          } else if (tLower.contains(qPrep.queryLower)) {
+          } else if (tLower.contains(qPrep.phraseQuery)) {
             lineScore += 800.0;
             isFull = true;
           }

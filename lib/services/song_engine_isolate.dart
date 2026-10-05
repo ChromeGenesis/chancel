@@ -106,6 +106,26 @@ void ensureSearchColumns(Database db) {
   }
 }
 
+/// Exact-phrase pre-filter for the Dart re-rank window.
+///
+/// Runs ahead of [kSongFtsSql] so a song whose lyrics contain the query phrase
+/// word-for-word always reaches the window that gets re-scored. The main query
+/// only boosts a phrase hit through `lyrics_text_lower LIKE`, which fails when
+/// punctuation sits inside the phrase ("Lord, come" against "lord come"), and
+/// such rows otherwise ranked on BM25 alone and could fall past the window.
+/// The FTS tokenizer matches across punctuation, so this query finds them.
+/// Bounded by [kMaxReRankedRows] because its only job is to seed the window.
+const String kSongFtsPhraseSql =
+    '''
+  SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, s.sections_json,
+    bm25(songs_fts, 2.0, 1.5, 1.0) AS score
+  FROM songs_fts f
+  JOIN songs s ON f.id = s.id
+  WHERE songs_fts MATCH ?1
+  ORDER BY score ASC
+  LIMIT $kMaxReRankedRows
+''';
+
 /// Trigram twin of [kSongFtsSql], used only when the primary query returns
 /// nothing (typos, partial words). The trigram index must exist — see
 /// [_ensureTrigramIndex].
@@ -179,21 +199,136 @@ Map<String, dynamic> _dbRowToWire(Map<dynamic, dynamic> row) => {
   'sections_json': row['sections_json'] as String,
 };
 
+/// Reuses decoded [SongItem]s across searches so the lyric-normalization cache
+/// in [SongSearchRanker] can hit.
+///
+/// The ranker normalizes each song's lyrics once per `sections` list identity
+/// and stores the result in an `Expando`. A search decodes its candidate rows
+/// fresh on every keystroke, so that cache missed every time and the re-rank
+/// head re-normalized its lyrics from scratch on each keystroke. Measured over
+/// the bundled library, a fresh decode cost 831 microseconds per song against
+/// 87 microseconds with a stable identity, so the head was paying about 25
+/// milliseconds per keystroke for normalization it had already done.
+///
+/// Entries are keyed by song id and revalidated on every hit against every
+/// column the decoders read, compared raw — so editing *any* of them (a
+/// rewritten lyric set, a corrected title, a changed key or category) always
+/// produces a fresh decode. The comparisons are string identity checks against
+/// the already-materialized row values, which is far cheaper than parsing the
+/// sections JSON. Call [clear] whenever the underlying rows are replaced
+/// wholesale (a database rebuild).
+class SongDecodeCache {
+  final Map<String, _DecodedSong> _entries = {};
+
+  /// Number of songs currently held. Bounded by the number of distinct songs
+  /// a search has returned, so it never exceeds the library size.
+  int get length => _entries.length;
+
+  void clear() => _entries.clear();
+
+  /// Decodes a `songs` / `custom_songs` row, reusing the previous instance
+  /// when the row is unchanged.
+  SongItem fromRow(Map<dynamic, dynamic> row) {
+    final sections = row['sections_json'] as String;
+    return _reuse(
+      id: row['id'] as String,
+      source: _Source(row, sections),
+      decode: () => SongItem.fromDbRow(row),
+    );
+  }
+
+  /// Decodes a worker wire payload. Mirrors [fromRow] so both ends of the
+  /// worker benefit; the worker decodes once to rank, and the main isolate
+  /// decodes the reply once to display.
+  SongItem fromWire(Map<String, dynamic> wire) {
+    final id = wire['id'];
+    final sections = wire['sections_json'];
+    if (id is! String || sections is! String) {
+      // Custom-song payloads carry a decoded `sections` list instead of the
+      // raw JSON. They arrive through their own messages and are not part of
+      // the per-keystroke search path, so decode them without caching.
+      return SongItem.fromSearchWire(wire);
+    }
+    return _reuse(
+      id: id,
+      source: _Source(wire, sections),
+      decode: () => SongItem.fromSearchWire(wire),
+    );
+  }
+
+  SongItem _reuse({
+    required String id,
+    required _Source source,
+    required SongItem Function() decode,
+  }) {
+    final hit = _entries[id];
+    if (hit != null && hit.source.matches(source)) return hit.item;
+    final item = decode();
+    _entries[id] = _DecodedSong(source, item);
+    return item;
+  }
+}
+
+/// The columns [SongItem.fromDbRow] / [SongItem.fromSearchWire] read, held raw.
+///
+/// Raw on purpose: the `?? 'C'` / `?? 'Worship'` defaults belong to the
+/// decoders, and duplicating them here to compare decoded values would be a
+/// second source of truth for the same mapping. Two sources *match* when the
+/// fields that decide the decode are equal; a raw value is compared as-is, so
+/// a null column and an empty one are correctly treated as different rows.
+class _Source {
+  final Object? title;
+  final Object? artist;
+  final Object? key;
+  final Object? ccli;
+  final Object? category;
+  final String sections;
+
+  _Source(Map<dynamic, dynamic> row, this.sections)
+    : title = row['title'],
+      artist = row['artist'],
+      key = row['key'],
+      ccli = row['ccli'],
+      category = row['category'];
+
+  bool matches(_Source other) =>
+      title == other.title &&
+      artist == other.artist &&
+      key == other.key &&
+      ccli == other.ccli &&
+      category == other.category &&
+      sections == other.sections;
+}
+
+class _DecodedSong {
+  final _Source source;
+  final SongItem item;
+
+  const _DecodedSong(this.source, this.item);
+}
+
 /// Persistent background worker isolate for SQLite FTS5 and custom song searches.
 ///
 /// Spun up once when [SongEngine] initializes.
 /// Keeps the SQLite connection open in the background isolate, providing sub-millisecond
 /// searches without isolate startup overhead or UI thread blocking.
 class SongSearchWorker {
+  /// Main-isolate decode cache for worker replies. The worker already ranked
+  /// with its own decode; this keeps the receiving end from re-decoding the
+  /// same lyrics on every keystroke. See [SongDecodeCache].
+  static final SongDecodeCache _replyCache = SongDecodeCache();
+
   static final _worker = IsolateWorker<SongItem>(
     name: 'SongSearchWorker',
     workerEntry: _workerEntry,
     parseResults: (rawList) => rawList
-        .map(
-          (e) => SongItem.fromSearchWire(Map<String, dynamic>.from(e as Map)),
-        )
+        .map((e) => _replyCache.fromWire(Map<String, dynamic>.from(e as Map)))
         .toList(),
   );
+
+  /// Drops the reply-side decode cache. Called when the underlying rows are
+  /// replaced (database rebuild).
+  static void clearDecodeCache() => _replyCache.clear();
 
   static bool get isReady => _worker.isReady;
 
@@ -286,6 +421,8 @@ class SongSearchWorker {
     String? dbPath;
     SendPort? replyPort;
     List<SongItem> customSongs = [];
+    // Worker-side decode cache; see [SongDecodeCache].
+    final decodeCache = SongDecodeCache();
     final Map<String, ({int count, int lastUsed})> usageCounts = {};
 
     commandPort.listen((dynamic message) {
@@ -293,6 +430,7 @@ class SongSearchWorker {
       final type = message['type'] as String?;
 
       if (type == 'init') {
+        decodeCache.clear();
         final msgPath = message['dbPath'] as String;
         final rawCustom = message['customSongs'] as List<dynamic>? ?? [];
         customSongs = rawCustom
@@ -355,6 +493,7 @@ class SongSearchWorker {
         // The main isolate rebuilt the DB from the bundled asset; reconnect
         // with the same pragma setup as init and rebuild the lazy trigram
         // twin (the fresh copy doesn't have it).
+        decodeCache.clear();
         try {
           db?.close();
         } catch (_) {}
@@ -426,13 +565,10 @@ class SongSearchWorker {
         final query = (message['query'] as String? ?? '').trim();
         final filter = message['filter'] as String? ?? 'all';
         final rawKeys = message['artistKeys'] as List<dynamic>? ?? const [];
-        final artistKeys = {
-          for (final k in rawKeys) k as String,
-        };
-        final rawLangKeys = message['languageKeys'] as List<dynamic>? ?? const [];
-        final languageKeys = {
-          for (final k in rawLangKeys) k as String,
-        };
+        final artistKeys = {for (final k in rawKeys) k as String};
+        final rawLangKeys =
+            message['languageKeys'] as List<dynamic>? ?? const [];
+        final languageKeys = {for (final k in rawLangKeys) k as String};
 
         try {
           bool passes(SongItem s) =>
@@ -475,6 +611,26 @@ class SongSearchWorker {
           final tailWire = <Map<String, dynamic>>[];
 
           if (db != null && qPrep.ftsTokens.isNotEmpty) {
+            // Seed the re-rank window with exact phrase hits. These rows are
+            // guaranteed word-for-word matches, and the tokenizer sees across
+            // punctuation the SQL LIKE boost cannot.
+            if (qPrep.phraseFts.isNotEmpty) {
+              try {
+                for (final row in db!.select(kSongFtsPhraseSql, [
+                  qPrep.phraseFts,
+                ])) {
+                  final songId = row['id'] as String;
+                  if (matchedIds.contains(songId)) continue;
+                  matchedIds.add(songId);
+                  if (headItems.length < kMaxReRankedRows) {
+                    headItems.add(decodeCache.fromRow(row));
+                  }
+                }
+              } catch (e) {
+                Logger.warning('Song phrase pre-filter failed: $e');
+              }
+            }
+
             ResultSet? ftsRows;
             try {
               ftsRows = db!.select(kSongFtsSql, [
@@ -510,7 +666,7 @@ class SongSearchWorker {
               if (matchedIds.contains(songId)) continue;
               matchedIds.add(songId);
               if (headItems.length < kMaxReRankedRows) {
-                headItems.add(SongItem.fromDbRow(row));
+                headItems.add(decodeCache.fromRow(row));
               } else {
                 tailWire.add(_dbRowToWire(row));
               }
@@ -549,11 +705,7 @@ class SongSearchWorker {
               : ranked.where(passes).toList();
           final tailFiltered = (artistKeys.isEmpty && languageKeys.isEmpty)
               ? tailWire
-              : tailWire
-                    .where(
-                      (w) => passes(SongItem.fromDbRow(w)),
-                    )
-                    .toList();
+              : tailWire.where((w) => passes(SongItem.fromDbRow(w))).toList();
           replyPort?.send({
             'id': id,
             'results': [...headFiltered.map(songToWire), ...tailFiltered],

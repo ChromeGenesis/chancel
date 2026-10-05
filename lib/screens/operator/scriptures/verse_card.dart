@@ -120,6 +120,7 @@ class VerseCard extends StatelessWidget {
 
     return Draggable<VerseItem>(
       data: verse,
+      dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
       feedback: ScheduleDragFeedback(
         icon: Icons.menu_book_outlined,
         title: verse.reference,

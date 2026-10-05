@@ -5,52 +5,106 @@ import '../../services/theme_service.dart';
 
 /// Shared bottom action row used by preset cards (alerts, countdowns, etc.).
 ///
-/// Renders:
-/// * A broadcast-status label that reads "Broadcasting Now" while [isCurrent]
-///   and "Click to Broadcast" otherwise.
-/// * A compact edit icon button on the trailing edge.
+/// Deliberately text-free: the card's own selected / live / docked styling
+/// already answers "is this on air?" at a glance, so the row is a control bar
+/// — every pixel of it goes to the buttons instead of to a caption the
+/// operator stops reading after the first service. [onDock] appears only on
+/// cards that have a docked delivery mode, and the buttons spread across the
+/// full card width for a comfortably large hit target.
 ///
-/// The [accentColor] drives the active label colour; [onEdit] is triggered
-/// when the icon button is tapped.
+/// [accentColor] tints the docked dock button; [onEdit] and [onDock] are
+/// triggered when their icon buttons are tapped.
 class PresetCardFooter extends StatelessWidget {
-  final bool isCurrent;
   final Color accentColor;
   final VoidCallback onEdit;
 
+  /// Optional "show this immediately, docked in a corner" action.
+  ///
+  /// When null the dock button is omitted, so cards that have no docked
+  /// delivery mode keep their original two-slot footer.
+  final VoidCallback? onDock;
+
+  /// True while this preset is the one running as a docked corner timer.
+  /// Only meaningful when [onDock] is set.
+  final bool isDocked;
+
   const PresetCardFooter({
     super.key,
-    required this.isCurrent,
     required this.accentColor,
     required this.onEdit,
+    this.onDock,
+    this.isDocked = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
       children: [
-        Text(
-          isCurrent ? 'Broadcasting Now' : 'Click to Broadcast',
-          style: OutfitStyle.get(
-            fontSize: 9.5,
-            fontWeight: FontWeight.w600,
-            color: isCurrent ? accentColor : colors.textMuted,
+        if (onDock != null)
+          PresetCardIconButton(
+            icon: isDocked ? Icons.dock_rounded : Icons.dock_outlined,
+            tooltip: 'Show now as a corner timer',
+            color: isDocked ? accentColor : null,
+            onTap: onDock!,
           ),
-        ),
-        InkWell(
+        PresetCardIconButton(
+          icon: Icons.edit_outlined,
+          tooltip: 'Edit preset',
           onTap: onEdit,
-          borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.all(3.0),
-            child: Icon(
-              Icons.edit_outlined,
-              size: 14,
-              color: colors.textSecondary,
-            ),
-          ),
         ),
       ],
+    );
+  }
+}
+
+/// One icon action in a preset-card footer, or in the transport row that
+/// replaces it while a card owns the live corner timer.
+///
+/// These buttons are visually identical on purpose — same hit target, tint and
+/// tooltip shape — and had been hand-rolled at every call site, which is how
+/// the tooltip on one of them went missing. [color] overrides the default
+/// secondary tint for the few actions that carry state (a live dock, a
+/// destructive stop).
+///
+/// [iconSize] and [padding] are public because a menu trigger sitting in the
+/// same row has to match them without re-typing them.
+class PresetCardIconButton extends StatelessWidget {
+  /// Sized for a fingertip, not for a caption row: the footer is the card's
+  /// control bar, and these are the primary way to start, adjust and stop a
+  /// preset mid-service.
+  static const double iconSize = 18.0;
+  static const double padding = 6.0;
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color? color;
+
+  const PresetCardIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.all(padding),
+          child: Icon(
+            icon,
+            size: iconSize,
+            color: color ?? context.colors.textSecondary,
+          ),
+        ),
+      ),
     );
   }
 }

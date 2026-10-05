@@ -291,6 +291,7 @@ class ServiceCueCard extends StatelessWidget {
 
     return Draggable<ServiceCueItem>(
       data: item,
+      dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
       feedback: ScheduleDragFeedback(
         icon: item.type.icon,
         title: item.title,

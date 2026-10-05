@@ -117,13 +117,22 @@ class ServiceOrderService extends ChangeNotifier {
         return boundaryMatch(ref, activeRef) || boundaryMatch(activeRef, ref);
 
       case ServiceCueType.countdown:
+        final cueCdId = cue.countdownId ?? 'cue_countdown_${cue.id}';
+        // A cue delivered as a corner overlay is live while its timer runs,
+        // even though the content type on air is still scripture/song. The
+        // tray's LIVE badge must not go dark just because the service chose
+        // the non-displacing delivery.
+        final overlay = displayState.overlayTimer;
+        if (overlay != null &&
+            (overlay.id == cueCdId || overlay.title == cue.title)) {
+          return true;
+        }
         if (displayState.contentType != ContentType.countdown ||
             displayState.activeCountdown == null) {
           return false;
         }
         final activeCd = displayState.activeCountdown!;
-        return activeCd.id == (cue.countdownId ?? 'cue_countdown_${cue.id}') ||
-            activeCd.title == cue.title;
+        return activeCd.id == cueCdId || activeCd.title == cue.title;
 
       case ServiceCueType.media:
         if (displayState.contentType == ContentType.video) {
@@ -522,7 +531,21 @@ class ServiceOrderService extends ChangeNotifier {
           isRunning: true,
           targetEpochMs: targetEpoch,
         );
-        displaySync.setLiveCountdown(countdown);
+        // `countdownOverlay: true` delivers the same cue as a corner timer
+        // that leaves the current slide on screen, and
+        // `countdownBindItem: true` scopes it to that slide.
+        if (cue.payload['countdownOverlay'] == true) {
+          displaySync.startOverlayTimer(
+            countdown,
+            bindToCurrentItem: cue.payload['countdownBindItem'] == true,
+            // The item above already carries the preserved/new target, so this
+            // re-fire must not restart the clock (same contract as the
+            // full-screen path).
+            autoStart: false,
+          );
+        } else {
+          displaySync.setLiveCountdown(countdown);
+        }
         break;
 
       case ServiceCueType.media:

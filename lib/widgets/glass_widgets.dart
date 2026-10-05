@@ -12,6 +12,7 @@ export 'glass/glass_number_stepper.dart';
 export 'glass/glass_search_field.dart';
 export 'glass/glass_select.dart';
 export 'glass/glass_snackbar.dart';
+export 'shared/countdown_ticker.dart';
 export 'shared/hover_builder.dart';
 export 'shared/info_pill.dart';
 export 'shared/interactive_card_shell.dart';

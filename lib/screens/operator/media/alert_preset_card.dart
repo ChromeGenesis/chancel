@@ -6,6 +6,10 @@ import '../../../widgets/glass_widgets.dart';
 
 /// Card showing alert preset metadata with 1-click broadcast & edit actions.
 ///
+/// The footer carries only the edit action (the whole card broadcasts on tap),
+/// so [isCurrent] shows up as the card's own selection styling rather than as
+/// a caption.
+///
 /// Icon and color mappings have been moved to [AlertItem.iconForName] and
 /// [AlertItem.colorForStyle] — this widget only renders, it no longer
 /// owns the mapping logic.
@@ -73,11 +77,7 @@ class AlertPresetCard extends StatelessWidget {
           ),
 
           // ── Bottom Action Row ───────────────────────────────────
-          PresetCardFooter(
-            isCurrent: isCurrent,
-            accentColor: accentColor,
-            onEdit: onEdit,
-          ),
+          PresetCardFooter(accentColor: accentColor, onEdit: onEdit),
         ],
       ),
     );

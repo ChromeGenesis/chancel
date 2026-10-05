@@ -36,6 +36,11 @@ class SidebarCueItemTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
+  /// Optional "open this in its own workspace" action, offered only while the
+  /// cue is on air. Tapping the row itself always goes live and never
+  /// navigates; this is the separate, deliberate way to follow it there.
+  final VoidCallback? onReveal;
+
   const SidebarCueItemTile({
     super.key,
     required this.index,
@@ -43,6 +48,7 @@ class SidebarCueItemTile extends StatelessWidget {
     required this.isLive,
     required this.onTap,
     required this.onDelete,
+    this.onReveal,
   });
 
   @override
@@ -112,9 +118,25 @@ class SidebarCueItemTile extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (isLive)
-                      const LiveBadge.live()
-                    else if (isHovered)
+                    if (isLive) ...[
+                      if (onReveal != null) ...[
+                        Tooltip(
+                          message: 'Open in its workspace (F7)',
+                          child: GestureDetector(
+                            onTap: onReveal,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: Icon(
+                                Icons.open_in_new_rounded,
+                                size: 12,
+                                color: colors.goldPrimary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const LiveBadge.live(),
+                    ] else if (isHovered)
                       GestureDetector(
                         onTap: onDelete,
                         child: Padding(

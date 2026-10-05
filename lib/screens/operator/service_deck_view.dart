@@ -14,7 +14,10 @@ import 'media/media_countdowns_deck.dart';
 import 'media/media_splash_deck.dart';
 import 'media/media_tab_bar.dart';
 
-enum _ServiceDeckTab { templates, countdowns, alerts }
+/// The Service Deck's sub-tabs. Public so the console can *reveal* the right
+/// one (F7 on a live countdown must not land on the splash tab just because
+/// it happens to be the deck's default).
+enum ServiceDeckTab { templates, countdowns, alerts }
 
 class ServiceDeckView extends StatefulWidget {
   final VoidCallback onRefresh;
@@ -27,15 +30,21 @@ class ServiceDeckView extends StatefulWidget {
   });
 
   @override
-  State<ServiceDeckView> createState() => _ServiceDeckViewState();
+  State<ServiceDeckView> createState() => ServiceDeckViewState();
 }
 
-class _ServiceDeckViewState extends State<ServiceDeckView> {
-  _ServiceDeckTab _activeTab = _ServiceDeckTab.templates;
+class ServiceDeckViewState extends State<ServiceDeckView> {
+  ServiceDeckTab _activeTab = ServiceDeckTab.templates;
+
+  /// Shows [tab], used by the console's reveal action (F7) to open the deck
+  /// directly on the live item's own tab instead of the default one.
+  void selectTab(ServiceDeckTab tab) {
+    if (_activeTab != tab) setState(() => _activeTab = tab);
+  }
 
   void _triggerPrimaryAction() {
     switch (_activeTab) {
-      case _ServiceDeckTab.templates:
+      case ServiceDeckTab.templates:
         final store = SplashTemplateStore.instance;
         final active =
             store.byId(DisplaySyncService.instance.state.churchSplash.id) ??
@@ -49,17 +58,16 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
           },
         );
         break;
-      case _ServiceDeckTab.countdowns:
+      case ServiceDeckTab.countdowns:
         CountdownEditorModal.show(
           context,
           onSaveAndBroadcast: (item) {
-            final remaining = item.totalSeconds;
-            final targetEpoch =
-                DateTime.now().millisecondsSinceEpoch + (remaining * 1000);
             final readyItem = item.copyWith(
-              remainingSeconds: remaining,
+              remainingSeconds: item.totalSeconds,
               isRunning: true,
-              targetEpochMs: targetEpoch,
+              targetEpochMs: countdownTargetEpochMs(
+                remainingSeconds: item.totalSeconds,
+              ),
             );
             DisplaySyncService.instance.setLiveCountdown(readyItem);
             GlassSnackbar.show(
@@ -72,7 +80,7 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
           },
         );
         break;
-      case _ServiceDeckTab.alerts:
+      case ServiceDeckTab.alerts:
         AlertEditorModal.show(
           context,
           onSaveAndBroadcast: (item) {
@@ -95,17 +103,17 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
     final colors = context.colors;
 
     final (fabLabel, fabIcon, fabShortcut) = switch (_activeTab) {
-      _ServiceDeckTab.templates => (
+      ServiceDeckTab.templates => (
         'New Template',
         Icons.add_to_photos_outlined,
         'Ctrl+N',
       ),
-      _ServiceDeckTab.countdowns => (
+      ServiceDeckTab.countdowns => (
         'Custom Countdown',
         Icons.add_alarm_outlined,
         'Ctrl+N',
       ),
-      _ServiceDeckTab.alerts => (
+      ServiceDeckTab.alerts => (
         'New Alert',
         Icons.campaign_outlined,
         'Ctrl+N',
@@ -113,15 +121,15 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
     };
 
     final (headerIcon, headerText) = switch (_activeTab) {
-      _ServiceDeckTab.templates => (
+      ServiceDeckTab.templates => (
         Icons.flare_rounded,
         'Church splash screen & broadcast identity presets',
       ),
-      _ServiceDeckTab.countdowns => (
+      ServiceDeckTab.countdowns => (
         Icons.timer_outlined,
         'Pre-service countdown clocks & sermon timers synchronized live',
       ),
-      _ServiceDeckTab.alerts => (
+      ServiceDeckTab.alerts => (
         Icons.campaign_outlined,
         'Live lower-third marquee tickers, nursery calls & urgent church notices',
       ),
@@ -144,27 +152,27 @@ class _ServiceDeckViewState extends State<ServiceDeckView> {
                     MediaTabButton(
                       icon: Icons.flare_rounded,
                       label: 'Splash',
-                      isActive: _activeTab == _ServiceDeckTab.templates,
+                      isActive: _activeTab == ServiceDeckTab.templates,
                       onTap: () => setState(
-                        () => _activeTab = _ServiceDeckTab.templates,
+                        () => _activeTab = ServiceDeckTab.templates,
                       ),
                     ),
                     const SizedBox(width: 4),
                     MediaTabButton(
                       icon: Icons.timer_outlined,
                       label: 'Countdowns',
-                      isActive: _activeTab == _ServiceDeckTab.countdowns,
+                      isActive: _activeTab == ServiceDeckTab.countdowns,
                       onTap: () => setState(
-                        () => _activeTab = _ServiceDeckTab.countdowns,
+                        () => _activeTab = ServiceDeckTab.countdowns,
                       ),
                     ),
                     const SizedBox(width: 4),
                     MediaTabButton(
                       icon: Icons.campaign_outlined,
                       label: 'Alerts',
-                      isActive: _activeTab == _ServiceDeckTab.alerts,
+                      isActive: _activeTab == ServiceDeckTab.alerts,
                       onTap: () => setState(
-                        () => _activeTab = _ServiceDeckTab.alerts,
+                        () => _activeTab = ServiceDeckTab.alerts,
                       ),
                     ),
                   ],
