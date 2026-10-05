@@ -22,8 +22,9 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v33: added Amanam (Progress Effiong, verified vs songlyrics.com).
-  static const int _kWorshipSongsDbVersion = 33;
+  /// v34: removed Keep Me Burning (Theo); added Give Me Oil (Joe Mettle,
+  /// verified vs letras.com).
+  static const int _kWorshipSongsDbVersion = 34;
 
   Database? _db;
   String? _dbPath;
@@ -77,6 +78,11 @@ class SongEngine {
   bool _isLoaded = false;
   bool? _hasTrigram;
   final Map<String, ({int count, int lastUsed})> _usageCounts = {};
+
+  // Decode cache for the main-isolate FTS fallback path; see
+  // [SongDecodeCache]. The worker keeps its own copy on its side, so both ends
+  // of a search reuse decoded lyrics instead of re-parsing them per keystroke.
+  final SongDecodeCache _decodeCache = SongDecodeCache();
 
   /// Cheap cached check that the worker isolate has built the trigram twin
   /// used by the fuzzy fallback search.
@@ -240,11 +246,13 @@ class SongEngine {
           if (bundled.isEmpty) {
             var songCount = 0;
             try {
-              songCount = _db!
-                  .select('SELECT COUNT(*) AS c FROM songs;')
-                  .first
-                  .values
-                  .first as int;
+              songCount =
+                  _db!
+                          .select('SELECT COUNT(*) AS c FROM songs;')
+                          .first
+                          .values
+                          .first
+                      as int;
             } catch (_) {}
             if (songCount > 0) {
               Logger.error(
@@ -402,6 +410,10 @@ class SongEngine {
     final dbPath = _dbPath;
     if (dbPath == null) return false;
     SongSearchWorker.closeDatabase();
+    // The rows are about to be replaced wholesale, so any decoded copies of
+    // them must go too.
+    _decodeCache.clear();
+    SongSearchWorker.clearDecodeCache();
     try {
       _db?.close();
     } catch (_) {}
@@ -457,8 +469,7 @@ class SongEngine {
       // Bring the worker back up and re-sync its custom library.
       SongSearchWorker.reopenDatabase(dbPath);
       SongSearchWorker.syncCustomSongs(_customSongs);
-      libraryNotice.value =
-          'Song library was repaired from the bundled copy.';
+      libraryNotice.value = 'Song library was repaired from the bundled copy.';
       Logger.error('Songs database reset from bundled asset after corruption.');
       return true;
     } catch (e) {
@@ -728,6 +739,18 @@ class SongEngine {
     // the ordered window.
     if (_db != null && qPrep.ftsTokens.isNotEmpty) {
       try {
+        // Exact phrase hits first, so they are parsed and re-scored even when
+        // the LIKE boost missed them (it is punctuation-sensitive; the FTS
+        // tokenizer is not). See [kSongFtsPhraseSql].
+        if (qPrep.phraseFts.isNotEmpty) {
+          for (final row in _db!.select(kSongFtsPhraseSql, [qPrep.phraseFts])) {
+            final id = row['id'] as String;
+            if (matchedIds.contains(id)) continue;
+            matchedIds.add(id);
+            candidates.add(_decodeCache.fromRow(row));
+          }
+        }
+
         ResultSet ftsRows = _db!.select(kSongFtsSql, [
           qPrep.queryLower,
           '${qPrep.queryLower}%',
@@ -748,7 +771,7 @@ class SongEngine {
           final id = row['id'] as String;
           if (matchedIds.contains(id)) continue;
           matchedIds.add(id);
-          candidates.add(SongItem.fromDbRow(row));
+          candidates.add(_decodeCache.fromRow(row));
         }
       } catch (e) {
         if (_isCorruption(e)) {
@@ -785,7 +808,11 @@ class SongEngine {
     }
 
     // 4. Rank all candidate matches with Title > Artist > Lyrics precedence
-    final ranked = SongSearchRanker.rankSongs(candidates, clean, usage: _usageCounts);
+    final ranked = SongSearchRanker.rankSongs(
+      candidates,
+      clean,
+      usage: _usageCounts,
+    );
     if (artistKeys.isEmpty && languageKeys.isEmpty) return ranked;
     return ranked.where(combined).toList();
   }
