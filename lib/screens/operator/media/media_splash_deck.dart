@@ -254,6 +254,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
 
             return Draggable<ChurchSplashInfo>(
               data: tpl,
+              dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
               feedback: ScheduleDragFeedback(
                 icon: Icons.flare_outlined,
                 title: tpl.name.isNotEmpty ? tpl.name : 'Church Splash',

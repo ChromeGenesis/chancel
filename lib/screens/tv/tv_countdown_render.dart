@@ -1,15 +1,18 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../widgets/glass_widgets.dart';
 
-class TvCountdownRender extends StatefulWidget {
+class TvCountdownRender extends StatelessWidget {
   final DisplayState state;
   final double? calculatedHeaderSize;
   final double? calculatedBodySize;
   final bool isPreview;
+
+  /// Test seam: wall clock in ms, forwarded to the shared [CountdownTicker].
+  /// Production leaves it null.
+  final int Function()? clockMs;
 
   const TvCountdownRender({
     super.key,
@@ -17,83 +20,8 @@ class TvCountdownRender extends StatefulWidget {
     this.calculatedHeaderSize,
     this.calculatedBodySize,
     this.isPreview = false,
+    this.clockMs,
   });
-
-  @override
-  State<TvCountdownRender> createState() => _TvCountdownRenderState();
-}
-
-class _TvCountdownRenderState extends State<TvCountdownRender> {
-  Timer? _ticker;
-  String _lastTimeString = '';
-
-  @override
-  void initState() {
-    super.initState();
-    _startTicker();
-  }
-
-  @override
-  void didUpdateWidget(covariant TvCountdownRender oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.state.activeCountdown?.isRunning !=
-            widget.state.activeCountdown?.isRunning ||
-        oldWidget.state.activeCountdown?.targetEpochMs !=
-            widget.state.activeCountdown?.targetEpochMs) {
-      _startTicker();
-    }
-  }
-
-  void _startTicker() {
-    _ticker?.cancel();
-    final cd = widget.state.activeCountdown;
-    if (cd != null && cd.isRunning) {
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
-    }
-  }
-
-  void _onTick() {
-    if (!mounted) return;
-    final cd = widget.state.activeCountdown;
-    if (cd == null || !cd.isRunning) {
-      _ticker?.cancel();
-      return;
-    }
-    final remaining = cd.calculateRemainingSeconds();
-    // Done and not counting up: the frame can never change again — stop the
-    // timer entirely. (A restart arrives via didUpdateWidget → _startTicker.)
-    if (remaining <= 0 && !cd.countUpWhenFinished) {
-      _ticker?.cancel();
-      if (remaining < 0 || _lastTimeString != _displayString(cd)) {
-        setState(() => _lastTimeString = _displayString(cd));
-      }
-      return;
-    }
-    // Early-out: only rebuild when the rendered string actually changes —
-    // identical seconds (or a paused-but-running display) re-layout nothing.
-    final timeStr = _displayString(cd);
-    if (timeStr != _lastTimeString) {
-      setState(() => _lastTimeString = timeStr);
-    }
-  }
-
-  /// The exact string [build] renders for [cd] right now, so the tick can
-  /// compare against the last painted frame without re-running the tree.
-  String _displayString(CountdownItem cd) {
-    final remaining = cd.calculateRemainingSeconds();
-    final isFinished = remaining <= 0;
-    final isOvertime = isFinished && cd.countUpWhenFinished && remaining < 0;
-    final displaySec = isOvertime
-        ? remaining.abs()
-        : (remaining < 0 ? 0 : remaining);
-    return _formatTime(displaySec, isOvertime: isOvertime);
-  }
-
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
 
   String _formatTime(int totalSec, {bool isOvertime = false}) {
     final prefix = isOvertime ? '+' : '';
@@ -102,28 +30,37 @@ class _TvCountdownRenderState extends State<TvCountdownRender> {
 
   @override
   Widget build(BuildContext context) {
-    final cd = widget.state.activeCountdown;
+    final cd = state.activeCountdown;
     if (cd == null) return const SizedBox.shrink();
 
-    final remaining = cd.calculateRemainingSeconds();
+    // The same heartbeat as the corner overlay and the operator's docked card:
+    // it repaints the digits once a second while running, stops itself when a
+    // non-count-up clock finishes, and re-arms on a resume or re-target.
+    return CountdownTicker(
+      timer: cd,
+      clockMs: clockMs,
+      builder: (context, remaining) => _buildCountdown(cd, remaining),
+    );
+  }
+
+  Widget _buildCountdown(CountdownItem cd, int remaining) {
     final isFinished = remaining <= 0;
     final isOvertime = isFinished && cd.countUpWhenFinished && remaining < 0;
     final displaySec = isOvertime
         ? remaining.abs()
         : (remaining < 0 ? 0 : remaining);
     final timeStr = _formatTime(displaySec, isOvertime: isOvertime);
-    _lastTimeString = timeStr;
 
     final total = cd.totalSeconds > 0 ? cd.totalSeconds : 1;
     final progress = (remaining.clamp(0, total) / total).clamp(0.0, 1.0);
 
-    final isPreview = widget.isPreview;
+    final isPreview = this.isPreview;
     final scale = isPreview ? 0.22 : 1.0;
 
-    final headerColor = DisplayThemeRenderer.getHeaderColor(widget.state);
-    final accentColor = DisplayThemeRenderer.getPrimaryAccent(widget.state);
+    final headerColor = DisplayThemeRenderer.getHeaderColor(state);
+    final accentColor = DisplayThemeRenderer.getPrimaryAccent(state);
 
-    final titleSize = (widget.calculatedHeaderSize ?? (48.0 * scale)).clamp(
+    final titleSize = (calculatedHeaderSize ?? (48.0 * scale)).clamp(
       14.0,
       72.0,
     );

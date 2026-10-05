@@ -17,6 +17,10 @@ enum OperatorWorkspace {
 class OperatorSidebar extends StatelessWidget {
   final OperatorWorkspace activeTab;
   final ValueChanged<OperatorWorkspace> onSelectTab;
+
+  /// Optional "open what's on air in its own workspace" action, forwarded to
+  /// the schedule tray's live cue. Null hides the affordance.
+  final VoidCallback? onRevealLiveItem;
   final bool isMultiScreen;
   final List<Display> availableDisplays;
   final Display? selectedDisplay;
@@ -27,6 +31,7 @@ class OperatorSidebar extends StatelessWidget {
     super.key,
     required this.activeTab,
     required this.onSelectTab,
+    this.onRevealLiveItem,
     required this.isMultiScreen,
     this.availableDisplays = const [],
     this.selectedDisplay,
@@ -112,8 +117,8 @@ class OperatorSidebar extends StatelessWidget {
           const SizedBox(height: 12),
 
           // Schedule Tray (Drag & Drop Target)
-          const Expanded(
-            child: SidebarScheduleTray(),
+          Expanded(
+            child: SidebarScheduleTray(onRevealLiveItem: onRevealLiveItem),
           ),
           const SizedBox(height: 12),
 

@@ -207,6 +207,8 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
 
                     return Draggable<MediaItem>(
                       data: mediaItem,
+                      dragAnchorStrategy:
+                          ScheduleDragFeedback.anchorBelowPointer,
                       feedback: Material(
                         color: Colors.transparent,
                         child: ScheduleDragFeedback(

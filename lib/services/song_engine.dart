@@ -22,9 +22,20 @@ class SongEngine {
   /// installs re-copy the bundled database. Without a bump, launches keep the
   /// existing local copy — which is what keeps startup fast (no 21 MB asset
   /// decompression) and preserves locally-written song_usage / trigram data.
-  /// v35: victory dupe merged to official; 2 broken Efik stubs rebuilt;
-  /// Elohim Adonai x2 expanded.
-  static const int _kWorshipSongsDbVersion = 35;
+  /// v39 (UNSHIPPED since v35): rebuilt Intentional, I'll Be Here, Save Me
+  /// Now, Like A Shepherd, Let The Redeemed, Here Is My Heart; deleted 5
+  /// Deluge metal rows; restored My Name Iz; + 39 hymns in songs table
+  /// only (8: How Great, Be Thou My Vision, Thousand Tongues, Nearer, To
+  /// God Be the Glory, Rock of Ages, Abide, Crown Him; 15: Count Your
+  /// Blessings, Solid Rock, Take My Life, Leaning, Higher Ground, Trust
+  /// and Obey, I Have Decided, Jesus Paid It All, I Need Thee, Sweet
+  /// Hour, Have Thine Own Way, Draw Me Nearer, He Leadeth Me, O Happy
+  /// Day, When We All Get to Heaven; 16: And Can It Be, Love Divine,
+  /// Rejoice the Lord Is King, Onward, Stand Up, Church’s One Foundation,
+  /// Faith of Our Fathers, O Jesus I Have Promised, Guide Me, O Worship
+  /// the King, Praise My Soul, Joyful Joyful, All Creatures, Come
+  /// Christians, Jesus Shall Reign, Glorious Things).
+  static const int _kWorshipSongsDbVersion = 39;
 
   Database? _db;
   String? _dbPath;

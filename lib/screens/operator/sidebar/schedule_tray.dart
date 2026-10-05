@@ -183,7 +183,14 @@ abstract final class ScheduleItemConverter {
 /// Supports drag-and-drop from scriptures, songs, splash templates, and media.
 /// Allows direct cue firing, reordering, and deleting right from the sidebar.
 class SidebarScheduleTray extends StatefulWidget {
-  const SidebarScheduleTray({super.key});
+  /// Reveals the item on air in its own workspace (F7's action). Offered on
+  /// the live cue only: the run-sheet's job is to fire cues, and it must never
+  /// move the operator to another workspace by itself — that is what makes
+  /// "click the next cue" safe to do blind. When the operator *does* want the
+  /// live item's tooling, this is the one click that gets them there.
+  final VoidCallback? onRevealLiveItem;
+
+  const SidebarScheduleTray({super.key, this.onRevealLiveItem});
 
   @override
   State<SidebarScheduleTray> createState() => _SidebarScheduleTrayState();
@@ -192,7 +199,6 @@ class SidebarScheduleTray extends StatefulWidget {
 class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
   final ScheduleTrayService _service = ScheduleTrayService.instance;
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
-  bool _isDragHovering = false;
 
   // DisplayState signature covering everything isCueLive reads. Sync
   // notifications that don't change it (video progress, transport flags,
@@ -265,31 +271,28 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
     final displayState = _displaySync.state;
 
     return DragTarget<Object>(
-      onWillAcceptWithDetails: (details) {
-        final cue = ScheduleItemConverter.toCue(details.data);
-        final willAccept = cue != null;
-        if (willAccept != _isDragHovering) {
-          setState(() => _isDragHovering = willAccept);
-        }
-        return willAccept;
-      },
-      onLeave: (_) {
-        if (_isDragHovering) {
-          setState(() => _isDragHovering = false);
-        }
-      },
-      onAcceptWithDetails: (details) {
-        setState(() => _isDragHovering = false);
-        _handleDrop(details.data);
-      },
+      onWillAcceptWithDetails: (details) =>
+          ScheduleItemConverter.toCue(details.data) != null,
+      onAcceptWithDetails: (details) => _handleDrop(details.data),
       builder: (context, candidateData, rejectedData) {
+        // Drag-hover state is read straight from `candidateData` rather than
+        // mirrored into local state from the drag callbacks. Flutter invokes
+        // `onWillAcceptWithDetails` / `onLeave` synchronously from inside
+        // `_DragAvatar.updateDrag` — i.e. during hit testing, mid-drag — and
+        // the old `setState` there rebuilt this entire cue list every time the
+        // hover flag flipped, churning the subtree the hit test was walking.
+        // `candidateData` is the framework's own authoritative set of accepted
+        // avatars and it already drives a `setState` on enter/leave/drop, so
+        // deriving the highlight from it keeps the two in lockstep by
+        // construction.
+        final isHovering = candidateData.isNotEmpty;
         return Container(
           decoration: BoxDecoration(
-            color: _isDragHovering
+            color: isHovering
                 ? colors.primary.withAlpha(isDark ? 25 : 18)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            border: _isDragHovering
+            border: isHovering
                 ? Border.all(color: colors.primary.withAlpha(160), width: 1.5)
                 : null,
           ),
@@ -480,6 +483,9 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
               isLive: isLive,
               onTap: () => _service.fireCue(cue),
               onDelete: () => _service.removeCue(cue.id),
+              onReveal: isLive && widget.onRevealLiveItem != null
+                  ? widget.onRevealLiveItem
+                  : null,
             ),
           );
         },

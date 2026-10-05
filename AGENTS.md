@@ -12,6 +12,11 @@ these files undoes that work).
 - Verify only: `python3 scripts/fetch_data_assets.py --check`
 - Hashes/sizes pinned in `assets/data/MANIFEST.json`; full flow in `assets/data/README.md`
 - Small files (`bible_refs.json`, `vocab.txt`, `strongs_*.json`, fonts) stay in git
+- **Never open an `assets/data/*.db` read-write** (tests, scripts, probes). Use
+  `sqlite3.open(path, mode: OpenMode.readOnly)`. Read-write lets SQLite rewrite
+  the file, silently changing its sha256 and failing `--check` for everyone.
+  A read-only open still *creates* a 0-byte file if the path is wrong, so
+  never point one at a non-existent path.
 
 ## 2. After regenerating any .db (checklist, in order)
 

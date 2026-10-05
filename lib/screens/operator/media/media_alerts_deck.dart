@@ -379,6 +379,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
 
               return Draggable<AlertItem>(
                 data: preset,
+                dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
                 feedback: ScheduleDragFeedback(
                   icon: Icons.campaign_outlined,
                   title: preset.category,

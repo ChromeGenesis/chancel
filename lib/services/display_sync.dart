@@ -108,6 +108,7 @@ class DisplaySyncService extends ChangeNotifier {
     // operator console would keep rendering a previewed verse that the
     // projector has already moved past.
     _localScripturePreview = null;
+    next = _reconcileOverlay(next);
     if (_previewMode) {
       _previewState = next;
       notifyListeners();
@@ -116,6 +117,20 @@ class DisplaySyncService extends ChangeNotifier {
       _stateGeneration++;
       _saveState();
     }
+  }
+
+  /// Releases item-bound overlay timers whose item has just left the air.
+  ///
+  /// A *persistent* overlay ([OverlayTimer.boundContentKey] empty) is left
+  /// completely alone — that is the whole point of it, it rides through
+  /// arbitrary scripture/song/media transitions. An item-bound one is dropped
+  /// the moment [DisplayState.contentKey] stops matching, so a "3 minutes for
+  /// this prayer point" timer can never keep counting over the next slide.
+  DisplayState _reconcileOverlay(DisplayState next) {
+    final timer = next.overlayTimer;
+    if (timer == null || timer.isGlobal) return next;
+    if (next.contentKey == timer.boundContentKey) return next;
+    return next.copyWith(clearOverlayTimer: true);
   }
 
   /// Enters/exits preview mode. Entering starts from a copy of the current live
@@ -415,6 +430,12 @@ class DisplaySyncService extends ChangeNotifier {
 
   /// Displays an interactive countdown timer full-screen on the projector.
   void setLiveCountdown(CountdownItem countdown) {
+    // Remember what the countdown displaces so [demoteCountdownToOverlay] can
+    // hand the congregation back the verse/song the timer interrupted. Same
+    // one-slot restore contract as the F4 splash toggle.
+    if (_target.contentType != ContentType.countdown) {
+      _preCountdownState = _target;
+    }
     _commit(
       _target.copyWith(
         contentType: ContentType.countdown,
@@ -426,27 +447,160 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
+  // ── Overlay timer ────────────────────────────────────────────────────────
+  // A countdown that runs *alongside* the live content instead of replacing
+  // it. Two scopes, one path: [OverlayTimer.boundContentKey] empty =
+  // persistent across every transition; set = released as soon as the item it
+  // was bound to leaves the air (see [_reconcileOverlay]).
+
+  /// Replaces (or retargets) the corner overlay timer.
+  void setOverlayTimer(OverlayTimer timer) {
+    _commit(_target.copyWith(overlayTimer: timer));
+  }
+
+  /// Starts a corner overlay from a full-screen [CountdownItem] preset.
+  ///
+  /// [bindToCurrentItem] captures whatever is on air *right now* as the
+  /// timer's scope — the "count this scripture / this slide" mode.
+  ///
+  /// [autoStart] arms the clock from `totalSeconds` now. Pass false when
+  /// [item] is already armed (a re-fired cue, whose preserved deadline must
+  /// not restart) or is deliberately paused; the item's own transport state is
+  /// then kept as-is. Corner and style default to the last overlay's, so
+  /// re-docking does not silently re-place a timer the operator positioned.
+  void startOverlayTimer(
+    CountdownItem item, {
+    bool bindToCurrentItem = false,
+    OverlayCorner? corner,
+    OverlayTimerStyle? style,
+    bool autoStart = true,
+  }) {
+    final current = _target.overlayTimer;
+    var timer = OverlayTimer.from(item).copyWith(
+      corner: corner ?? current?.corner ?? OverlayCorner.topRight,
+      style: style ?? current?.style ?? OverlayTimerStyle.scrim,
+      boundContentKey: bindToCurrentItem ? _target.contentKey : '',
+    );
+    if (autoStart) timer = timer.startNow();
+    setOverlayTimer(timer);
+  }
+
+  /// Stops and removes the overlay. Never touches the content underneath.
+  void clearOverlayTimer() {
+    if (_target.overlayTimer == null) return;
+    _commit(_target.copyWith(clearOverlayTimer: true));
+  }
+
+  void toggleOverlayTimerPlay() {
+    final current = _target.overlayTimer;
+    if (current == null) return;
+    final t = toggledCountdownTransport(
+      isRunning: current.isRunning,
+      remainingSeconds: current.remainingSeconds,
+      targetEpochMs: current.targetEpochMs,
+    );
+    _commit(
+      _target.copyWith(
+        overlayTimer: current.copyWith(
+          isRunning: t.isRunning,
+          remainingSeconds: t.remainingSeconds,
+          targetEpochMs: t.targetEpochMs,
+        ),
+      ),
+    );
+  }
+
+  void adjustOverlayTimerSeconds(int deltaSeconds) {
+    final current = _target.overlayTimer;
+    if (current == null) return;
+    final t = nudgedCountdownTransport(
+      isRunning: current.isRunning,
+      remainingSeconds: current.remainingSeconds,
+      targetEpochMs: current.targetEpochMs,
+      deltaSeconds: deltaSeconds,
+    );
+    _commit(
+      _target.copyWith(
+        overlayTimer: current.copyWith(
+          remainingSeconds: t.remainingSeconds,
+          targetEpochMs: t.targetEpochMs,
+        ),
+      ),
+    );
+  }
+
+  /// Cycles the overlay between the four screen corners.
+  void cycleOverlayTimerCorner() {
+    final current = _target.overlayTimer;
+    if (current == null) return;
+    _commit(
+      _target.copyWith(
+        overlayTimer: current.copyWith(corner: current.corner.next),
+      ),
+    );
+  }
+
+  /// Rebinds the live overlay timer to the item on air now (or back to
+  /// persistent mode when [toCurrentItem] is false).
+  void bindOverlayTimer({required bool toCurrentItem}) {
+    final current = _target.overlayTimer;
+    if (current == null) return;
+    _commit(
+      _target.copyWith(
+        overlayTimer: current.copyWith(
+          boundContentKey: toCurrentItem ? _target.contentKey : '',
+        ),
+      ),
+    );
+  }
+
+  /// Moves the live full-screen countdown into the corner overlay and hands
+  /// the projector back the content it displaced.
+  ///
+  /// This is the "run the clock without losing the slide" action: the timer
+  /// the congregation can already see keeps ticking in the corner while the
+  /// verse/song returns to the main screen area. Its transport state is carried
+  /// over verbatim — a *paused* countdown arrives as a paused overlay holding
+  /// the same remainder, because docking is a change of place, not of state.
+  void demoteCountdownToOverlay({
+    OverlayCorner? corner,
+    bool bindToCurrentItem = false,
+  }) {
+    final cd = _target.activeCountdown;
+    if (cd == null) return;
+    final displaced =
+        _preCountdownState ?? _target.copyWith(contentType: ContentType.splash);
+    _preCountdownState = null;
+    final current = _target.overlayTimer;
+    _restoreDisplaced(
+      displaced,
+      overlay: OverlayTimer.from(cd).copyWith(
+        corner: corner ?? current?.corner ?? OverlayCorner.topRight,
+        style: current?.style ?? OverlayTimerStyle.scrim,
+        boundContentKey: bindToCurrentItem ? displaced.contentKey : '',
+      ),
+    );
+  }
+
+  DisplayState? _preCountdownState;
+
   void toggleCountdownPlay() {
     final current = _target.activeCountdown;
     if (current == null) return;
-    if (current.isRunning) {
-      final remaining = current.calculateRemainingSeconds();
-      final updated = current.copyWith(
-        isRunning: false,
-        remainingSeconds: remaining,
-        targetEpochMs: 0,
-      );
-      _commit(_target.copyWith(activeCountdown: updated));
-    } else {
-      final remaining = current.remainingSeconds;
-      final targetEpoch =
-          DateTime.now().millisecondsSinceEpoch + (remaining * 1000);
-      final updated = current.copyWith(
-        isRunning: true,
-        targetEpochMs: targetEpoch,
-      );
-      _commit(_target.copyWith(activeCountdown: updated));
-    }
+    final t = toggledCountdownTransport(
+      isRunning: current.isRunning,
+      remainingSeconds: current.remainingSeconds,
+      targetEpochMs: current.targetEpochMs,
+    );
+    _commit(
+      _target.copyWith(
+        activeCountdown: current.copyWith(
+          isRunning: t.isRunning,
+          remainingSeconds: t.remainingSeconds,
+          targetEpochMs: t.targetEpochMs,
+        ),
+      ),
+    );
   }
 
   void resetCountdown() {
@@ -463,24 +617,20 @@ class DisplaySyncService extends ChangeNotifier {
   void adjustCountdownSeconds(int deltaSeconds) {
     final current = _target.activeCountdown;
     if (current == null) return;
-    if (current.isRunning) {
-      final remaining = (current.calculateRemainingSeconds() + deltaSeconds)
-          .clamp(0, 86400);
-      final targetEpoch =
-          DateTime.now().millisecondsSinceEpoch + (remaining * 1000);
-      final updated = current.copyWith(
-        remainingSeconds: remaining,
-        targetEpochMs: targetEpoch,
-      );
-      _commit(_target.copyWith(activeCountdown: updated));
-    } else {
-      final remaining = (current.remainingSeconds + deltaSeconds).clamp(
-        0,
-        86400,
-      );
-      final updated = current.copyWith(remainingSeconds: remaining);
-      _commit(_target.copyWith(activeCountdown: updated));
-    }
+    final t = nudgedCountdownTransport(
+      isRunning: current.isRunning,
+      remainingSeconds: current.remainingSeconds,
+      targetEpochMs: current.targetEpochMs,
+      deltaSeconds: deltaSeconds,
+    );
+    _commit(
+      _target.copyWith(
+        activeCountdown: current.copyWith(
+          remainingSeconds: t.remainingSeconds,
+          targetEpochMs: t.targetEpochMs,
+        ),
+      ),
+    );
   }
 
   void setBackground(String bg) {
@@ -507,23 +657,45 @@ class DisplaySyncService extends ChangeNotifier {
     _commit(_target.copyWith(isBlack: !_target.isBlack, isClear: false));
   }
 
+  /// Hands the projector back the content a full-frame takeover displaced
+  /// (the F4 splash toggle and the full-screen countdown both keep one slot),
+  /// and restarts a video it was holding.
+  ///
+  /// [overlay] installs an overlay timer as part of the hand-back; otherwise
+  /// the overlay that is live *now* is authoritative — null included, so a
+  /// timer the operator stopped while the takeover was on screen stays
+  /// stopped instead of being resurrected from the snapshot. The overlay is
+  /// orthogonal to the content slot, so a clock docked during the takeover
+  /// must survive the hand-back; only [_reconcileOverlay] may drop it, and
+  /// only because the item it was bound to is gone.
+  void _restoreDisplaced(DisplayState displaced, {OverlayTimer? overlay}) {
+    final live = overlay ?? _target.overlayTimer;
+    _commit(
+      displaced.copyWith(
+        // `copyWith` reads a null as "leave as-is", and the displaced snapshot
+        // can still carry the timer it was holding, so an explicit clear is
+        // needed whenever nothing is live.
+        overlayTimer: live,
+        clearOverlayTimer: live == null,
+        isLive: true,
+        isBlack: false,
+        isClear: false,
+      ),
+    );
+    if (displaced.contentType == ContentType.video) {
+      sendVideoCommand('video_play');
+    }
+  }
+
   void toggleSplash() {
     if (_target.contentType == ContentType.splash &&
         _target.isLive &&
         !_target.isBlack &&
         !_target.isClear) {
       if (_preSplashState != null) {
-        _commit(
-          _preSplashState!.copyWith(
-            isLive: true,
-            isBlack: false,
-            isClear: false,
-          ),
-        );
-        if (_preSplashState!.contentType == ContentType.video) {
-          sendVideoCommand('video_play');
-        }
+        final displaced = _preSplashState!;
         _preSplashState = null;
+        _restoreDisplaced(displaced);
       } else {
         _commit(
           _target.copyWith(contentType: ContentType.scripture, isLive: true),

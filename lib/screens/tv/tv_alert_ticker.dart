@@ -15,6 +15,13 @@ class TvAlertTicker extends StatefulWidget {
     this.onCompleted,
   });
 
+  /// Height of the band this ticker owns, in projector or preview pixels.
+  ///
+  /// Other lower-third overlays (the corner countdown) have to stay clear of
+  /// it, so the number is published here rather than re-typed at each of those
+  /// call sites — two of which had already drifted into bare 34/64 px literals.
+  static double heightOf({required bool isPreview}) => isPreview ? 34.0 : 64.0;
+
   @override
   State<TvAlertTicker> createState() => _TvAlertTickerState();
 }
@@ -120,7 +127,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   Widget build(BuildContext context) {
     final colors = AlertThemeColors.forStyle(widget.alert.style);
     final isPreview = widget.isPreview;
-    final height = isPreview ? 34.0 : 64.0;
+    final height = TvAlertTicker.heightOf(isPreview: isPreview);
     final iconSize = isPreview ? 14.0 : 26.0;
     final badgeFontSize = isPreview ? 10.5 : 16.0;
     final textFontSize = isPreview ? 13.0 : 26.0;

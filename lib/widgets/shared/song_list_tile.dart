@@ -297,6 +297,7 @@ class _SongListTileState extends State<SongListTile> {
 
     return Draggable<SongItem>(
       data: widget.song,
+      dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
       feedback: ScheduleDragFeedback(
         icon: Icons.library_music_outlined,
         title: widget.song.title,

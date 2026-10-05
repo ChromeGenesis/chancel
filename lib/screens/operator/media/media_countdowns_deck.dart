@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -6,9 +6,18 @@ import '../../../widgets/countdown_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'countdown_preset_card.dart';
-import 'live_countdown_transport_strip.dart';
 
 /// Studio countdown deck: preset library, live transport control & countdown editor.
+///
+/// There is deliberately no delivery selector here. Each preset card states its
+/// two actions itself — tapping the card replaces the slide, the dock icon
+/// starts a corner timer — and the card running a docked timer carries that
+/// timer's own controls. An earlier version had a "Full Screen / Overlay / This
+/// Item" row whose selected mode silently changed what a card tap did, plus a
+/// transport strip inserted above the grid whenever a timer started, which
+/// pushed every card down mid-service. Both are gone: nothing in this deck
+/// appears from nowhere or restructures the layout while the operator is
+/// working.
 class MediaCountdownsDeck extends StatefulWidget {
   const MediaCountdownsDeck({super.key});
 
@@ -88,8 +97,12 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
     super.dispose();
   }
 
-  void _broadcastCountdown(CountdownItem item, {bool autoStart = true}) {
-    int totalSec = item.totalSeconds;
+  /// Total run time for [item], resolving a wall-clock `targetTime` ("08:00
+  /// AM") into seconds from now. SSOT for both delivery paths — the overlay
+  /// used to be able to start a preset whose "8 AM target" was silently
+  /// ignored because only the full-screen path did this maths.
+  int _resolvedTotalSeconds(CountdownItem item) {
+    var totalSec = item.totalSeconds;
     if (item.targetTime != null) {
       try {
         final parts = item.targetTime!.split(':');
@@ -106,17 +119,47 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
         }
       } catch (_) {}
     }
+    return totalSec;
+  }
 
-    final remaining = totalSec;
-    final targetEpoch = autoStart
-        ? DateTime.now().millisecondsSinceEpoch + (remaining * 1000)
-        : 0;
+  /// Starts [item] as a corner overlay instead of a full-screen countdown.
+  ///
+  /// The card's dock button always starts a persistent timer. Binding it to
+  /// the current item is available from the running card's overflow menu, which
+  /// is the point at which the operator actually wants it — mid-service — so it
+  /// no longer needs a mode chosen up front in a selector.
+  void _startAsOverlay(CountdownItem item) {
+    // Only the run time is resolved here: the service arms the clock itself
+    // (`autoStart`), so this path must not pre-bake a deadline that the
+    // service would then overwrite — one place computes `now + remaining`.
+    _displaySync.startOverlayTimer(
+      item.copyWith(totalSeconds: _resolvedTotalSeconds(item)),
+    );
+    // Read the corner back off the live overlay rather than assuming one: the
+    // service reuses the previous corner, and this keeps the confirmation
+    // honest about where the clock actually landed.
+    final corner = _displaySync.state.overlayTimer?.corner.label;
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: 'Corner Timer Started',
+      message: corner == null
+          ? '"${item.title}" is counting down over the live content.'
+          : '"${item.title}" is counting down in the $corner corner over '
+                'the live content.',
+    );
+  }
+
+  void _broadcastCountdown(CountdownItem item, {bool autoStart = true}) {
+    final totalSec = _resolvedTotalSeconds(item);
 
     final readyItem = item.copyWith(
       totalSeconds: totalSec,
-      remainingSeconds: remaining,
+      remainingSeconds: totalSec,
       isRunning: autoStart,
-      targetEpochMs: targetEpoch,
+      targetEpochMs: autoStart
+          ? countdownTargetEpochMs(remainingSeconds: totalSec)
+          : 0,
     );
 
     _displaySync.setLiveCountdown(readyItem);
@@ -133,6 +176,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
     await CountdownEditorModal.show(
       context,
       initial: initial,
+      // The editor's broadcast button replaces the slide, matching a card tap.
       onSaveAndBroadcast: (item) => _broadcastCountdown(item, autoStart: true),
     );
   }
@@ -147,29 +191,18 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
         state.contentType == ContentType.countdown &&
         activeCd != null;
 
-    final remainingSec = activeCd?.calculateRemainingSeconds() ?? 0;
-    final isRunning = activeCd?.isRunning ?? false;
+    final overlay = state.overlayTimer;
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Live Countdown Status & Master Transport Strip
-          if (isCdLive) ...[
-            LiveCountdownTransportStrip(
-              activeCd: activeCd,
-              isRunning: isRunning,
-              remainingSec: remainingSec,
-              displaySync: _displaySync,
-            ),
-            const SizedBox(height: 16),
-          ],
-
-          // 2. Preset Library Section Header
+          // 1. Preset Library Section Header — the deck's only fixed chrome, so
+          //    the grid never moves when a timer starts or stops.
           const SectionLabel('SERVICE COUNTDOWN PRESETS'),
           const SizedBox(height: 10),
 
-          // 3. Presets Grid
+          // 2. Presets Grid
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -182,17 +215,30 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
             itemCount: _presets.length,
             itemBuilder: (context, index) {
               final preset = _presets[index];
-              final isCurrent = isCdLive && activeCd.id == preset.id;
+              // Lit for whichever way this preset is on air — full-screen or
+              // as the corner overlay.
+              final isCurrent =
+                  (isCdLive && activeCd.id == preset.id) ||
+                  (overlay != null && overlay.id == preset.id);
 
               final card = CountdownPresetCard(
                 preset: preset,
                 isCurrent: isCurrent,
+                // A card tap always replaces the slide; the dock icon beside it
+                // is the corner timer. Two named actions, no mode to remember.
                 onTap: () => _broadcastCountdown(preset, autoStart: true),
                 onEdit: () => _openCountdownEditor(initial: preset),
+                onDock: () => _startAsOverlay(preset),
+                isDocked: overlay != null && overlay.id == preset.id,
+                overlay: overlay != null && overlay.id == preset.id
+                    ? overlay
+                    : null,
+                displaySync: _displaySync,
               );
 
               return Draggable<CountdownItem>(
                 data: preset,
+                dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
                 feedback: ScheduleDragFeedback(
                   icon: Icons.timer_outlined,
                   title: preset.title,

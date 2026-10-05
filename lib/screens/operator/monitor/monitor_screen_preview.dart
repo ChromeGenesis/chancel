@@ -8,6 +8,7 @@ import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/splash/church_splash_view.dart';
 import '../../tv/tv_alert_ticker.dart';
 import '../../tv/tv_countdown_render.dart';
+import '../../tv/tv_overlay_timer.dart';
 import '../../tv/tv_scripture_render.dart';
 import 'live_monitor_video_preview.dart';
 
@@ -49,45 +50,49 @@ class MonitorScreenPreview extends StatelessWidget {
       );
     }
     if (state.isClear) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.layers_clear, color: Colors.amber, size: 28),
-          const SizedBox(height: 6),
-          Text(
-            'BACKGROUND ONLY',
-            style: OutfitStyle.get(
-              color: Colors.amber,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+      return _overlayStatusPane(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.layers_clear, color: Colors.amber, size: 28),
+            const SizedBox(height: 6),
+            Text(
+              'BACKGROUND ONLY',
+              style: OutfitStyle.get(
+                color: Colors.amber,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
             ),
-          ),
-          Text(
-            'Press F3 to restore text',
-            style: OutfitStyle.get(color: Colors.white54, fontSize: 10),
-          ),
-        ],
+            Text(
+              'Press F3 to restore text',
+              style: OutfitStyle.get(color: Colors.white54, fontSize: 10),
+            ),
+          ],
+        ),
       );
     }
     if (!state.isLive) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.auto_awesome, color: Colors.white30, size: 28),
-          const SizedBox(height: 6),
-          Text(
-            'Standby / Off Air',
-            style: OutfitStyle.get(
-              color: Colors.white54,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+      return _overlayStatusPane(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.auto_awesome, color: Colors.white30, size: 28),
+            const SizedBox(height: 6),
+            Text(
+              'Standby / Off Air',
+              style: OutfitStyle.get(
+                color: Colors.white54,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
             ),
-          ),
-          Text(
-            'Click any verse or slide to broadcast',
-            style: OutfitStyle.get(color: Colors.white30, fontSize: 10),
-          ),
-        ],
+            Text(
+              'Click any verse or slide to broadcast',
+              style: OutfitStyle.get(color: Colors.white30, fontSize: 10),
+            ),
+          ],
+        ),
       );
     }
 
@@ -163,11 +168,32 @@ class MonitorScreenPreview extends StatelessWidget {
       ),
     );
 
-    if (state.activeAlert != null &&
-        (state.isLive || state.activeAlert!.isLive)) {
-      return Stack(
-        children: [
-          Positioned.fill(child: mainPreview),
+    final hasAlert = state.isAlertOnAir;
+    final overlay = state.overlayTimer;
+
+    if (!hasAlert && overlay == null) return mainPreview;
+
+    // Same layer order as the projector: content, then the corner countdown,
+    // then the alert lower-third on top of both. The confidence monitor is
+    // only useful if it shows the overlay too — otherwise the operator finds
+    // out the timer is missing from the projection by looking at the wall.
+    return Stack(
+      children: [
+        Positioned.fill(child: mainPreview),
+        if (overlay != null)
+          Positioned.fill(
+            child: TvOverlayTimer(
+              key: ValueKey('prev_overlay_${overlay.id}_${overlay.corner.id}'),
+              timer: overlay,
+              isPreview: isPreview,
+              bottomInset: TvOverlayTimer.bottomInsetFor(
+                timer: overlay,
+                alertOnAir: hasAlert,
+                isPreview: isPreview,
+              ),
+            ),
+          ),
+        if (hasAlert)
           Positioned(
             left: 0,
             right: 0,
@@ -185,11 +211,29 @@ class MonitorScreenPreview extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      );
-    }
+      ],
+    );
+  }
 
-    return mainPreview;
+  /// Layers the corner countdown over a status pane (standby / background
+  /// only). The projector keeps a persistent timer visible through those
+  /// frames, so the monitor must not silently drop it. Blackout is excluded
+  /// on purpose: that switch kills the whole output, overlay included.
+  Widget _overlayStatusPane(Widget pane) {
+    final overlay = state.overlayTimer;
+    if (overlay == null) return pane;
+    return Stack(
+      children: [
+        Positioned.fill(child: pane),
+        Positioned.fill(
+          child: TvOverlayTimer(
+            key: ValueKey('prev_overlay_${overlay.id}_${overlay.corner.id}'),
+            timer: overlay,
+            isPreview: isPreview,
+          ),
+        ),
+      ],
+    );
   }
 
   /// Both surfaces render on a 16:9 stage so layout matches the projector:

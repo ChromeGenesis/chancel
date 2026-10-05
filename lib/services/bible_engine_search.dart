@@ -1,5 +1,10 @@
 part of 'bible_engine.dart';
 
+/// Public seam over [_BibleSearch.buildFtsQuery] so tests can run the exact
+/// expression the app ships against the bundled FTS index.
+String buildScriptureFtsQuery(String query) =>
+    _BibleSearch.buildFtsQuery(query);
+
 /// Builds the FTS5 verse query used by both the worker isolate (fast path)
 /// and the main-isolate fallback, so the two search paths can never drift.
 /// [testament] is 'all' | 'ot' | 'nt'.
@@ -506,8 +511,65 @@ class _BibleSearch {
     }
   }
 
+  /// Apostrophe-free contractions mapped to the token pair FTS5's `unicode61`
+  /// tokenizer produces for the punctuated spelling.
+  ///
+  /// The corpus stores punctuated text, and the tokenizer splits `don't` into
+  /// `don` + `t`. An operator who types `dont` therefore matches nothing at
+  /// all, so the search silently falls through to weak topic guesses. Adding
+  /// the split reading as an extra `OR` branch restores recall.
+  ///
+  /// Only forms whose joined spelling is not itself an English word are
+  /// listed, so expanding one cannot hijack a legitimate search: `well`,
+  /// `ill`, `cant`, `wont`, `lets`, `id` and `shell` are all real words and
+  /// are deliberately absent, as is `were` (the ordinary past tense of "be",
+  /// 17,858 rows, unrelated to the `we're` contraction).
+  static const Map<String, String> _kSplitContractions = {
+    // n't
+    'dont': 'don t', 'didnt': 'didn t', 'doesnt': 'doesn t', 'isnt': 'isn t',
+    'arent': 'aren t', 'wasnt': 'wasn t', 'werent': 'weren t',
+    'couldnt': 'couldn t', 'wouldnt': 'wouldn t', 'shouldnt': 'shouldn t',
+    'mustnt': 'mustn t', 'hasnt': 'hasn t', 'havent': 'haven t',
+    'hadnt': 'hadn t', 'aint': 'ain t',
+    // 're / 've
+    'youre': 'you re', 'theyre': 'they re', 'weve': 'we ve',
+    'youve': 'you ve', 'theyve': 'they ve', 'ive': 'i ve',
+    // 's
+    'thats': 'that s', 'whats': 'what s', 'whos': 'who s',
+    'theres': 'there s', 'wheres': 'where s', 'hows': 'how s',
+    'whens': 'when s', 'hes': 'he s', 'shes': 'she s',
+  };
+
+  /// Returns the split token pair for an apostrophe-free contraction, or null
+  /// when [word] needs no expansion.
+  static String? splitContraction(String word) {
+    final split = _kSplitContractions[word.toLowerCase()];
+    if (split == null || split.isEmpty) return null;
+    return split;
+  }
+
+  /// Rewrites apostrophe-free contractions in [text] back to their punctuated
+  /// spelling ("dont worry" -> "don't worry") so substring matching against
+  /// stored verse text succeeds. Returns [text] unchanged when no word needs it.
+  static String _joinContractions(String text) {
+    var changed = false;
+    final out = text
+        .split(' ')
+        .map((w) {
+          final split = splitContraction(w);
+          if (split == null) return w;
+          changed = true;
+          return split.replaceFirst(' ', "'");
+        })
+        .join(' ');
+    return changed ? out : text;
+  }
+
   /// Builds a sanitized, high-precision SQLite FTS5 search expression.
-  static String _buildFtsQuery(String query) {
+  ///
+  /// Exposed through the top-level [buildScriptureFtsQuery] so the shipped
+  /// expression can be exercised directly against the bundled FTS index.
+  static String buildFtsQuery(String query) {
     final cleaned = query.replaceAll(_nonWordChars, ' ').trim();
     if (cleaned.isEmpty) return '';
 
@@ -525,26 +587,39 @@ class _BibleSearch {
       return '';
     }
 
-    final filtered = allWords.length > 1
-        ? allWords
-              .where(
-                (w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase()),
-              )
-              .toList()
-        : allWords;
-
-    final searchWords = filtered.isNotEmpty ? filtered : allWords;
-
     if (allWords.length == 1) {
       final w = allWords.first;
-      return w.length <= 2 ? w : '$w*';
+      final base = w.length <= 2 ? w : '$w*';
+      final split = splitContraction(w);
+      return split == null ? base : '$base OR "$split"';
     }
 
-    final verbatimPhrase = '"${allWords.join(' ')}"';
-    final andKeywords = searchWords
-        .map((w) => w.length <= 2 ? w : '$w*')
-        .join(' AND ');
-    return '$verbatimPhrase OR ($andKeywords)';
+    // Words the user typed without an apostrophe are expanded to the token
+    // pair the tokenizer produces for the punctuated spelling, so the phrase
+    // and keyword branches stay alive instead of matching nothing.
+    final expanded = <String>[];
+    for (final w in allWords) {
+      final split = splitContraction(w);
+      if (split == null) {
+        expanded.add(w);
+      } else {
+        expanded.addAll(split.split(' '));
+      }
+    }
+
+    final filtered = expanded
+        .where((w) => w.length > 2 && !_kStopWords.contains(w.toLowerCase()))
+        .toList();
+    final searchWords = filtered.isNotEmpty ? filtered : expanded;
+
+    // A Set keeps the original phrase first and drops the duplicate emitted
+    // when the query contains no contractions at all.
+    final branches = <String>{
+      '"${allWords.join(' ')}"',
+      '"${expanded.join(' ')}"',
+      '(${searchWords.map((w) => w.length <= 2 ? w : '$w*').join(' AND ')})',
+    };
+    return branches.join(' OR ');
   }
 
   /// Ranks search candidate verses so exact verbatim matches strictly outrank fuzzy keyword hits.
@@ -570,6 +645,12 @@ class _BibleSearch {
 
     final exactPhraseRegex = _exactPhraseRegex(normalizedQuery);
 
+    // An apostrophe-free query ("dont worry") must still count as a verbatim
+    // match against the punctuated verse text ("don't worry"), otherwise the
+    // right verse is scored in the keyword tier and buried under rows that
+    // only match the FTS branch.
+    final joinedQuery = _joinContractions(normalizedQuery);
+
     final scored = <({VerseItem item, double score, int originalIndex})>[];
 
     for (int i = 0; i < verses.length; i++) {
@@ -580,7 +661,8 @@ class _BibleSearch {
       double score = 0.0;
 
       // 1. Verbatim exact phrase check (Tier 2: 8,500 – 9,500)
-      if (lowerText.contains(normalizedQuery)) {
+      if (lowerText.contains(normalizedQuery) ||
+          (joinedQuery != normalizedQuery && lowerText.contains(joinedQuery))) {
         score = SearchConfidenceScorer.scoreVerbatimPhrase(
           normalizedQuery: normalizedQuery,
           verseText: lowerText,
@@ -695,7 +777,7 @@ class _BibleSearch {
     }
 
     // 3. High-Speed Native SQLite FTS5 Search (Tier 2 & Tier 3: 7,000 – 9,500)
-    final ftsQuery = _buildFtsQuery(trimmed);
+    final ftsQuery = buildFtsQuery(trimmed);
     if (ftsQuery.isNotEmpty) {
       // Fast path: try background worker isolate (0ms UI thread overhead)
       final workerResults = await _BibleSearchWorker.searchFts(

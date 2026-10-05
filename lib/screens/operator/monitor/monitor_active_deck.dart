@@ -51,8 +51,7 @@ class MonitorActiveDeck extends StatelessWidget {
 
   Widget _buildContent(BuildContext context) {
     // 1. Alert Active & Live
-    if (state.activeAlert != null &&
-        (state.isLive || state.activeAlert!.isLive)) {
+    if (state.isAlertOnAir) {
       return MonitorAlertDeck(
         displaySync: displaySync,
         alert: state.activeAlert!,

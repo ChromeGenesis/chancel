@@ -34,7 +34,13 @@ class GlassSearchField extends StatefulWidget {
   /// Extra text style overrides.
   final double fontSize;
 
-  /// When true (default), focuses or taps on the search bar select all text.
+  /// When true (default), gaining focus selects the existing query so a new
+  /// search replaces it in one keystroke.
+  ///
+  /// This deliberately fires on the *focus transition* only — never on a
+  /// tap. Tapping an already-focused field positions the caret instead, so an
+  /// existing query can be edited in place; re-selecting on every click made
+  /// it impossible to place the cursor anywhere but the ends.
   final bool selectAllOnFocus;
 
   const GlassSearchField({
@@ -79,25 +85,20 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
     super.dispose();
   }
 
+  /// Selects the whole query when the field *gains* focus — i.e. the first
+  /// click, or a keyboard shortcut handing focus over. Clicks that land on an
+  /// already-focused field never reach here, so they fall through to Flutter's
+  /// normal caret placement and the user can edit the query in place.
   void _handleFocusChange() {
-    if (_effectiveFocusNode.hasFocus && widget.selectAllOnFocus && widget.controller.text.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_effectiveFocusNode.hasFocus) return;
-        widget.controller.selection = TextSelection(
-          baseOffset: 0,
-          extentOffset: widget.controller.text.length,
-        );
-      });
-    }
-  }
-
-  void _selectAll() {
-    if (widget.selectAllOnFocus && widget.controller.text.isNotEmpty) {
+    if (!_effectiveFocusNode.hasFocus) return;
+    if (!widget.selectAllOnFocus || widget.controller.text.isEmpty) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_effectiveFocusNode.hasFocus) return;
       widget.controller.selection = TextSelection(
         baseOffset: 0,
         extentOffset: widget.controller.text.length,
       );
-    }
+    });
   }
 
   @override
@@ -129,7 +130,6 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
     return TextField(
       controller: widget.controller,
       focusNode: _effectiveFocusNode,
-      onTap: _selectAll,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted != null ? (_) => widget.onSubmitted!() : null,
       style: OutfitStyle.get(fontSize: widget.fontSize, color: colors.foreground),

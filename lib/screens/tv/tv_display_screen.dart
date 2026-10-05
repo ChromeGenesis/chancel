@@ -17,6 +17,7 @@ import 'tv_countdown_render.dart';
 import 'tv_fullscreen_overlay.dart';
 import 'tv_ipc.dart';
 import 'tv_media_render.dart';
+import 'tv_overlay_timer.dart';
 import 'tv_scripture_render.dart';
 import 'tv_song_render.dart';
 
@@ -310,6 +311,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   Widget build(BuildContext context) {
     final state = _displaySync.state;
     final theme = state.theme;
+    final overlay = state.overlayTimer;
 
     if (state.isBlack) {
       return const Scaffold(
@@ -543,9 +545,37 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                         ),
                       ),
 
-                    // 6. Live Alert Lower-Third Ticker Overlay (Marquee)
-                    if (state.activeAlert != null &&
-                        (state.isLive || state.activeAlert!.isLive))
+                    // 6. Countdown Overlay (corner timer)
+                    //
+                    // Sibling of the content slot above — never a parent or
+                    // child of it — so the slide keeps every pixel and font
+                    // size it would have without a clock on screen. It is
+                    // deliberately NOT gated on `isLive`/`isClear`:
+                    // a persistent timer is expected to survive standby and
+                    // background-only frames. Blackout is the one exception,
+                    // and it needs no case here: that switch means "kill the
+                    // output" and returns a black frame before this Stack is
+                    // ever built.
+                    if (overlay != null)
+                      Positioned.fill(
+                        child: TvOverlayTimer(
+                          key: ValueKey(
+                            'overlay_${overlay.id}_${overlay.corner.id}',
+                          ),
+                          timer: overlay,
+                          // Lift a bottom-docked timer above the alert
+                          // lower-third instead of letting the two overlays
+                          // fight for the same band.
+                          bottomInset: TvOverlayTimer.bottomInsetFor(
+                            timer: overlay,
+                            alertOnAir: state.isAlertOnAir,
+                            isPreview: false,
+                          ),
+                        ),
+                      ),
+
+                    // 7. Live Alert Lower-Third Ticker Overlay (Marquee)
+                    if (state.isAlertOnAir)
                       Positioned(
                         left: 0,
                         right: 0,

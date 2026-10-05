@@ -92,6 +92,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   final GlobalKey<ScripturesViewState> _scripturesViewKey =
       GlobalKey<ScripturesViewState>();
   final GlobalKey<SongsViewState> _songsViewKey = GlobalKey<SongsViewState>();
+  final GlobalKey<ServiceDeckViewState> _serviceDeckViewKey =
+      GlobalKey<ServiceDeckViewState>();
   String _browseBook = 'Genesis';
   int _browseChapter = 1;
   List<VerseItem> _browseVerses = [];
@@ -141,6 +143,14 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // Song State
   SongItem? _selectedSong;
 
+  /// True once the operator has picked a song by hand since the live song last
+  /// changed. Gates [_syncWorkspaceToLiveSong]: prep beats automation — an
+  /// operator arming the *next* song for a transition must not have the shelf
+  /// yanked back every time a cue fires. Live-song changes still drive the
+  /// slide transport (see [_advanceSongSlide]), so a pinned shelf costs
+  /// nothing but a stale highlight.
+  bool _songShelfPinned = false;
+
   @override
   void initState() {
     super.initState();
@@ -183,7 +193,54 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (!mounted) return;
     setState(() {});
     _syncWorkspaceToLiveVerse();
+    _syncWorkspaceToLiveSong();
   }
+
+  /// Keeps the Song Lyrics shelf selection on the song the projector is on.
+  ///
+  /// Same contract as [_syncWorkspaceToLiveVerse], and the same reason: a
+  /// song cue pushed from the schedule goes straight to the display service,
+  /// so nothing would otherwise tell the shelf that its song changed. This is
+  /// a *selection* sync, never a workspace switch — the operator is not
+  /// yanked out of the Scriptures tab mid-reading — but it means the moment
+  /// they do open Songs (or press →/Page Down to advance slides) the shelf
+  /// already holds the song that is on air instead of whatever was last
+  /// picked.
+  ///
+  /// It reads [DisplaySyncService.liveState], not `state`: a rehearsal
+  /// preview (F6) must not move the shelf, exactly as it must not move the
+  /// verse pane.
+  void _syncWorkspaceToLiveSong() {
+    final liveSongId = _displaySync.liveState.activeSongSlide?.songId ?? '';
+    if (!shouldFollowLiveSong(
+      liveSongId,
+      _selectedSong?.id,
+      pinnedByOperator: _songShelfPinned,
+    )) {
+      return;
+    }
+    final song = _songEngine.getSongById(liveSongId);
+    if (song == null) return;
+    setState(() {
+      _selectedSong = song;
+      _songShelfPinned = false;
+    });
+  }
+
+  /// Whether a change to the live song should move the shelf selection.
+  ///
+  /// Follow when the projector moved to a song the shelf is not already on;
+  /// never follow an empty id (a splash/verse is on air — there is no song to
+  /// select, and blanking the shelf would leave the operator with nothing
+  /// armed for the next song); never follow while the operator has pinned the
+  /// shelf by hand, because that selection is a plan, not a stale echo.
+  @visibleForTesting
+  static bool shouldFollowLiveSong(
+    String liveSongId,
+    String? shelfSongId, {
+    bool pinnedByOperator = false,
+  }) =>
+      !pinnedByOperator && liveSongId.isNotEmpty && liveSongId != shelfSongId;
 
   /// Keeps the middle verse pane on the chapter the projector is showing.
   ///
@@ -832,29 +889,21 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     );
   }
 
-  void _advanceSongSlide({required bool forward}) {
-    final song = _selectedSong;
-    if (song == null || song.sections.isEmpty) return;
-    final activeSlide = _displaySync.state.activeSongSlide;
-    final isCurrentSongLive =
-        _displaySync.state.contentType == ContentType.song &&
-        activeSlide?.songId == song.id;
-
-    if (!isCurrentSongLive) {
-      return;
-    }
-
-    final currentIndex = activeSlide?.slideIndex ?? 0;
-    final targetIndex = forward
-        ? (currentIndex + 1).clamp(0, song.sections.length - 1)
-        : (currentIndex - 1).clamp(0, song.sections.length - 1);
-
-    if (targetIndex != currentIndex) {
-      _displaySync.setLiveSongSlide(
-        LiveSongSlidePayload.fromSection(song, song.sections[targetIndex], targetIndex),
-      );
-    }
-  }
+  /// Advances the slide transport by one on whatever song is on air.
+  ///
+  /// Delegates to [DisplaySyncService.moveSongSlide], which applies the same
+  /// maths to the *live* slide rather than to the shelf selection. Firing a
+  /// song cue from the schedule (or any other workspace) pushes straight at the
+  /// display service, so keying this off [_selectedSong] meant the arrow keys
+  /// silently did nothing until the operator walked back to the Songs tab and
+  /// re-picked the song. The live slide is the single source of truth for
+  /// "what is being projected"; the shelf is only where the operator browses.
+  ///
+  /// The service writes to its own target, so rehearsal preview (F6) still
+  /// scrubs the previewed slide — the browse overlay it layers on top only
+  /// ever replaces the scripture, never the active song slide.
+  void _advanceSongSlide({required bool forward}) =>
+      _displaySync.moveSongSlide(forward ? 1 : -1);
 
   /// True when the primary focus sits inside a text field — clipboard keys
   /// (Ctrl+C) then belong to the field, never to global shortcuts.
@@ -1057,6 +1106,11 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } else if (event.logicalKey == LogicalKeyboardKey.f6) {
       _togglePreview();
       return true;
+    } else if (event.logicalKey == LogicalKeyboardKey.f7) {
+      // F7 = "take me to what's on air": the deliberate counterpart to never
+      // switching workspaces implicitly when a cue fires.
+      _revealLiveItemInWorkspace();
+      return true;
     } else if (event.logicalKey == LogicalKeyboardKey.f12) {
       const types = [
         SnackType.info,
@@ -1138,6 +1192,76 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     return false;
   }
 
+  /// Brings the item that is on air into its own workspace (F7, or the hover
+  /// action on a live schedule cue).
+  ///
+  /// This is the explicit half of the navigation policy: firing a cue never
+  /// switches workspaces, so the operator keeps their context, and *this* is
+  /// how they opt into the item's own tooling — advance its slides, edit it,
+  /// or drop a bound overlay on it. One deliberate key instead of an implicit
+  /// jump they cannot predict.
+  void _revealLiveItemInWorkspace() {
+    final state = _displaySync.liveState;
+    final target = revealTargetFor(state.contentType);
+
+    // A song has to be resolved to a library entry before the shelf can hold
+    // it; every other workspace is a pure destination.
+    if (state.contentType == ContentType.song) {
+      final songId = state.activeSongSlide?.songId ?? '';
+      final song = songId.isEmpty ? null : _songEngine.getSongById(songId);
+      if (song == null) return;
+      setState(() {
+        _selectedSong = song;
+        // Revealing the live song is an explicit request for it, so it clears
+        // any hand-picked selection.
+        _songShelfPinned = false;
+      });
+    }
+
+    _selectWorkspaceTab(target.workspace);
+    final subTab = target.serviceDeckTab;
+    if (subTab != null) {
+      // The deck keeps its own sub-tab state, so revealing the workspace alone
+      // would drop the operator on whichever tab they last used — the splash
+      // tab, for a live countdown.
+      _serviceDeckViewKey.currentState?.selectTab(subTab);
+    }
+  }
+
+  /// Where the live content's own tooling lives: the workspace to open, plus
+  /// the Service Deck sub-tab when the deck hosts it. Pure, so the reveal
+  /// policy can be pinned without pumping the whole console.
+  ///
+  /// Countdowns and branding both live in the Service Deck (its countdowns and
+  /// splash tabs); announcements and full-bleed photos/videos share the Media
+  /// workspace.
+  @visibleForTesting
+  static ({OperatorWorkspace workspace, ServiceDeckTab? serviceDeckTab})
+  revealTargetFor(ContentType type) => switch (type) {
+    ContentType.scripture => (
+      workspace: OperatorWorkspace.scriptures,
+      serviceDeckTab: null,
+    ),
+    ContentType.song => (
+      workspace: OperatorWorkspace.songs,
+      serviceDeckTab: null,
+    ),
+    ContentType.countdown => (
+      workspace: OperatorWorkspace.serviceDeck,
+      serviceDeckTab: ServiceDeckTab.countdowns,
+    ),
+    ContentType.splash => (
+      workspace: OperatorWorkspace.serviceDeck,
+      serviceDeckTab: ServiceDeckTab.templates,
+    ),
+    ContentType.media ||
+    ContentType.photo ||
+    ContentType.video => (
+      workspace: OperatorWorkspace.media,
+      serviceDeckTab: null,
+    ),
+  };
+
   void _selectWorkspaceTab(OperatorWorkspace tab) {
     if (_activeTab != tab) {
       setState(() => _activeTab = tab);
@@ -1202,9 +1326,13 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           selectedSong: _selectedSong,
           searchFocusNode: _songsSearchFocusNode,
           onSelectSong: (song) {
-            if (_selectedSong?.id != song.id) {
-              setState(() => _selectedSong = song);
-            }
+            if (_selectedSong?.id == song.id) return;
+            setState(() {
+              _selectedSong = song;
+              // A hand-picked song is a decision; the live-follow rule must
+              // not overrule it on the next cue.
+              _songShelfPinned = true;
+            });
           },
           onSongAdded: () {
             setState(() {
@@ -1215,6 +1343,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           },
         ),
         ServiceDeckView(
+          key: _serviceDeckViewKey,
           onRefresh: () => setState(() {}),
           searchFocusNode: _serviceDeckSearchFocusNode,
         ),
@@ -1263,6 +1392,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
                       OperatorSidebar(
                         activeTab: _activeTab,
                         onSelectTab: _selectWorkspaceTab,
+                        onRevealLiveItem: _revealLiveItemInWorkspace,
                         isMultiScreen: _displayService.isMultiScreen,
                         availableDisplays: _displayService.displays,
                         selectedDisplay: _displayService.selectedDisplay,

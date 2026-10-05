@@ -94,12 +94,23 @@ class KeyboardShortcutGuide extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _section(
+                'Schedule',
+                [
+                  _shortcut(colors, 'Click a cue', 'Goes live — never leaves the current workspace'),
+                  _shortcut(colors, 'Live cue icon', 'Open the live item in its workspace'),
+                ],
+                colors,
+                isDark,
+              ),
+              const SizedBox(height: 10),
+              _section(
                 'Display',
                 [
                   _shortcut(colors, 'F4', 'Toggle splash screen'),
                   _shortcut(colors, 'Ctrl + C', 'Standby / back On Air (all tabs)'),
                   _shortcut(colors, 'F5', 'Launch / focus projector window'),
                   _shortcut(colors, 'F6', 'Toggle live monitor preview'),
+                  _shortcut(colors, 'F7', 'Jump to the workspace of the live item'),
                   // U+23FB (⏻ power symbol) previously sat here where a
                   // plus belonged — it rendered as a strange glyph.
                   _shortcut(colors, 'Ctrl + + / Ctrl + -', 'Zoom image in / out'),
