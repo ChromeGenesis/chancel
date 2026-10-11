@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../models/models.dart';
 import '../../../../services/display_sync.dart';
+import '../../../../services/splash_motion_preferences.dart';
 import '../../../../services/splash_templates.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
@@ -188,9 +189,10 @@ class MonitorSplashDeck extends StatelessWidget {
                           .toList(),
                       onChanged: (id) {
                         if (id == null) return;
-                        displaySync.updateChurchSplash(
-                          currentSplash.copyWith(animation: id),
-                        );
+                        // Writes through SplashMotionPreferences, which republishes
+                        // onto the live splash. updateChurchSplash re-stamps the
+                        // same value, so preset switches inherit it too.
+                        SplashMotionPreferences.instance.setStyle(id);
                       },
                     ),
                   ),
@@ -211,9 +213,7 @@ class MonitorSplashDeck extends StatelessWidget {
                       ],
                       onChanged: (v) {
                         if (v == null) return;
-                        displaySync.updateChurchSplash(
-                          currentSplash.copyWith(animationIntensity: v),
-                        );
+                        SplashMotionPreferences.instance.setIntensity(v);
                       },
                     ),
                   ),
@@ -229,15 +229,11 @@ class MonitorSplashDeck extends StatelessWidget {
                         final prevIdx =
                             (currentIndex - 1 + templates.length) %
                             templates.length;
-                        // Template switching changes the look; the motion
-                        // style + amount are live operator choices and ride
-                        // along so stepping never resets them.
-                        final target = templates[prevIdx].copyWith(
-                          animation: currentSplash.animation,
-                          animationIntensity:
-                              currentSplash.animationIntensity,
-                        );
-                        displaySync.updateChurchSplash(target);
+                        // Template switching changes the look; the motion style +
+                        // amount are global operator choices that
+                        // SplashMotionPreferences re-stamps on the way in,
+                        // so stepping never resets them.
+                        displaySync.updateChurchSplash(templates[prevIdx]);
                         displaySync.showSplash();
                       },
                 ),
@@ -251,12 +247,7 @@ class MonitorSplashDeck extends StatelessWidget {
                       onPressed: () {
                         if (templates.isEmpty) return;
                         final nextIdx = (currentIndex + 1) % templates.length;
-                        final target = templates[nextIdx].copyWith(
-                          animation: currentSplash.animation,
-                          animationIntensity:
-                              currentSplash.animationIntensity,
-                        );
-                        displaySync.updateChurchSplash(target);
+                        displaySync.updateChurchSplash(templates[nextIdx]);
                         displaySync.showSplash();
                       },
                 ),

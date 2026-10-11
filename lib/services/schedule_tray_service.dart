@@ -127,13 +127,20 @@ class ScheduleTrayService extends ChangeNotifier {
     await _save();
   }
 
-  Future<void> reorderCues(int oldIndex, int newIndex) async {
-    if (oldIndex < newIndex) {
-      newIndex -= 1;
-    }
+  /// Moves the cue at [from] to [to].
+  ///
+  /// Both indices are **post-removal** — exactly what
+  /// `ReorderableListView.onReorderItem` reports. That callback already
+  /// discounts the item being lifted, so do NOT pre-adjust [to] here: doing
+  /// so decremented it a second time and dropped every forward drag one slot
+  /// short of where it was released.
+  Future<void> moveCue(int from, int to) async {
+    if (from < 0 || from >= _items.length) return;
+    final clamped = to.clamp(0, _items.length - 1);
+    if (from == clamped) return;
     _pushUndo();
-    final item = _items.removeAt(oldIndex);
-    _items.insert(newIndex, item);
+    final item = _items.removeAt(from);
+    _items.insert(clamped, item);
     notifyListeners();
     await _save();
   }

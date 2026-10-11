@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
+import 'package:rhema/screens/operator/monitor/monitor_screen_preview.dart';
 import 'package:rhema/screens/operator/scriptures/scriptures_view.dart';
 import 'package:rhema/screens/tv/tv_scripture_render.dart';
 import 'package:rhema/screens/tv/tv_song_render.dart';
 import 'package:rhema/services/display_theme_renderer.dart';
-import 'package:rhema/widgets/glass/glass_select.dart';
+import 'package:rhema/widgets/glass_widgets.dart';
 
 VerseItem _verse({String translation = 'NLT'}) => VerseItem(
   reference: 'John 3:16',
@@ -35,7 +36,7 @@ void main() {
   group('projector legibility', () {
     final standard = DisplayThemeConfig(fontSize: 'standard');
 
-    testWidgets('scripture translation badge is large and fully opaque', (
+    testWidgets('scripture translation label is bracketed and fully opaque', (
       tester,
     ) async {
       final theme = standard;
@@ -54,17 +55,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final badge = tester.widget<Text>(find.text('NLT'));
-      // Reads as a label in its own right, not a dimmed aside: at least 80%
-      // of the reference line it sits beside.
-      expect(badge.style!.fontSize!, greaterThanOrEqualTo(header * 0.8));
-      // Old size was headerSize * 0.5 — assert we never regress below it.
-      expect(badge.style!.fontSize!, greaterThan(header * 0.5));
+      // Brackets, not a boxed pill: the box was fenced off beside a
+      // three-letter label that the brackets already qualify.
+      expect(find.text('(NLT)'), findsOneWidget);
+      expect(find.text('NLT'), findsNothing);
+
+      final label = tester.widget<Text>(find.text('(NLT)'));
+      // Secondary to the reference — clearly smaller than the book/chapter
+      // line, but still above the old header*0.5 floor.
+      expect(label.style!.fontSize!, lessThan(header * 0.75));
+      expect(label.style!.fontSize!, greaterThan(header * 0.5));
       // Full accent alpha: the old withAlpha(200) washed out at distance.
-      expect(badge.style!.color!.a, 1.0);
+      expect(label.style!.color!.a, 1.0);
     });
 
-    testWidgets('scripture translation badge tracks the header scale', (
+    testWidgets('scripture translation label tracks the header scale', (
       tester,
     ) async {
       final large = DisplayThemeConfig(fontSize: 'large');
@@ -83,8 +88,143 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        tester.widget<Text>(find.text('NLT')).style!.fontSize!,
-        greaterThanOrEqualTo(largeHeader * 0.8),
+        tester.widget<Text>(find.text('(NLT)')).style!.fontSize!,
+        lessThan(largeHeader * 0.75),
+      );
+    });
+
+    test('the translation label is secondary to the reference label scale', () {
+      // Brackets already mark it as a qualifier, so it sits ~28 % under the
+      // reference's own scale — clearly secondary, still legible.
+      const header = 40.0;
+      final referenceLabel = DisplayThemeRenderer.getSlideLabelSize(header);
+      final translation =
+          referenceLabel * DisplayThemeRenderer.translationLabelScale;
+      expect(
+        DisplayThemeRenderer.translationLabelScale,
+        inInclusiveRange(0.68, 0.76),
+      );
+      expect(translation, lessThan(referenceLabel * 0.8));
+      expect(translation, greaterThan(referenceLabel * 0.6));
+    });
+
+    test('the ×N repeat badge reads at the size of the lyric it labels', () {
+      // 108 px body is the screen-fill theme's lyric scale; the old maths
+      // (0.42 clamped to 40, then 0.6) left the count as a tiny pill that
+      // vanished on the wall. Now it's a bare count at 0.75× — a footnote
+      // that still reads from the back rows.
+      final badge = DisplayThemeRenderer.getRepeatBadgeSize(108);
+      expect(badge, greaterThan(60));
+      expect(badge, greaterThanOrEqualTo(108 * 0.7));
+      // The floor keeps it legible when the auto-shrink has squeezed a dense
+      // slide, and the ceiling stops a two-line slide from growing a banner.
+      expect(DisplayThemeRenderer.getRepeatBadgeSize(10), 32.0);
+      expect(DisplayThemeRenderer.getRepeatBadgeSize(400), 96.0);
+      // Small pane, small badge — but the same 0.75 ratio as the projector,
+      // so the preview cannot disagree with what is on the wall.
+      final preview = DisplayThemeRenderer.getRepeatBadgeSize(
+        30,
+        isPreview: true,
+      );
+      expect(preview, 22.5);
+    });
+
+    testWidgets('the fullscreen TV preview sizes ×N at projector scale', (
+      tester,
+    ) async {
+      // The fullscreen "TV PREVIEW · EXACT PROJECTOR OUTPUT" pop-out renders
+      // with isPreview: false at true projector fonts, but the ×N badge used
+      // to be computed with isPreview: true hardcoded — clamping it to the
+      // 28 px preview ceiling while the lyric beside it ran 56 px.
+      final theme = DisplayThemeConfig(fontSize: 'standard');
+      final body = DisplayThemeRenderer.getBaseFontSize(theme.fontSize);
+      const lines = ['I no dey alone', 'I no dey alone'];
+      final slide = LiveSongSlidePayload.fromSection(
+        const SongItem(
+          id: 's3',
+          title: 'Alone',
+          artist: 'Neeja',
+          sections: [SongSection(name: 'Chorus', lines: lines)],
+        ),
+        const SongSection(name: 'Chorus', lines: lines),
+        0,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MonitorScreenPreview(
+              state: DisplayState(
+                isLive: true,
+                contentType: ContentType.song,
+                activeSongSlide: slide,
+                theme: theme,
+              ),
+              isPreview: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<Text>(find.text('×2')).style!.fontSize!,
+        DisplayThemeRenderer.getRepeatBadgeSize(body, isPreview: false),
+      );
+      // Explicitly above the old preview ceiling that caused the bug.
+      expect(
+        tester.widget<Text>(find.text('×2')).style!.fontSize!,
+        greaterThan(28.0),
+      );
+    });
+
+    testWidgets('the projector draws the count without the repeat icon', (
+      tester,
+    ) async {
+      final theme = DisplayThemeConfig(fontSize: 'standard');
+      final body = DisplayThemeRenderer.getBaseFontSize(theme.fontSize);
+      const lines = ['I lift my hands', 'I lift my hands'];
+      final slide = LiveSongSlidePayload.fromSection(
+        const SongItem(
+          id: 's2',
+          title: 'Awesome is Your Name',
+          artist: 'Paul Basnight',
+          sections: [SongSection(name: 'Chorus', lines: lines)],
+        ),
+        const SongSection(name: 'Chorus', lines: lines),
+        0,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: TvSongRender(
+              state: DisplayState(
+                isLive: true,
+                contentType: ContentType.song,
+                activeSongSlide: slide,
+                theme: theme,
+              ),
+              calculatedHeaderSize: _projectorHeader(theme),
+              calculatedSubSize: 20,
+              calculatedBodySize: body,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The vamp collapsed to one row carrying the count as bare text — no
+      // pill container, no icon. At projector distance the glyph was an
+      // unreadable speck and the pill fenced off a two-character label that
+      // reads fine on its own when sized as a footnote.
+      expect(find.text('×2'), findsOneWidget);
+      expect(find.byIcon(Icons.repeat), findsNothing);
+      // No InfoPill container — just a Text spaced well clear of the lyric.
+      expect(find.byType(InfoPill), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('×2')).style!.fontSize!,
+        DisplayThemeRenderer.getRepeatBadgeSize(body),
       );
     });
 

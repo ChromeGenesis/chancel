@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
+import '../../../services/countdown_templates.dart';
 import '../../../services/display_sync.dart';
 import '../../../widgets/countdown_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
@@ -27,73 +28,27 @@ class MediaCountdownsDeck extends StatefulWidget {
 
 class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
-
-  final List<CountdownItem> _presets = [
-    CountdownItem(
-      id: 'pre_service_8am',
-      title: 'Sunday Morning Service',
-      subtitle: 'Service Begins In',
-      totalSeconds: 300,
-      targetTime: '08:00 AM',
-      style: 'glow',
-      endMessage: 'Welcome to Mcfan Outreach!',
-    ),
-    CountdownItem(
-      id: 'debate_session_3m',
-      title: 'Mcfan Outreach Debate',
-      subtitle: 'Timed Presentation / Debate',
-      totalSeconds: 180,
-      style: 'ring',
-      endMessage: "Time's Up! Next Speaker",
-      countUpWhenFinished: true,
-    ),
-    CountdownItem(
-      id: 'welcome_10m',
-      title: 'Mcfan Outreach Welcome',
-      subtitle: 'Starting In',
-      totalSeconds: 600,
-      style: 'ring',
-      endMessage: 'Welcome to Grace Family',
-    ),
-    CountdownItem(
-      id: 'prelude_15m',
-      title: 'Mcfan Outreach Prelude',
-      subtitle: 'Sunday Service Starting In',
-      totalSeconds: 900,
-      style: 'ring',
-      endMessage: 'Let Us Worship',
-    ),
-    CountdownItem(
-      id: 'sermon_30m',
-      title: 'The Living Word',
-      subtitle: 'Sermon Message Timer',
-      totalSeconds: 1800,
-      style: 'glow',
-      endMessage: 'Glory to God',
-    ),
-    CountdownItem(
-      id: 'giving_1m',
-      title: 'Tithes & Offerings',
-      subtitle: 'Giving With Joy',
-      totalSeconds: 60,
-      style: 'minimal',
-      endMessage: 'God Bless You',
-    ),
-  ];
+  final CountdownTemplateStore _store = CountdownTemplateStore.instance;
 
   @override
   void initState() {
     super.initState();
     _displaySync.addListener(_onSyncChange);
+    _store.addListener(_onStoreChanged);
   }
 
   void _onSyncChange() {
     if (mounted) setState(() {});
   }
 
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     _displaySync.removeListener(_onSyncChange);
+    _store.removeListener(_onStoreChanged);
     super.dispose();
   }
 
@@ -172,17 +127,45 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
     );
   }
 
+  /// Both editor actions persist. "Broadcast Live" additionally puts the
+  /// countdown on air — but whatever was just edited is still saved, because
+  /// an operator who fixes a preset's duration means to keep that fix.
   Future<void> _openCountdownEditor({CountdownItem? initial}) async {
     await CountdownEditorModal.show(
       context,
       initial: initial,
-      // The editor's broadcast button replaces the slide, matching a card tap.
-      onSaveAndBroadcast: (item) => _broadcastCountdown(item, autoStart: true),
+      onSave: (item) async {
+        await _store.updateTemplate(item);
+        if (!mounted) return;
+        GlassSnackbar.show(
+          context,
+          type: SnackType.success,
+          title: 'Template Saved',
+          message: 'Countdown "${item.title}" saved.',
+        );
+      },
+      onSaveAndBroadcast: (item) async {
+        await _store.updateTemplate(item);
+        _broadcastCountdown(item, autoStart: true);
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    // Templates arrive from SQLite, so the first frame has none. Rendering an
+    // empty grid and then filling it would flash the preset list away on every
+    // launch — MediaSplashDeck gates the same way.
+    if (!_store.isLoaded) {
+      return const Center(
+        child: SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
     final state = _displaySync.state;
     final activeCd = state.activeCountdown;
     final isCdLive =
@@ -192,6 +175,7 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
         activeCd != null;
 
     final overlay = state.overlayTimer;
+    final presets = _store.templates;
 
     return SingleChildScrollView(
       child: Column(
@@ -212,9 +196,9 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
               mainAxisSpacing: 10,
               childAspectRatio: 1.45,
             ),
-            itemCount: _presets.length,
+            itemCount: presets.length,
             itemBuilder: (context, index) {
-              final preset = _presets[index];
+              final preset = presets[index];
               // Lit for whichever way this preset is on air — full-screen or
               // as the corner overlay.
               final isCurrent =

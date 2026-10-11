@@ -466,7 +466,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
         buildDefaultDragHandles: false,
         itemCount: cues.length,
         onReorderItem: (oldIndex, newIndex) =>
-            _service.reorderCues(oldIndex, newIndex),
+            _service.moveCue(oldIndex, newIndex),
         itemBuilder: (context, index) {
           final cue = cues[index];
           final isLive = ServiceOrderService.instance.isCueLive(
@@ -481,6 +481,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
               index: index,
               cue: cue,
               isLive: isLive,
+              draggable: true,
               onTap: () => _service.fireCue(cue),
               onDelete: () => _service.removeCue(cue.id),
               onReveal: isLive && widget.onRevealLiveItem != null

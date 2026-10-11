@@ -1,12 +1,20 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
+import 'package:rhema/screens/operator/live_monitor_pane.dart';
 import 'package:rhema/screens/operator/media/countdown_preset_card.dart';
 import 'package:rhema/screens/operator/media/media_countdowns_deck.dart';
+import 'package:rhema/screens/operator/monitor/monitor_overlay_deck.dart';
+import 'package:rhema/screens/operator/monitor/monitor_screen_preview.dart';
 import 'package:rhema/screens/tv/tv_countdown_render.dart';
 import 'package:rhema/screens/tv/tv_overlay_timer.dart';
+import 'package:rhema/services/countdown_templates.dart';
 import 'package:rhema/services/display_sync.dart';
 import 'package:rhema/services/service_order_service.dart';
+import 'package:rhema/widgets/glass_widgets.dart';
 
 /// Coverage for the countdown overlay that runs *alongside* live content.
 ///
@@ -69,6 +77,24 @@ OverlayTimer _overlay({
 
 void main() {
   final sync = DisplaySyncService.instance;
+
+  // MediaCountdownsDeck reads its presets from CountdownTemplateStore, which
+  // opens the app SQLite via path_provider. The test binding has no
+  // path_provider handler, and the resulting Future never completes (it does
+  // not throw), so without this the deck would sit on its loading spinner
+  // forever. Point it at a scratch directory instead.
+  setUpAll(() async {
+    final dir = Directory.systemTemp.createTempSync('rhema_overlay_test');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => dir.path,
+        );
+    // Warm the store HERE, in the real async zone. Awaiting it from inside a
+    // testWidgets body deadlocks: the load's Future resolves on the real
+    // microtask queue, which fake-async never drains.
+    await CountdownTemplateStore.instance.init();
+  });
 
   setUp(() {
     // DisplaySyncService is a process-wide singleton; a timer left over from
@@ -701,6 +727,8 @@ void main() {
     /// laptop once the 196 px sidebar and the monitor pane are subtracted).
     /// Every overlay control has to fit there without a RenderFlex overflow.
     Future<void> pumpDeck(WidgetTester tester, double width) async {
+      // Presets come from CountdownTemplateStore, loaded in setUpAll above, so
+      // the grid has content on the first frame instead of a spinner.
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -948,6 +976,337 @@ void main() {
       // Let the confirmation snackbar finish so nothing is left pending.
       await tester.pump(const Duration(seconds: 8));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('monitor pane overlay controls', () {
+    /// The pane is a fixed 330 px column with 14 px padding either side, so
+    /// every strip has 302 px to fit in — the width they are asserted at.
+    Future<void> pumpStrips(WidgetTester tester, {double width = 302}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: MonitorOverlayDeck(
+                  overlays: activeMonitorOverlays(
+                    state: sync.state,
+                    displaySync: sync,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    CountdownItem miniTimer() => CountdownItem(
+      id: 'sermon_30m',
+      title: 'The Living Word',
+      totalSeconds: 1800,
+    );
+
+    test('nothing is registered while no overlay is on air', () {
+      expect(
+        activeMonitorOverlays(state: sync.state, displaySync: sync),
+        isEmpty,
+      );
+    });
+
+    test('the corner timer registers itself as a controllable overlay', () {
+      sync.setLiveVerse(_verse('John 3:16', 'For God so loved the world'));
+      sync.startOverlayTimer(miniTimer(), autoStart: false);
+
+      final overlays = activeMonitorOverlays(
+        state: sync.state,
+        displaySync: sync,
+      );
+      expect(overlays, hasLength(1));
+      expect(overlays.single.label, 'COUNTDOWN');
+      expect(overlays.single.detail, 'The Living Word');
+      expect(overlays.single.clock?.id, 'sermon_30m');
+      expect(overlays.single.isRunning, isFalse);
+      // A persistent clock rides through every transition, so it must not be
+      // presented as pinned...
+      expect(overlays.single.detail, isNot(contains('pinned')));
+      // ...while an item-bound one must be, since it dies with this slide.
+      sync.bindOverlayTimer(toCurrentItem: true);
+      expect(
+        activeMonitorOverlays(
+          state: sync.state,
+          displaySync: sync,
+        ).single.detail,
+        contains('pinned'),
+      );
+    });
+
+    test('reset rewinds the overlay to full length and holds it paused', () {
+      sync.startOverlayTimer(miniTimer());
+      sync.adjustOverlayTimerSeconds(-600);
+      expect(sync.state.overlayTimer!.isRunning, isTrue);
+      expect(sync.state.overlayTimer!.remainingSeconds, 1200);
+
+      sync.resetOverlayTimer();
+
+      final timer = sync.state.overlayTimer!;
+      expect(timer.remainingSeconds, 1800);
+      expect(timer.isRunning, isFalse);
+      expect(timer.targetEpochMs, 0);
+      // A reset moves the clock, never the identity or the total.
+      expect(timer.id, 'sermon_30m');
+      expect(timer.totalSeconds, 1800);
+      // Same maths as the full-screen timer's reset — one helper, two callers.
+      expect(
+        resetCountdownTransport(totalSeconds: 1800),
+        (isRunning: false, remainingSeconds: 1800, targetEpochMs: 0),
+      );
+    });
+
+    test('reset is a no-op with no overlay to reset', () {
+      sync.resetOverlayTimer();
+      expect(sync.state.overlayTimer, isNull);
+    });
+
+    testWidgets('the strip appears only while an overlay is on air', (
+      tester,
+    ) async {
+      await pumpStrips(tester);
+      expect(
+        find.text('COUNTDOWN'),
+        findsNothing,
+        reason: 'an empty deck must not occupy the pane',
+      );
+
+      sync.setLiveVerse(_verse('John 3:16', 'For God so loved the world'));
+      sync.startOverlayTimer(miniTimer(), autoStart: false);
+      await pumpStrips(tester);
+
+      expect(find.text('COUNTDOWN'), findsOneWidget);
+      expect(find.text('The Living Word'), findsOneWidget);
+      expect(find.text('30:00'), findsOneWidget);
+      expect(find.byTooltip('Resume overlay'), findsOneWidget);
+      expect(find.byTooltip('Reset to full length (paused)'), findsOneWidget);
+      expect(find.byTooltip('Dismiss overlay'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      expect(sync.state.overlayTimer, isNotNull);
+
+      // Non-intrusive: a control bar, not a second deck. It must fit inside
+      // the room MonitorActiveDeck reserves for it, or the card it shares with
+      // the deck transport would overflow.
+      expect(
+        tester.getSize(find.byType(MonitorOverlayDeck)).height,
+        lessThanOrEqualTo(MonitorOverlayDeck.stripHeight),
+      );
+      // …while its buttons stay fingertip-sized, not caption-sized.
+      final dismiss = tester.getSize(find.byTooltip('Dismiss overlay'));
+      expect(dismiss.height, greaterThanOrEqualTo(28));
+      expect(dismiss.width, greaterThanOrEqualTo(28));
+
+      // Flush DisplaySync's debounced persist so no timer outlives the test.
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('the strip drives the live overlay', (tester) async {
+      sync.setLiveVerse(_verse('John 3:16', 'For God so loved the world'));
+      sync.startOverlayTimer(miniTimer(), autoStart: false);
+      await pumpStrips(tester);
+
+      // The strip reads the display state at build time, exactly as the pane
+      // does through its DisplaySync listener, so every mutation is followed by
+      // a rebuild before the next control is looked up.
+      await tester.tap(find.byTooltip('Resume overlay'));
+      await pumpStrips(tester);
+      expect(sync.state.overlayTimer!.isRunning, isTrue);
+
+      // Paused again immediately: the ticker's periodic timer must not outlive
+      // the test, and the count stays deterministic.
+      await tester.tap(find.byTooltip('Pause overlay'));
+      await pumpStrips(tester);
+      expect(sync.state.overlayTimer!.isRunning, isFalse);
+
+      await tester.tap(
+        find.byTooltip('Move to the next corner (now: Top Right)'),
+      );
+      await pumpStrips(tester);
+      expect(sync.state.overlayTimer!.corner, OverlayCorner.topLeft);
+      // The tooltip reports the corner it will move to, not the one it is in.
+      expect(
+        find.byTooltip('Move to the next corner (now: Top Left)'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byTooltip('Reset to full length (paused)'));
+      await pumpStrips(tester);
+      expect(sync.state.overlayTimer!.remainingSeconds, 1800);
+
+      await tester.tap(find.byTooltip('Dismiss overlay'));
+      await pumpStrips(tester);
+      expect(sync.state.overlayTimer, isNull);
+
+      // Nothing left to control: the strip takes no space at all.
+      expect(find.text('COUNTDOWN'), findsNothing);
+      // Flush DisplaySync's debounced persist so nothing outlives the test.
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('the deck renders whatever it is handed, not just the timer', (
+      tester,
+    ) async {
+      // The extension contract: a future overlay is a new MonitorOverlay
+      // entry, and the strip already knows how to draw one — including a row
+      // with no clock at all and a title far too long to fit.
+      var dismissals = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 302,
+                child: MonitorOverlayDeck(
+                  overlays: [
+                    MonitorOverlay(
+                      id: 'bug_1',
+                      icon: Icons.label_outline,
+                      label: 'LOWER THIRD',
+                      detail:
+                          'Announcements for the whole congregation this week',
+                      isRunning: true,
+                      onTogglePlay: () {},
+                      onReset: () {},
+                      onDismiss: () => dismissals++,
+                    ),
+                    MonitorOverlay(
+                      id: 'bug_2',
+                      icon: Icons.campaign_outlined,
+                      label: 'MESSAGE TICKER',
+                      detail: 'Welcome',
+                      isRunning: false,
+                      onTogglePlay: () {},
+                      onReset: () {},
+                      onDismiss: () {},
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // One strip per overlay, and no overflow from the long title — it is
+      // ellipsized, not allowed to push the readout off the row.
+      expect(find.text('LOWER THIRD'), findsOneWidget);
+      expect(find.text('MESSAGE TICKER'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byTooltip('Dismiss overlay').first);
+      expect(dismissals, 1);
+    });
+
+    testWidgets('the overlay is controllable without leaving the monitor', (
+      tester,
+    ) async {
+      sync.setLiveVerse(_verse('John 3:16', 'For God so loved the world'));
+      sync.startOverlayTimer(miniTimer(), autoStart: false);
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LiveMonitorPane(onPrevVerse: () {}, onNextVerse: () {}),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      final strip = find.byType(MonitorOverlayDeck);
+      expect(strip, findsOneWidget);
+      // Directly under the preview: the clock painted on the confidence monitor
+      // and the buttons that govern it are one glance apart.
+      expect(
+        tester.getRect(strip).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byType(MonitorScreenPreview).first).bottom,
+        ),
+      );
+
+      await tester.tap(find.byTooltip('Reset to full length (paused)'));
+      await tester.pump();
+      expect(sync.state.overlayTimer!.remainingSeconds, 1800);
+
+      // Flush DisplaySync's debounced persist so nothing outlives the test.
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('the controls ride in the same card as the verse transport', (
+      tester,
+    ) async {
+      // The countdown is not a second thing to watch: its controls belong in
+      // the card the operator already works in, right beside Prev/Next Verse.
+      sync.setLiveVerse(_verse('John 3:16', 'For God so loved the world'));
+      sync.startOverlayTimer(miniTimer(), autoStart: false);
+      tester.view.physicalSize = const Size(1400, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LiveMonitorPane(onPrevVerse: () {}, onNextVerse: () {}),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      final strip = find.byType(MonitorOverlayDeck);
+      Finder cardOf(Finder of) =>
+          find.ancestor(of: of, matching: find.byType(GlassMorphicCard));
+      expect(strip, findsOneWidget);
+
+      // One card, two tenants: the very same card that hosts the scripture
+      // transport hosts the overlay controls — there is no separate deck.
+      expect(cardOf(strip), findsOneWidget);
+      expect(cardOf(find.text('Prev Verse')), findsOneWidget);
+      expect(
+        cardOf(strip).evaluate().single,
+        same(cardOf(find.text('Prev Verse')).evaluate().single),
+      );
+
+      // …and the clock sits directly above the buttons an operator is already
+      // using, not above the whole card.
+      expect(
+        tester.getRect(strip).top,
+        lessThan(tester.getRect(find.text('Prev Verse')).top),
+      );
+      expect(
+        tester.getSize(strip).height,
+        lessThanOrEqualTo(MonitorOverlayDeck.stripHeight),
+      );
+
+      // The card grows by exactly the room the overlay reserves, and the
+      // content slot keeps its full height — no deck is squeezed.
+      final withTimer = tester.getSize(cardOf(strip)).height;
+      sync.clearOverlayTimer();
+      await tester.pump();
+      final withoutTimer = tester.getSize(cardOf(find.text('Prev Verse'))).height;
+      expect(
+        withTimer - withoutTimer,
+        closeTo(MonitorOverlayDeck.stripHeight + MonitorOverlayDeck.gap, 0.5),
+      );
+      expect(tester.takeException(), isNull);
+
+      // Flush DisplaySync's debounced persist so nothing outlives the test.
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }

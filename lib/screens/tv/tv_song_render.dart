@@ -74,6 +74,9 @@ class TvSongRender extends StatelessWidget {
           final primaryText = theme.showTranslation
               ? (parsed.hasTranslation ? parsed.primary : line)
               : parsed.primary;
+          final repeatSize = DisplayThemeRenderer.getRepeatBadgeSize(
+            calculatedBodySize,
+          );
 
           return Padding(
             padding: EdgeInsets.symmetric(vertical: showSub ? 3.0 : 4.0),
@@ -98,20 +101,18 @@ class TvSongRender extends StatelessWidget {
                       ),
                     ),
                     if (run.count > 1) ...[
-                      const SizedBox(width: 10),
-                      InfoPill(
-                        label: '×${run.count}',
-                        icon: Icons.repeat,
-                        color: DisplayThemeRenderer.getHeaderColor(state),
-                        fontSize: (calculatedBodySize * 0.42).clamp(
-                          14.0,
-                          40.0,
+                      SizedBox(width: repeatSize * 0.5),
+                      // No container — just the count itself, large enough to
+                      // read from the back rows and spaced well clear of the
+                      // lyric so "I love You ×3" reads as lyric + footnote.
+                      Text(
+                        '×${run.count}',
+                        style: DisplayThemeRenderer.getTextStyle(
+                          fontSize: repeatSize,
+                          fontWeight: FontWeight.w900,
+                          color: DisplayThemeRenderer.getHeaderColor(state),
+                          fontFamily: theme.fontFamily,
                         ),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        borderRadius: 8.0,
                       ),
                     ],
                   ],

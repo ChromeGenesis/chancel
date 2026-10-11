@@ -36,6 +36,16 @@ class SidebarCueItemTile extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onDelete;
 
+  /// Enables the leading grip that starts a reorder drag immediately.
+  ///
+  /// The tile body is wrapped in a `ReorderableDelayedDragStartListener` by
+  /// the tray, so dragging from the body needs a ~500ms hold. That is not
+  /// discoverable — an operator who presses and drags (what "drag to reorder"
+  /// implies) sees nothing happen and concludes reordering is broken. The
+  /// grip removes the wait entirely; the body keeps working for anyone who
+  /// already learned the hold. Mirrors `ServiceCueCard`'s handle.
+  final bool draggable;
+
   /// Optional "open this in its own workspace" action, offered only while the
   /// cue is on air. Tapping the row itself always goes live and never
   /// navigates; this is the separate, deliberate way to follow it there.
@@ -48,6 +58,7 @@ class SidebarCueItemTile extends StatelessWidget {
     required this.isLive,
     required this.onTap,
     required this.onDelete,
+    this.draggable = false,
     this.onReveal,
   });
 
@@ -86,6 +97,7 @@ class SidebarCueItemTile extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
+                    if (draggable) _buildDragHandle(colors),
                     _buildLeadingWidget(colors, isDark),
                     const SizedBox(width: 6),
                     Expanded(
@@ -155,6 +167,28 @@ class SidebarCueItemTile extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// Immediate drag grip. Kept narrow (10px) and muted so it reads as an
+  /// affordance without competing with the cue's thumbnail.
+  Widget _buildDragHandle(RhemaColors colors) {
+    return ReorderableDragStartListener(
+      index: index,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Tooltip(
+          message: 'Drag to reorder',
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Icon(
+              Icons.drag_indicator,
+              size: 13,
+              color: colors.textMuted.withAlpha(150),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

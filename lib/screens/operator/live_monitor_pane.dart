@@ -337,6 +337,9 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
               ),
 
               // 3. Fixed-Height Active Cue & Transport Deck (Zero Layout Shifts)
+              // Any overlay floating over the output (a corner countdown) adds
+              // its controls at the top of THIS card rather than in a deck of
+              // its own — see MonitorActiveDeck.
               MonitorActiveDeck(
                 displaySync: displaySync,
                 state: state,

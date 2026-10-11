@@ -396,16 +396,21 @@ class ServiceOrderService extends ChangeNotifier {
     await updatePlan(plan.copyWith(items: updatedItems));
   }
 
-  Future<void> reorderCues(int oldIndex, int newIndex) async {
+  /// Moves the cue at [from] to [to] within the active plan.
+  ///
+  /// Both indices are **post-removal** — exactly what
+  /// `ReorderableListView.onReorderItem` reports. That callback already
+  /// discounts the item being lifted, so do NOT pre-adjust [to] here.
+  Future<void> moveCue(int from, int to) async {
     final plan = activePlan;
     if (plan == null) return;
+    if (from < 0 || from >= plan.items.length) return;
+    final clamped = to.clamp(0, plan.items.length - 1);
+    if (from == clamped) return;
     final activeId = currentCue?.id;
     final items = List<ServiceCueItem>.from(plan.items);
-    if (oldIndex < newIndex) {
-      newIndex -= 1;
-    }
-    final item = items.removeAt(oldIndex);
-    items.insert(newIndex, item);
+    final item = items.removeAt(from);
+    items.insert(clamped, item);
     if (activeId != null) {
       final newActiveIdx = items.indexWhere((i) => i.id == activeId);
       if (newActiveIdx != -1) {

@@ -228,6 +228,27 @@ class DisplayThemeRenderer {
     return (headerSize * ratio).clamp(floor, ceiling);
   }
 
+  /// How much smaller than the reference's slide-label scale the scripture
+  /// translation label ("(KJV)") is rendered.
+  ///
+  /// Brackets already mark it as a qualifier, so it reads as secondary to
+  /// the reference — ~28 % smaller keeps it legible from the back rows
+  /// without competing with "Genesis 1:3" itself.
+  static const double translationLabelScale = 0.72;
+
+  /// Font size for the "×N" count on a collapsed, repeated lyric row.
+  ///
+  /// Sized off the lyric body it sits beside: it reads as a footnote to the
+  /// line, not a boxed badge. No container — just the count itself, set
+  /// large enough to read from the back rows and spaced well clear of the
+  /// lyric. Was body * 0.42 clamped to 40 px, then 0.6 — both still read as
+  /// a footnote that vanished on a screen-fill theme.
+  static double getRepeatBadgeSize(double bodySize, {bool isPreview = false}) {
+    final floor = isPreview ? 11.0 : 32.0;
+    final ceiling = isPreview ? 28.0 : 96.0;
+    return (bodySize * 0.75).clamp(floor, ceiling);
+  }
+
   /// Font size for the "Song • Artist" footer on a song slide.
   ///
   /// Was a flat 15 px regardless of the slide's type scale — on a 1080p

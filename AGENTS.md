@@ -1,6 +1,43 @@
 # AGENTS.md — instructions for AI agents (and future chats) working on Rhema
 
-## 1. Large data assets — NEVER commit binaries to git
+## 1. Commit attribution — STRICTLY FORBIDDEN
+
+**Never add AI attribution to commit messages, branches, tags, or any other
+git metadata. This is non-negotiable.**
+
+Forbidden in every form, including but not limited to:
+
+- `Co-Authored-By: ...` trailers (yours or anyone else's)
+- `Generated with <tool>` footer lines
+- Robot/AI emoji (🤖 or similar) anywhere in a commit message
+- `Assisted by ...`, `Made with ...`, tool sign-off blocks, or any equivalent
+  phrasing — if a line exists to say an AI was involved, it does not belong
+
+Commits are authored by the repository owner alone. The commit message
+contains **only** the change description: subject line and explanatory body.
+Nothing after the body. Ever.
+
+If your tooling injects these lines automatically (templates, hooks,
+post-commit rewrites), you must strip them before the commit is final —
+either write the message with `-m` yourself or amend them out afterward.
+Do not push and "clean it up later."
+
+Follow the project's commit style: Conventional Commits (`feat:`, `fix:`, etc.).
+Write messages as a readable title followed by an optional explanatory body,
+separated by a blank line. Keep the title concise and reason-focused; use the
+body to explain context or impact. Use bullets when the body covers multiple
+distinct details.
+
+```text
+fix(songs): stop lyrics cache leaking on reload
+
+Keep cache lifecycle local to the database instance.
+
+- Clear in-memory cache before reloading from disk.
+- Prevent stale lyric records surviving a database migration.
+```
+
+## 2. Large data assets — NEVER commit binaries to git
 
 `assets/data/*.db`, `*.onnx`, `*.bin`, `strongs_interlinear/*.gz` (~306MB)
 are git-ignored by design and live in the GitHub Release **`rhema-data-v1`**
@@ -18,7 +55,7 @@ these files undoes that work).
   A read-only open still *creates* a 0-byte file if the path is wrong, so
   never point one at a non-existent path.
 
-## 2. After regenerating any .db (checklist, in order)
+## 3. After regenerating any .db (checklist, in order)
 
 1. `VACUUM` the sqlite file; confirm app still opens it (spot-check row counts)
 2. Update `sha256` + `bytes` for that file in `assets/data/MANIFEST.json`
@@ -29,7 +66,7 @@ these files undoes that work).
    (or cut `rhema-data-v2` + bump MANIFEST's `release` field for breaking changes)
 6. Re-run `fetch_data_assets.py --check` to confirm
 
-## 3. Custom song lyrics standard
+## 4. Custom song lyrics standard
 
 Every `custom_songs` row must match the song's **published** lyrics (verified
 Sep 2026 audit: 167 ok / 110 corrected / 119 obscure kept as-is). When adding
@@ -38,7 +75,7 @@ section by section, and never invent verses/bridges. If no reliable source
 exists, leave the entry untouched and note it. Section JSON shape:
 `[{name: "Verse 1"|"Chorus"|"Bridge"|..., lines: [...]}]`.
 
-## 4. Linux desktop build (Ubuntu 24.04, Flutter stable)
+## 5. Linux desktop build (Ubuntu 24.04, Flutter stable)
 
 System deps (one-time): `libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev
 libsecret-1-dev libmpv-dev`. Then `flutter pub get && flutter build linux --release`.
@@ -46,7 +83,7 @@ If CMake fails with an install-to-`/usr/local` error, delete the stale
 `build/linux` dir and rebuild. Install via `./scripts/install_linux.sh`
 (user `~/.local` or `--system`); it handles bundle, hicolor icons, `.desktop`.
 
-## 4b. Linux projection — why DisplayService does what it does (X11/GNOME)
+## 5b. Linux projection — why DisplayService does what it does (X11/GNOME)
 
 All Linux-specific projection behavior lives in `lib/services/display_service.dart`,
 is gated on `Platform.isLinux`, and exists to compensate for X11/GNOME (Mutter)
@@ -85,17 +122,17 @@ coordinated by the OS window manager. All added work is behind
 
 Related vendored surface: `packages/desktop_multi_window` provides
 `window_set_bounds`/`window_set_fullscreen` (GTK move/resize + fullscreen) —
-see §7 before touching it. The 400 ms move-before-fullscreen waits exist
+see §8 before touching it. The 400 ms move-before-fullscreen waits exist
 because of the same Mutter race (comment: "Same Mutter race as TV init").
 
-## 5. Do not touch without reading the in-code comments first
+## 6. Do not touch without reading the in-code comments first
 
 - `pubspec.yaml` header: `media_kit` is vendored (`packages/media_kit`, hot-restart
   fix) + `media_kit_libs_linux` is REQUIRED (system libmpv segfaults at startup)
 - App ID is `com.genesis.rhema` (Android, iOS/macOS, Linux, desktop files)
 - Linux window icon lives in `linux/runner/my_application.cc`
 
-## 6. Code rules — SSOT / DRY (was DEVELOPER_GUIDE.md, now merged)
+## 7. Code rules — SSOT / DRY (was DEVELOPER_GUIDE.md, now merged)
 
 - Never duplicate business logic, styling constants, or data mapping across
   files. UI/logic used more than once goes in `lib/widgets/shared/` or
@@ -118,7 +155,7 @@ because of the same Mutter race (comment: "Same Mutter race as TV init").
   `GlassSelect`; segmented pills/chips → `GlassSegmentedControl`/`GlassChip`;
   modals → `GlassModalShell`; query highlighting → `HighlightedText`.
 
-## 7. Vendored packages — DO NOT blindly upgrade
+## 8. Vendored packages — DO NOT blindly upgrade
 
 `packages/` holds locally patched deps wired via `dependency_overrides`/path
 deps (`desktop_multi_window`: projector `window_set_bounds`/`window_set_fullscreen`;
@@ -136,3 +173,17 @@ comment block first.
   `packages/media_kit/`, drop the override, keep `media_kit: ^1.x`,
   `flutter pub get && flutter build windows --debug`, hot-restart twice.
   (Debug builds cap at ~7–8 concurrent players; release unaffected.)
+
+## 9. Report format — short by default
+
+End every task with exactly this, and nothing else:
+
+- **Issue** — one sentence.
+- **Fix** — one sentence; name the files.
+- **Before → After** — one line each.
+- **Notes** — only real caveats or limits, one line each.
+
+No tables, no check-by-check narration, no re-explaining the request, no
+restating the diff. Mention a check only when it failed or could not run.
+Offer follow-ups as short prompt cards, never as paragraphs. If detail is
+genuinely needed, write it to a file and link it.

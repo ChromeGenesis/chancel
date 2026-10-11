@@ -1,7 +1,10 @@
 // Verifies cue reordering in the sidebar schedule tray. The tray renders a
-// ReorderableListView whose onReorderItem calls [ScheduleTrayService
-// .reorderCues], so the index arithmetic and undo are what can actually be
-// wrong here.
+// ReorderableListView whose onReorderItem calls [ScheduleTrayService.moveCue],
+// so the index contract and undo are what can actually be wrong here.
+//
+// Index contract: onReorderItem reports POST-REMOVAL indices. Flutter already
+// discounts the lifted item (reorderable_list.dart `_handleReorderItem`), so
+// moveCue must not adjust again. The regression tests below pin that.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
 import 'package:rhema/services/schedule_tray_service.dart';
@@ -14,31 +17,72 @@ ServiceCueItem _cue(String id) => ServiceCueItem(
   durationMinutes: 1,
 );
 
+List<String> _ids(ScheduleTrayService s) => s.items.map((c) => c.id).toList();
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
+  setUp(() async {
     SharedPreferences.setMockInitialValues({});
-  });
-
-  test('reorderCues moves a cue and undo restores the old order', () async {
     final service = ScheduleTrayService.instance;
-    service.clear();
+    // The service is a process-wide singleton, so both the items and the undo
+    // stack survive between tests. clear() resets the items; tests that care
+    // about the undo stack reset it explicitly.
+    await service.clear();
     await service.addCue(_cue('a'));
     await service.addCue(_cue('b'));
     await service.addCue(_cue('c'));
-    expect(service.items.map((c) => c.id), ['a', 'b', 'c']);
+    expect(_ids(service), ['a', 'b', 'c']);
+  });
 
-    // Dragging 'c' above 'a' reports oldIndex 2, newIndex 0.
-    await service.reorderCues(2, 0);
-    expect(service.items.map((c) => c.id), ['c', 'a', 'b']);
+  test('backward drag lands where it was dropped', () async {
+    final service = ScheduleTrayService.instance;
+    await service.moveCue(2, 0);
+    expect(_ids(service), ['c', 'a', 'b']);
+  });
 
-    // Dragging 'c' down past the end reports oldIndex 0, newIndex 3.
-    await service.reorderCues(0, 3);
-    expect(service.items.map((c) => c.id), ['a', 'b', 'c']);
+  test('forward drag is not discounted twice (regression)', () async {
+    final service = ScheduleTrayService.instance;
+    // Dragging 'a' to the last slot reports post-removal index 2, not 3.
+    // Re-adjusting inside moveCue used to send it to index 1 instead.
+    await service.moveCue(0, 2);
+    expect(_ids(service), ['b', 'c', 'a']);
+  });
 
+  test('adjacent forward swap', () async {
+    final service = ScheduleTrayService.instance;
+    // Dragging 'a' just below 'b' reports post-removal index 1.
+    await service.moveCue(0, 1);
+    expect(_ids(service), ['b', 'a', 'c']);
+  });
+
+  test('out-of-range indices are clamped, not thrown', () async {
+    final service = ScheduleTrayService.instance;
+    await service.moveCue(0, 99);
+    expect(_ids(service), ['b', 'c', 'a']);
+  });
+
+  test('undo restores the previous order', () async {
+    final service = ScheduleTrayService.instance;
+    await service.moveCue(2, 0);
+    expect(_ids(service), ['c', 'a', 'b']);
     expect(service.canUndo, isTrue);
     await service.undo();
-    expect(service.items.map((c) => c.id), ['c', 'a', 'b']);
+    expect(_ids(service), ['a', 'b', 'c']);
+  });
+
+  test('a no-op move changes nothing and pushes no undo frame', () async {
+    final service = ScheduleTrayService.instance;
+    // One real move, so there is exactly one undo frame to consume.
+    await service.moveCue(2, 0);
+    expect(_ids(service), ['c', 'a', 'b']);
+
+    await service.moveCue(1, 1);
+    expect(_ids(service), ['c', 'a', 'b']);
+
+    // If the no-op had pushed a frame, this undo would be a self-undo and
+    // leave [c, a, b] in place. Reaching [a, b, c] proves it pushed nothing.
+    await service.undo();
+    expect(_ids(service), ['a', 'b', 'c']);
   });
 }

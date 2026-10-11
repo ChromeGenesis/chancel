@@ -546,10 +546,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                     padding: const EdgeInsets.all(12),
                                     itemCount: cues.length,
                                     onReorderItem: (oldIndex, newIndex) =>
-                                        _service.reorderCues(
-                                          oldIndex,
-                                          newIndex,
-                                        ),
+                                        _service.moveCue(oldIndex, newIndex),
                                     itemBuilder: (context, index) {
                                       final item = cues[index];
                                       final isSelected =

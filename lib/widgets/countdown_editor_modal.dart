@@ -8,6 +8,12 @@ import 'glass_widgets.dart';
 class CountdownEditorModal extends StatefulWidget {
   final CountdownItem initialItem;
   final bool isNew;
+
+  /// Persists the edit without changing what is on air. Null disables the
+  /// "Save" action and leaves "Broadcast Live" as the only way out.
+  final ValueChanged<CountdownItem>? onSave;
+
+  /// Persists the edit and puts the countdown on air.
   final ValueChanged<CountdownItem> onSaveAndBroadcast;
 
   const CountdownEditorModal({
@@ -15,12 +21,14 @@ class CountdownEditorModal extends StatefulWidget {
     required this.initialItem,
     required this.isNew,
     required this.onSaveAndBroadcast,
+    this.onSave,
   });
 
   static Future<void> show(
     BuildContext context, {
     CountdownItem? initial,
     required ValueChanged<CountdownItem> onSaveAndBroadcast,
+    ValueChanged<CountdownItem>? onSave,
   }) {
     final isNew = initial == null;
     final item =
@@ -39,6 +47,7 @@ class CountdownEditorModal extends StatefulWidget {
       builder: (ctx) => CountdownEditorModal(
         initialItem: item,
         isNew: isNew,
+        onSave: onSave,
         onSaveAndBroadcast: onSaveAndBroadcast,
       ),
     );
@@ -224,7 +233,8 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
     );
   }
 
-  void _submit() {
+  /// Builds the edited preset, or null when the inputs are not usable.
+  CountdownItem? _buildDraft() {
     final int totalSec;
     final String? targetTimeStr;
 
@@ -236,9 +246,9 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
       targetTimeStr = null;
     }
 
-    if (totalSec <= 0) return;
+    if (totalSec <= 0) return null;
 
-    final updated = widget.initialItem.copyWith(
+    return widget.initialItem.copyWith(
       title: _titleController.text.trim(),
       subtitle: _subtitleController.text.trim(),
       totalSeconds: totalSec,
@@ -249,6 +259,22 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
       targetTime: targetTimeStr,
       clearTargetTime: _mode == CountdownMode.duration,
     );
+  }
+
+  /// Persists the edit without putting anything on air.
+  void _saveOnly() {
+    final updated = _buildDraft();
+    if (updated == null) return;
+    Navigator.of(context).pop();
+    widget.onSave?.call(updated);
+  }
+
+  /// Persists the edit AND puts it on air. The caller owns persistence for both
+  /// actions, so this deliberately fires only [onSaveAndBroadcast] — calling
+  /// [onSave] here too would write the same row twice.
+  void _submit() {
+    final updated = _buildDraft();
+    if (updated == null) return;
     Navigator.of(context).pop();
     widget.onSaveAndBroadcast(updated);
   }
@@ -293,6 +319,16 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         const SizedBox(width: 8),
+        // Only offered when the caller supplied a persist path. Callers that
+        // just want to put a countdown on air (the deck-wide "Custom
+        // Countdown" FAB) leave it null and keep the single broadcast action.
+        if (widget.onSave != null)
+          GlassButton(
+            label: 'Save',
+            icon: const Icon(Icons.save_outlined, size: 15),
+            onPressed: _saveOnly,
+          ),
+        if (widget.onSave != null) const SizedBox(width: 8),
         GlassButton(
           label: 'Broadcast Live',
           isPrimary: true,

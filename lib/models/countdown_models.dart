@@ -129,6 +129,18 @@ CountdownTransport toggledCountdownTransport({
   );
 }
 
+/// Back-to-the-start transport, shared by [CountdownItem] (the full-screen
+/// timer) and [OverlayTimer] (the corner one).
+///
+/// Held *paused* on purpose: a reset is the "put it back" gesture an operator
+/// makes right before restarting, and a clock that leapt straight back into
+/// counting would give them no chance to check the length they just restored.
+CountdownTransport resetCountdownTransport({required int totalSeconds}) => (
+  isRunning: false,
+  remainingSeconds: totalSeconds,
+  targetEpochMs: 0,
+);
+
 class CountdownItem implements LiveCountdown {
   @override
   final String id;

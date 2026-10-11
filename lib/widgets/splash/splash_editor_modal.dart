@@ -89,6 +89,12 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     template: _template,
     imagePath: _imagePath,
     id: widget.initialSplash.id,
+    // Motion is NOT editable here — it is the operator's global preference
+    // (SplashMotionPreferences). These still have to round-trip, otherwise
+    // saving a name/tagline edit resets them to the model defaults and
+    // persists "animation off" onto this preset's saved row.
+    animation: widget.initialSplash.animation,
+    animationIntensity: widget.initialSplash.animationIntensity,
   );
 
   /// Rebuilds [builder] (and only it) when one of the three text controllers

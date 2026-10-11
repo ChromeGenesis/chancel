@@ -1,6 +1,7 @@
 ﻿import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
+import '../../../services/alert_templates.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/alert_editor_modal.dart';
@@ -21,87 +22,32 @@ class MediaAlertsDeck extends StatefulWidget {
 
 class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
+  final AlertTemplateStore _store = AlertTemplateStore.instance;
   final TextEditingController _quickTextController = TextEditingController();
   String _quickCategory = 'Notice';
   String _quickIcon = 'campaign';
   String _quickStyle = 'amber';
   int _quickLoopCount = 0; // 0 = continuous
 
-  final List<AlertItem> _presets = [
-    AlertItem(
-      id: 'nursery_call',
-      text: 'Parent of Child #402 is requested in the nursery immediately.',
-      category: 'Nursery',
-      iconName: 'child_care',
-      style: 'amber',
-      speed: 'normal',
-      loopCount: 0,
-    ),
-    AlertItem(
-      id: 'vehicle_notice',
-      text:
-          'Vehicle with license plate [XYZ-9876] has headlights left on in the parking lot.',
-      category: 'Vehicle',
-      iconName: 'directions_car',
-      style: 'crimson',
-      speed: 'normal',
-      loopCount: 3,
-    ),
-    AlertItem(
-      id: 'tithes_giving',
-      text:
-          'Tithes & Offerings can be given securely online via Mcfan App, Church Center, or Sanctuary Giving Boxes.',
-      category: 'Giving',
-      iconName: 'volunteer_activism',
-      style: 'emerald',
-      speed: 'normal',
-      loopCount: 2,
-    ),
-    AlertItem(
-      id: 'sanctuary_notice',
-      text:
-          'Welcome to Mcfan Outreach — Please ensure all mobile devices and ringers are silenced during service.',
-      category: 'Notice',
-      iconName: 'notifications_active',
-      style: 'midnight',
-      speed: 'normal',
-      loopCount: 2,
-    ),
-    AlertItem(
-      id: 'ushers_meeting',
-      text:
-          'All Ministers, Ushers, and Media Team members please meet in Room 104 following the benediction.',
-      category: 'Urgent',
-      iconName: 'campaign',
-      style: 'crimson',
-      speed: 'fast',
-      loopCount: 2,
-    ),
-    AlertItem(
-      id: 'prayer_altar',
-      text:
-          'The Pastoral Prayer Ministry is available at the altar for prayer and anointing immediately following service.',
-      category: 'Welcome',
-      iconName: 'favorite',
-      style: 'purple',
-      speed: 'normal',
-      loopCount: 2,
-    ),
-  ];
-
   @override
   void initState() {
     super.initState();
     _displaySync.addListener(_onSyncChange);
+    _store.addListener(_onStoreChanged);
   }
 
   void _onSyncChange() {
     if (mounted) setState(() {});
   }
 
+  void _onStoreChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
     _displaySync.removeListener(_onSyncChange);
+    _store.removeListener(_onStoreChanged);
     _quickTextController.dispose();
     super.dispose();
   }
@@ -142,33 +88,24 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     _broadcastAlert(item);
   }
 
+  /// Both editor actions persist. "Broadcast Live" additionally puts the alert
+  /// on air — but whatever was just edited is still saved.
   Future<void> _openAlertEditor({AlertItem? initial}) async {
     await AlertEditorModal.show(
       context,
       initial: initial,
-      onSave: (savedItem) {
-        setState(() {
-          final idx = _presets.indexWhere((p) => p.id == savedItem.id);
-          if (idx >= 0) {
-            _presets[idx] = savedItem;
-          } else {
-            _presets.insert(0, savedItem);
-          }
-        });
+      onSave: (savedItem) async {
+        await _store.updateTemplate(savedItem);
+        if (!mounted) return;
         GlassSnackbar.show(
           context,
           type: SnackType.success,
           title: 'Template Saved',
-          message: 'Alert template "${savedItem.category}" updated successfully.',
+          message: 'Alert template "${savedItem.category}" saved.',
         );
       },
-      onSaveAndBroadcast: (item) {
-        setState(() {
-          final idx = _presets.indexWhere((p) => p.id == item.id);
-          if (idx >= 0) {
-            _presets[idx] = item;
-          }
-        });
+      onSaveAndBroadcast: (item) async {
+        await _store.updateTemplate(item);
         _broadcastAlert(item);
       },
     );
@@ -176,6 +113,19 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
 
   @override
   Widget build(BuildContext context) {
+    // Templates arrive from SQLite, so the first frame has none. Gating on
+    // isLoaded avoids flashing an empty preset grid on every launch —
+    // MediaSplashDeck does the same.
+    if (!_store.isLoaded) {
+      return const Center(
+        child: SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
     final colors = context.colors;
     final isDark = context.isDark;
     final activeAlert = _displaySync.state.activeAlert;
@@ -365,9 +315,9 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
               mainAxisSpacing: 10,
               childAspectRatio: 1.45,
             ),
-            itemCount: _presets.length,
+            itemCount: _store.templates.length,
             itemBuilder: (context, index) {
-              final preset = _presets[index];
+              final preset = _store.templates[index];
               final isCurrent = isAlertLive && activeAlert.id == preset.id;
 
               final card = AlertPresetCard(

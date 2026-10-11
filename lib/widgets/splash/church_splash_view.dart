@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
+import '../../services/splash_motion_preferences.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../shared/text_style_cache.dart';
@@ -66,7 +67,7 @@ class ChurchSplashView extends StatelessWidget {
   double get _motionIntensity {
     final v = logo.animationIntensity;
     if (v.isNaN || v < 0) return 1.0;
-    return v.clamp(0.0, 2.5);
+    return v.clamp(kSplashMinIntensity, kSplashMaxIntensity);
   }
 
   @override

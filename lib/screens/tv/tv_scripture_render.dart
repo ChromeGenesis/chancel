@@ -5,20 +5,24 @@ import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../widgets/glass_widgets.dart';
 
-/// The "which translation is this?" badge beside the scripture reference.
+/// The "which translation is this?" label beside the scripture reference.
 ///
-/// Rendered as a filled pill rather than dimmed inline text: on a projector
-/// the congregation has to identify the translation from the back rows, and
-/// a low-alpha run of text next to a bright bold reference reads as part of
-/// the reference rather than as a label of its own.
-class _TranslationBadge extends StatelessWidget {
+/// Bracketed inline text — `(KJV)` — sized just under the reference line.
+/// This used to be a filled, bordered pill on the theory that a chip reads as
+/// a label rather than as part of the reference; on the wall the box only
+/// fenced off a three-letter abbreviation that the brackets already fence off,
+/// and it left the reference line looking like two blocks instead of one
+/// sentence. Kept at the reference's own slide-label scale (minus
+/// [DisplayThemeRenderer.translationLabelScale]) so it still reads from the
+/// back rows.
+class _TranslationLabel extends StatelessWidget {
   final String label;
   final double fontSize;
   final Color accent;
   final String fontFamily;
   final bool isPreview;
 
-  const _TranslationBadge({
+  const _TranslationLabel({
     required this.label,
     required this.fontSize,
     required this.accent,
@@ -28,31 +32,17 @@ class _TranslationBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: fontSize * 0.5,
-        vertical: fontSize * 0.16,
-      ),
-      decoration: BoxDecoration(
-        color: accent.withAlpha(isPreview ? 22 : 34),
-        borderRadius: BorderRadius.circular(fontSize * 0.45),
-        border: Border.all(
-          color: accent.withAlpha(isPreview ? 90 : 170),
-          width: isPreview ? 0.8 : 2.0,
-        ),
-      ),
-      child: Text(
-        label.toUpperCase(),
-        style: DisplayThemeRenderer.getTextStyle(
-          fontSize: fontSize,
-          fontWeight: FontWeight.w800,
-          // Full accent opacity — the dimmed withAlpha(200) variant lost
-          // contrast against the bright radial background at distance.
-          color: accent,
-          fontFamily: fontFamily,
-          lineHeight: 1.1,
-          isPreview: isPreview,
-        ),
+    return Text(
+      '(${label.toUpperCase()})',
+      style: DisplayThemeRenderer.getTextStyle(
+        fontSize: fontSize,
+        fontWeight: FontWeight.w800,
+        // Full accent opacity — the dimmed withAlpha(200) variant lost
+        // contrast against the bright radial background at distance.
+        color: accent,
+        fontFamily: fontFamily,
+        lineHeight: 1.1,
+        isPreview: isPreview,
       ),
     );
   }
@@ -131,13 +121,15 @@ class TvScriptureRender extends StatelessWidget {
                 ),
               ),
               if (theme.showTranslation) ...[
-                const SizedBox(width: 18),
-                _TranslationBadge(
+                const SizedBox(width: 16),
+                _TranslationLabel(
                   label: scripture.translation,
-                  fontSize: DisplayThemeRenderer.getSlideLabelSize(
-                    calculatedHeaderSize,
-                    isPreview: isPreview,
-                  ),
+                  fontSize:
+                      DisplayThemeRenderer.getSlideLabelSize(
+                        calculatedHeaderSize,
+                        isPreview: isPreview,
+                      ) *
+                      DisplayThemeRenderer.translationLabelScale,
                   accent: DisplayThemeRenderer.getHeaderColor(state),
                   fontFamily: theme.fontFamily,
                   isPreview: isPreview,

@@ -357,12 +357,30 @@ class MonitorScreenPreview extends StatelessWidget {
                         ),
                       ),
                       if (run.count > 1) ...[
-                        const SizedBox(width: 6),
-                        InfoPill(
-                          label: '×${run.count}',
-                          icon: Icons.repeat,
-                          color: DisplayThemeRenderer.getHeaderColor(state),
-                          fontSize: (calculatedBodySize * 0.4).clamp(6.0, 15.0),
+                        // Must follow isPreview — hardcoding true gave the
+                        // fullscreen preview the 28 px preview ceiling while
+                        // the projector-scale lyric beside it ran ~100 px.
+                        SizedBox(
+                          width:
+                              DisplayThemeRenderer.getRepeatBadgeSize(
+                                calculatedBodySize,
+                                isPreview: isPreview,
+                              ) *
+                              0.5,
+                        ),
+                        Text(
+                          '×${run.count}',
+                          style: DisplayThemeRenderer.getTextStyle(
+                            fontSize:
+                                DisplayThemeRenderer.getRepeatBadgeSize(
+                                  calculatedBodySize,
+                                  isPreview: isPreview,
+                                ),
+                            fontWeight: FontWeight.w900,
+                            color: DisplayThemeRenderer.getHeaderColor(state),
+                            fontFamily: theme.fontFamily,
+                            isPreview: isPreview,
+                          ),
                         ),
                       ],
                     ],

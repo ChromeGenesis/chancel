@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/models.dart';
+import '../../services/alert_templates.dart';
+import '../../services/countdown_templates.dart';
 import '../../services/display_sync.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
@@ -61,7 +63,18 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
       case ServiceDeckTab.countdowns:
         CountdownEditorModal.show(
           context,
-          onSaveAndBroadcast: (item) {
+          // Both actions persist first: a countdown the operator just spent
+          // time on must survive leaving the deck, whether or not it also went
+          // on air. New countdowns previously only reached the projector and
+          // were discarded, so they never even appeared as a card.
+          onSave: (item) async {
+            await CountdownTemplateStore.instance.updateTemplate(item);
+          },
+          onSaveAndBroadcast: (item) async {
+            await CountdownTemplateStore.instance.updateTemplate(item);
+            // These fire after the dialog has already popped, so the deck
+            // itself may be gone by the time the write lands.
+            if (!mounted) return;
             final readyItem = item.copyWith(
               remainingSeconds: item.totalSeconds,
               isRunning: true,
@@ -83,7 +96,14 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
       case ServiceDeckTab.alerts:
         AlertEditorModal.show(
           context,
-          onSaveAndBroadcast: (item) {
+          // Persist first, same as the countdown FAB: a new alert must survive
+          // leaving the deck even when the operator only wants it saved.
+          onSave: (item) async {
+            await AlertTemplateStore.instance.updateTemplate(item);
+          },
+          onSaveAndBroadcast: (item) async {
+            await AlertTemplateStore.instance.updateTemplate(item);
+            if (!mounted) return;
             DisplaySyncService.instance.setLiveAlert(item);
             GlassSnackbar.show(
               context,

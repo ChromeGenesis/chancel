@@ -8,6 +8,7 @@ import 'logger.dart';
 import 'media_engine.dart';
 import 'display_service.dart';
 import 'song_engine.dart';
+import 'splash_motion_preferences.dart';
 import 'splash_templates.dart';
 
 class DisplaySyncService extends ChangeNotifier {
@@ -510,6 +511,26 @@ class DisplaySyncService extends ChangeNotifier {
     );
   }
 
+  /// Rewinds the overlay to its full length and holds it there, paused.
+  ///
+  /// The corner clock's counterpart to [resetCountdown]: an operator who
+  /// nudged the timer down to zero (or let it run past the end) gets the whole
+  /// duration back without re-docking the preset from the media workspace.
+  void resetOverlayTimer() {
+    final current = _target.overlayTimer;
+    if (current == null) return;
+    final reset = resetCountdownTransport(totalSeconds: current.totalSeconds);
+    _commit(
+      _target.copyWith(
+        overlayTimer: current.copyWith(
+          isRunning: reset.isRunning,
+          remainingSeconds: reset.remainingSeconds,
+          targetEpochMs: reset.targetEpochMs,
+        ),
+      ),
+    );
+  }
+
   void adjustOverlayTimerSeconds(int deltaSeconds) {
     final current = _target.overlayTimer;
     if (current == null) return;
@@ -606,12 +627,16 @@ class DisplaySyncService extends ChangeNotifier {
   void resetCountdown() {
     final current = _target.activeCountdown;
     if (current == null) return;
-    final updated = current.copyWith(
-      isRunning: false,
-      remainingSeconds: current.totalSeconds,
-      targetEpochMs: 0,
+    final reset = resetCountdownTransport(totalSeconds: current.totalSeconds);
+    _commit(
+      _target.copyWith(
+        activeCountdown: current.copyWith(
+          isRunning: reset.isRunning,
+          remainingSeconds: reset.remainingSeconds,
+          targetEpochMs: reset.targetEpochMs,
+        ),
+      ),
     );
-    _commit(_target.copyWith(activeCountdown: updated));
   }
 
   void adjustCountdownSeconds(int deltaSeconds) {
@@ -724,8 +749,19 @@ class DisplaySyncService extends ChangeNotifier {
   void showLogo() => showSplash();
 
   /// Replaces the church branding / splash config (name, tagline, template, photo).
+  ///
+  /// Every splash change in the app funnels through here — the monitor deck's
+  /// dropdowns and chevrons, the media deck, the header editor, cue activation,
+  /// and [nextSplashTemplate] / [prevSplashTemplate]. Stamping the operator's
+  /// global motion preference on at this single choke point is what makes the
+  /// animation style and amount carry over across presets and splash cues
+  /// instead of reverting to whatever each preset row was saved with.
   void updateChurchSplash(ChurchSplashInfo splash) {
-    _commit(_target.copyWith(churchSplash: splash));
+    _commit(
+      _target.copyWith(
+        churchSplash: SplashMotionPreferences.instance.apply(splash),
+      ),
+    );
   }
 
   /// Cycles to the next available splash template in SplashTemplateStore.
