@@ -35,7 +35,55 @@ class SongEngine {
   /// Faith of Our Fathers, O Jesus I Have Promised, Guide Me, O Worship
   /// the King, Praise My Soul, Joyful Joyful, All Creatures, Come
   /// Christians, Jesus Shall Reign, Glorious Things).
-  static const int _kWorshipSongsDbVersion = 39;
+  /// v40 (UNSHIPPED): verified Always God vs Genius + CeeNaija (intro
+  /// gains missing "Nothing changes You", + Bridge + Outro) and El Elyon
+  /// vs gospelsongs (chorus verbatim, + "His El Elohe Israel" Vamp).
+  /// v41 (UNSHIPPED): Amanam glosses verified across owwire + text-pesenok
+  /// + peakd + HOR Uyo + phrasebooks (Amanam = "You've done well", Eyen
+  /// Abasi = "Child of God", sosongo = "thank You"); Verse 2/3 Efik
+  /// stanzas left unglossed, no published meaning exists.
+  /// v42 (UNSHIPPED): dropped junk credit lines (God With Us, I Testify
+  /// Today), the stray "Refrão:" label, and fixed Ím/Your's/You'rs typos;
+  /// re-synced 24 stale custom twins from the songs SSOT (incl. xN-marker
+  /// variants, which violate the no-markers rule).
+  /// v43 (UNSHIPPED): Yoruba wave-1 glosses (Ope, Iwo Nikan, Olorun t'o da,
+  /// Oluwa E Tobi, Eshe Oluwa, Eledumare, Olorun-GUC); ported 228 v32
+  /// custom-twin glosses into songs rows; added Anyi N'aja Gi Mma (Kachi
+  /// Mozie) with its published line-aligned Igbo translation.
+  /// v44 (UNSHIPPED): added 4 more Kachi Mozie Igbo songs with published
+  /// translations (I Kwesiri Ekwesi, I Bu Chi M, Tuwara Ya Mma Mma/Ebube,
+  /// Ihe Nile Banyere M + Too Ya); Odighi Onye Yiri Ya skipped, its page
+  /// carries no lyrics.
+  /// v45 (UNSHIPPED): translated 250+ lines — Hebrew liturgy wave
+  /// (verse-sourced: Hodu, Baruch haba, Shema, Mikamocha, Bar'chu, Kadosh,
+  /// names lexicon), Yoruba wave-2 (Kabiyesi, Ogo, Dansaki, Eshe, Olodumare,
+  /// Osuba ma re, Agidigba), Efik wave-1 (title/v32-compositional glosses,
+  /// Amanam mixed lines, 10 custom one-liners); harmonized 138 twin lines
+  /// (punct convention + xN markers + duplication cleanup).
+  /// v46 (UNSHIPPED): Igbo wave — Eze/Onye/Otuto/Nara/Odogwu/Chukwu-Okike/
+  /// Bulie/Mma/Ekwueme/Ebezina/Ibuka/Agunechemba/Edisana/Idi-ebube vocab
+  /// verified across Ekwueme, Onememma, Idinma, Chidinma, EKPERE, Baylor.
+  /// v47 (UNSHIPPED): Efik wave-2 (Bor Ekom full chorus, Afo/ Ami/ Bo lines,
+  /// K'edi Obong hymnbook typo fixes, Akanam verified complete) + Yoruba
+  /// wave-3 (Dansaki, Ijoba, Arugbo, I-Get-Backing, Iba, Bukole) + Spanish/
+  /// French wave (in-song English twins, feurza/our-my/... typo fixes).
+  /// v48 (UNSHIPPED): final micro-glosses (Onye oma, Nara x3, Awon-Angeli
+  /// outro twin-sync).
+  /// v49 (UNSHIPPED): added Jesus Is Lord (PITA), lyrics verbatim across
+  /// lyrics.com (LyricFind) + lyricsondemand.
+  /// v50 (UNSHIPPED): added Ascend (Victoria Orenze ft. Nathaniel Bassey),
+  /// full lyrics CeeNaija + 6 corroborating lyric sites.
+  /// v51 (UNSHIPPED): added Create in Me a Clean Heart (Donnie McClurkin),
+  /// verbatim across Genius + sifalyrics (Keith Green row is a different
+  /// song, kept separate).
+  /// v52 (UNSHIPPED): added Mercy Said No (CeCe Winans, Genius + sifalyrics)
+  /// and Rahama (Kaestrings, africangospellyrics inline Hausa glosses +
+  /// Genius Live corroboration).
+  /// v53 (UNSHIPPED): added We Wait on You (Steve Crown, sectioned sifalyrics
+  /// + 8 corroborating lyric sites).
+  /// v54 (UNSHIPPED): expanded Songs of Sons (Asher Ruona) with the published
+  /// walk-with-me cycle + echo-finale Response (sunadomusic).
+  static const int _kWorshipSongsDbVersion = 54;
 
   Database? _db;
   String? _dbPath;
