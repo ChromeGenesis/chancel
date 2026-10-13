@@ -109,6 +109,14 @@ class BibleSpeechParser {
     r'^(.+?)\s+(\d+)(?:[:.,\s]+(\d+))?(?:\s*-\s*(\d+))?$',
   );
 
+  /// Compact reference: the book (with its optional leading book number)
+  /// glued straight onto the numbers — `jn316`, `jn3:16`, `ps23`, `1cor13:4`,
+  /// `rom828`. Spaced forms can match too; the spaced paths simply win first.
+  static final RegExp _compactRef = RegExp(
+    r'^(\d?)\s*([a-z]{2,20})\s*(\d{1,3})(?:\s*[:.]\s*(\d{1,3}))?(?:\s*-\s*(\d{1,3}))?$',
+    caseSensitive: false,
+  );
+
   /// Pre-compiled reference patterns per book alias, in kBibleBooks order.
   /// detectBibleReferences runs on every finalized transcript line and used
   /// to recompile 2–3 regexes per alias (~66 books × several aliases) per
@@ -358,29 +366,44 @@ class BibleSpeechParser {
         // Guard against fabricated references: a chapter beyond the book (or
         // an inverted range) doesn't exist in any translation, and accepting
         // it produced phantom verses like "Psalms 23:19" (Psalm 23 has 6).
-        if (chapter < 1 || chapter > bookMeta.chapters) return null;
-        if (verseEnd != null && verseEnd < verseStart) return null;
+        //
+        // These guards FALL THROUGH instead of returning null: an
+        // out-of-range chapter is exactly what a glued number looks like
+        // ("john316" normalizes to "john 316", which _refString reads as
+        // chapter 316), and the compact/undelimited passes below are the ones
+        // that can still make sense of it.
+        if (chapter >= 1 && chapter <= bookMeta.chapters) {
+          if (verseEnd == null || verseEnd >= verseStart) {
+            final ref = hasExplicitVerse
+                ? (verseEnd != null
+                      ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
+                      : '${bookMeta.name} $chapter:$verseStart')
+                : '${bookMeta.name} $chapter:$verseStart';
 
-        final ref = hasExplicitVerse
-            ? (verseEnd != null
-                  ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
-                  : '${bookMeta.name} $chapter:$verseStart')
-            : '${bookMeta.name} $chapter:$verseStart';
-
-        return ParsedReference(
-          book: bookMeta.name,
-          bookMeta: bookMeta,
-          chapter: chapter,
-          verseStart: verseStart,
-          verseEnd: verseEnd,
-          hasExplicitVerse: hasExplicitVerse,
-          reference: ref,
-        );
+            return ParsedReference(
+              book: bookMeta.name,
+              bookMeta: bookMeta,
+              chapter: chapter,
+              verseStart: verseStart,
+              verseEnd: verseEnd,
+              hasExplicitVerse: hasExplicitVerse,
+              reference: ref,
+            );
+          }
+        }
       }
     }
 
+    // Compact shorthand (`jn316`, `ps23`, `1cor13:4`): no space between the
+    // book and the numbers. Typed references are the last mile of search — an
+    // operator who types `jn316` means John 3:16 and should not have to know
+    // where the space goes. Short aliases are the reason this cannot lean on
+    // normalizeSpokenWords, which only splits 3+ letters from digits.
+    final compact = _parseCompactReference(normalized);
+    if (compact != null) return compact;
+
     final undelimitedMatch = RegExp(
-      r'^(.+?)\s+(\d{2,6})$',
+      r'^(.+?)\s+(\d{3,6})$',
     ).firstMatch(normalized);
     if (undelimitedMatch != null) {
       final bookStr = undelimitedMatch.group(1)?.trim() ?? '';
@@ -404,6 +427,64 @@ class BibleSpeechParser {
     }
 
     return null;
+  }
+
+  /// Resolves the compact shapes matched by [_compactRef]. Returns null when
+  /// the text names no book or the numbers cannot exist in that book.
+  ///
+  /// Chapter/verse split: an explicit `:` always wins; otherwise 1–2 digits
+  /// are a chapter (`ps23` = Psalm 23, matching how the spaced form reads a
+  /// bare number) and 3+ digits are disambiguated with the book's chapter
+  /// count deciding (`jn316` = John 3:16, `rom828` = Romans 8:28).
+  static ParsedReference? _parseCompactReference(String normalized) {
+    final match = _compactRef.firstMatch(normalized.trim());
+    if (match == null) return null;
+
+    final digits = match.group(3)!;
+    final explicitVerse = match.group(4);
+    final rangeEnd = match.group(5);
+    final prefix = match.group(1) ?? '';
+    final letters = match.group(2)!;
+    final bookMeta =
+        findBook('$prefix$letters') ?? findBook('$prefix $letters');
+    if (bookMeta == null) return null;
+
+    int? chapter;
+    var verseStart = 1;
+    int? verseEnd;
+
+    if (explicitVerse != null) {
+      chapter = int.tryParse(digits);
+      verseStart = int.tryParse(explicitVerse) ?? 1;
+      if (rangeEnd != null) verseEnd = int.tryParse(rangeEnd);
+    } else if (digits.length <= 2) {
+      chapter = int.tryParse(digits);
+    } else {
+      final split = disambiguateChapterVerse(bookMeta, digits);
+      if (split == null) return null;
+      chapter = split.chapter;
+      verseStart = split.verseStart;
+    }
+
+    if (chapter == null || chapter < 1 || chapter > bookMeta.chapters) {
+      return null;
+    }
+    if (verseEnd != null && verseEnd < verseStart) return null;
+
+    final hasExplicitVerse = explicitVerse != null || digits.length > 2;
+    final ref = verseEnd != null
+        ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
+        : '${bookMeta.name} $chapter:$verseStart';
+
+    return ParsedReference(
+      book: bookMeta.name,
+      bookMeta: bookMeta,
+      chapter: chapter,
+      verseStart: verseStart,
+      verseEnd: verseEnd,
+      hasExplicitVerse: hasExplicitVerse,
+      reference: ref,
+    );
   }
 
   static List<DetectedCitation> detectBibleReferences(

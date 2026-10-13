@@ -9,10 +9,9 @@ import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 
+import '../../../widgets/shared/media_file_actions.dart';
+import '../../../widgets/shared/media_grid_query.dart';
 import '../../../widgets/shared/schedule_drag_feedback.dart';
-
-/// Filename of a media path, separator-agnostic (Windows \\ and POSIX /).
-String mediaFileName(String path) => path.split(Platform.pathSeparator).last;
 
 /// Grid of saved photos with persistent library support. Tap to project full-screen.
 class MediaPhotosGrid extends StatefulWidget {
@@ -60,43 +59,41 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     if (mounted) setState(() {});
   }
 
-  String _sortBy = 'newest'; // 'newest', 'oldest', 'name'
+  String _sortBy = MediaGridSort.newest;
+  String _filter = MediaGridFilter.all;
   String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
-    var photos = List<String>.from(_mediaEngine.photoList);
+    final photos = queryMediaPaths(
+      paths: List<String>.from(_mediaEngine.photoList),
+      searchQuery: _searchQuery,
+      sortBy: _sortBy,
+      filter: _filter,
+      metaFor: _mediaEngine.metaFor,
+      missingPaths: _mediaEngine.missingPaths,
+    );
     final state = _displaySync.state;
     final colors = context.colors;
-
-    if (_searchQuery.isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
-      photos = photos
-          .where((p) => mediaFileName(p).toLowerCase().contains(q))
-          .toList();
-    }
-
-    if (_sortBy == 'oldest') {
-      photos = photos.reversed.toList();
-    } else if (_sortBy == 'name') {
-      // Decorate–sort–undecorate: the comparator computed lowercased
-      // filenames (2 allocs) on every one of the O(n log n) comparisons.
-      final keys = <String, String>{
-        for (final p in photos) p: mediaFileName(p).toLowerCase(),
-      };
-      photos.sort(
-        (a, b) => keys[a]!.compareTo(keys[b]!),
-      );
-    }
+    final favouriteCount = _mediaEngine.photoList
+        .where(_mediaEngine.isFavourite)
+        .length;
 
     return Column(
       children: [
-        // Search and Sort Control Bar
+        // Search, filter and sort control bar
         MediaGridToolbar(
           controller: _searchController,
           focusNode: widget.searchFocusNode,
           hintText: 'Filter photos by name...',
           sortBy: _sortBy,
+          filter: _filter,
+          availableTags: _mediaEngine.allTags,
+          favouriteCount: favouriteCount,
+          missingCount: _mediaEngine.photoList
+              .where(_mediaEngine.missingPaths.contains)
+              .length,
+          onFilterChanged: (v) => setState(() => _filter = v),
           onSearchChanged: (v) => setState(() => _searchQuery = v),
           onSortChanged: (v) => setState(() => _sortBy = v),
         ),
@@ -104,10 +101,16 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
         Expanded(
           child: photos.isEmpty
-              ? const MediaEmptyState(
-                  icon: Icons.photo_library_outlined,
-                  title: 'No photos in library',
-                  subtitle: 'Click "Add Photo" above to add one',
+              ? MediaEmptyState(
+                  icon: _filter == MediaGridFilter.all
+                      ? Icons.photo_library_outlined
+                      : Icons.filter_alt_off_outlined,
+                  title: _filter == MediaGridFilter.all
+                      ? 'No photos in library'
+                      : 'Nothing matches this filter',
+                  subtitle: _filter == MediaGridFilter.all
+                      ? 'Click "Add Photo" above to add one'
+                      : 'Clear the filter chips above to see the whole library',
                 )
               : GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -149,7 +152,10 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
                       child: _PhotoCardItem(
                         path: path,
                         isLive: isLive,
+                        isMissing: _mediaEngine.missingPaths.contains(path),
+                        isFavourite: _mediaEngine.isFavourite(path),
                         onTap: () => _displaySync.setLivePhoto(path),
+                        onEditTags: () => showMediaTagsModal(context, path),
                         onDelete: () {
                           setState(() {
                             _mediaEngine.removePhoto(path);
@@ -168,14 +174,20 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 class _PhotoCardItem extends StatelessWidget {
   final String path;
   final bool isLive;
+  final bool isMissing;
+  final bool isFavourite;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+  final VoidCallback onEditTags;
 
   const _PhotoCardItem({
     required this.path,
     required this.isLive,
+    required this.isMissing,
+    required this.isFavourite,
     required this.onTap,
     required this.onDelete,
+    required this.onEditTags,
   });
 
   @override
@@ -192,6 +204,8 @@ class _PhotoCardItem extends StatelessWidget {
               border: Border.all(
                 color: isLive
                     ? colors.live
+                    : isMissing
+                    ? colors.roseDanger.withAlpha(150)
                     : isHovered
                     ? colors.border.withAlpha(context.isDark ? 80 : 50)
                     : colors.border.withAlpha(context.isDark ? 30 : 20),
@@ -210,6 +224,8 @@ class _PhotoCardItem extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
+                  if (isMissing)
+                    MediaMissingFileOverlay(path: path, mediaType: 'photo'),
                   // Ambient blurred backdrop so the container always matches the
                   // image tones. Decoded at 200 px — blurred past recognition,
                   // a thumbnail decode is visually identical to the 48 MB
@@ -248,21 +264,49 @@ class _PhotoCardItem extends StatelessWidget {
                     Positioned(
                       top: 6,
                       right: 6,
-                      child: GestureDetector(
-                        onTap: onDelete,
-                        child: Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withAlpha(160),
-                            shape: BoxShape.circle,
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: onEditTags,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(160),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.sell_outlined,
+                                size: 12,
+                                color: Colors.white70,
+                              ),
+                            ),
                           ),
-                          child: Icon(
-                            Icons.close,
-                            size: 12,
-                            color: colors.roseDanger,
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: onDelete,
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withAlpha(160),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.close,
+                                size: 12,
+                                color: colors.roseDanger,
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
+                    ),
+                  // Favourites stay visible without hover: the star is the
+                  // only marker of a file the team relies on.
+                  if (!isLive && (isHovered || isFavourite))
+                    Positioned(
+                      top: 6,
+                      left: 6,
+                      child: MediaFavouriteStar(path: path, size: 20),
                     ),
                 ],
               ),

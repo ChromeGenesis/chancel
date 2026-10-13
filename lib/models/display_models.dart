@@ -19,6 +19,11 @@ class DisplayThemeConfig {
   final String transitionType;
   final int transitionDurationMs; // 0 to 1000 ms
 
+  /// Max lyric rows per song slide before a long section paginates into
+  /// sub-slides ("CHORUS 1/3" …). Persisted with the rest of the theme.
+  /// Defaults to the pagination model's own cap so the two never drift.
+  final int slideLines;
+
   DisplayThemeConfig({
     this.layout = 'fullscreen',
     this.preset = 'midnight',
@@ -29,6 +34,7 @@ class DisplayThemeConfig {
     this.showTranslation = true,
     this.transitionType = 'fade',
     this.transitionDurationMs = 400,
+    this.slideLines = LiveSongSlidePayload.defaultMaxLinesPerSlide,
   });
 
   DisplayFontScale get fontScaleEnum => DisplayFontScale.fromString(fontSize);
@@ -49,6 +55,7 @@ class DisplayThemeConfig {
     bool? showTranslation,
     String? transitionType,
     int? transitionDurationMs,
+    int? slideLines,
     DisplayFontScale? fontScaleEnum,
     DisplayHeaderSize? headerSizeEnum,
     DisplayFontFamily? fontFamilyEnum,
@@ -65,6 +72,7 @@ class DisplayThemeConfig {
       transitionType:
           transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
       transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
+      slideLines: slideLines ?? this.slideLines,
     );
   }
 
@@ -78,6 +86,7 @@ class DisplayThemeConfig {
     'showTranslation': showTranslation,
     'transitionType': transitionType,
     'transitionDurationMs': transitionDurationMs,
+    'slideLines': slideLines,
   };
 
   factory DisplayThemeConfig.fromJson(Map<String, dynamic> json) =>
@@ -91,6 +100,9 @@ class DisplayThemeConfig {
         showTranslation: json['showTranslation'] ?? true,
         transitionType: json['transitionType'] ?? 'fade',
         transitionDurationMs: json['transitionDurationMs'] ?? 400,
+        slideLines:
+            (json['slideLines'] as num?)?.toInt() ??
+            LiveSongSlidePayload.defaultMaxLinesPerSlide,
       );
 }
 
@@ -560,6 +572,25 @@ String formatDurationMs(int ms) {
   return '$min:$sec';
 }
 
+/// Compact "how long ago" label for usage/recency badges: `now`, `12m`, `3h`,
+/// `2d`, `5w`, `1y`.
+///
+/// Returns null for a zero (never-used) or nonsense timestamp so a caller can
+/// hide its badge instead of rendering "56 years ago" for epoch 0. `now` is
+/// injectable so tests do not race the clock.
+String? formatRelativeAge(int epochMs, {DateTime? now}) {
+  if (epochMs <= 0) return null;
+  final delta = (now ?? DateTime.now()).difference(
+    DateTime.fromMillisecondsSinceEpoch(epochMs),
+  );
+  if (delta.inSeconds < 60) return 'now';
+  if (delta.inMinutes < 60) return '${delta.inMinutes}m';
+  if (delta.inHours < 24) return '${delta.inHours}h';
+  if (delta.inDays < 7) return '${delta.inDays}d';
+  if (delta.inDays < 364) return '${(delta.inDays / 7).floor()}w';
+  return '${(delta.inDays / 365).floor()}y';
+}
+
 /// Formats a timestamp as a local HH:mm:ss clock string (SSOT). Used for
 /// citation/transcript timestamps; replaces the fragile
 /// `DateTime.toString().substring(11, 19)` slice.
@@ -569,3 +600,8 @@ String formatClock(DateTime t) {
   final s = t.second.toString().padLeft(2, '0');
   return '$h:$m:$s';
 }
+
+/// Minute-resolution companion to [formatClock] (`HH:mm`) for readouts an
+/// operator reads at a glance — "projected finish 11:20", not "11:20:00".
+/// Trimmed from [formatClock] on purpose: one format string, one source.
+String formatClockHm(DateTime t) => formatClock(t).substring(0, 5);

@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../services/alert_scheduler_service.dart';
 import '../services/bible_engine.dart';
 import '../services/bible_engine_interlinear.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_service.dart';
 import '../services/display_sync.dart';
+import '../services/idle_return_service.dart';
 import '../services/logger.dart';
 import '../services/schedule_tray_service.dart';
 import '../services/settings_service.dart';
+import '../services/sidebar_layout_service.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
@@ -167,6 +170,14 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.addListener(_onSettingsUpdate);
     _displayService.addListener(_onDisplayUpdate);
     _displaySync.addListener(_onDisplayUpdate);
+    // Screen protection: with no operator activity the projector can put the
+    // splash back by itself (off unless the operator turns it on in
+    // Settings → Projector & Screens).
+    unawaited(IdleReturnService.instance.init());
+    IdleReturnService.instance.attach();
+    // Scheduled alerts must survive the Media tab never being opened this
+    // session — the whole point is that nobody has to be at the console.
+    unawaited(AlertSchedulerService.instance.init());
     HardwareKeyboard.instance.addHandler(_handleGlobalKeyEvent);
     _speechController = SpeechCitationController(
       getTranslation: () => _activeTranslation,
@@ -1024,6 +1035,16 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       return true;
     }
 
+    // Ctrl+B folds the workspace sidebar down to the icon rail — the toggle
+    // for operators on a single small desk screen who need the run sheet
+    // wide. The drag handle on the sidebar's edge is the pointer route to
+    // the same state.
+    if (event.logicalKey == LogicalKeyboardKey.keyB &&
+        HardwareKeyboard.instance.isControlPressed) {
+      SidebarLayoutService.instance.toggleCollapsed();
+      return true;
+    }
+
     // Song-library filter shortcuts (only meaningful on the Songs tab):
     // Ctrl+Y artist filter popover, Ctrl+G language filter popover,
     // Ctrl+L clear all filters. Grouped with Ctrl+F as one-letter mnemonics
@@ -1139,14 +1160,17 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           final isCurrentSongLive =
               _displaySync.state.contentType == ContentType.song &&
               activeSlide?.songId == song.id;
-          final slideIndex = isCurrentSongLive
-              ? (activeSlide?.slideIndex ?? 0)
-              : 0;
-          final section =
-              song.sections[slideIndex < song.sections.length ? slideIndex : 0];
-          _displaySync.setLiveSongSlide(
-            LiveSongSlidePayload.fromSection(song, section, slideIndex),
+          // Flat paginated slides: Enter re-fires the live slide, or the
+          // song's first slide when another song is live.
+          final slides = LiveSongSlidePayload.slidesForSong(
+            song,
+            maxLinesPerSlide: _displaySync.state.theme.slideLines,
           );
+          if (slides.isEmpty) return true;
+          final slideIndex = isCurrentSongLive
+              ? (activeSlide?.slideIndex ?? 0).clamp(0, slides.length - 1)
+              : 0;
+          _displaySync.setLiveSongSlide(slides[slideIndex]);
           return true;
         }
       } else if (_activeTab == OperatorWorkspace.scriptures &&

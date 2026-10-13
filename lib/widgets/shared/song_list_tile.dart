@@ -6,10 +6,13 @@ import 'text_style_cache.dart';
 
 import '../../models/models.dart';
 import '../../services/artist_directory.dart';
+import '../../services/display_sync.dart';
 import '../../services/song_search_ranker.dart';
 import '../../services/theme_service.dart';
 
-/// Reusable list tile for Song library items with selection state & slide count pill.
+/// Reusable list tile for Song library items with selection state, a section
+/// count pill, and — when any section paginates into sub-slides — a
+/// continuation-slide badge (total slides + how many sections split).
 class SongListTile extends StatefulWidget {
   final SongItem song;
   final bool isSelected;
@@ -27,6 +30,14 @@ class SongListTile extends StatefulWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
+  /// Optional usage pill ("×12", "2d") shown by the Most Used and Recent
+  /// shelves. Null on the plain All Songs / Custom shelves, where firing
+  /// history is not the sort key and the pill would be noise.
+  final String? usageLabel;
+
+  /// Tooltip for [usageLabel] — the full "fired 12 times · last 3 days ago".
+  final String? usageTooltip;
+
   const SongListTile({
     super.key,
     required this.song,
@@ -38,6 +49,8 @@ class SongListTile extends StatefulWidget {
     this.onFilterArtist,
     this.onEdit,
     this.onDelete,
+    this.usageLabel,
+    this.usageTooltip,
   });
 
   @override
@@ -46,6 +59,45 @@ class SongListTile extends StatefulWidget {
 
 class _SongListTileState extends State<SongListTile> {
   int _lastTapTime = 0;
+
+  // Pagination stats for the multi-part badge. Cached on (song id, Lines Per
+  // Slide, content fingerprint) so the rebuild storm from
+  // selecting/searching never re-paginates the section list of every
+  // visible tile — while a lyric edit still invalidates the badge.
+  String? _statsSongId;
+  int? _statsLines;
+  int? _statsFingerprint;
+  int _totalSlides = 0;
+  int _splitSections = 0;
+
+  void _ensureSlideStats() {
+    final lines = DisplaySyncService.instance.state.theme.slideLines;
+    // O(sections): raw stored line counts per section. Split structure is a
+    // pure function of the expanded runs, so any edit that adds, removes or
+    // re-times a line changes this sum and busts the cache.
+    var fingerprint = widget.song.sections.length;
+    for (final section in widget.song.sections) {
+      fingerprint = fingerprint * 31 + section.lines.length;
+    }
+    if (_statsSongId == widget.song.id &&
+        _statsLines == lines &&
+        _statsFingerprint == fingerprint) {
+      return;
+    }
+    final slides = LiveSongSlidePayload.slidesForSong(
+      widget.song,
+      maxLinesPerSlide: lines,
+    );
+    final split = <int>{};
+    for (final slide in slides) {
+      if (slide.partCount > 1) split.add(slide.sectionIndex);
+    }
+    _statsSongId = widget.song.id;
+    _statsLines = lines;
+    _statsFingerprint = fingerprint;
+    _totalSlides = slides.length;
+    _splitSections = split.length;
+  }
 
   void _handleTap() {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -117,6 +169,8 @@ class _SongListTileState extends State<SongListTile> {
             : Colors.white.withAlpha(190));
 
     final border = widget.isSelected ? colors.goldPrimary : colors.borderSubtle;
+
+    _ensureSlideStats();
 
     final lyricMatch =
         widget.lyricMatch ??
@@ -261,6 +315,92 @@ class _SongListTileState extends State<SongListTile> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                // Usage pill (Most Used / Recent shelves): how many times this
+                // song has been fired live, or how long ago — the reason the
+                // shelf is in that order at all.
+                if (widget.usageLabel != null) ...[
+                  Tooltip(
+                    message: widget.usageTooltip ?? widget.usageLabel!,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withAlpha(isDark ? 38 : 28),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: colors.primary.withAlpha(isDark ? 95 : 80),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 10,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            widget.usageLabel!,
+                            style: OutfitStyle.get(
+                              color: colors.primary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
+                // Continuation-slide indicator: some section of this song
+                // paginates, so the operator sees from the library that there
+                // are extra sheets to fire — and how many slides the song has
+                // in all — before arming it.
+                if (_splitSections > 0) ...[
+                  Tooltip(
+                    message:
+                        '$_splitSections of ${widget.song.sections.length} sections continue on extra slides — $_totalSlides slides in all',
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.goldPrimary.withAlpha(isDark ? 45 : 35),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: colors.goldPrimary.withAlpha(isDark ? 120 : 95),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.view_carousel_outlined,
+                            size: 10,
+                            color: colors.goldPrimary,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '$_totalSlides',
+                            style: OutfitStyle.get(
+                              color: colors.goldPrimary,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                ],
                 // Minimal compact slide badge
                 Container(
                   padding: const EdgeInsets.symmetric(

@@ -116,6 +116,17 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
+        // Lines Per Slide: long sections paginate into sub-slides past
+        // this many lyric rows instead of shrinking to unreadable sizes.
+        // Same picker as Settings → Projector & Screens.
+        LinesPerSlideSelect(
+          label: 'Lines Per Slide',
+          value: state.theme.slideLines,
+          onChanged: (val) =>
+              displaySync.updateTheme(state.theme.copyWith(slideLines: val)),
+        ),
+        const SizedBox(height: 10),
+
         // Slide Transition & Transition Speed (Side-by-Side)
         Row(
           children: [

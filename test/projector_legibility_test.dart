@@ -269,7 +269,8 @@ void main() {
       await tester.pumpAndSettle();
 
       final primary = tester.widget<Text>(find.text('Glory be to God'));
-      final translation = tester.widget<Text>(find.text('All glory'));
+      // Bracketed, so the meaning cannot read as part of the sung line.
+      final translation = tester.widget<Text>(find.text('(All glory)'));
       expect(
         translation.style!.fontSize!,
         greaterThanOrEqualTo(primary.style!.fontSize! * 0.7),

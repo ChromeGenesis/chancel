@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
@@ -74,7 +75,20 @@ class SidebarCueItemTile extends StatelessWidget {
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              onTap: onTap,
+              onTap: () {
+                // Ctrl+click is F7. A plain click must only ever fire the cue:
+                // the tray moving the operator to another workspace by itself
+                // is what makes "click the next cue" unsafe to do blind, so
+                // the reveal stays behind a deliberate modifier. Only the live
+                // cue has a workspace to reveal, which is exactly when
+                // [onReveal] is supplied.
+                if (onReveal != null &&
+                    HardwareKeyboard.instance.isControlPressed) {
+                  onReveal!();
+                  return;
+                }
+                onTap();
+              },
               borderRadius: BorderRadius.circular(8),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 140),
@@ -133,7 +147,7 @@ class SidebarCueItemTile extends StatelessWidget {
                     if (isLive) ...[
                       if (onReveal != null) ...[
                         Tooltip(
-                          message: 'Open in its workspace (F7)',
+                          message: 'Open in its workspace (F7 or Ctrl+click)',
                           child: GestureDetector(
                             onTap: onReveal,
                             child: Padding(

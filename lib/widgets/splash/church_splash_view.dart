@@ -28,6 +28,14 @@ class ChurchSplashView extends StatelessWidget {
   /// editor previews stay static; enable on the projector and monitor.
   final bool animate;
 
+  /// The surface this splash is projected onto, in the splash's own coordinate
+  /// space — the projector window, or the monitor's 720x405 / 1920x1080 stage.
+  ///
+  /// Only the whole-splash travel styles need it (the projector lays this
+  /// widget out inside a FittedBox, i.e. with unbounded constraints, so the
+  /// splash cannot see its own screen). Null falls back to the constraints.
+  final Size? stageSize;
+
   const ChurchSplashView({
     super.key,
     required this.logo,
@@ -38,6 +46,7 @@ class ChurchSplashView extends StatelessWidget {
     this.fullscreenPhoto = false,
     this.zoom = 1.0,
     this.animate = false,
+    this.stageSize,
   });
 
   /// Templates that contain an emblem element (cross / monogram / badge).
@@ -78,6 +87,7 @@ class ChurchSplashView extends StatelessWidget {
       view = SplashAmbientAnimation(
         style: _motionStyle,
         intensity: _motionIntensity,
+        stageSize: stageSize,
         child: view,
       );
     }

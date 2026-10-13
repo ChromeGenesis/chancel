@@ -21,9 +21,20 @@ class SettingsService extends ChangeNotifier {
   static const String _keyCorrectionModel = 'rhema_correction_model';
   static const String _keyCorrectionEnabled = 'rhema_correction_enabled';
   static const String _keyHypothesisThreshold = 'rhema_hypothesis_threshold';
+  static const String _keyMicDeviceId = 'rhema_mic_device_id';
+  static const String _keyMicDeviceLabel = 'rhema_mic_device_label';
+  static const String _keyMicGain = 'rhema_mic_gain';
 
   /// Recommended default — balances sensitivity vs. false-positive rate.
   static const double defaultHypothesisThreshold = 0.85;
+
+  /// Software input gain (a multiplier on the captured PCM before it goes to
+  /// Deepgram). 1.0 is untouched; the band stops well short of the point where
+  /// a loud preacher would clip, because clipping costs more accuracy than a
+  /// quiet desk mic.
+  static const double defaultMicGain = 1.0;
+  static const double minMicGain = 0.5;
+  static const double maxMicGain = 4.0;
 
   bool _isLoaded = false;
   bool get isLoaded => _isLoaded;
@@ -38,6 +49,9 @@ class SettingsService extends ChangeNotifier {
   String _correctionModel = TranscriptCorrector.defaultModel;
   bool _correctionEnabled = false;
   double _hypothesisThreshold = defaultHypothesisThreshold;
+  String _micDeviceId = '';
+  String _micDeviceLabel = '';
+  double _micGain = defaultMicGain;
 
   SettingsService._();
 
@@ -54,6 +68,16 @@ class SettingsService extends ChangeNotifier {
   /// Confidence threshold (0.0–1.0) above which HypothesisTracker auto-pushes
   /// a verse. Recommended value: [defaultHypothesisThreshold] (0.85).
   double get hypothesisThreshold => _hypothesisThreshold;
+
+  /// Chosen microphone id ('' = system default).
+  String get micDeviceId => _micDeviceId;
+
+  /// Human label for [micDeviceId], kept so the picker can show the saved
+  /// choice before the device list has been enumerated.
+  String get micDeviceLabel => _micDeviceLabel;
+
+  /// Software input gain, clamped to [minMicGain]–[maxMicGain].
+  double get micGain => _micGain;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -82,6 +106,11 @@ class SettingsService extends ChangeNotifier {
       _hypothesisThreshold =
           prefs.getDouble(_keyHypothesisThreshold) ??
           defaultHypothesisThreshold;
+      _micDeviceId = prefs.getString(_keyMicDeviceId) ?? '';
+      _micDeviceLabel = prefs.getString(_keyMicDeviceLabel) ?? '';
+      _micGain = normalizeMicGain(
+        prefs.getDouble(_keyMicGain) ?? defaultMicGain,
+      );
 
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
@@ -118,6 +147,31 @@ class SettingsService extends ChangeNotifier {
     _hypothesisThreshold = clamped;
     notifyListeners();
     unawaited(_saveDouble(_keyHypothesisThreshold, clamped));
+  }
+
+  /// Clamps an arbitrary value into the supported gain band.
+  static double normalizeMicGain(double value) {
+    if (value.isNaN) return defaultMicGain;
+    return value.clamp(minMicGain, maxMicGain);
+  }
+
+  /// Updates the chosen microphone and persists immediately.
+  void setMicDevice({required String id, required String label}) {
+    if (_micDeviceId == id && _micDeviceLabel == label) return;
+    _micDeviceId = id;
+    _micDeviceLabel = label;
+    notifyListeners();
+    unawaited(_saveString(_keyMicDeviceId, id));
+    unawaited(_saveString(_keyMicDeviceLabel, label));
+  }
+
+  /// Updates the input gain and persists immediately.
+  set micGain(double value) {
+    final clamped = normalizeMicGain(value);
+    if (_micGain == clamped) return;
+    _micGain = clamped;
+    notifyListeners();
+    unawaited(_saveDouble(_keyMicGain, clamped));
   }
 
   /// Updates Transcript Correction enabled status and persists immediately.

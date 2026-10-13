@@ -163,6 +163,18 @@ class SongEngine {
   List<SongItem> get customSongs => _customSongs;
   bool get isLoaded => _isLoaded;
 
+  /// Live usage tally per song id (times fired + epoch ms of the last firing),
+  /// as mirrored from the `song_usage` table. The library's Most Used and
+  /// Recent shelves read this; nothing else should.
+  Map<String, ({int count, int lastUsed})> get usageCounts =>
+      Map.unmodifiable(_usageCounts);
+
+  /// Times [songId] has been fired live (0 when never used).
+  int usageCountFor(String songId) => _usageCounts[songId]?.count ?? 0;
+
+  /// Epoch milliseconds of the last live firing (0 when never used).
+  int lastUsedAtFor(String songId) => _usageCounts[songId]?.lastUsed ?? 0;
+
   /// User-visible library notice (null = none). Set when the song library
   /// self-heals from a corrupt copy or ends up degraded, so the silent
   /// fallbacks below can never strand the UI on a partial library again.
@@ -1054,6 +1066,38 @@ class SongEngine {
     // Single SSOT write (worship_songs.db above); one-song delta to worker.
     SongSearchWorker.upsertCustomSong(updated);
     return updated;
+  }
+
+  /// Merges duplicate custom songs into [keepId], deleting the others.
+  ///
+  /// Firing history is summed onto the keeper: the merged card has genuinely
+  /// been used as often as all of them, and dropping the count would demote
+  /// the song on the Most Used shelf right after the operator cleaned it up.
+  /// Returns the number of rows removed.
+  int mergeCustomSongs(String keepId, Iterable<String> dropIds) {
+    final drops = dropIds.where((id) => id != keepId).toList();
+    if (drops.isEmpty || getSongById(keepId) == null) return 0;
+
+    var transferred = 0;
+    var lastUsed = _usageCounts[keepId]?.lastUsed ?? 0;
+    for (final id in drops) {
+      final usage = _usageCounts[id];
+      if (usage != null) {
+        transferred += usage.count;
+        if (usage.lastUsed > lastUsed) lastUsed = usage.lastUsed;
+        _usageCounts.remove(id);
+      }
+      deleteCustomSong(id);
+    }
+
+    if (transferred > 0) {
+      _usageCounts[keepId] = (
+        count: (_usageCounts[keepId]?.count ?? 0) + transferred,
+        lastUsed: lastUsed,
+      );
+    }
+    SongSearchWorker.mergeUsage(keepId: keepId, dropIds: drops);
+    return drops.length;
   }
 
   void deleteCustomSong(String songId) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
+import '../../services/display_sync.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 
@@ -163,16 +164,23 @@ class SongSlidePreviewGrid extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
 
+    // Paginate exactly like the projector: long sections preview as the
+    // sub-slides they will actually broadcast as.
+    final slides = LiveSongSlidePayload.slidesForSong(
+      SongItem(id: '', title: title, artist: '', sections: sections),
+      maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
+    ).where((s) => s.lines.isNotEmpty).toList();
+
     return ListView.separated(
-      itemCount: sections.length,
+      itemCount: slides.length,
       separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (ctx, idx) {
-        final section = sections[idx];
-        final renderedLines = section.renderedLines;
+        final slide = slides[idx];
+        final renderedLines = slide.lines;
         if (renderedLines.isEmpty) return const SizedBox.shrink();
 
-        final isChorus = section.name.toLowerCase().contains('chorus');
-        final isBridge = section.name.toLowerCase().contains('bridge');
+        final isChorus = slide.sectionName.toLowerCase().contains('chorus');
+        final isBridge = slide.sectionName.toLowerCase().contains('bridge');
 
         final accent = isChorus
             ? colors.goldPrimary
@@ -203,7 +211,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
-                      section.name.toUpperCase(),
+                      slide.displaySectionName.toUpperCase(),
                       style: OutfitStyle.get(
                         fontSize: 9.5,
                         fontWeight: FontWeight.w800,
@@ -213,7 +221,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Slide ${idx + 1} of ${sections.length}',
+                    'Slide ${idx + 1} of ${slides.length}',
                     style: FiraCodeStyle.get(
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
@@ -259,7 +267,10 @@ class SongSlidePreviewGrid extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.only(top: 1.5),
                           child: Text(
-                            parsed.translation!,
+                            // Parenthesised gloss, matching the projector's
+                            // SongLyricLines treatment — this grid's promise
+                            // is "what you see is what goes on the wall".
+                            '(${parsed.translation!})',
                             style: OutfitStyle.get(
                               fontSize: 10.5,
                               fontWeight: FontWeight.w600,

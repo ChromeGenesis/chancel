@@ -24,7 +24,10 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
   final SplashTemplateStore _store = SplashTemplateStore.instance;
   final FocusNode _focusNode = FocusNode();
 
-  static const int _columns = 4;
+  /// Cards per row. Settled during build from the deck's width (see the
+  /// LayoutBuilder below) so arrow-key grid navigation moves by the same row
+  /// length the operator can see, instead of a hardcoded 4.
+  int _columns = 4;
   int _focusedIndex = 0;
 
   @override
@@ -218,50 +221,63 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
       child: Focus(
         focusNode: _focusNode,
         onKeyEvent: _handleKey,
-        child: GridView.builder(
-          padding: const EdgeInsets.only(bottom: 72),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: _columns,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.38,
-          ),
-          itemCount: templates.length,
-          itemBuilder: (ctx, idx) {
-            final tpl = templates[idx];
-            final isSelected = state.churchSplash.id == tpl.id;
-            final isBuiltIn = tpl.id.startsWith('tpl-');
-            final isFocused = _focusNode.hasFocus && idx == clampedFocus;
-            final card = SplashTemplateCard(
-              isSelected: isSelected,
-              isLive: isSelected && isSplashLive,
-              isFocused: isFocused,
-              preview: ChurchSplashView(
-                logo: tpl,
-                fontFamily: state.theme.fontFamily,
-                nameFontSize: 14.5,
-                taglineFontSize: 6.0,
-                emblemSize: 30,
-              ),
-              onTap: () {
-                _focusNode.requestFocus();
-                setState(() => _focusedIndex = idx);
-                _apply(tpl);
-              },
-              onEdit: () => _edit(tpl),
-              onDelete: isBuiltIn ? null : () => _delete(tpl),
-            );
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Each card has to hold a legible preview, so the grid gives up
+            // columns rather than shrinking them: four on a wide deck, fewer
+            // as it narrows.
+            _columns = (constraints.maxWidth / 240).floor().clamp(2, 4);
 
-            return Draggable<ChurchSplashInfo>(
-              data: tpl,
-              dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
-              feedback: ScheduleDragFeedback(
-                icon: Icons.flare_outlined,
-                title: tpl.name.isNotEmpty ? tpl.name : 'Church Splash',
-                color: const Color(0xFFF97316),
+            return GridView.builder(
+              padding: const EdgeInsets.only(bottom: 72),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: _columns,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.18,
               ),
-              childWhenDragging: Opacity(opacity: 0.4, child: card),
-              child: card,
+              itemCount: templates.length,
+              itemBuilder: (ctx, idx) {
+                final tpl = templates[idx];
+                final isSelected = state.churchSplash.id == tpl.id;
+                final isBuiltIn = tpl.id.startsWith('tpl-');
+                final isFocused = _focusNode.hasFocus && idx == clampedFocus;
+                final styleLabel = splashTemplateById(tpl.template).label;
+                final card = SplashTemplateCard(
+                  title: tpl.name.isNotEmpty ? tpl.name : styleLabel,
+                  styleLabel: styleLabel,
+                  isBuiltIn: isBuiltIn,
+                  isSelected: isSelected,
+                  isLive: isSelected && isSplashLive,
+                  isFocused: isFocused,
+                  preview: ChurchSplashView(
+                    logo: tpl,
+                    fontFamily: state.theme.fontFamily,
+                    nameFontSize: 14.5,
+                    taglineFontSize: 6.0,
+                    emblemSize: 30,
+                  ),
+                  onTap: () {
+                    _focusNode.requestFocus();
+                    setState(() => _focusedIndex = idx);
+                    _apply(tpl);
+                  },
+                  onEdit: () => _edit(tpl),
+                  onDelete: isBuiltIn ? null : () => _delete(tpl),
+                );
+
+                return Draggable<ChurchSplashInfo>(
+                  data: tpl,
+                  dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
+                  feedback: ScheduleDragFeedback(
+                    icon: Icons.flare_outlined,
+                    title: tpl.name.isNotEmpty ? tpl.name : 'Church Splash',
+                    color: const Color(0xFFF97316),
+                  ),
+                  childWhenDragging: Opacity(opacity: 0.4, child: card),
+                  child: card,
+                );
+              },
             );
           },
         ),

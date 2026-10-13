@@ -19,12 +19,19 @@ class AlertPresetCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onEdit;
 
+  /// Optional "schedule this alert for later" action, and whether one of this
+  /// preset's schedules is already pending.
+  final VoidCallback? onSchedule;
+  final bool isScheduled;
+
   const AlertPresetCard({
     super.key,
     required this.preset,
     required this.isCurrent,
     required this.onTap,
     required this.onEdit,
+    this.onSchedule,
+    this.isScheduled = false,
   });
 
   @override
@@ -77,7 +84,12 @@ class AlertPresetCard extends StatelessWidget {
           ),
 
           // ── Bottom Action Row ───────────────────────────────────
-          PresetCardFooter(accentColor: accentColor, onEdit: onEdit),
+          PresetCardFooter(
+            accentColor: accentColor,
+            onEdit: onEdit,
+            onSchedule: onSchedule,
+            isScheduled: isScheduled,
+          ),
         ],
       ),
     );

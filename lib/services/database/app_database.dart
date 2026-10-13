@@ -193,6 +193,19 @@ class AppDatabase {
       );
     ''');
 
+    // Operator metadata per imported file: favourite, tags, firing history.
+    // Kept beside media_file_paths rather than inside it so the path list
+    // stays a pure, cheap rewrite (it is rewritten whole on every add).
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS media_file_meta (
+        path TEXT PRIMARY KEY,
+        is_favourite INTEGER NOT NULL DEFAULT 0,
+        tags TEXT NOT NULL DEFAULT '',
+        use_count INTEGER NOT NULL DEFAULT 0,
+        last_used_at INTEGER NOT NULL DEFAULT 0
+      );
+    ''');
+
     // 4. Church Identity & Logo Templates
     _createSplashTemplateTable();
     _createCountdownTemplateTable();
@@ -378,6 +391,96 @@ class AppDatabase {
     } catch (e) {
       Logger.error('AppDatabase.getMediaFilePaths error: $e');
       return [];
+    }
+  }
+
+  /// All per-file metadata rows, keyed by path.
+  Map<String, MediaFileMeta> getAllMediaFileMeta() {
+    if (_db == null) return {};
+    try {
+      final rows = _db!.select(
+        'SELECT path, is_favourite, tags, use_count, last_used_at '
+        'FROM media_file_meta;',
+      );
+      return {
+        for (final row in rows)
+          row['path'] as String: MediaFileMeta(
+            path: row['path'] as String,
+            isFavourite: (row['is_favourite'] as int? ?? 0) != 0,
+            tags: normalizeMediaTags(
+              (row['tags'] as String? ?? '').split(','),
+            ),
+            useCount: row['use_count'] as int? ?? 0,
+            lastUsedAt: row['last_used_at'] as int? ?? 0,
+          ),
+      };
+    } catch (e) {
+      Logger.error('AppDatabase.getAllMediaFileMeta error: $e');
+      return {};
+    }
+  }
+
+  void saveMediaFileMeta(MediaFileMeta meta) {
+    if (_db == null) return;
+    try {
+      _db!.execute(
+        'INSERT OR REPLACE INTO media_file_meta '
+        '(path, is_favourite, tags, use_count, last_used_at) VALUES (?, ?, ?, ?, ?);',
+        [
+          meta.path,
+          meta.isFavourite ? 1 : 0,
+          meta.tags.join(','),
+          meta.useCount,
+          meta.lastUsedAt,
+        ],
+      );
+    } catch (e) {
+      Logger.error('AppDatabase.saveMediaFileMeta error: $e');
+    }
+  }
+
+  void deleteMediaFileMeta(String path) {
+    if (_db == null) return;
+    try {
+      _db!.execute('DELETE FROM media_file_meta WHERE path = ?;', [path]);
+    } catch (e) {
+      Logger.error('AppDatabase.deleteMediaFileMeta error: $e');
+    }
+  }
+
+  /// Moves a library entry (and its metadata) to a new path.
+  ///
+  /// Used by relink: the file was renamed or moved on disk, so the row that
+  /// used to point at it must follow, or the library keeps a dead card and
+  /// loses the favourite/tags/history that were attached to it.
+  void relinkMediaFilePath({
+    required String oldPath,
+    required String newPath,
+    required String mediaType,
+  }) {
+    if (_db == null || oldPath == newPath) return;
+    _db!.execute('BEGIN TRANSACTION;');
+    try {
+      // Relinking onto a path the library already holds replaces that entry
+      // rather than blowing up on the primary key — the operator is telling
+      // us these are the same file.
+      _db!.execute(
+        'DELETE FROM media_file_paths WHERE path = ? AND media_type = ?;',
+        [newPath, mediaType],
+      );
+      _db!.execute('DELETE FROM media_file_meta WHERE path = ?;', [newPath]);
+      _db!.execute(
+        'UPDATE media_file_paths SET path = ? WHERE path = ? AND media_type = ?;',
+        [newPath, oldPath, mediaType],
+      );
+      _db!.execute('UPDATE media_file_meta SET path = ? WHERE path = ?;', [
+        newPath,
+        oldPath,
+      ]);
+      _db!.execute('COMMIT;');
+    } catch (e) {
+      _db!.execute('ROLLBACK;');
+      Logger.error('AppDatabase.relinkMediaFilePath error: $e');
     }
   }
 

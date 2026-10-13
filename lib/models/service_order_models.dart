@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'display_models.dart';
+
 /// Categories of service cues in the Order of Service run-sheet.
 enum ServiceCueType {
   song,
@@ -188,6 +190,15 @@ class ServicePlan {
   int get completedCount =>
       items.fold(0, (count, i) => i.isCompleted ? count + 1 : count);
 
+  /// Planned minutes still ahead: the sum of every cue not yet ticked off.
+  ///
+  /// Drives the run-sheet's projected finishing time — ticking a cue off must
+  /// shorten the estimate immediately, which is the whole point of showing it.
+  int get remainingDurationMinutes => items.fold(
+    0,
+    (sum, item) => item.isCompleted ? sum : sum + item.durationMinutes,
+  );
+
   ServicePlan copyWith({
     String? id,
     String? title,
@@ -235,6 +246,15 @@ class ServicePlan {
     createdAtEpochMs: json['createdAtEpochMs'] ?? 0,
     updatedAtEpochMs: json['updatedAtEpochMs'] ?? 0,
   );
+}
+
+/// `HH:mm` of the projected finish: [from] plus [remainingMinutes].
+///
+/// The remaining minutes are the caller's business (see
+/// [ServicePlan.remainingDurationMinutes]) because the estimate follows the
+/// run-sheet, not the wall clock.
+String formatProjectedFinish(DateTime from, int remainingMinutes) {
+  return formatClockHm(from.add(Duration(minutes: remainingMinutes)));
 }
 
 /// Represents a reusable template/preset stored in SQLite for pickers (stage cues, alerts, countdowns, branding).

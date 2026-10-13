@@ -5,6 +5,7 @@ import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
 import '../../../services/video_thumbnail_manager.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/shared/media_file_actions.dart';
 
 /// Individual video item card in the operator media library with preview & controls.
 class VideoCardItem extends StatelessWidget {
@@ -14,6 +15,11 @@ class VideoCardItem extends StatelessWidget {
   final String? thumbPath;
   final bool isLive;
   final bool isPlaying;
+
+  /// File is gone from disk: the card offers relink/remove instead of
+  /// transport controls it cannot honour.
+  final bool isMissing;
+  final bool isFavourite;
   final int posMs;
   final int durMs;
   final int probedDurMs;
@@ -23,6 +29,7 @@ class VideoCardItem extends StatelessWidget {
   final VoidCallback onRestart;
   final VoidCallback onStop;
   final VoidCallback onDelete;
+  final VoidCallback? onEditTags;
 
   const VideoCardItem({
     super.key,
@@ -40,6 +47,9 @@ class VideoCardItem extends StatelessWidget {
     required this.onRestart,
     required this.onStop,
     required this.onDelete,
+    this.isMissing = false,
+    this.isFavourite = false,
+    this.onEditTags,
     this.probedDurMs = 0,
   });
 
@@ -89,6 +99,8 @@ class VideoCardItem extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
+                  if (isMissing)
+                    MediaMissingFileOverlay(path: path, mediaType: 'video'),
                   // 1. Background Thumbnail Image (Ambient blur backdrop + uncropped contain foreground)
                   if (hasThumb) ...[
                     // Ambient backdrop
@@ -193,6 +205,23 @@ class VideoCardItem extends StatelessWidget {
                           ),
                         ] else if (isHovered) ...[
                           const SizedBox(width: 4),
+                          if (onEditTags != null)
+                            GestureDetector(
+                              onTap: onEditTags,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withAlpha(180),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.sell_outlined,
+                                  size: 11,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 4),
                           GestureDetector(
                             onTap: onDelete,
                             child: Container(
@@ -208,6 +237,10 @@ class VideoCardItem extends StatelessWidget {
                               ),
                             ),
                           ),
+                        ],
+                        if (!isLive && (isHovered || isFavourite)) ...[
+                          const SizedBox(width: 4),
+                          MediaFavouriteStar(path: path, size: 20),
                         ],
                       ],
                     ),

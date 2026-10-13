@@ -520,9 +520,15 @@ class CuePreviewPane extends StatelessWidget {
     void triggerSlide() {
       // fromSection: SSOT factory — the inline payload here used to count
       // lyric LINES in totalSlides, so the projector pager (1/28) disagreed
-      // with every other path (1/3) for the same song.
+      // with every other path (1/3) for the same song. It now projects the
+      // section's first sub-slide with flat slide numbering.
       displaySync.setLiveSongSlide(
-        LiveSongSlidePayload.fromSection(song, section, sectionIndex),
+        LiveSongSlidePayload.fromSection(
+          song,
+          section,
+          sectionIndex,
+          maxLinesPerSlide: displaySync.state.theme.slideLines,
+        ),
       );
     }
 

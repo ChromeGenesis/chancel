@@ -1,11 +1,13 @@
 ﻿import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
+import '../../../services/alert_scheduler_service.dart';
 import '../../../services/alert_templates.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/alert_editor_modal.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/shared/alert_schedule_sheet.dart';
 import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'alert_preset_card.dart';
 import 'live_alert_transport_strip.dart';
@@ -23,6 +25,7 @@ class MediaAlertsDeck extends StatefulWidget {
 class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
   final DisplaySyncService _displaySync = DisplaySyncService.instance;
   final AlertTemplateStore _store = AlertTemplateStore.instance;
+  final AlertSchedulerService _scheduler = AlertSchedulerService.instance;
   final TextEditingController _quickTextController = TextEditingController();
   String _quickCategory = 'Notice';
   String _quickIcon = 'campaign';
@@ -34,6 +37,8 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     super.initState();
     _displaySync.addListener(_onSyncChange);
     _store.addListener(_onStoreChanged);
+    _scheduler.addListener(_onStoreChanged);
+    _scheduler.init();
   }
 
   void _onSyncChange() {
@@ -48,8 +53,25 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
   void dispose() {
     _displaySync.removeListener(_onSyncChange);
     _store.removeListener(_onStoreChanged);
+    _scheduler.removeListener(_onStoreChanged);
     _quickTextController.dispose();
     super.dispose();
+  }
+
+  /// Files an alert to go live on its own later.
+  Future<void> _scheduleAlert(AlertItem alert) async {
+    final scheduled = await AlertScheduleSheet.show(context, alert: alert);
+    if (scheduled == null || !mounted) return;
+    final when = scheduled.fireAt;
+    final time =
+        '${when.hour.toString().padLeft(2, '0')}:'
+        '${when.minute.toString().padLeft(2, '0')}';
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: 'Alert Scheduled',
+      message: '"${alert.text}" goes live at $time.',
+    );
   }
 
   void _broadcastAlert(AlertItem alert) {
@@ -299,9 +321,11 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
               ],
             ),
           ),
+          // Schedules waiting to fire: what is coming, when, and a way out.
+          const ScheduledAlertsStrip(),
           const SizedBox(height: 16),
 
-          // â”€â”€ 3. Preset Library Section Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          // ── 3. Preset Library Section Header ──────────────────────────
           const SectionLabel('CHURCH ALERT & NOTICE PRESETS'),
           const SizedBox(height: 10),
 
@@ -325,6 +349,10 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                 isCurrent: isCurrent,
                 onTap: () => _broadcastAlert(preset),
                 onEdit: () => _openAlertEditor(initial: preset),
+                onSchedule: () => _scheduleAlert(preset),
+                isScheduled: _scheduler.pending.any(
+                  (s) => s.alert.text == preset.text,
+                ),
               );
 
               return Draggable<AlertItem>(

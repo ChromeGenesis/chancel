@@ -10,6 +10,7 @@ import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/songs/artist_filter_popover.dart';
 import '../../../widgets/songs/new_song_modal.dart';
+import '../../../widgets/songs/song_duplicates_modal.dart';
 import 'song_sections_pane.dart';
 
 class SongsView extends StatefulWidget {
@@ -51,9 +52,71 @@ class SongsViewState extends State<SongsView> {
     DisplaySyncService.instance,
   );
 
-  String _selectedFilter = 'all'; // 'all' | 'custom'
+  // 'all' | 'custom' | 'mostUsed' | 'recent'
+  String _selectedFilter = 'all';
   List<SongItem> _filteredSongs = [];
   int _filterSeq = 0;
+
+  /// True for the two usage-driven shelves, which order the library by what
+  /// the team actually sings instead of alphabetically. A text search on
+  /// these shelves still ranks by relevance — see [_filterSongs].
+  bool get _isUsageShelf =>
+      _selectedFilter == 'mostUsed' || _selectedFilter == 'recent';
+
+  /// Library rows for the active shelf, before any search query.
+  List<SongItem> _shelfSongs() {
+    final base = _selectedFilter == 'custom'
+        ? _songEngine.customSongs
+        : _songEngine.songs;
+    final filtered = _applyArtistFilter(base);
+    if (!_isUsageShelf) return filtered;
+    return _orderByUsage(filtered, byRecency: _selectedFilter == 'recent');
+  }
+
+  /// Usage ordering for the Most Used / Recent shelves.
+  ///
+  /// Most Used keeps never-fired songs at the tail in library order, so the
+  /// shelf is still a browseable library after the familiar head. Recent
+  /// drops them: "what have we sung lately" is only ever the fired set.
+  List<SongItem> _orderByUsage(
+    List<SongItem> songs, {
+    required bool byRecency,
+  }) {
+    int stamp(SongItem s) => byRecency
+        ? _songEngine.lastUsedAtFor(s.id)
+        : _songEngine.usageCountFor(s.id);
+
+    final used = <SongItem>[];
+    final unused = <SongItem>[];
+    for (final s in songs) {
+      (stamp(s) > 0 ? used : unused).add(s);
+    }
+    used.sort((a, b) => stamp(b).compareTo(stamp(a)));
+    return byRecency ? used : [...used, ...unused];
+  }
+
+  /// Pill text for a row on a usage shelf: fire count on Most Used, how long
+  /// ago on Recent. Null on rows with no history (or the plain shelves), so
+  /// the tile hides the pill rather than printing "×0".
+  String? _usageLabelFor(SongItem song) {
+    if (_selectedFilter == 'mostUsed') {
+      final count = _songEngine.usageCountFor(song.id);
+      return count == 0 ? null : '×$count';
+    }
+    if (_selectedFilter == 'recent') {
+      return formatRelativeAge(_songEngine.lastUsedAtFor(song.id));
+    }
+    return null;
+  }
+
+  /// Tooltip for the usage pill — the full story behind the short label.
+  String? _usageTooltipFor(SongItem song) {
+    final count = _songEngine.usageCountFor(song.id);
+    if (count == 0) return null;
+    final age = formatRelativeAge(_songEngine.lastUsedAtFor(song.id));
+    final times = count == 1 ? 'Fired once' : 'Fired $count times';
+    return age == null ? times : '$times · last $age';
+  }
 
   // --- Artist filter state (see artist-filter plan) ---
   /// Folded artist match keys currently active as filters.
@@ -218,9 +281,7 @@ class SongsViewState extends State<SongsView> {
   @override
   void initState() {
     super.initState();
-    _filteredSongs = _selectedFilter == 'custom'
-        ? _applyArtistFilter(_songEngine.customSongs)
-        : _applyArtistFilter(_songEngine.songs);
+    _filteredSongs = _shelfSongs();
 
     if (!_songEngine.isLoaded) {
       _songEngine.loadSongsAsync().then((_) {
@@ -322,9 +383,7 @@ class SongsViewState extends State<SongsView> {
         _tileKeys.clear();
         _lyricMatches.clear();
         _suggestedArtist = null;
-        _filteredSongs = _selectedFilter == 'custom'
-            ? _applyArtistFilter(_songEngine.customSongs)
-            : _applyArtistFilter(_songEngine.songs);
+        _filteredSongs = _shelfSongs();
       });
       return;
     }
@@ -333,7 +392,10 @@ class SongsViewState extends State<SongsView> {
     _songEngine
         .searchSongsAsync(
           query,
-          filter: _selectedFilter,
+          // The usage shelves search the whole library: while the operator is
+          // typing, relevance outranks firing history, and narrowing to the
+          // fired set would hide the song they are looking for.
+          filter: _selectedFilter == 'custom' ? 'custom' : 'all',
           artistKeys: Set.of(_activeArtistKeys),
           languageKeys: Set.of(_activeLanguageKeys),
         )
@@ -490,6 +552,16 @@ class SongsViewState extends State<SongsView> {
       );
     }
 
+    // Recent with nothing fired yet is not an empty library — say so, or the
+    // shelf reads as "your songs are gone".
+    if (_selectedFilter == 'recent') {
+      return const MediaEmptyState(
+        icon: Icons.history_rounded,
+        title: 'Nothing Fired Yet',
+        subtitle: 'Songs land here the moment they go live',
+      );
+    }
+
     if (isCustomTab) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -614,10 +686,20 @@ class SongsViewState extends State<SongsView> {
         (lyricMatch != null && lyricMatch.sectionIndex < song.sections.length)
         ? lyricMatch.sectionIndex
         : 0;
-    final targetSection = song.sections[targetIndex];
+
+    // Project the first sub-slide of the matched section: a long section
+    // paginates, so section != slide.
+    final slides = LiveSongSlidePayload.slidesForSong(
+      song,
+      maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
+    );
+    if (slides.isEmpty) return;
+    final firstInSection = slides.indexWhere(
+      (s) => s.sectionIndex == targetIndex,
+    );
 
     DisplaySyncService.instance.setLiveSongSlide(
-      LiveSongSlidePayload.fromSection(song, targetSection, targetIndex),
+      firstInSection == -1 ? slides.first : slides[firstInSection],
     );
   }
 
@@ -744,12 +826,38 @@ class SongsViewState extends State<SongsView> {
                           );
                         },
                       ),
+                      const SizedBox(width: 6),
+                      // Duplicate review: hand-typed songs accumulate copies,
+                      // and a library that lists one hymn three times is a
+                      // service-time coin flip over which card to fire.
+                      Tooltip(
+                        message: 'Review duplicate songs',
+                        child: GlassIconButton(
+                          // Overlapping twins, not a copy glyph: this button
+                          // reviews songs that exist twice, it copies nothing.
+                          icon: Icons.filter_none,
+                          size: 34,
+                          iconSize: 16,
+                          onPressed: () => SongDuplicatesModal.show(
+                            context,
+                            onMerged: () {
+                              widget.onSongAdded();
+                              _filterSongs();
+                            },
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
 
-                  // Filter Tabs (All vs Custom)
-                  Row(
+                  // Filter Tabs (All / Custom / Most Used / Recent). A Wrap,
+                  // not a Row: four chips overflow the list column on a
+                  // narrow (or collapsed) sidebar and would paint the yellow
+                  // overflow stripes over the library.
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
                     children: [
                       GlassChip(
                         label: 'All Songs (${_songEngine.songs.length})',
@@ -759,13 +867,33 @@ class SongsViewState extends State<SongsView> {
                           _filterSongs();
                         },
                       ),
-                      const SizedBox(width: 6),
                       GlassChip(
                         label: 'Custom (${_songEngine.customSongs.length})',
                         icon: const Icon(Icons.star, size: 12),
                         isSelected: _selectedFilter == 'custom',
                         onTap: () {
                           setState(() => _selectedFilter = 'custom');
+                          _filterSongs();
+                        },
+                      ),
+                      GlassChip(
+                        label: 'Most Used',
+                        icon: const Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 12,
+                        ),
+                        isSelected: _selectedFilter == 'mostUsed',
+                        onTap: () {
+                          setState(() => _selectedFilter = 'mostUsed');
+                          _filterSongs();
+                        },
+                      ),
+                      GlassChip(
+                        label: 'Recent',
+                        icon: const Icon(Icons.history_rounded, size: 12),
+                        isSelected: _selectedFilter == 'recent',
+                        onTap: () {
+                          setState(() => _selectedFilter = 'recent');
                           _filterSongs();
                         },
                       ),
@@ -829,6 +957,8 @@ class SongsViewState extends State<SongsView> {
                                 onDelete: isCustom
                                     ? () => _confirmDeleteSong(song)
                                     : null,
+                                usageLabel: _usageLabelFor(song),
+                                usageTooltip: _usageTooltipFor(song),
                               );
                             },
                           ),
@@ -998,9 +1128,10 @@ class _ArtistChip extends StatelessWidget {
 }
 
 /// ChangeNotifier that forwards only the DisplaySyncService notifications
-/// that change what SongsView renders — the live content type or the active
-/// song slide (songId / slideIndex). Everything else (video progress ticks,
-/// transport flags, theme payloads) is swallowed.
+/// that change what SongsView renders — the live content type, the active
+/// song slide (songId / slideIndex) or the Lines Per Slide cap its tiles'
+/// multi-part badges are computed from. Everything else (video progress
+/// ticks, transport flags, unrelated theme payloads) is swallowed.
 class _SongLiveSelector extends ChangeNotifier {
   final DisplaySyncService _sync;
   String _signature = '';
@@ -1013,7 +1144,7 @@ class _SongLiveSelector extends ChangeNotifier {
     final state = _sync.state;
     final slide = state.activeSongSlide;
     final signature =
-        '${state.contentType.name}|${state.isLive}|${slide?.songId}|${slide?.slideIndex}';
+        '${state.contentType.name}|${state.isLive}|${slide?.songId}|${slide?.slideIndex}|${state.theme.slideLines}';
     if (signature != _signature) {
       _signature = signature;
       notifyListeners();

@@ -16,6 +16,9 @@ class ServiceInspectorPane extends StatefulWidget {
   final ValueChanged<String> onUpdateNotes;
   final ValueChanged<ServiceCueItem>? onUpdateCue;
 
+  /// Copies the selected cue in below itself (Ctrl+D in the run-sheet).
+  final VoidCallback? onDuplicate;
+
   const ServiceInspectorPane({
     super.key,
     required this.cue,
@@ -27,6 +30,7 @@ class ServiceInspectorPane extends StatefulWidget {
     required this.onNextCue,
     required this.onUpdateNotes,
     this.onUpdateCue,
+    this.onDuplicate,
   });
 
   @override
@@ -419,17 +423,35 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: GlassButton(
-                    label: widget.isLive ? 'Broadcasting Live' : 'Broadcast Live',
-                    isPrimary: true,
-                    icon: Icon(
-                      widget.isLive ? Icons.check_circle_rounded : Icons.bolt_rounded,
-                      size: 15,
+                Row(
+                  children: [
+                    Expanded(
+                      child: GlassButton(
+                        label: widget.isLive
+                            ? 'Broadcasting Live'
+                            : 'Broadcast Live',
+                        isPrimary: true,
+                        icon: Icon(
+                          widget.isLive
+                              ? Icons.check_circle_rounded
+                              : Icons.bolt_rounded,
+                          size: 15,
+                        ),
+                        onPressed: widget.onFireLive,
+                      ),
                     ),
-                    onPressed: widget.onFireLive,
-                  ),
+                    if (widget.onDuplicate != null) ...[
+                      const SizedBox(width: 8),
+                      GlassIconButton(
+                        // Not the copy glyph — see ServiceCueCard's menu item.
+                        icon: Icons.control_point_duplicate,
+                        size: 34,
+                        iconSize: 15,
+                        tooltip: 'Duplicate Cue  ·  Ctrl+D',
+                        onPressed: widget.onDuplicate,
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ),

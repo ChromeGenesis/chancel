@@ -430,6 +430,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                           fullscreenPhoto: true,
                           zoom: state.imageZoom,
                           animate: true,
+                          stageSize: MediaQuery.sizeOf(context),
                         ),
                       ),
 
@@ -670,6 +671,10 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
           nameFontSize: calculatedHeaderSize,
           taglineFontSize: calculatedSubSize,
           animate: true,
+          // The splash is laid out inside a FittedBox here, so it cannot read
+          // its own stage from the constraints. The bounce style needs it to
+          // travel the screen instead of a 10px box.
+          stageSize: MediaQuery.sizeOf(context),
         ),
       );
     }

@@ -1,5 +1,4 @@
-﻿import 'dart:io';
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -8,6 +7,8 @@ import '../../../services/video_duration_cache.dart';
 import '../../../services/video_thumbnail_manager.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/shared/media_file_actions.dart';
+import '../../../widgets/shared/media_grid_query.dart';
 import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'video_card_item.dart';
 
@@ -81,41 +82,41 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     if (mounted) setState(() {});
   }
 
-  String _sortBy = 'newest'; // 'newest', 'oldest', 'name'
+  String _sortBy = MediaGridSort.newest;
+  String _filter = MediaGridFilter.all;
   String _searchQuery = '';
 
   @override
   Widget build(BuildContext context) {
-    var videos = List<String>.from(_mediaEngine.videoList);
+    final videos = queryMediaPaths(
+      paths: List<String>.from(_mediaEngine.videoList),
+      searchQuery: _searchQuery,
+      sortBy: _sortBy,
+      filter: _filter,
+      metaFor: _mediaEngine.metaFor,
+      missingPaths: _mediaEngine.missingPaths,
+    );
     final state = _displaySync.state;
     final colors = context.colors;
-
-    if (_searchQuery.isNotEmpty) {
-      final q = _searchQuery.toLowerCase();
-      videos = videos.where((p) {
-        final name = p.split(Platform.pathSeparator).last.toLowerCase();
-        return name.contains(q);
-      }).toList();
-    }
-
-    if (_sortBy == 'oldest') {
-      videos = videos.reversed.toList();
-    } else if (_sortBy == 'name') {
-      videos.sort((a, b) {
-        final nameA = a.split(Platform.pathSeparator).last.toLowerCase();
-        final nameB = b.split(Platform.pathSeparator).last.toLowerCase();
-        return nameA.compareTo(nameB);
-      });
-    }
+    final favouriteCount = _mediaEngine.videoList
+        .where(_mediaEngine.isFavourite)
+        .length;
 
     return Column(
       children: [
-        // Search & Sort Bar
+        // Search, filter and sort bar
         MediaGridToolbar(
           controller: _searchController,
           focusNode: widget.searchFocusNode,
           hintText: 'Filter videos by title...',
           sortBy: _sortBy,
+          filter: _filter,
+          availableTags: _mediaEngine.allTags,
+          favouriteCount: favouriteCount,
+          missingCount: _mediaEngine.videoList
+              .where(_mediaEngine.missingPaths.contains)
+              .length,
+          onFilterChanged: (v) => setState(() => _filter = v),
           onSearchChanged: (v) => setState(() => _searchQuery = v),
           onSortChanged: (v) => setState(() => _sortBy = v),
         ),
@@ -123,11 +124,16 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
 
         Expanded(
           child: videos.isEmpty
-              ? const MediaEmptyState(
-                  icon: Icons.videocam_outlined,
-                  title: 'No videos in library',
-                  subtitle:
-                      'Click "Import Video" above to add videos to your deck',
+              ? MediaEmptyState(
+                  icon: _filter == MediaGridFilter.all
+                      ? Icons.videocam_outlined
+                      : Icons.filter_alt_off_outlined,
+                  title: _filter == MediaGridFilter.all
+                      ? 'No videos in library'
+                      : 'Nothing matches this filter',
+                  subtitle: _filter == MediaGridFilter.all
+                      ? 'Click "Import Video" above to add videos to your deck'
+                      : 'Clear the filter chips above to see the whole library',
                 )
               : GridView.builder(
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -144,7 +150,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                         !state.isClear &&
                         state.contentType == ContentType.video &&
                         state.activeVideoPath == path;
-                    final fileName = path.split(Platform.pathSeparator).last;
+                    final fileName = mediaFileName(path);
                     final extension = path.contains('.')
                         ? path.split('.').last.toUpperCase()
                         : 'VIDEO';
@@ -179,11 +185,14 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                         extension: extension,
                         thumbPath: thumbPath,
                         isLive: isLive,
+                        isMissing: _mediaEngine.missingPaths.contains(path),
+                        isFavourite: _mediaEngine.isFavourite(path),
                         isPlaying: state.isVideoPlaying,
                         posMs: posMs,
                         durMs: durMs,
                         probedDurMs: probedDurMs,
                         progress: progress,
+                        onEditTags: () => showMediaTagsModal(context, path),
                         onTap: () {
                           if (isLive) {
                             _displaySync.toggleVideoPlay();

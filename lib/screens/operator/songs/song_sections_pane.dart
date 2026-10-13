@@ -118,36 +118,111 @@ class SongSectionsPane extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Expanded(
-            child: ListView.separated(
-              itemCount: song.sections.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (ctx, idx) {
-                final section = song.sections[idx];
-                final isLive =
-                    displaySync.state.contentType == ContentType.song &&
-                    displaySync.state.activeSongSlide?.songId == song.id &&
-                    displaySync.state.activeSongSlide?.slideIndex == idx;
+            child: Builder(
+              builder: (ctx) {
+                // Paginate once for the whole song: per-tile slidesForSection
+                // calls each rebuilt the full slide list, so a 9-section song
+                // paginated itself 9 times per frame.
+                final allSlides = LiveSongSlidePayload.slidesForSong(
+                  song,
+                  maxLinesPerSlide: displaySync.state.theme.slideLines,
+                );
+                return ListView.separated(
+                  itemCount: song.sections.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (ctx, idx) =>
+                      _sectionTile(context, displaySync, colors, allSlides, idx),
+                );
+              },
+            ),
+          ),
 
-                return GlassMorphicCard(
-                  isSelected: isLive,
-                  padding: const EdgeInsets.all(12),
-                  onTap: () {
-                    displaySync.setLiveSongSlide(
-                      LiveSongSlidePayload.fromSection(song, section, idx),
-                    );
-                  },
+        ],
+      ),
+    );
+  }
+
+  /// One section card: header with a sub-slide pill when paginated, inline
+  /// part chips that fire any sub-slide directly, then the lyric rows.
+  /// [allSlides] is the song's full paginated list (built once per pane
+  /// build); this tile only filters its own section out of it.
+  Widget _sectionTile(
+    BuildContext context,
+    DisplaySyncService displaySync,
+    RhemaColors colors,
+    List<LiveSongSlidePayload> allSlides,
+    int idx,
+  ) {
+    final section = song.sections[idx];
+    final liveSlide = displaySync.state.activeSongSlide;
+    final isLive =
+        displaySync.state.contentType == ContentType.song &&
+        liveSlide?.songId == song.id &&
+        liveSlide?.sectionIndex == idx;
+    // Long sections paginate: tapping projects the first sub-slide, the
+    // header notes how many follow, and the part chips below fire any
+    // single sub-slide directly.
+    final parts = allSlides.where((s) => s.sectionIndex == idx).toList();
+    final partCount = parts.length;
+    final livePartIndex = isLive ? (liveSlide?.partIndex ?? 0) : -1;
+
+    return GlassMorphicCard(
+      isSelected: isLive,
+      padding: const EdgeInsets.all(12),
+      onTap: () {
+        // parts is only empty for a stale index; fall back to a
+        // whole-section payload rather than projecting nothing.
+        displaySync.setLiveSongSlide(
+          parts.isEmpty
+              ? LiveSongSlidePayload.fromSection(
+                  song,
+                  section,
+                  idx,
+                  maxLinesPerSlide: displaySync.state.theme.slideLines,
+                )
+              : parts.first,
+        );
+      },
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        section.name.toUpperCase(),
-                        style: OutfitStyle.get(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          letterSpacing: 0.5,
-                        ),
+                      Row(
+                        children: [
+                          Text(
+                            section.name.toUpperCase(),
+                            style: OutfitStyle.get(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          if (partCount > 1) ...[
+                            const SizedBox(width: 6),
+                            InfoPill(
+                              label: '$partCount slides',
+                              icon: Icons.view_carousel_outlined,
+                              color: colors.primary,
+                              fontSize: 10,
+                            ),
+                          ],
+                        ],
                       ),
+                      if (partCount > 1) ...[
+                        const SizedBox(height: 7),
+                        SongSlidePartNav(
+                          partCount: partCount,
+                          activePartIndex: livePartIndex,
+                          sectionLabel: section.name,
+                          onSelectPart: (part) {
+                            final slide = parts.firstWhere(
+                              (s) => s.partIndex == part,
+                              orElse: () => parts.first,
+                            );
+                            displaySync.setLiveSongSlide(slide);
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 6),
                       ...SongSection.collapseRuns(section.renderedLines).map((
                         run,
@@ -205,11 +280,5 @@ class SongSectionsPane extends StatelessWidget {
                     ],
                   ),
                 );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }

@@ -43,6 +43,11 @@ class GlassSearchField extends StatefulWidget {
   /// it impossible to place the cursor anywhere but the ends.
   final bool selectAllOnFocus;
 
+  /// Claims focus the moment the field is built. For a field that IS the
+  /// point of its surface — the settings dialog's pane search — so the
+  /// operator can type their way to a setting without touching the mouse.
+  final bool autofocus;
+
   const GlassSearchField({
     super.key,
     required this.controller,
@@ -53,6 +58,7 @@ class GlassSearchField extends StatefulWidget {
     this.isLoading = false,
     this.fontSize = 13.0,
     this.selectAllOnFocus = true,
+    this.autofocus = false,
   });
 
   @override
@@ -130,6 +136,7 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
     return TextField(
       controller: widget.controller,
       focusNode: _effectiveFocusNode,
+      autofocus: widget.autofocus,
       onChanged: widget.onChanged,
       onSubmitted: widget.onSubmitted != null ? (_) => widget.onSubmitted!() : null,
       style: OutfitStyle.get(fontSize: widget.fontSize, color: colors.foreground),

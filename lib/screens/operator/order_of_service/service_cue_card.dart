@@ -15,6 +15,7 @@ class ServiceCueCard extends StatelessWidget {
   final VoidCallback onToggleCompleted;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onDuplicate;
 
   const ServiceCueCard({
     super.key,
@@ -27,19 +28,28 @@ class ServiceCueCard extends StatelessWidget {
     required this.onToggleCompleted,
     required this.onEdit,
     required this.onDelete,
+    this.onDuplicate,
   });
 
   void _showContextMenu(BuildContext context, Offset globalPos) async {
     final selected = await showGlassContextMenu<String>(
       context: context,
       globalPos: globalPos,
-      items: const [
-        GlassContextMenuItem(
+      items: [
+        const GlassContextMenuItem(
           value: 'edit',
           label: 'Edit Cue',
           icon: Icons.edit_outlined,
         ),
-        GlassContextMenuItem(
+        if (onDuplicate != null)
+          const GlassContextMenuItem(
+            value: 'duplicate',
+            label: 'Duplicate Cue',
+            // Not the copy glyph: "copy" reads as clipboard, and this makes a
+            // second cue you can edit independently.
+            icon: Icons.control_point_duplicate,
+          ),
+        const GlassContextMenuItem(
           value: 'delete',
           label: 'Remove Cue',
           icon: Icons.delete_outline,
@@ -50,6 +60,8 @@ class ServiceCueCard extends StatelessWidget {
 
     if (selected == 'edit') {
       onEdit();
+    } else if (selected == 'duplicate') {
+      onDuplicate?.call();
     } else if (selected == 'delete') {
       onDelete();
     }

@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:record/record.dart';
+
+import 'settings_service.dart';
 import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/status.dart' as ws_status;
@@ -203,11 +205,41 @@ class DeepgramLiveService {
       }
       if (failureReported || _stopRequested) return;
 
-      final recordConfig = const RecordConfig(
+      // Capture settings come from the operator's saved preferences: a desk
+      // with two mics and a room with a quiet pulpit need different inputs and
+      // different gain, and neither should require editing code.
+      final settings = SettingsService.instance;
+      final deviceId = settings.micDeviceId;
+      InputDevice? device;
+      if (deviceId.isNotEmpty) {
+        try {
+          final devices = await recorder.listInputDevices();
+          for (final candidate in devices) {
+            if (candidate.id == deviceId) {
+              device = candidate;
+              break;
+            }
+          }
+          if (device == null) {
+            // Unplugged since it was chosen: fall back to the system default
+            // rather than refusing to listen.
+            Logger.warning(
+              'Saved microphone "$deviceId" not present — using system default',
+            );
+          }
+        } catch (e) {
+          Logger.warning('Could not enumerate input devices: $e');
+        }
+      }
+      if (_stopRequested) return;
+
+      final recordConfig = RecordConfig(
         encoder: AudioEncoder.pcm16bits,
         sampleRate: 16000,
         numChannels: 1,
+        device: device,
       );
+      final gain = settings.micGain;
 
       final audioStream = await recorder.startStream(recordConfig);
       if (_stopRequested) {
@@ -223,21 +255,24 @@ class DeepgramLiveService {
 
       _audioStreamSub = audioStream.listen((chunk) {
         if (_isRunning && _channel != null) {
-          _channel!.sink.add(chunk);
+          // Gain is applied to the PCM itself, not just to the meter: the point
+          // is to give Deepgram a stronger signal from a quiet microphone.
+          final shaped = gain == 1.0 ? chunk : applyPcm16Gain(chunk, gain);
+          _channel!.sink.add(shaped);
 
           // Calculate approximate VU volume level from PCM16 samples,
           // throttled to ~10 Hz for the coarse meter UI.
-          if (chunk.isNotEmpty) {
+          if (shaped.isNotEmpty) {
             final nowMs = DateTime.now().millisecondsSinceEpoch;
             if (nowMs - _lastVuSentMs >= _vuIntervalMs) {
               _lastVuSentMs = nowMs;
               int sum = 0;
-              for (int i = 0; i < chunk.length - 1; i += 2) {
-                int sample = (chunk[i] | (chunk[i + 1] << 8));
+              for (int i = 0; i < shaped.length - 1; i += 2) {
+                int sample = (shaped[i] | (shaped[i + 1] << 8));
                 if (sample > 32767) sample -= 65536;
                 sum += sample.abs();
               }
-              final avg = sum / (chunk.length / 2);
+              final avg = sum / (shaped.length / 2);
               final level = (avg / 32768.0) * 100.0;
               onVolume(level.clamp(0.0, 100.0));
             }
@@ -254,6 +289,45 @@ class DeepgramLiveService {
       }
       stop();
     }
+  }
+
+  /// Microphones currently visible to the OS, for the settings picker.
+  ///
+  /// Uses a throwaway recorder: `listInputDevices` is a platform query, and
+  /// asking it must not disturb a running capture.
+  static Future<List<InputDevice>> listMicrophones() async {
+    final recorder = AudioRecorder();
+    try {
+      return await recorder.listInputDevices();
+    } catch (e) {
+      Logger.warning('listMicrophones failed: $e');
+      return const [];
+    } finally {
+      try {
+        await recorder.dispose();
+      } catch (_) {}
+    }
+  }
+
+  /// Scales little-endian PCM16 [chunk] by [gain], clamping at full scale.
+  ///
+  /// Clamping (rather than wrapping) is the whole point: a wrapped sample is
+  /// a loud click that wrecks recognition, while a clamped one is merely
+  /// clipped — and the gain band keeps the operator out of that territory.
+  @visibleForTesting
+  static Uint8List applyPcm16Gain(Uint8List chunk, double gain) {
+    final out = Uint8List(chunk.length);
+    for (var i = 0; i + 1 < chunk.length; i += 2) {
+      var sample = chunk[i] | (chunk[i + 1] << 8);
+      if (sample >= 32768) sample -= 65536;
+      var scaled = (sample * gain).round();
+      if (scaled > 32767) scaled = 32767;
+      if (scaled < -32768) scaled = -32768;
+      if (scaled < 0) scaled += 65536;
+      out[i] = scaled & 0xFF;
+      out[i + 1] = (scaled >> 8) & 0xFF;
+    }
+    return out;
   }
 
   /// Merges the next finalized segment into the current utterance text.

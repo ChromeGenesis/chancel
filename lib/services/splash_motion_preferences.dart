@@ -40,6 +40,15 @@ class SplashMotionPreferences extends ChangeNotifier {
 
   static const String _storageKey = 'rhema_splash_motion_preferences';
 
+  /// Style ids that no longer exist, mapped to the surviving style an install
+  /// should keep using instead.
+  ///
+  /// The "Burn-in Saver" style was removed as a style. An install that saved
+  /// it would otherwise keep stamping `burn_in` onto every splash, where the
+  /// renderer's `fromId` fallback silently resets it to Emblem Pulse — a
+  /// different look from what the operator chose, with no way to see why.
+  static const Map<String, String> _retiredStyles = {'burn_in': 'breathe'};
+
   String _style = 'emblem_pulse';
   double _intensity = kSplashDefaultIntensity;
   bool _loaded = false;
@@ -146,7 +155,9 @@ class SplashMotionPreferences extends ChangeNotifier {
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic>) {
           final style = decoded['style'];
-          if (style is String && style.isNotEmpty) _style = style;
+          if (style is String && style.isNotEmpty) {
+            _style = _retiredStyles[style] ?? style;
+          }
           final amount = decoded['intensity'];
           if (amount is num) _intensity = normalize(amount.toDouble());
         }

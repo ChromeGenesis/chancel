@@ -1,12 +1,20 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:record/record.dart';
+
+import '../../services/deepgram_live_service.dart';
+import '../../services/display_sync.dart';
+import '../../services/idle_return_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 import 'settings_arrow_nav_scope.dart';
+import 'settings_search_index.dart';
 import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
 import 'settings_general_section.dart';
+import 'settings_projector_section.dart';
 import 'settings_speech_section.dart';
 import 'settings_scroll_column.dart';
 
@@ -31,12 +39,35 @@ class SettingsModal extends StatefulWidget {
 }
 
 class _SettingsModalState extends State<SettingsModal> {
+  /// Pane search. Local filtering over [kSettingsSections] — the query never
+  /// leaves the dialog.
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  /// Which pane the right-hand side is showing. A rail + one pane replaced a
+  /// two-column layout whose split (four panes left, one right) told the
+  /// operator nothing and made "is this setting somewhere else?" a scroll.
+  SettingsSectionId _selectedSection = SettingsSectionId.appearance;
+
   late final TextEditingController _keyController;
   late final TextEditingController _correctionKeyController;
   late final TextEditingController _correctionBaseUrlController;
   late final TextEditingController _correctionModelController;
   late bool _correctionEnabled;
+  late bool _idleReturnEnabled;
+  late int _idleMinutes;
   late double _hypothesisThreshold;
+  late int _slideLines;
+  late String _micDeviceId;
+  late String _micDeviceLabel;
+  late double _micGain;
+  List<InputDevice> _micDevices = const [];
+
+  /// Capture settings persist on tap (a mic choice is not something to lose
+  /// because the dialog was dismissed), so their changes are tracked here
+  /// solely to report them in the save toast.
+  final List<String> _immediateChanges = [];
+
   late String _defaultTranslation;
   late String _searchTranslation;
   late String _correctionProvider;
@@ -74,7 +105,14 @@ class _SettingsModalState extends State<SettingsModal> {
       text: settings.correctionModel,
     );
     _correctionEnabled = settings.correctionEnabled;
+    _idleReturnEnabled = IdleReturnService.instance.isEnabled;
+    _idleMinutes = IdleReturnService.instance.minutes;
     _hypothesisThreshold = settings.hypothesisThreshold;
+    _slideLines = DisplaySyncService.instance.state.theme.slideLines;
+    _micDeviceId = settings.micDeviceId;
+    _micDeviceLabel = settings.micDeviceLabel;
+    _micGain = settings.micGain;
+    unawaited(_scanMicrophones());
 
     final match = kCorrectionProviderPresets.entries.where(
       (e) =>
@@ -82,6 +120,38 @@ class _SettingsModalState extends State<SettingsModal> {
           e.value.model == settings.correctionModel,
     );
     _correctionProvider = match.isNotEmpty ? match.first.key : 'Custom';
+  }
+
+  /// Enumerates input devices for the picker. Failures are non-fatal: the
+  /// picker keeps working with the system-default row.
+  Future<void> _scanMicrophones() async {
+    final devices = await DeepgramLiveService.listMicrophones();
+    if (!mounted) return;
+    setState(() => _micDevices = devices);
+  }
+
+  void _onMicDeviceChanged(InputDevice? device) {
+    final id = device?.id ?? '';
+    final label = device?.label ?? '';
+    if (id == _micDeviceId) return;
+    _micDeviceId = id;
+    _micDeviceLabel = label;
+    SettingsService.instance.setMicDevice(id: id, label: label);
+    if (!_immediateChanges.contains('Microphone')) {
+      _immediateChanges.add('Microphone');
+    }
+    setState(() {});
+  }
+
+  void _onMicGainChanged(double value) {
+    final clamped = SettingsService.normalizeMicGain(value);
+    if (clamped == _micGain) return;
+    _micGain = clamped;
+    SettingsService.instance.micGain = clamped;
+    if (!_immediateChanges.contains('Input Gain')) {
+      _immediateChanges.add('Input Gain');
+    }
+    setState(() {});
   }
 
   void _onProviderChanged(String? provider) {
@@ -100,6 +170,7 @@ class _SettingsModalState extends State<SettingsModal> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _keyController.dispose();
     _correctionKeyController.dispose();
     _correctionBaseUrlController.dispose();
@@ -116,7 +187,7 @@ class _SettingsModalState extends State<SettingsModal> {
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
 
-    final List<String> changes = [];
+    final List<String> changes = [..._immediateChanges];
 
     if (settings.deepgramApiKey != key) {
       changes.add('Deepgram Key');
@@ -168,6 +239,199 @@ class _SettingsModalState extends State<SettingsModal> {
     if (mounted) Navigator.of(context).pop();
   }
 
+  /// Builds one settings pane by id. The panes are stateless and read their
+  /// state from this modal, so a pane can be rendered in the two-column
+  /// layout and in the search results without any state duplication.
+  Widget _sectionFor(SettingsSectionId id) {
+    switch (id) {
+      case SettingsSectionId.appearance:
+        return SettingsAppearanceSection(
+          selectedThemeMode: _selectedThemeMode,
+          onThemeModeChanged: (mode) {
+            setState(() => _selectedThemeMode = mode);
+            AppThemeService.instance.setThemeMode(mode);
+          },
+          selectedAccent: _selectedAccent,
+          onAccentChanged: (preset) {
+            setState(() => _selectedAccent = preset);
+            AppThemeService.instance.setAccent(preset);
+          },
+        );
+      case SettingsSectionId.speech:
+        return SettingsSpeechSection(
+          keyController: _keyController,
+          hypothesisThreshold: _hypothesisThreshold,
+          onThresholdChanged: (v) =>
+              setState(() => _hypothesisThreshold = v),
+          micDevices: _micDevices,
+          micDeviceId: _micDeviceId,
+          micDeviceLabel: _micDeviceLabel,
+          micGain: _micGain,
+          onMicDeviceChanged: _onMicDeviceChanged,
+          onMicGainChanged: _onMicGainChanged,
+          onRefreshMics: _scanMicrophones,
+        );
+      case SettingsSectionId.general:
+        return SettingsGeneralSection(
+          defaultTranslation: _defaultTranslation,
+          searchTranslation: _searchTranslation,
+          translations: _translations,
+          onTranslationChanged: (v) {
+            if (v != null) setState(() => _defaultTranslation = v);
+          },
+          onSearchTranslationChanged: (v) {
+            if (v != null) setState(() => _searchTranslation = v);
+          },
+        );
+      case SettingsSectionId.projector:
+        return SettingsProjectorSection(
+          slideLines: _slideLines,
+          // Committed immediately, like the mic rows: "how many lines fit on
+          // a slide" is judged against the projector, and an operator who has
+          // to Save to see it cannot judge it at all.
+          onSlideLinesChanged: (v) {
+            setState(() => _slideLines = v);
+            final sync = DisplaySyncService.instance;
+            sync.updateTheme(sync.state.theme.copyWith(slideLines: v));
+            if (!_immediateChanges.contains('Lines Per Slide')) {
+              _immediateChanges.add('Lines Per Slide');
+            }
+          },
+          idleReturnEnabled: _idleReturnEnabled,
+          idleMinutes: _idleMinutes,
+          onIdleReturnChanged: (v) {
+            setState(() => _idleReturnEnabled = v);
+            IdleReturnService.instance.setEnabled(v);
+          },
+          onIdleMinutesChanged: (v) {
+            setState(() => _idleMinutes = v);
+            IdleReturnService.instance.setMinutes(v);
+          },
+        );
+      case SettingsSectionId.correction:
+        return CorrectionSettingsSection(
+          correctionEnabled: _correctionEnabled,
+          onCorrectionEnabledChanged: (v) =>
+              setState(() => _correctionEnabled = v),
+          keyController: _correctionKeyController,
+          provider: _correctionProvider,
+          onProviderChanged: _onProviderChanged,
+          modelController: _correctionModelController,
+          baseUrlController: _correctionBaseUrlController,
+        );
+    }
+  }
+
+  /// Search results: the matching panes, whole, in one column. The two-column
+  /// split is a scanning aid, not a way to hide an answer — a hit in the right
+  /// column must not look like a miss because the operator searched on the
+  /// left.
+  Widget _buildSearchResults(RhemaColors colors) {
+    final matches = matchSettingsSections(_searchQuery);
+    if (matches.isEmpty) {
+      return const Center(
+        child: MediaEmptyState(
+          icon: Icons.search_off_rounded,
+          title: 'No Settings Match',
+          subtitle: 'Try "theme", "mic", "translation", or "correction"',
+        ),
+      );
+    }
+
+    return SettingsScrollColumn(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${matches.length} of ${kSettingsSections.length} sections match '
+            '"${_searchQuery.trim()}"',
+            style: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+          ),
+          const SizedBox(height: 12),
+          for (final section in matches) ...[
+            Row(
+              children: [
+                Icon(section.icon, size: 13, color: colors.primary),
+                const SizedBox(width: 6),
+                Expanded(child: SectionLabel(section.title)),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _sectionFor(section.id),
+            const SizedBox(height: 18),
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// Left rail: one row per pane. The pane is rendered beside it only for the
+  /// selected row, so there is exactly one scroll region in the dialog and the
+  /// section list can never scroll out of view.
+  Widget _buildSectionRail(RhemaColors colors) {
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        for (final section in kSettingsSections) _railRow(colors, section),
+      ],
+    );
+  }
+
+  Widget _railRow(RhemaColors colors, SettingsSectionInfo section) {
+    final isSelected = section.id == _selectedSection;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => setState(() => _selectedSection = section.id),
+          borderRadius: BorderRadius.circular(8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? colors.primary.withAlpha(30)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: isSelected
+                    ? colors.primary.withAlpha(90)
+                    : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  section.icon,
+                  size: 14,
+                  color: isSelected ? colors.primary : colors.textSecondary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    section.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OutfitStyle.get(
+                      fontSize: 11.5,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? colors.foreground
+                          : colors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -175,7 +439,7 @@ class _SettingsModalState extends State<SettingsModal> {
     return SettingsArrowNavScope(
       onChanged: () => setState(() {}),
       child: GlassModalShell(
-        width: 640,
+        width: 700,
         maxHeight: 720,
         icon: Icon(Icons.tune, color: colors.goldPrimary, size: 20),
         title: 'Sanctuary Settings & AI Config',
@@ -194,72 +458,41 @@ class _SettingsModalState extends State<SettingsModal> {
             onPressed: _handleSave,
           ),
         ],
-        body: Row(
+        body: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Left Column
-            Expanded(
-              child: SettingsScrollColumn(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SettingsAppearanceSection(
-                      selectedThemeMode: _selectedThemeMode,
-                      onThemeModeChanged: (mode) {
-                        setState(() => _selectedThemeMode = mode);
-                        AppThemeService.instance.setThemeMode(mode);
-                      },
-                      selectedAccent: _selectedAccent,
-                      onAccentChanged: (preset) {
-                        setState(() => _selectedAccent = preset);
-                        AppThemeService.instance.setAccent(preset);
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    SettingsSpeechSection(
-                      keyController: _keyController,
-                      hypothesisThreshold: _hypothesisThreshold,
-                      onThresholdChanged: (v) =>
-                          setState(() => _hypothesisThreshold = v),
-                    ),
-                    const SizedBox(height: 14),
-                    SettingsGeneralSection(
-                      defaultTranslation: _defaultTranslation,
-                      searchTranslation: _searchTranslation,
-                      translations: _translations,
-                      onTranslationChanged: (v) {
-                        if (v != null) {
-                          setState(() => _defaultTranslation = v);
-                        }
-                      },
-                      onSearchTranslationChanged: (v) {
-                        if (v != null) {
-                          setState(() => _searchTranslation = v);
-                        }
-                      },
-                    ),
-                  ],
-                ),
-              ),
+            GlassSearchField(
+              controller: _searchController,
+              hintText:
+                  'Search settings — theme, mic, translation, correction…',
+              fontSize: 12,
+              // The dialog is opened for one setting; let the operator type
+              // their way to it instead of clicking the field first.
+              autofocus: true,
+              onChanged: (value) => setState(() => _searchQuery = value),
             ),
-            const SizedBox(width: 20),
-            Container(width: 1, height: 320, color: colors.divider),
-            const SizedBox(width: 20),
-
-            // Right Column
+            const SizedBox(height: 14),
             Expanded(
-              child: SettingsScrollColumn(
-                child: CorrectionSettingsSection(
-                  correctionEnabled: _correctionEnabled,
-                  onCorrectionEnabledChanged: (v) =>
-                      setState(() => _correctionEnabled = v),
-                  keyController: _correctionKeyController,
-                  provider: _correctionProvider,
-                  onProviderChanged: _onProviderChanged,
-                  modelController: _correctionModelController,
-                  baseUrlController: _correctionBaseUrlController,
-                ),
-              ),
+              child: _searchQuery.trim().isEmpty
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(width: 178, child: _buildSectionRail(colors)),
+                        const SizedBox(width: 14),
+                        Container(width: 1, color: colors.divider),
+                        const SizedBox(width: 14),
+                        // One pane, one scroll column. The old two-column split
+                        // put four panes on the left and one on the right for
+                        // no stated reason, and the operator had to scroll both
+                        // to find out which one held their setting.
+                        Expanded(
+                          child: SettingsScrollColumn(
+                            child: _sectionFor(_selectedSection),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _buildSearchResults(colors),
             ),
           ],
         ),

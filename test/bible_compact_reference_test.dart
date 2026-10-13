@@ -1,0 +1,76 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rhema/services/bible_speech_parser.dart';
+
+/// Fuzzy typed references: the operator types shorthand into the scripture
+/// search field ("jn316", "ps23") and expects the verse, not a keyword hunt.
+void main() {
+  String? ref(String input) => BibleSpeechParser.parseReferenceString(input)?.reference;
+
+  group('compact typed references', () {
+    test('short alias glued onto a three-digit chapter:verse', () {
+      expect(ref('jn316'), 'John 3:16');
+      expect(ref('rom828'), 'Romans 8:28');
+      expect(ref('psa231'), 'Psalms 23:1');
+    });
+
+    test('two digits read as a chapter, matching the spaced form', () {
+      expect(ref('ps23'), 'Psalms 23:1');
+      expect(ref('jn3'), 'John 3:1');
+    });
+
+    test('numbered books keep their leading digit', () {
+      expect(ref('1cor13'), '1 Corinthians 13:1');
+      expect(ref('1jn4:8'), '1 John 4:8');
+      expect(ref('2tim3'), '2 Timothy 3:1');
+    });
+
+    test('explicit verse beats disambiguation', () {
+      expect(ref('jn3:16'), 'John 3:16');
+      expect(ref('rom8:28'), 'Romans 8:28');
+    });
+
+    test('a glued chapter-range reads exactly like its spaced form', () {
+      // "John 3-16" is chapter 3, verse 1 today (the range needs an explicit
+      // verse to bind to); the compact form must not invent a better answer.
+      expect(ref('jn3-16'), ref('John 3-16'));
+    });
+
+    test('glued chapter ranges collapse to their start verse', () {
+      expect(ref('jn316')?.split(':').first, 'John 3');
+    });
+  });
+
+  group('reference parsing regressions', () {
+    test('spaced references are unchanged', () {
+      expect(ref('John 3:16'), 'John 3:16');
+      expect(ref('1 Corinthians 13:4-7'), '1 Corinthians 13:4-7');
+      expect(ref('Genesis 1'), 'Genesis 1:1');
+    });
+
+    test('prose and keywords are still not references', () {
+      expect(ref('grace and mercy'), isNull);
+      expect(ref('love 316'), isNull);
+      expect(ref('amazing grace how sweet the sound'), isNull);
+    });
+
+    test('a chapter past the end of the book stays unresolved', () {
+      expect(ref('Acts 29'), isNull);
+      expect(ref('jn99'), isNull);
+      expect(ref('obadiah 99'), isNull);
+    });
+
+    test('alias collisions resolve to the book the abbreviation names', () {
+      // 'jn' is claimed by John's aliases and — before the fix — by Jonah's
+      // abbrev, which findBook reaches first because it walks the canon in
+      // order. Same story for 'jud' (Judges abbrev vs Jude alias).
+      expect(ref('jn3'), 'John 3:1');
+      expect(ref('jud1'), 'Jude 1:1');
+      expect(ref('jdg1'), 'Judges 1:1');
+    });
+
+    test('empty and null input are safe', () {
+      expect(ref(''), isNull);
+      expect(BibleSpeechParser.parseReferenceString(null), isNull);
+    });
+  });
+}

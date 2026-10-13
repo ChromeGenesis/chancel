@@ -370,6 +370,22 @@ class SongSearchWorker {
     _worker.sendMessage({'type': 'record_usage', 'songId': songId});
   }
 
+  /// Moves the firing history of merged-away duplicates onto the surviving
+  /// song: totals are summed, the newest firing time wins, and the dropped
+  /// rows are deleted so `song_usage` does not accumulate orphans for songs
+  /// that no longer exist.
+  static void mergeUsage({
+    required String keepId,
+    required List<String> dropIds,
+  }) {
+    if (keepId.isEmpty || dropIds.isEmpty) return;
+    _worker.sendMessage({
+      'type': 'merge_usage',
+      'keepId': keepId,
+      'dropIds': dropIds,
+    });
+  }
+
   /// Kills the worker isolate (see [IsolateWorker.shutdown]). Called on
   /// window close so the process actually exits instead of lingering on
   /// the DB file.
@@ -538,6 +554,52 @@ class SongSearchWorker {
               lastUsed: now,
             );
           } catch (_) {}
+        }
+      } else if (type == 'merge_usage') {
+        final keepId = message['keepId'] as String? ?? '';
+        final dropIds = (message['dropIds'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList();
+        if (keepId.isNotEmpty && dropIds.isNotEmpty && db != null) {
+          try {
+            var added = 0;
+            var lastUsed = usageCounts[keepId]?.lastUsed ?? 0;
+            for (final dropId in dropIds) {
+              final row = db!.select(
+                'SELECT use_count, last_used_at FROM song_usage '
+                'WHERE song_id = ?;',
+                [dropId],
+              );
+              if (row.isNotEmpty) {
+                added += (row.first['use_count'] as int?) ?? 0;
+                final dropLast = (row.first['last_used_at'] as int?) ?? 0;
+                if (dropLast > lastUsed) lastUsed = dropLast;
+              }
+              db!.execute('DELETE FROM song_usage WHERE song_id = ?;', [
+                dropId,
+              ]);
+              usageCounts.remove(dropId);
+            }
+            if (added > 0) {
+              db!.execute(
+                "INSERT INTO song_usage (song_id, use_count, last_used_at) "
+                "VALUES (?, ?, ?) "
+                "ON CONFLICT(song_id) DO UPDATE SET "
+                "use_count = use_count + excluded.use_count, "
+                "last_used_at = MAX(last_used_at, excluded.last_used_at);",
+                [keepId, added, lastUsed],
+              );
+              final current = usageCounts[keepId];
+              usageCounts[keepId] = (
+                count: (current?.count ?? 0) + added,
+                lastUsed: lastUsed > (current?.lastUsed ?? 0)
+                    ? lastUsed
+                    : current!.lastUsed,
+              );
+            }
+          } catch (e) {
+            Logger.warning('Worker merge_usage failed: $e');
+          }
         }
       } else if (type == 'sync_custom_songs') {
         final rawCustom = message['customSongs'] as List<dynamic>? ?? [];

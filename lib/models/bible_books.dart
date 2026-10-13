@@ -52,7 +52,10 @@ const List<BibleBookMeta> kBibleBooks = [
     name: 'Judges',
     aliases: ['judg', 'judges', 'jdg'],
     chapters: 21,
-    abbrev: 'jud',
+    // 'jud' belongs to Jude (which lists it as an alias); Judges carries the
+    // 'judg'/'jdg' forms instead. The two collided here, and canon order made
+    // Judges win.
+    abbrev: 'jdg',
     index: 6,
   ),
   BibleBookMeta(
@@ -248,7 +251,11 @@ const List<BibleBookMeta> kBibleBooks = [
     name: 'Jonah',
     aliases: ['jonah', 'jon', 'jnh'],
     chapters: 4,
-    abbrev: 'jn',
+    // 'jn' is John's abbreviation the world over (Jonah reads 'jon'/'jnh' in
+    // its own aliases). Claiming it here made findBook — which walks the
+    // canon in order and checks abbrev before aliases — resolve every
+    // "jn"-prefixed reference to Jonah, so "jn316" never reached John.
+    abbrev: 'jon',
     index: 31,
   ),
   BibleBookMeta(

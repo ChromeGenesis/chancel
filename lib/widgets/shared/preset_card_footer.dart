@@ -28,12 +28,22 @@ class PresetCardFooter extends StatelessWidget {
   /// Only meaningful when [onDock] is set.
   final bool isDocked;
 
+  /// Optional "fire this later" action. Null omits the button, so presets
+  /// that have no scheduled delivery keep their existing footer.
+  final VoidCallback? onSchedule;
+
+  /// Highlights the schedule button when this preset already has a pending
+  /// schedule, so the card shows its own state instead of a caption.
+  final bool isScheduled;
+
   const PresetCardFooter({
     super.key,
     required this.accentColor,
     required this.onEdit,
     this.onDock,
     this.isDocked = false,
+    this.onSchedule,
+    this.isScheduled = false,
   });
 
   @override
@@ -47,6 +57,17 @@ class PresetCardFooter extends StatelessWidget {
             tooltip: 'Show now as a corner timer',
             color: isDocked ? accentColor : null,
             onTap: onDock!,
+          ),
+        if (onSchedule != null)
+          PresetCardIconButton(
+            icon: isScheduled
+                ? Icons.schedule_rounded
+                : Icons.schedule_send_outlined,
+            tooltip: isScheduled
+                ? 'Scheduled — tap to add another'
+                : 'Schedule this alert',
+            color: isScheduled ? accentColor : null,
+            onTap: onSchedule!,
           ),
         PresetCardIconButton(
           icon: Icons.edit_outlined,

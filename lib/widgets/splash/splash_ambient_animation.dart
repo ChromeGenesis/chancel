@@ -32,7 +32,7 @@ enum SplashMotionStyle {
 
   /// Whole splash wanders the screen at constant speed, snapping direction
   /// like a TV standby logo bouncing off the edges.
-  bounce('bounce', 'Screen Bounce', 'Bounces around like TV standby');
+  bounce('bounce', 'Screen Bounce', 'Bounces off the screen edges');
 
   final String id;
   final String label;
@@ -59,11 +59,25 @@ class SplashAmbientAnimation extends StatefulWidget {
   /// and the deck's Amount scale runs past it (up to 2.2 at "Max").
   final double intensity;
 
+  /// The surface the splash is projected onto, in the same coordinate space
+  /// as [child] is laid out in.
+  ///
+  /// [SplashMotionStyle.bounce] needs it because the projector hands this
+  /// widget UNBOUNDED constraints: the splash is laid out inside a FittedBox
+  /// so one widget can serve a 1080p wall, the monitor's 720/405 preview stage
+  /// and a 24px cue thumbnail. "Bounces off the edge" has no meaning without
+  /// an edge, and the old fallback (±10px) is what made the bounce look like a
+  /// twitch inside an invisible box far smaller than the screen. Callers that
+  /// know their stage pass it here; without it the wrapper uses bounded
+  /// constraints, then the window.
+  final Size? stageSize;
+
   const SplashAmbientAnimation({
     super.key,
     required this.child,
     this.style = SplashMotionStyle.emblemPulse,
     this.intensity = 1.0,
+    this.stageSize,
   });
 
   @override
@@ -74,6 +88,14 @@ class SplashAmbientAnimation extends StatefulWidget {
 class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+
+  /// Measures the splash content itself, so [SplashMotionStyle.bounce] can
+  /// travel the free margin around it exactly — to the screen edge and no
+  /// further. Read from a post-frame callback: the first frame has no size to
+  /// report, and until then the bounce simply does not move.
+  final GlobalKey _contentKey = GlobalKey();
+  Size? _contentSize;
+  bool _measureScheduled = false;
 
   @override
   void initState() {
@@ -88,6 +110,30 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  void _scheduleMeasure() {
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (!mounted) return;
+      final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize || box.size == _contentSize) return;
+      setState(() => _contentSize = box.size);
+    });
+  }
+
+  /// The surface the motion is measured against: an explicit stage if the
+  /// caller passed one, else the incoming constraints when they bound the
+  /// splash, else the window.
+  Size? _stageOf(BuildContext context, BoxConstraints constraints) {
+    final stage = widget.stageSize;
+    if (stage != null) return stage;
+    if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+      return Size(constraints.maxWidth, constraints.maxHeight);
+    }
+    return MediaQuery.maybeSizeOf(context);
   }
 
   @override
@@ -138,7 +184,7 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
             return _bounce(
               elapsedSec: t * 6.0,
               k: k,
-              child: widget.child,
+              child: KeyedSubtree(key: _contentKey, child: widget.child),
             );
 
           case SplashMotionStyle.emblemPulse:
@@ -151,12 +197,19 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
 
   /// TV-standby bounce: constant-speed wander with abrupt direction flips.
   ///
-  /// Each axis follows a triangle wave (not a sine) so the splash cruises
-  /// at steady speed and snaps around like a DVD logo instead of easing.
-  /// The two axes run on different periods (7s / 11s), so edge and corner
-  /// hits land somewhere new instead of tracing one loop. Travel is a
-  /// fraction of the available space, capped so the splash never clips —
-  /// where the parent offers no bounded size it degrades to a ±10px roam.
+  /// Each axis follows a triangle wave (not a sine) so the splash cruises at
+  /// steady speed and snaps around like a DVD logo instead of easing. The two
+  /// axes run on different periods (7s / 11s), so edge and corner hits land
+  /// somewhere new instead of tracing one loop.
+  ///
+  /// Travel is the *free margin* around the splash, measured from the content
+  /// itself: the splash reaches the edge of [SplashAmbientAnimation.stageSize]
+  /// and stops there. Content already wider than its stage (the caller's
+  /// FittedBox is scaling it down) keeps a small, safe wobble inside the
+  /// projection instead of stopping dead, and until the first measurement
+  /// lands the splash simply does not move. The amount setting cannot add
+  /// travel past Med — Med already reaches the edge — so it is clamped rather
+  /// than allowed to fly the splash off the projection.
   Widget _bounce({
     required double elapsedSec,
     required double k,
@@ -164,18 +217,27 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final double ax;
-        final double ay;
-        if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
-          final m = math.min(constraints.maxWidth, constraints.maxHeight);
-          ax = m * 0.12 * k;
-          ay = m * 0.09 * k;
+        _scheduleMeasure();
+
+        final stage = _stageOf(context, constraints);
+        final content = _contentSize;
+        final double travelX;
+        final double travelY;
+        if (stage == null || content == null) {
+          // No stage to bounce inside, or the first frame before the content
+          // has been measured: hold still rather than guess an amplitude.
+          travelX = 0;
+          travelY = 0;
         } else {
-          ax = 10.0 * k;
-          ay = 10.0 * k;
+          final clampedW = math.min(content.width, stage.width * 0.94);
+          final clampedH = math.min(content.height, stage.height * 0.94);
+          travelX = math.max(0.0, (stage.width - clampedW) / 2);
+          travelY = math.max(0.0, (stage.height - clampedH) / 2);
         }
-        final dx = _triangle(elapsedSec / 7.0) * ax;
-        final dy = _triangle(elapsedSec / 11.0 + 0.37) * ay;
+
+        final km = math.min(k, 1.0);
+        final dx = _triangle(elapsedSec / 7.0) * travelX * km;
+        final dy = _triangle(elapsedSec / 11.0 + 0.37) * travelY * km;
         return Transform.translate(offset: Offset(dx, dy), child: child);
       },
     );

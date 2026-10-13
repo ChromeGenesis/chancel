@@ -273,6 +273,30 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                         ),
                       ),
                     ),
+                    // Continuation-slide transport, right on the preview: a
+                    // section that paginated ("BRIDGE 1/2") lists its sub-slides
+                    // here, so part 2 is one click away from the picture the
+                    // operator is watching instead of only via the deck's Next
+                    // Slide button. Sits above the tap-to-fullscreen layer and
+                    // swallows its own taps.
+                    if (state.contentType == ContentType.song &&
+                        state.activeSongSlide != null &&
+                        state.activeSongSlide!.partCount > 1)
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 6,
+                        child: Center(
+                          child: SongSlidePartNav(
+                            partCount: state.activeSongSlide!.partCount,
+                            activePartIndex: state.activeSongSlide!.partIndex,
+                            sectionLabel: state.activeSongSlide!.sectionName,
+                            onSelectPart: displaySync.goToSongPart,
+                            onPrevious: displaySync.prevSongSlide,
+                            onNext: displaySync.nextSongSlide,
+                          ),
+                        ),
+                      ),
                     // Top-right controls: Preview Active indicator (tap to exit
                     // preview / go live) + Fullscreen TV Preview toggle.
                     Positioned(

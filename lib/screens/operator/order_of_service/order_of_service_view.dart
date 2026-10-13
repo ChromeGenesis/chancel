@@ -10,6 +10,7 @@ import 'service_cue_card.dart';
 import 'service_cue_editor_modal.dart';
 import 'service_inspector_pane.dart';
 import 'service_plan_editor_modal.dart';
+import 'service_run_clock.dart';
 
 class OrderOfServiceView extends StatefulWidget {
   final VoidCallback? onRefresh;
@@ -130,6 +131,55 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
         );
       },
     );
+  }
+
+  /// True while the operator is typing in a field — the inspector's notes and
+  /// title boxes. Delete / Backspace / Ctrl+D must edit text there, not the
+  /// run-sheet, and those keys DO reach the ancestor [CallbackShortcuts].
+  bool get _isTypingInField {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    if (ctx.widget is EditableText) return true;
+    return ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
+  /// Copies [cue] in below itself and selects the copy, so a repeated block
+  /// (song → scripture → same song) is two keystrokes instead of a new modal.
+  Future<void> _duplicateCue(ServiceCueItem cue) async {
+    final newId = await _service.duplicateCue(cue.id);
+    if (!mounted || newId == null) return;
+    final items = _service.activePlan?.items ?? const <ServiceCueItem>[];
+    final newIndex = items.indexWhere((i) => i.id == newId);
+    setState(() {
+      if (newIndex != -1) _selectedCueIndex = newIndex;
+    });
+    GlassSnackbar.show(
+      context,
+      type: SnackType.info,
+      title: 'Cue Duplicated',
+      message: '"${cue.title}" copied in below.',
+    );
+  }
+
+  /// Moves the selected cue one slot in the given direction and keeps it
+  /// selected — the keyboard equivalent of dragging it one row.
+  void _nudgeSelectedCue(int delta) {
+    final items = _service.activePlan?.items ?? const <ServiceCueItem>[];
+    final from = _selectedCueIndex;
+    final to = from + delta;
+    if (delta == 0 || from < 0 || from >= items.length) return;
+    if (to < 0 || to >= items.length) return;
+    // moveCue takes post-removal indices, which for a single-slot shift is
+    // exactly `to`.
+    _service.moveCue(from, to);
+    setState(() => _selectedCueIndex = to);
+  }
+
+  void _deleteSelectedCue() {
+    if (_isTypingInField) return;
+    final items = _service.activePlan?.items ?? const <ServiceCueItem>[];
+    if (_selectedCueIndex < 0 || _selectedCueIndex >= items.length) return;
+    _confirmDeleteCue(items[_selectedCueIndex]);
   }
 
   void _confirmDeleteCue(ServiceCueItem cue) {
@@ -300,6 +350,23 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
             _service.fireCue(selectedCue);
           }
         },
+        // ── Cue ops ────────────────────────────────────────────────────────
+        // Deleting and reordering are the two things an operator does to a
+        // run-sheet mid-service, and both had drag-or-right-click only.
+        const SingleActivator(LogicalKeyboardKey.keyD, control: true): () {
+          if (selectedCue != null && !_isTypingInField) {
+            _duplicateCue(selectedCue);
+          }
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () {
+          if (!_isTypingInField) _nudgeSelectedCue(-1);
+        },
+        const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () {
+          if (!_isTypingInField) _nudgeSelectedCue(1);
+        },
+        const SingleActivator(LogicalKeyboardKey.delete): _deleteSelectedCue,
+        const SingleActivator(LogicalKeyboardKey.backspace):
+            _deleteSelectedCue,
       },
       child: Focus(
         autofocus: widget.isActive,
@@ -361,7 +428,9 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                     ),
                     const SizedBox(width: 4),
                     GlassIconButton(
-                      icon: Icons.copy_rounded,
+                      // Not the copy glyph: "copy" reads as clipboard, and this
+                      // makes a second, independently editable plan.
+                      icon: Icons.control_point_duplicate,
                       size: 32,
                       iconSize: 14,
                       tooltip: 'Duplicate Plan',
@@ -378,70 +447,31 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                     ),
                   ],
 
-                  const Spacer(),
-
-                  // Service Timeline Stats Badges
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.surface.withAlpha(isDark ? 110 : 150),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: colors.border.withAlpha(isDark ? 30 : 20),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 13,
-                          color: colors.goldPrimary,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Total: ${totalMinutes ~/ 60 > 0 ? '${totalMinutes ~/ 60}h ' : ''}${totalMinutes % 60}m',
-                          style: OutfitStyle.get(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: colors.foreground,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Container(
-                          width: 1,
-                          height: 12,
-                          color: colors.border.withAlpha(60),
-                        ),
-                        const SizedBox(width: 10),
-                        Icon(
-                          Icons.check_circle_outline_rounded,
-                          size: 13,
-                          color: colors.emeraldLive,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          '$completedCount / $totalCount done',
-                          style: OutfitStyle.get(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(width: 12),
 
-                  // + Add Cue Button (Primary FAB)
-                  GlassButton(
-                    label: 'Add Item',
-                    isPrimary: true,
-                    icon: const Icon(Icons.add_rounded, size: 16),
-                    onPressed: _openAddCueModal,
+                  // The stats cluster takes whatever room the plan controls
+                  // leave: flush right when there is space, side-scrolling
+                  // when there is not. A bare Spacer here overflowed the
+                  // toolbar by 125px as soon as the totals badge and the run
+                  // clock were both on screen at once.
+                  Flexible(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        // Reverse: the Add Item button is the one control that
+                        // must stay reachable, so show the tail first.
+                        reverse: true,
+                        child: _RunSheetHeaderCluster(
+                          totalMinutes: totalMinutes,
+                          completedCount: completedCount,
+                          totalCount: totalCount,
+                          remainingMinutes:
+                              plan?.remainingDurationMinutes ?? 0,
+                          onAddItem: _openAddCueModal,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -577,6 +607,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                                         onToggleCompleted: () => _service
                                             .toggleCueCompleted(item.id),
                                         onEdit: () => _openEditCueModal(item),
+                                        onDuplicate: () => _duplicateCue(item),
                                         onDelete: () => _confirmDeleteCue(item),
                                       );
                                     },
@@ -619,6 +650,9 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                       onUpdateCue: (updated) {
                         _service.updateCue(updated);
                       },
+                      onDuplicate: selectedCue == null
+                          ? null
+                          : () => _duplicateCue(selectedCue),
                     ),
                   ],
                 ),
@@ -635,3 +669,118 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
     return FocusScope(canRequestFocus: widget.isActive, child: content);
   }
 }
+
+/// The glass chip the run-sheet header groups its stats in — one definition so
+/// the totals, the progress count and the clock cannot drift apart.
+class _HeaderBadge extends StatelessWidget {
+  final Widget child;
+  final bool isDark;
+
+  const _HeaderBadge({required this.child, required this.isDark});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.surface.withAlpha(isDark ? 110 : 150),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: colors.border.withAlpha(isDark ? 30 : 20),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// The right-hand end of the run-sheet toolbar: planned total, progress,
+/// projected finish, and the primary Add Item action.
+///
+/// Pulled out of the toolbar Row so the row can hand this group the leftover
+/// width and let it side-scroll, without re-indenting the badge internals
+/// inside that wrapper.
+class _RunSheetHeaderCluster extends StatelessWidget {
+  final int totalMinutes;
+  final int completedCount;
+  final int totalCount;
+  final int remainingMinutes;
+  final VoidCallback onAddItem;
+
+  const _RunSheetHeaderCluster({
+    required this.totalMinutes,
+    required this.completedCount,
+    required this.totalCount,
+    required this.remainingMinutes,
+    required this.onAddItem,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Service Timeline Stats: planned time, progress, and where the clock
+        // says this service is heading.
+        _HeaderBadge(
+          isDark: isDark,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.schedule_rounded, size: 13, color: colors.goldPrimary),
+              const SizedBox(width: 5),
+              Text(
+                'Total: ${totalMinutes ~/ 60 > 0 ? '${totalMinutes ~/ 60}h ' : ''}${totalMinutes % 60}m',
+                style: OutfitStyle.get(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: colors.foreground,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                width: 1,
+                height: 12,
+                color: colors.border.withAlpha(60),
+              ),
+              const SizedBox(width: 10),
+              Icon(
+                Icons.check_circle_outline_rounded,
+                size: 13,
+                color: colors.emeraldLive,
+              ),
+              const SizedBox(width: 5),
+              Text(
+                '$completedCount / $totalCount done',
+                style: OutfitStyle.get(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        _HeaderBadge(
+          isDark: isDark,
+          child: ServiceRunClock(remainingMinutes: remainingMinutes),
+        ),
+        const SizedBox(width: 12),
+
+        // + Add Cue Button (Primary FAB)
+        GlassButton(
+          label: 'Add Item',
+          isPrimary: true,
+          icon: const Icon(Icons.add_rounded, size: 16),
+          onPressed: onAddItem,
+        ),
+      ],
+    );
+  }
+}
+

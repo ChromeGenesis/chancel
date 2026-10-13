@@ -420,6 +420,29 @@ class ServiceOrderService extends ChangeNotifier {
     await updatePlan(plan.copyWith(items: items));
   }
 
+  /// Inserts a copy of [cueId] directly below it and returns the new id
+  /// (null when there is no plan or no such cue).
+  ///
+  /// The copy is fresh work — completion is cleared — and carries a new id so
+  /// the two rows stay independently editable/draggable. When the copy lands
+  /// above the active cue, the active index shifts with it so the same cue
+  /// stays current.
+  Future<String?> duplicateCue(String cueId) async {
+    final plan = activePlan;
+    if (plan == null) return null;
+    final idx = plan.items.indexWhere((i) => i.id == cueId);
+    if (idx == -1) return null;
+
+    final copy = plan.items[idx].copyWith(
+      id: 'cue_${DateTime.now().microsecondsSinceEpoch}',
+      isCompleted: false,
+    );
+    final items = List<ServiceCueItem>.from(plan.items)..insert(idx + 1, copy);
+    if (idx < _activeCueIndex) _activeCueIndex++;
+    await updatePlan(plan.copyWith(items: items));
+    return copy.id;
+  }
+
   Future<void> toggleCueCompleted(String cueId) async {
     final plan = activePlan;
     if (plan == null) return;
@@ -494,7 +517,12 @@ class ServiceOrderService extends ChangeNotifier {
         if (song.sections.isNotEmpty && song.sections.first.lines.isNotEmpty) {
           final firstSec = song.sections.first;
           displaySync.setLiveSongSlide(
-            LiveSongSlidePayload.fromSection(song, firstSec, 0),
+            LiveSongSlidePayload.fromSection(
+              song,
+              firstSec,
+              0,
+              maxLinesPerSlide: displaySync.state.theme.slideLines,
+            ),
           );
         }
         break;

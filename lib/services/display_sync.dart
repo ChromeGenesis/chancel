@@ -363,6 +363,11 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   /// Moves to the adjacent song slide ([delta] = +1 next, -1 previous).
+  /// Slides are the flat paginated list from
+  /// [LiveSongSlidePayload.slidesForSong]: long sections occupy several
+  /// consecutive slides, so advancing walks sub-slides before the next
+  /// section. The current position is re-resolved by (section, part) so
+  /// a mid-song "Lines Per Slide" change cannot strand the pager.
   void moveSongSlide(int delta) {
     final current = _target.activeSongSlide;
     if (current == null) return;
@@ -371,18 +376,51 @@ class DisplaySyncService extends ChangeNotifier {
     // advance (and built a throwaway synthetic SongItem on miss).
     final song = SongEngine.instance.getSongById(current.songId);
     if (song == null || song.sections.isEmpty) return;
-    final nextIdx = (current.slideIndex + delta).clamp(
-      0,
-      song.sections.length - 1,
+    final slides = LiveSongSlidePayload.slidesForSong(
+      song,
+      maxLinesPerSlide: _target.theme.slideLines,
     );
-    if (nextIdx == current.slideIndex) return;
-    final nextSection = song.sections[nextIdx];
-    setLiveSongSlide(LiveSongSlidePayload.fromSection(song, nextSection, nextIdx));
+    if (slides.isEmpty) return;
+    var pos = slides.indexWhere(
+      (s) =>
+          s.sectionIndex == current.sectionIndex &&
+          s.partIndex == current.partIndex,
+    );
+    if (pos == -1) pos = current.slideIndex.clamp(0, slides.length - 1);
+    final nextIdx = (pos + delta).clamp(0, slides.length - 1);
+    if (nextIdx == pos) return;
+    setLiveSongSlide(slides[nextIdx]);
   }
 
   void nextSongSlide() => moveSongSlide(1);
 
   void prevSongSlide() => moveSongSlide(-1);
+
+  /// Jumps straight to sub-slide [partIndex] (0-based) of the section that is
+  /// on air — the preview's inline chips ("BRIDGE 1/2" → 2). Resolved through
+  /// [LiveSongSlidePayload.slidesForSong] exactly like [moveSongSlide], so the
+  /// (section, part) pair stays the single identity and a mid-song "Lines Per
+  /// Slide" change cannot point the jump at a stale index. No-op when the
+  /// sub-slide does not exist or is already live.
+  void goToSongPart(int partIndex) {
+    final current = _target.activeSongSlide;
+    if (current == null) return;
+    if (partIndex < 0 || partIndex >= current.partCount) return;
+    if (partIndex == current.partIndex) return;
+    final song = SongEngine.instance.getSongById(current.songId);
+    if (song == null) return;
+    final slides = LiveSongSlidePayload.slidesForSong(
+      song,
+      maxLinesPerSlide: _target.theme.slideLines,
+    );
+    for (final slide in slides) {
+      if (slide.sectionIndex == current.sectionIndex &&
+          slide.partIndex == partIndex) {
+        setLiveSongSlide(slide);
+        return;
+      }
+    }
+  }
 
   void setLiveMedia(MediaItem media) {
     _commit(

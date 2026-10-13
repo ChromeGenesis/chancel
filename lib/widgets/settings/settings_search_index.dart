@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+
+/// Which pane of the settings modal a search hit belongs to.
+enum SettingsSectionId { appearance, speech, general, correction, projector }
+
+/// One indexed settings pane: how to find it, and what to call it in the
+/// result list.
+///
+/// The settings modal is four separately-built panes with no registry, so the
+/// searchable surface used to be "whatever the operator could see". This file
+/// is that registry: add a pane here when one is added to the modal, and the
+/// search picks it up.
+class SettingsSectionInfo {
+  final SettingsSectionId id;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  /// Words an operator would plausibly type to reach this pane — including
+  /// the vendor names, both spellings of "colour", and the synonyms that do
+  /// not appear in the UI ("mic", "night", "verse").
+  final List<String> keywords;
+
+  const SettingsSectionInfo({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.keywords,
+  });
+
+  /// Every word of the query must land somewhere in the title or keywords, so
+  /// "groq key" does not match a pane that only says Groq.
+  bool matches(String query) {
+    final words = query
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty);
+    if (words.isEmpty) return true;
+    final haystack = '$title $subtitle ${keywords.join(' ')}'.toLowerCase();
+    return words.every(haystack.contains);
+  }
+}
+
+const List<SettingsSectionInfo> kSettingsSections = [
+  SettingsSectionInfo(
+    id: SettingsSectionId.appearance,
+    title: 'Appearance & Theme',
+    subtitle: 'Theme mode, accent colour',
+    icon: Icons.palette_outlined,
+    keywords: [
+      'theme',
+      'appearance',
+      'dark',
+      'light',
+      'night',
+      'system',
+      'accent',
+      'colour',
+      'color',
+      'gold',
+      'look',
+      'style',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.speech,
+    title: 'Microphone & Speech',
+    subtitle: 'Deepgram key, confidence threshold',
+    icon: Icons.mic_none_rounded,
+    keywords: [
+      'deepgram',
+      'api key',
+      'microphone',
+      'mic',
+      'speech',
+      'audio',
+      'listen',
+      'confidence',
+      'threshold',
+      'auto-detect',
+      'autopush',
+      'auto push',
+      'nova',
+      'transcribe',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.general,
+    title: 'Bible & Search Index',
+    subtitle: 'Default translation, search index',
+    icon: Icons.menu_book_outlined,
+    keywords: [
+      'bible',
+      'verse',
+      'scripture',
+      'translation',
+      'default',
+      'search index',
+      'index',
+      'kjv',
+      'niv',
+      'nkjv',
+      'nlt',
+      'esv',
+      'amp',
+      'msg',
+      'bsb',
+      'asv',
+      'web',
+      'offline',
+      'online',
+      'language',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.projector,
+    title: 'Projector & Screens',
+    subtitle: 'Idle return to splash, lines per slide',
+    icon: Icons.tv_outlined,
+    keywords: [
+      'projector',
+      'screen',
+      'display',
+      'monitor',
+      'output',
+      'idle',
+      'timeout',
+      'sleep',
+      'splash',
+      'protect',
+      'auto',
+      'lines',
+      'lines per slide',
+      'slide lines',
+      'lyrics',
+      'lyric lines',
+      'pagination',
+      'text size',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.correction,
+    title: 'AI Citation Correction',
+    subtitle: 'Provider, model, endpoint, key',
+    icon: Icons.auto_fix_high_outlined,
+    keywords: [
+      'correction',
+      'correct',
+      'polish',
+      'clean',
+      'provider',
+      'model',
+      'endpoint',
+      'base url',
+      'api key',
+      'groq',
+      'gemini',
+      'deepseek',
+      'openrouter',
+      'openai',
+      'llm',
+      'ai',
+      'transcript',
+      'grammar',
+    ],
+  ),
+];
+
+/// Panes matching [query], in the order they are indexed above.
+List<SettingsSectionInfo> matchSettingsSections(String query) =>
+    kSettingsSections.where((s) => s.matches(query)).toList();

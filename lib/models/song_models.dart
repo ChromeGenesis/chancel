@@ -226,6 +226,16 @@ class LiveSongSlidePayload {
   final int slideIndex;
   final int totalSlides;
 
+  /// Index of the owning section within `song.sections`. A long section
+  /// paginates into several slides, so `slideIndex` alone no longer
+  /// identifies the section — highlight/compare logic uses this instead.
+  final int sectionIndex;
+
+  /// 0-based position of this slide within its section, and the section's
+  /// total slide count. Single-slide sections report 0 and 1.
+  final int partIndex;
+  final int partCount;
+
   LiveSongSlidePayload({
     required this.songId,
     required this.songTitle,
@@ -234,7 +244,22 @@ class LiveSongSlidePayload {
     required this.lines,
     required this.slideIndex,
     required this.totalSlides,
+    this.sectionIndex = 0,
+    this.partIndex = 0,
+    this.partCount = 1,
   });
+
+  /// Header text for projection: the section name, marked as a continuation
+  /// when the section paginated into sub-slides.
+  ///
+  /// The old `"$sectionName ${partIndex + 1}/$partCount"` collided with the
+  /// slide counter rendered beside it: "Verse 1", its part number and the
+  /// song's "1/2" all ran together into "VERSE 11/2" on the projector, which
+  /// the congregation reads as a typo. The audience-facing header now says
+  /// "(cont.)" in words; which part of which section is on screen is the
+  /// operator's business and lives on the sub-slide chips.
+  String get displaySectionName =>
+      partCount > 1 && partIndex > 0 ? '$sectionName (cont.)' : sectionName;
 
   Map<String, dynamic> toJson() => {
     'songId': songId,
@@ -244,6 +269,9 @@ class LiveSongSlidePayload {
     'lines': lines,
     'slideIndex': slideIndex,
     'totalSlides': totalSlides,
+    'sectionIndex': sectionIndex,
+    'partIndex': partIndex,
+    'partCount': partCount,
   };
 
   factory LiveSongSlidePayload.fromJson(Map<String, dynamic> json) =>
@@ -259,20 +287,111 @@ class LiveSongSlidePayload {
             [],
         slideIndex: json['slideIndex'] ?? 0,
         totalSlides: json['totalSlides'] ?? 1,
+        sectionIndex: json['sectionIndex'] ?? 0,
+        partIndex: json['partIndex'] ?? 0,
+        partCount: json['partCount'] ?? 1,
       );
 
-  /// Builds the payload for one slide (a section) of [song]. SSOT for every
-  /// site that projects a song slide (library double-tap, keyboard
-  /// advance/Enter, monitor decks, cue firing) so `slideIndex` keeps its
-  /// single meaning — the SECTION index within `song.sections` — and
-  /// `totalSlides` is always `sections.length`. Two call sites used to count
-  /// lyric LINES instead, so the projector's `3/52` pager jumped to `4/7` on
-  /// the first arrow-key advance of a cued song.
+  /// SSOT: paginates every section of [song] into projectable slides.
+  /// Sections with at most [maxLinesPerSlide] lyric rows stay a single
+  /// slide (zero behavior change); longer ones split into consecutive
+  /// sub-slides so the projector never has to shrink a 9-line chorus to
+  /// an unreadable size. Chunking runs on collapsed repeat runs — the
+  /// same rows the projector renders — so a 6x vamp stays one row with
+  /// its ×6 badge instead of being torn across two slides. Each slide's
+  /// `lines` stay expanded (sing-order invariant); `slideIndex` /
+  /// `totalSlides` are flat positions across the whole song.
+  ///
+  /// Orphan rule ([_chunkRuns]): a split never strands exactly ONE row on a
+  /// trailing slide — that row is pulled back into the previous slide of the
+  /// same section instead. A half-empty sheet that an operator will scroll
+  /// past is worse than one row over the cap.
+  static List<LiveSongSlidePayload> slidesForSong(
+    SongItem song, {
+    required int maxLinesPerSlide,
+  }) {
+    final cap = maxLinesPerSlide.clamp(1, 12);
+    // First pass: chunk each section independently so part boundaries
+    // never cross a section edge.
+    final parts = <_SectionPart>[];
+    for (var s = 0; s < song.sections.length; s++) {
+      final section = song.sections[s];
+      final runs = SongSection.collapseRuns(section.renderedLines);
+      if (runs.isEmpty) {
+        parts.add(_SectionPart(section, s, const []));
+        continue;
+      }
+      for (final chunk in _chunkRuns(runs, cap)) {
+        final partLines = <String>[];
+        for (final run in chunk) {
+          partLines.addAll(List.filled(run.count, run.line));
+        }
+        parts.add(_SectionPart(section, s, partLines));
+      }
+    }
+    // Part counts per section, for the "CHORUS 1/3" continuation labels.
+    final counts = <int, int>{};
+    for (final part in parts) {
+      counts[part.sectionIndex] = (counts[part.sectionIndex] ?? 0) + 1;
+    }
+    final seen = <int, int>{};
+    final total = parts.length;
+    final slides = <LiveSongSlidePayload>[];
+    for (var i = 0; i < parts.length; i++) {
+      final part = parts[i];
+      final partIndex = seen[part.sectionIndex] ?? 0;
+      seen[part.sectionIndex] = partIndex + 1;
+      slides.add(
+        LiveSongSlidePayload(
+          songId: song.id,
+          songTitle: song.title,
+          songArtist: song.artist,
+          sectionName: part.section.name,
+          lines: part.lines,
+          slideIndex: i,
+          totalSlides: total,
+          sectionIndex: part.sectionIndex,
+          partIndex: partIndex,
+          partCount: counts[part.sectionIndex] ?? 1,
+        ),
+      );
+    }
+    return slides;
+  }
+
+  /// SSOT: the sub-slides of one section (first element = what
+  /// [fromSection] projects). Empty when [sectionIndex] is out of range.
+  static List<LiveSongSlidePayload> slidesForSection(
+    SongItem song,
+    int sectionIndex, {
+    required int maxLinesPerSlide,
+  }) => slidesForSong(song, maxLinesPerSlide: maxLinesPerSlide)
+      .where((s) => s.sectionIndex == sectionIndex)
+      .toList();
+
+  /// Builds the payload for the FIRST slide of one section of [song].
+  /// SSOT entry point for every site that projects a song section
+  /// (library double-tap, keyboard advance/Enter, monitor decks, cue
+  /// firing) so `slideIndex` keeps its single meaning — the FLAT slide
+  /// position within `slidesForSong` — and `totalSlides` is the flat
+  /// slide count. Two call sites once counted lyric LINES instead, so
+  /// the projector's `3/52` pager jumped to `4/7` on the first
+  /// arrow-key advance of a cued song; keep every site on this factory
+  /// (or [slidesForSection]) so the pager cannot drift again.
   factory LiveSongSlidePayload.fromSection(
     SongItem song,
     SongSection section,
-    int sectionIndex,
-  ) {
+    int sectionIndex, {
+    int maxLinesPerSlide = LiveSongSlidePayload.defaultMaxLinesPerSlide,
+  }) {
+    final slides = slidesForSection(
+      song,
+      sectionIndex,
+      maxLinesPerSlide: maxLinesPerSlide,
+    );
+    if (slides.isNotEmpty) return slides.first;
+    // Out-of-range section: fall back to a whole-section payload so a
+    // stale index still projects something instead of crashing.
     return LiveSongSlidePayload(
       songId: song.id,
       songTitle: song.title,
@@ -281,6 +400,48 @@ class LiveSongSlidePayload {
       lines: section.renderedLines,
       slideIndex: sectionIndex,
       totalSlides: song.sections.length,
+      sectionIndex: sectionIndex,
     );
   }
+
+  /// Default cap for [slidesForSong]/[slidesForSection]: at most this many
+  /// lyric rows per slide before a section paginates. The operator-facing
+  /// "Lines Per Slide" theme setting overrides it everywhere —
+  /// [DisplayThemeConfig.slideLines] defaults to this constant, so the two
+  /// can never drift.
+  static const int defaultMaxLinesPerSlide = 5;
+
+  /// Splits one section's collapsed rows into slide chunks of at most [cap]
+  /// rows, applying the orphan rule: when the last chunk would hold a single
+  /// row on its own, that row joins the previous chunk instead
+  /// ("5 + 1" becomes one 6-row slide, not a 5-row slide plus a stray line).
+  /// The overflow is at most one row, so a slide never grows past `cap + 1`
+  /// and a long section still paginates rather than collapsing into one
+  /// unreadable sheet.
+  static List<List<({String line, int count})>> _chunkRuns(
+    List<({String line, int count})> runs,
+    int cap,
+  ) {
+    final chunks = <List<({String line, int count})>>[];
+    for (var i = 0; i < runs.length; i += cap) {
+      chunks.add(runs.sublist(i, (i + cap).clamp(0, runs.length)));
+    }
+    if (chunks.length > 1 && chunks.last.length == 1) {
+      final orphan = chunks.removeLast();
+      final previous = chunks.removeLast();
+      chunks.add([...previous, ...orphan]);
+    }
+    return chunks;
+  }
+}
+
+/// One paginated chunk of a section: the owning section, its index, and
+/// the chunk's expanded lyric lines (sing-order invariant — repeats stay
+/// expanded in `lines`; the projector collapses them for display).
+class _SectionPart {
+  final SongSection section;
+  final int sectionIndex;
+  final List<String> lines;
+
+  const _SectionPart(this.section, this.sectionIndex, this.lines);
 }

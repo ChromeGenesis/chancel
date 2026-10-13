@@ -49,12 +49,16 @@ class _ArrowNavigableRowState extends State<ArrowNavigableRow>
 
   @override
   void showFocus() {
-    if (!_focused) setState(() => _focused = true);
+    // The scope defers some of these moves to a post-frame callback (see
+    // unregister), and a row can be disposed before that frame lands.
+    if (!mounted || _focused) return;
+    setState(() => _focused = true);
   }
 
   @override
   void hideFocus() {
-    if (_focused) setState(() => _focused = false);
+    if (!mounted || !_focused) return;
+    setState(() => _focused = false);
   }
 
   @override
@@ -185,14 +189,25 @@ class _SettingsArrowNavScopeState extends State<SettingsArrowNavScope> {
     final idx = _rows.indexOf(row);
     if (idx == -1) return;
     _rows.removeAt(idx);
-    if (identical(_focusedRow, row)) {
-      // Step the highlight to the neighbor that took this row's place so
-      // removing a row never leaves a dangling focus or a dead highlight.
-      _focusedRow = _rows.isEmpty
-          ? null
-          : _rows[idx.clamp(0, _rows.length - 1)];
-      _focusedRow?.showFocus();
-    }
+    if (!identical(_focusedRow, row)) return;
+    // Step the highlight to the neighbor that took this row's place so
+    // removing a row never leaves a dangling focus or a dead highlight.
+    _focusedRow = _rows.isEmpty
+        ? null
+        : _rows[idx.clamp(0, _rows.length - 1)];
+    final next = _focusedRow;
+    if (next == null) return;
+    // Deferred on purpose: unregister runs from dispose(), i.e. while the
+    // framework has the widget tree locked and no other element may be marked
+    // dirty. Moving a highlight is purely visual, so doing it on the next
+    // frame is identical to the operator and legal for the tree. Without this
+    // the assertion fires the moment a pane is swapped — every arrow row in
+    // the outgoing pane is disposed in the same frame (the settings rail
+    // switching panes, or a search query replacing the panes with results).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_rows.contains(next)) return;
+      next.showFocus();
+    });
   }
 
   void _setFocused(_ArrowNavRow row) {

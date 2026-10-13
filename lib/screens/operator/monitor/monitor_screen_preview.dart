@@ -310,106 +310,21 @@ class MonitorScreenPreview extends StatelessWidget {
       final songContent = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            state.activeSongSlide!.sectionName.toUpperCase(),
-            style: DisplayThemeRenderer.getTextStyle(
-              fontSize: DisplayThemeRenderer.getSlideLabelSize(
-                calculatedHeaderSize,
-                isPreview: isPreview,
-              ),
-              fontWeight: FontWeight.w800,
-              color: DisplayThemeRenderer.getHeaderColor(state),
-              fontFamily: theme.fontFamily,
-              isPreview: isPreview,
-            ),
+          // Same widgets the projector draws, so the preview cannot show a
+          // different section label, slide counter or translation treatment
+          // than what is actually on the wall.
+          SongSlideHeader(
+            state: state,
+            calculatedHeaderSize: calculatedHeaderSize,
+            calculatedSubSize: calculatedSubSize,
+            isPreview: isPreview,
           ),
           const SizedBox(height: 4),
-          ...DisplayThemeRenderer.collapseAndParseLyrics(
-            state.activeSongSlide!.lines,
-          ).map((run) {
-            final parsed = run.parsed;
-            final showSub = theme.showTranslation && parsed.hasTranslation;
-            final primaryText = theme.showTranslation
-                ? (parsed.hasTranslation ? parsed.primary : run.line)
-                : parsed.primary;
-
-            return Padding(
-              padding: EdgeInsets.symmetric(vertical: showSub ? 1.0 : 1.5),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          primaryText,
-                          textAlign: TextAlign.center,
-                          style: DisplayThemeRenderer.getTextStyle(
-                            fontSize: calculatedBodySize,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            fontFamily: theme.fontFamily,
-                            lineHeight: 1.2,
-                            isPreview: isPreview,
-                          ),
-                        ),
-                      ),
-                      if (run.count > 1) ...[
-                        // Must follow isPreview — hardcoding true gave the
-                        // fullscreen preview the 28 px preview ceiling while
-                        // the projector-scale lyric beside it ran ~100 px.
-                        SizedBox(
-                          width:
-                              DisplayThemeRenderer.getRepeatBadgeSize(
-                                calculatedBodySize,
-                                isPreview: isPreview,
-                              ) *
-                              0.5,
-                        ),
-                        Text(
-                          '×${run.count}',
-                          style: DisplayThemeRenderer.getTextStyle(
-                            fontSize:
-                                DisplayThemeRenderer.getRepeatBadgeSize(
-                                  calculatedBodySize,
-                                  isPreview: isPreview,
-                                ),
-                            fontWeight: FontWeight.w900,
-                            color: DisplayThemeRenderer.getHeaderColor(state),
-                            fontFamily: theme.fontFamily,
-                            isPreview: isPreview,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (showSub) ...[
-                    const SizedBox(height: 1),
-                    Text(
-                      parsed.translation!,
-                      textAlign: TextAlign.center,
-                      style: DisplayThemeRenderer.getTextStyle(
-                        fontSize:
-                            DisplayThemeRenderer.getLyricTranslationSize(
-                              calculatedBodySize,
-                              isPreview: isPreview,
-                            ),
-                        fontWeight: FontWeight.w600,
-                        color: DisplayThemeRenderer.getHeaderColor(
-                          state,
-                        ).withAlpha(235),
-                        fontFamily: theme.fontFamily,
-                        lineHeight: 1.15,
-                        isPreview: isPreview,
-                      ).copyWith(fontStyle: FontStyle.italic),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          }),
+          SongLyricLines(
+            state: state,
+            calculatedBodySize: calculatedBodySize,
+            isPreview: isPreview,
+          ),
           const SizedBox(height: 4),
           Text(
             '${state.activeSongSlide!.songTitle} • ${state.activeSongSlide!.songArtist}',
@@ -533,6 +448,12 @@ class MonitorScreenPreview extends StatelessWidget {
             fullscreenPhoto: true,
             zoom: state.imageZoom,
             animate: true,
+            // The logical stage the splash is laid out against (see
+            // _fitSurface) — the panel scales it, so whole-splash motion
+            // measures the same free margin here as on the projector.
+            stageSize: isPreview
+                ? const Size(720, 405)
+                : const Size(1920, 1080),
           ),
         ),
         fill: true,
