@@ -71,6 +71,22 @@ void main(List<String> args) async {
     return;
   }
 
+  // 2. Initialize WindowManager for Main Window ONLY
+  // (Calling this in subwindow engines corrupts window_manager's native HWND hook)
+  //
+  // This must run BEFORE AppThemeService is constructed. window_manager's
+  // macOS implementation captures the NSWindow in ensureInitialized() and
+  // then force-unwraps it on every access; AppThemeService's constructor
+  // calls _loadTheme(), which syncs the window appearance. Calling
+  // setBrightness while that window is still nil traps natively with
+  // EXC_BAD_INSTRUCTION — it is not a Dart exception, so the surrounding
+  // try/catch cannot contain it and the app dies before the first frame.
+  try {
+    await windowManager.ensureInitialized();
+  } catch (e) {
+    Logger.error('windowManager init error: $e');
+  }
+
   // Main window services initialization. Only the fast, UI-shaping services
   // (theme + settings) block here — heavy engines (AppDatabase, DisplayService)
   // initialize inside AppInitScreen so the branded loading screen renders
@@ -79,14 +95,6 @@ void main(List<String> args) async {
     AppThemeService.instance.init(),
     SettingsService.instance.init(),
   ]);
-
-  // 2. Initialize WindowManager for Main Window ONLY
-  // (Calling this in subwindow engines corrupts window_manager's native HWND hook)
-  try {
-    await windowManager.ensureInitialized();
-  } catch (e) {
-    Logger.error('windowManager init error: $e');
-  }
 
   // 3. Main window serves the current display state to sub-windows. The TV
   // window polls this over the multi-window IPC channel as its reliable sync
