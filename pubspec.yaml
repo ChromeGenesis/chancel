@@ -38,6 +38,10 @@ dependencies:
   sqlite3: ^3.5.1
   sqlite3_flutter_libs: ^0.6.0+eol
   media_kit_libs_linux: ^1.2.1
+  # macOS counterpart to media_kit_libs_windows_video / _linux: mpv ships no
+  # universal binary, so without this the app builds on a Mac but every
+  # video/photo slide fails at playback with no usable error.
+  media_kit_libs_macos_video: ^1.1.4
 
 dependency_overrides:
   # Vendored copy of media_kit 1.2.6 (from pub cache) with the upstream

@@ -4,9 +4,19 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-	<key>com.apple.security.cs.allow-jit</key>
-	<true/>
+	<!-- Dart VM service binds a local socket in debug/profile builds. -->
 	<key>com.apple.security.network.server</key>
+	<true/>
+	<!-- Same set as Release.entitlements, so a debug build cannot fail on
+	     something release has: mic capture, STT/correction network calls, and
+	     user-picked media all behave identically. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
+	<key>com.apple.security.cs.allow-jit</key>
 	<true/>
 </dict>
 </plist>

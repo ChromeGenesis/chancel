@@ -4,5 +4,21 @@
 <dict>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
+	<!-- Outbound network: Deepgram live transcription (WebSocket),
+	     transcript correction against an OpenAI-compatible endpoint, and the
+	     bible-api.com verse fallback. Without this the sandbox kills the
+	     connection at launch with no Dart-side error. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Media the operator picks (file_selector) — photos, videos, and the
+	     service recording import. Rhema's own database lives in the app
+	     container and needs no entitlement. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Microphone for live speech capture. Pairs with
+	     NSMicrophoneUsageDescription in Info.plist; a sandboxed app without
+	both is denied at the first recording request. -->
+	<key>com.apple.security.device.audio-input</key>
+	<true/>
 </dict>
 </plist>
