@@ -16,6 +16,31 @@ import 'strongs_results_list.dart';
 import 'verse_card.dart';
 import 'verse_stepper_bar.dart';
 
+/// The search state a chapter resolution interrupted.
+///
+/// Holds the *result list itself* rather than just the query: Ctrl+Z has to
+/// put back the exact hits the operator was reading through. Re-running the
+/// query instead would be a different list — ranking shifts with the index,
+/// and the filter is part of what made these results these results.
+class _ScriptureSearchSnapshot {
+  const _ScriptureSearchSnapshot({
+    required this.query,
+    required this.results,
+    required this.strongsResults,
+    required this.testamentFilter,
+    required this.scrollOffset,
+  });
+
+  final String query;
+  final List<VerseItem> results;
+  final List<StrongsEntry> strongsResults;
+  final BibleTestamentFilter testamentFilter;
+
+  /// Viewport offset of the results list, or null when there was no attached
+  /// scroll position to measure.
+  final double? scrollOffset;
+}
+
 /// Merged "Scriptures" workspace: the scripture browser/search is the main
 /// surface, with live speech tucked in compactly — a slim transcript strip
 /// when listening (expandable to the full session transcript) and a pinned
@@ -131,6 +156,22 @@ class ScripturesViewState extends State<ScripturesView> {
 
   @visibleForTesting
   bool get hasResolvedChapterContext => _chapterContextResolved;
+
+  /// The search this view walked away from when the operator confirmed a
+  /// result and the list resolved onto its chapter. Ctrl+Z restores it.
+  ///
+  /// Invariant: non-null exactly when the view is parked in a chapter that the
+  /// operator reached by confirming a search hit. Three exits clear it, and
+  /// each is load-bearing — a stale survivor would yank Ctrl+Z back to an old
+  /// search while the operator is busy writing a new one:
+  ///  * [_onSearchChanged] on a genuine edit supersedes the abandoned search,
+  ///  * [_toggleStrongsMode] changes what the field even searches,
+  ///  * [_captureSearchState] runs on every verse confirmation, so browsing a
+  ///    chapter by hand is a deliberate exit too.
+  ///
+  /// Single-shot by design — [undoSearchResolution] consumes it. See that
+  /// method for why leaving the key free for native text undo matters here.
+  _ScriptureSearchSnapshot? _searchSnapshot;
 
   // ── Strong's definition-search mode ─────────────────────────────────
   // When active, the search field queries the Strong's lexicon (FTS5 over
@@ -486,6 +527,11 @@ class ScripturesViewState extends State<ScripturesView> {
   void _onSearchChanged(String query, {bool userInitiated = true}) {
     if (userInitiated) {
       _chapterContextResolved = false;
+      // A real edit means the operator has moved on from the search they
+      // abandoned, so that search is no longer an undo target. This is also
+      // what keeps Ctrl+Z working as text undo while they type: the operator
+      // screen only claims the key when a snapshot exists.
+      _searchSnapshot = null;
     }
     _debounceTimer?.cancel();
     final trimmed = query.trim();
@@ -581,6 +627,9 @@ class ScripturesViewState extends State<ScripturesView> {
       _isStrongsMode = !_isStrongsMode;
       // Flipping the mode makes the field a lexicon query again.
       _chapterContextResolved = false;
+      // Same reasoning as a fresh edit: switching what the field searches
+      // makes the abandoned search unrecoverable-by-accident, so drop it.
+      _searchSnapshot = null;
       _isSearchMode = false;
       _isSearching = false;
       _searchResults = [];
@@ -593,6 +642,7 @@ class ScripturesViewState extends State<ScripturesView> {
   }
 
   void _onVerseChosen(VerseItem item) {
+    _captureSearchState();
     _debounceTimer?.cancel();
     _searchSeq++;
     // From here on the field shows a reference, not a query: the chapter the
@@ -614,6 +664,93 @@ class ScripturesViewState extends State<ScripturesView> {
       _scrollToActiveStepperVerse(item.reference);
     });
     if (mounted) setState(() {});
+  }
+
+  /// Records the live search state before [_onVerseChosen] replaces it with a
+  /// resolved chapter, so Ctrl+Z can put the operator back where they were.
+  ///
+  /// Only arms when the field genuinely holds a live query. The same method
+  /// fires from a chapter card tap and from the stepper, where there is no
+  /// search to return to — arming there would hand the operator an undo that
+  /// "restores" an empty shell.
+  void _captureSearchState() {
+    final query = _searchController.text.trim();
+    if (!_isSearchMode || query.isEmpty) {
+      _searchSnapshot = null;
+      return;
+    }
+    _searchSnapshot = _ScriptureSearchSnapshot(
+      query: query,
+      // Shallow copies (≤50 verses, ≤20 lexicon entries), so the snapshot
+      // cannot be mutated out from under the undo by a later in-place change
+      // to the search paths. They only reassign today, but the lists are long
+      // lived and a silent corruption here would be near-impossible to spot.
+      results: List<VerseItem>.of(_searchResults),
+      strongsResults: List<StrongsEntry>.of(_strongsResults),
+      testamentFilter: widget.testamentFilter,
+      scrollOffset: _scrollController.hasClients
+          ? _scrollController.position.pixels
+          : null,
+    );
+  }
+
+  /// Ctrl+Z: put back the search the operator left when they confirmed a
+  /// result — the results list, the query, the viewport and the filter they
+  /// were searching under.
+  ///
+  /// View-only on purpose. The chosen verse stays live on the projector:
+  /// undoing the operator's glance back at their results must not pull a verse
+  /// off air mid-service. The chapter the parent loaded stays loaded too, it
+  /// is simply not the list on screen any more.
+  ///
+  /// Returns false when there is nothing to undo, which is the operator
+  /// screen's cue to leave the key to the focused text field's native undo.
+  bool undoSearchResolution() {
+    final snapshot = _searchSnapshot;
+    if (snapshot == null) return false;
+    _searchSnapshot = null;
+    _debounceTimer?.cancel();
+    // Bump the sequence so a search still in flight cannot land on top of the
+    // state just restored.
+    _searchSeq++;
+    _pendingScrollRef = null;
+    // The field holds the operator's own query again, so it is live input
+    // once more: translation switches and filter changes must re-evaluate it.
+    _chapterContextResolved = false;
+    _isSearchMode = true;
+    _isSearching = false;
+    _searchResults = snapshot.results;
+    _strongsResults = snapshot.strongsResults;
+    _searchController.text = snapshot.query;
+    // Caret at the end rather than selected: this is a query the operator
+    // wrote, and a full selection is the tell of display text, not input.
+    _searchController.selection =
+        TextSelection.collapsed(offset: snapshot.query.length);
+    // Push the filter through the parent directly instead of via
+    // _onTestamentChanged: that helper re-evaluates the field text, which is
+    // now the restored query, which would throw away the results just restored
+    // and re-rank them against a different filter.
+    if (snapshot.testamentFilter != widget.testamentFilter) {
+      widget.onTestamentFilterChanged(snapshot.testamentFilter);
+    }
+    setState(() {});
+    // The results list re-attaches to the shared scroll controller, and an
+    // offset only means something once it has laid out.
+    final offset = snapshot.scrollOffset;
+    if (offset != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_scrollController.hasClients) return;
+        // The restored list is not the list that was measured — a long
+        // results list can leave the offset past the end of a short one.
+        _scrollController.jumpTo(
+          offset.clamp(0.0, _scrollController.position.maxScrollExtent),
+        );
+      });
+    }
+    // The interlinear cache is capped and may have evicted these while the
+    // chapter was on screen; re-requesting is idempotent.
+    widget.onResultsHydrate?.call(snapshot.results);
+    return true;
   }
 
   /// Enter in the search box: the top-ranked result is the one the operator

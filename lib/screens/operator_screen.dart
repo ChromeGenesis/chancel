@@ -1019,13 +1019,25 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     if (event.logicalKey == LogicalKeyboardKey.keyZ &&
         HardwareKeyboard.instance.isControlPressed) {
-      // Undo an in-flight ↑/↓ translation traversal. Only consumes the key
-      // when one is actually pending — otherwise this falls through so the
-      // focused text field keeps its own native undo.
-      if (_activeTab == OperatorWorkspace.scriptures &&
-          _translationBeforeBrowse != null) {
-        unawaited(_undoTranslationBrowse());
-        return true;
+      // Undo the last thing that moved the operator somewhere they did not
+      // choose. The translation traversal is checked first because it is
+      // always the more recent action when both are pending — undoing a
+      // search from underneath a half-finished ↑/↓ preview would strand it.
+      //
+      // Both only consume the key when there is genuinely something to undo;
+      // otherwise this falls through so the focused text field keeps its own
+      // native undo. That is the common case here, since this workspace parks
+      // focus in the search box.
+      if (_activeTab == OperatorWorkspace.scriptures) {
+        if (_translationBeforeBrowse != null) {
+          unawaited(_undoTranslationBrowse());
+          return true;
+        }
+        // Back to the results the operator was reading when they confirmed
+        // the result that resolved this chapter.
+        if (_scripturesViewKey.currentState?.undoSearchResolution() ?? false) {
+          return true;
+        }
       }
     }
 

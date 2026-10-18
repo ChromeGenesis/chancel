@@ -82,7 +82,11 @@ class KeyboardShortcutGuide extends StatelessWidget {
                     'Preview translation (local only — projector unchanged)',
                   ),
                   _shortcut(colors, 'Enter', 'Commit previewed translation to projector'),
-                  _shortcut(colors, 'Ctrl + Z', 'Undo translation preview'),
+                  _shortcut(
+                    colors,
+                    'Ctrl + Z',
+                    'Undo translation preview, else back to search results',
+                  ),
                   _shortcut(colors, 'Ctrl + \u2190 / Ctrl + \u2192', 'Cycle Strong\'s \u2192 All/OT/NT \u2192 translation'),
                 ],
                 colors,
