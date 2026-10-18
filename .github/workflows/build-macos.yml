@@ -1,0 +1,85 @@
+name: Build macOS
+
+# Builds the .app on a hosted Apple Silicon runner so no local Mac is needed.
+# The operator's own MacBook is too old to host Xcode, so this is the build
+# machine. Trigger it by hand, or tag a release and it builds on the tag too.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned to the SDK this tree is developed and verified against; bump
+  # deliberately rather than tracking `stable` under a release build.
+  FLUTTER_VERSION: 3.44.6
+
+jobs:
+  build-macos:
+    # Xcode 16 image deliberately: Xcode 26/27 raise the supported macOS
+    # deployment floor to 11/12, which rejects the deployment target Flutter
+    # generates for the Podfile. Xcode 16 still accepts 10.15, so the
+    # generated Podfile and the 12.0 Runner target coexist. When moving to a
+    # newer runner image, also add a committed macos/Podfile with
+    # `platform :osx, '12.0'` (Flutter 3.47+ rewrites it automatically).
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch data assets
+        # Not optional. assets/data/*.db and the interlinear archives are
+        # git-ignored by design (see AGENTS.md section 2) and published in the
+        # rhema-data-v1 release, so a checkout alone has no worship_songs.db —
+        # the app would build cleanly and then boot with an empty library.
+        #
+        # GITHUB_TOKEN is passed because the script prefers `gh release
+        # download`, and gh is only authenticated on a runner when a token is
+        # present in the environment.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/fetch_data_assets.py
+
+      - name: Verify data assets
+        run: python3 scripts/fetch_data_assets.py --check
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build macOS release
+        run: flutter build macos --release
+
+      - name: Package app
+        # ditto (not zip) preserves the bundle's symlinks, code signature and
+        # extended attributes; a plain zip produces an app macOS refuses to run.
+        run: |
+          APP="build/macos/Build/Products/Release/rhema.app"
+          test -d "$APP" || { echo "expected $APP to exist"; exit 1; }
+          ditto -c -k --sequesterRsrc --keepParent "$APP" rhema-macos.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rhema-macos
+          path: rhema-macos.zip
+          if-no-files-found: error
+          retention-days: 30
