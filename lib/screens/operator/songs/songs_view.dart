@@ -867,48 +867,51 @@ class SongsViewState extends State<SongsView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                      GlassChip(
-                        label: 'All Songs (${_songEngine.songs.length})',
-                        isSelected: _selectedFilter == 'all',
-                        onTap: () {
-                          setState(() => _selectedFilter = 'all');
-                          _filterSongs();
-                        },
-                      ),
-                      GlassChip(
-                        label: 'Custom (${_songEngine.customSongs.length})',
-                        icon: const Icon(Icons.star, size: 12),
-                        isSelected: _selectedFilter == 'custom',
-                        onTap: () {
-                          setState(() => _selectedFilter = 'custom');
-                          _filterSongs();
-                        },
-                      ),
-                      GlassChip(
-                        label: 'Most Used',
-                        icon: const Icon(
-                          Icons.local_fire_department_rounded,
-                          size: 12,
+                        GlassChip(
+                          label: 'All Songs (${_songEngine.songs.length})',
+                          isSelected: _selectedFilter == 'all',
+                          onTap: () {
+                            setState(() => _selectedFilter = 'all');
+                            _filterSongs();
+                          },
                         ),
-                        iconOnly: true,
-                        tooltip: 'Most Used',
-                        isSelected: _selectedFilter == 'mostUsed',
-                        onTap: () {
-                          setState(() => _selectedFilter = 'mostUsed');
-                          _filterSongs();
-                        },
-                      ),
-                      GlassChip(
-                        label: 'Recent',
-                        icon: const Icon(Icons.history_rounded, size: 12),
-                        iconOnly: true,
-                        tooltip: 'Recent',
-                        isSelected: _selectedFilter == 'recent',
-                        onTap: () {
-                          setState(() => _selectedFilter = 'recent');
-                          _filterSongs();
-                        },
-                      ),
+                        const SizedBox(width: 6),
+                        GlassChip(
+                          label: 'Custom (${_songEngine.customSongs.length})',
+                          icon: const Icon(Icons.star, size: 12),
+                          isSelected: _selectedFilter == 'custom',
+                          onTap: () {
+                            setState(() => _selectedFilter = 'custom');
+                            _filterSongs();
+                          },
+                        ),
+                        const SizedBox(width: 6),
+                        GlassChip(
+                          label: 'Most Used',
+                          icon: const Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 12,
+                          ),
+                          iconOnly: true,
+                          tooltip: 'Most Used',
+                          isSelected: _selectedFilter == 'mostUsed',
+                          onTap: () {
+                            setState(() => _selectedFilter = 'mostUsed');
+                            _filterSongs();
+                          },
+                        ),
+                        const SizedBox(width: 6),
+                        GlassChip(
+                          label: 'Recent',
+                          icon: const Icon(Icons.history_rounded, size: 12),
+                          iconOnly: true,
+                          tooltip: 'Recent',
+                          isSelected: _selectedFilter == 'recent',
+                          onTap: () {
+                            setState(() => _selectedFilter = 'recent');
+                            _filterSongs();
+                          },
+                        ),
                       ],
                     ),
                   ),

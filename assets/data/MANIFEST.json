@@ -14,10 +14,10 @@
       "bytes": 82767872
     },
 {
-   "path": "assets/data/worship_songs.db",
-   "sha256": "be5f1fc1c99b33f0a9957eceeac56ed2174f5aac489c706a60674558dcddd26a",
-   "bytes": 57462784
-  },
+      "path": "assets/data/worship_songs.db",
+      "sha256": "be5f1fc1c99b33f0a9957eceeac56ed2174f5aac489c706a60674558dcddd26a",
+      "bytes": 57462784
+    },
     {
       "path": "assets/data/model_quantized.onnx",
       "sha256": "caef555e368a9b34ff65cc18634a7d1ce943af5b48c9498069436f1a637f68d4",
