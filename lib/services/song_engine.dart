@@ -83,7 +83,7 @@ class SongEngine {
   /// + 8 corroborating lyric sites).
   /// v54 (UNSHIPPED): expanded Songs of Sons (Asher Ruona) with the published
   /// walk-with-me cycle + echo-finale Response (sunadomusic).
-  static const int _kWorshipSongsDbVersion = 54;
+  static const int _kWorshipSongsDbVersion = 55;
 
   Database? _db;
   String? _dbPath;
