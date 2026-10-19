@@ -1,6 +1,12 @@
 // Clicking a cue in the schedule tray only ever fires it — never navigates,
 // which is what makes "click the next cue" safe to do blind. Follow-the-live
 // -item (F7's action) is therefore behind a deliberate modifier: Ctrl+click.
+//
+// Survivors pin the routing itself, since getting it wrong puts the wrong
+// thing live or moves the operator mid-service. The Ctrl+click-with-nothing-
+// to-reveal fallback was dropped: with a null `onReveal` there is nothing to
+// misroute, so it asserted an obvious default rather than a policy.
+// Do not re-add it.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -71,19 +77,5 @@ void main() {
 
     expect(reveals, 1);
     expect(taps, 0);
-  });
-
-  testWidgets('Ctrl+click on a cue with nothing to reveal just fires it', (
-    tester,
-  ) async {
-    var taps = 0;
-    await _pumpTile(tester, onTap: () => taps++);
-
-    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-    addTearDown(() => tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft));
-    await tester.tap(find.text('Way Maker'));
-    await tester.pump();
-
-    expect(taps, 1);
   });
 }

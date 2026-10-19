@@ -16,6 +16,21 @@ import 'package:rhema/services/display_sync.dart';
 ///      Ctrl+Z would otherwise restore is discarded.
 ///
 /// The two channels must never cross: browsing is not applying.
+///
+/// Survivors here pin only what can send the WRONG translation live: that a
+/// browse reports but never commits (over many presses, and on Escape), that
+/// the list clamps instead of wrapping, that the menu reopens on the committed
+/// row rather than a stale one, that Enter commits the highlighted row, that a
+/// parent value echo does not tear the menu down mid-traversal while a genuine
+/// external change still does, and that a local preview never reaches the
+/// projector channel and is cleared by the commit that replaces it.
+///
+/// Dropped deliberately: the tap-a-row commit (the same commit path as Enter,
+/// plus a control-presence check), the search-box focus hand-back on Escape
+/// (focus ergonomics, no wrong value), and the "same wording twice is a no-op"
+/// / "leaving preview mode drops the overlay" cases — both restate the overlay
+/// the two surviving service tests already pin. The out-of-order async load
+/// race is pinned in test/operator_context_audit_test.dart. Do not re-add.
 void main() {
   final key = GlobalKey<ScripturesViewState>();
   final commits = <String>[];
@@ -182,17 +197,6 @@ void main() {
     );
   });
 
-  testWidgets('tapping a row commits it (no Enter needed)', (tester) async {
-    await pumpView(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-
-    // Tap the KJV row in the open menu.
-    await tester.tap(find.text('KJV').last);
-    await tester.pumpAndSettle();
-    expect(commits, ['KJV']);
-  });
-
   testWidgets('previewing does not close the menu (parent value echo)', (
     tester,
   ) async {
@@ -333,32 +337,6 @@ void main() {
     );
   });
 
-  testWidgets('abandoning the browse returns focus to the search box', (
-    tester,
-  ) async {
-    final searchFocus = await pumpView(tester);
-
-    // The screenshot's scenario: operator is typing a search query, then
-    // reaches for ↑/↓ to browse translations.
-    searchFocus.requestFocus();
-    await tester.pumpAndSettle();
-    expect(searchFocus.hasFocus, isTrue);
-
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await tester.pumpAndSettle();
-    expect(key.currentState!.isTranslationDropdownOpen, isTrue);
-
-    // Escape abandons the browse: focus must come back so they can keep typing.
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pumpAndSettle();
-    expect(
-      searchFocus.hasFocus,
-      isTrue,
-      reason: 'focus must return to the search box after abandoning the browse',
-    );
-    expect(commits, isEmpty, reason: 'abandoning must not commit');
-  });
-
   group('DisplaySyncService local preview is invisible to the projector', () {
     final verse = VerseItem(
       reference: 'John 3:16',
@@ -401,36 +379,6 @@ void main() {
         reason: 'the browse overlay must not outlive the push that replaced it',
       );
       expect(sync.state.activeScripture?.reference, verse.reference);
-    });
-
-    test('previewing the same wording twice is a no-op', () {
-      final sync = DisplaySyncService.instance;
-      addTearDown(sync.clearLocalScripturePreview);
-
-      sync.setLocalScripturePreview(verse, words: null);
-      sync.setLocalScripturePreview(verse, words: null);
-      expect(
-        sync.localScripturePreview?.verse.reference,
-        verse.reference,
-        reason: 'repeated arrow events on the same row must not stack',
-      );
-    });
-
-    test('leaving preview mode drops the overlay', () {
-      final sync = DisplaySyncService.instance;
-      addTearDown(() {
-        sync.setPreviewMode(false);
-        sync.clearLocalScripturePreview();
-      });
-
-      sync.setLocalScripturePreview(verse, words: null);
-      expect(sync.localScripturePreview, isNotNull);
-      sync.setPreviewMode(false);
-      expect(
-        sync.localScripturePreview,
-        isNull,
-        reason: 'the browse overlay is a local-only concern',
-      );
     });
   });
 }

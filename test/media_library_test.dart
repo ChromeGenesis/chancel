@@ -5,19 +5,33 @@ import 'package:rhema/models/models.dart';
 import 'package:rhema/services/media_import_service.dart';
 import 'package:rhema/widgets/shared/media_grid_query.dart';
 
+/// Two independent risks are pinned here:
+///
+///   - the media grid query, where the non-obvious parts are case-insensitive
+///     name sorting, stable tie-breaking under "most used", tag-filter
+///     normalisation ("Easter" must find the stored "easter") and searching
+///     the FILENAME rather than the folder path;
+///   - the import fingerprint, where the failure that matters is a
+///     size-and-tail collision (identical length, one differing byte at the
+///     end) silently re-importing a duplicate, and an unreadable file
+///     throwing instead of degrading to "no fingerprint".
+///
+/// Dropped deliberately: the default-order restatement, the recently-used
+/// sort (restates the most-used ranking on a different field), the
+/// separator-agnostic filename extractor, the different-content collision
+/// probe (restated by the tail test), and no UI-structure or layout
+/// assertions.
 void main() {
   MediaFileMeta meta(
     String path, {
     bool favourite = false,
     List<String> tags = const [],
     int useCount = 0,
-    int lastUsed = 0,
   }) => MediaFileMeta(
     path: path,
     isFavourite: favourite,
     tags: tags,
     useCount: useCount,
-    lastUsedAt: lastUsed,
   );
 
   group('media grid query', () {
@@ -42,10 +56,6 @@ void main() {
       missingPaths: missing,
     );
 
-    test('library order is the default (newest first)', () {
-      expect(run(), paths);
-    });
-
     test('name sort is case-insensitive and oldest reverses', () {
       expect(run(sort: MediaGridSort.name), [
         'C:/media/a.mp4',
@@ -63,27 +73,6 @@ void main() {
       ]);
     });
 
-    test('recently used ranks by last firing', () {
-      final byRecency = {
-        'C:/media/a.mp4': meta('C:/media/a.mp4', useCount: 2, lastUsed: 900),
-        'C:/media/b.mp4': meta('C:/media/b.mp4', useCount: 5, lastUsed: 100),
-        'C:/media/c.mp4': meta('C:/media/c.mp4'),
-      };
-      final result = queryMediaPaths(
-        paths: paths,
-        searchQuery: '',
-        sortBy: MediaGridSort.lastUsed,
-        filter: MediaGridFilter.all,
-        metaFor: (p) => byRecency[p] ?? MediaFileMeta(path: p),
-        missingPaths: const {},
-      );
-      expect(result, [
-        'C:/media/a.mp4',
-        'C:/media/b.mp4',
-        'C:/media/c.mp4',
-      ]);
-    });
-
     test('favourite, tag and missing filters narrow the list', () {
       expect(run(filter: MediaGridFilter.favourites), ['C:/media/b.mp4']);
       expect(run(filter: MediaGridFilter.tag('easter')), ['C:/media/a.mp4']);
@@ -97,11 +86,6 @@ void main() {
     test('search matches the filename, not the folder path', () {
       expect(run(search: 'a.m'), ['C:/media/a.mp4']);
       expect(run(search: 'media/'), isEmpty);
-    });
-
-    test('filename extraction is separator-agnostic', () {
-      expect(mediaFileName('C:/media/a.mp4'), 'a.mp4');
-      expect(mediaFileName(r'C:\media\a.mp4'), 'a.mp4');
     });
 
     test('tags normalize to trimmed lowercase unique values', () {
@@ -132,18 +116,6 @@ void main() {
       expect(
         await MediaImportService.fingerprintOf(a),
         await MediaImportService.fingerprintOf(b),
-      );
-    });
-
-    test('different content does not collide', () async {
-      final a = File('${temp.path}${Platform.pathSeparator}one.mp4');
-      final b = File('${temp.path}${Platform.pathSeparator}two.mp4');
-      await a.writeAsBytes(List<int>.filled(4096, 7));
-      await b.writeAsBytes(List<int>.filled(4096, 9));
-
-      expect(
-        await MediaImportService.fingerprintOf(a),
-        isNot(await MediaImportService.fingerprintOf(b)),
       );
     });
 

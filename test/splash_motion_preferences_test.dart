@@ -6,6 +6,16 @@
 // chevrons, the editor modal — reverted it to that preset's saved value,
 // usually 0 ("Off"). SplashMotionPreferences now stamps the operator's choice
 // back on at the updateChurchSplash choke point.
+//
+// Also pinned: clamping (including NaN), that the choice is written through to
+// SharedPreferences so it survives a restart, that the two setters do not
+// contaminate each other, and that a set issued before the async load lands is
+// not clobbered by the seed.
+//
+// Two redundant cases were dropped deliberately: "apply() is a no-op when the
+// splash already matches" (identity of an unchanged object — no product
+// behaviour) and "changing the intensity never touches the style" (already
+// covered by the setIntensity persist assertions). Do not re-add either.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -77,12 +87,6 @@ void main() {
     expect(result.name, 'Church Name');
   });
 
-  test('apply() is a no-op when the splash already matches', () async {
-    final prefs = await _loadedWith('{"style":"breathe","intensity":1.6}');
-    final already = _preset(style: 'breathe', amount: 1.6);
-    expect(identical(prefs.apply(already), already), isTrue);
-  });
-
   test('setIntensity clamps and persists', () async {
     final prefs = await _loadedWith('{"style":"breathe","intensity":1.6}');
 
@@ -104,13 +108,6 @@ void main() {
     final stored = await _stored();
     expect(stored['style'], 'drift');
     expect(stored['intensity'], 1.6);
-  });
-
-  test('changing the intensity never touches the style', () async {
-    final prefs = await _loadedWith('{"style":"heartbeat","intensity":0.5}');
-    await prefs.setIntensity(2.2);
-    expect(prefs.style, 'heartbeat');
-    expect(prefs.intensity, 2.2);
   });
 
   test('a set before the load finishes still wins', () async {

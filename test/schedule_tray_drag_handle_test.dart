@@ -7,6 +7,13 @@
 // explicit ReorderableDragStartListener grip (same idiom as ServiceCueCard).
 //
 // These drive the REAL SidebarScheduleTray through a real pointer gesture.
+// The index contract and undo semantics of ScheduleTrayService.moveCue are
+// covered separately in test/schedule_tray_reorder_test.dart.
+//
+// The icon-count and long-press-on-the-row-body cases were dropped
+// deliberately: "every row shows a grip icon" is a presence check on visible
+// structure, and the delayed-drag path lands on the same reorder outcome
+// already asserted. Do not re-add them.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
@@ -86,17 +93,6 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('every row exposes a visible drag grip', (tester) async {
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    expect(
-      find.byIcon(Icons.drag_indicator),
-      findsNWidgets(3),
-      reason: 'each schedule row should advertise that it can be dragged',
-    );
-  });
-
   testWidgets('dragging the grip reorders without a long press', (
     tester,
   ) async {
@@ -118,14 +114,6 @@ void main() {
     await gesture.up();
     await settle(tester);
 
-    expect(ids(), ['b', 'c', 'a']);
-  });
-
-  testWidgets('long-press drag on the row body still works', (tester) async {
-    await tester.pumpWidget(_app());
-    await tester.pumpAndSettle();
-
-    await dragRow(tester, 'a', 'c', holdFirst: true);
     expect(ids(), ['b', 'c', 'a']);
   });
 

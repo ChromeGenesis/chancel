@@ -1,10 +1,15 @@
-// Screen Bounce is the one splash motion whose amplitude is derived rather
+// Splash Bounce is the one splash motion whose amplitude is derived rather
 // than fixed: it travels the free margin around the splash so the artwork
 // reaches the edge of the projection and stops there. On the projector the
 // splash is laid out inside a FittedBox with UNBOUNDED constraints, so the
 // stage has to be handed in — without it the old code fell back to a ±10px
 // roam, which is what made the bounce look like a twitch inside an invisible
 // box far smaller than the screen.
+//
+// Note: these are NOT the legibility/layout screenshots other projector tests
+// used to carry. The amplitude here is arithmetic — half the free margin,
+// clamped, with a 3 %-of-stage fallback for oversized content — so a change in
+// it is a real behaviour change, not a restyled screenshot. Keep them.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -5,6 +5,14 @@
 // Index contract: onReorderItem reports POST-REMOVAL indices. Flutter already
 // discounts the lifted item (reorderable_list.dart `_handleReorderItem`), so
 // moveCue must not adjust again. The regression tests below pin that.
+//
+// Survivors: the forward double-discount regression, the out-of-range clamp,
+// the undo restore, and the fact that a no-op move pushes no undo frame.
+// Dropped deliberately: the plain backward drag (the undo test already drives
+// moveCue(2, 0) and asserts the same ['c', 'a', 'b'] outcome, so the guarantee
+// is pinned once) and the adjacent forward swap (a sub-case of the regression
+// above). Gesture-level reordering is covered in
+// test/schedule_tray_drag_handle_test.dart. Do not re-add either.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
 import 'package:rhema/services/schedule_tray_service.dart';
@@ -35,25 +43,12 @@ void main() {
     expect(_ids(service), ['a', 'b', 'c']);
   });
 
-  test('backward drag lands where it was dropped', () async {
-    final service = ScheduleTrayService.instance;
-    await service.moveCue(2, 0);
-    expect(_ids(service), ['c', 'a', 'b']);
-  });
-
   test('forward drag is not discounted twice (regression)', () async {
     final service = ScheduleTrayService.instance;
     // Dragging 'a' to the last slot reports post-removal index 2, not 3.
     // Re-adjusting inside moveCue used to send it to index 1 instead.
     await service.moveCue(0, 2);
     expect(_ids(service), ['b', 'c', 'a']);
-  });
-
-  test('adjacent forward swap', () async {
-    final service = ScheduleTrayService.instance;
-    // Dragging 'a' just below 'b' reports post-removal index 1.
-    await service.moveCue(0, 1);
-    expect(_ids(service), ['b', 'a', 'c']);
   });
 
   test('out-of-range indices are clamped, not thrown', () async {

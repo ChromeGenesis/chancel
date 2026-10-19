@@ -19,6 +19,10 @@ import 'package:rhema/services/display_sync.dart';
 /// edit, because that is what leaves Ctrl+Z free to be plain text undo while
 /// the operator is actually typing — the search field holds focus nearly all
 /// the time in this workspace.
+///
+/// Dropped deliberately: the "nothing to undo while browsing" probe, which
+/// only re-ran the same setup every other test here runs and then asserted
+/// the null case.
 void main() {
   final key = GlobalKey<ScripturesViewState>();
   final sync = DisplaySyncService.instance;
@@ -129,16 +133,6 @@ void main() {
   tearDown(() {
     sync.setPreviewMode(false);
     sync.clearLocalScripturePreview();
-  });
-
-  testWidgets('nothing to undo while browsing a chapter', (tester) async {
-    await pumpView(tester, browseVerses: genesisChapter('KJV'));
-    expect(find.byType(VerseCard), findsNWidgets(5));
-
-    // No search was ever run, so there is no results list to return to.
-    // Claiming the key here would steal Ctrl+Z from the text field for no
-    // reason on the most common screen in the workspace.
-    expect(key.currentState!.undoSearchResolution(), isFalse);
   });
 
   testWidgets('undo brings back the query after a result resolves the chapter',

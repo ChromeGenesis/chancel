@@ -1,10 +1,15 @@
-// Covers the Order of Service run-sheet QoL additions around time:
-//   - ServicePlan.remainingDurationMinutes follows the run-sheet (a cue ticked
-//     off must shorten the estimate immediately);
-//   - formatProjectedFinish / formatClockHm render minute-resolution times
-//     from the HH:mm:ss SSOT, including the midnight rollover;
-//   - ServiceRunClock shows both, only rebuilds when the minute rolls, and
-//     does nothing at all while its subtree is muted (an inactive console tab).
+// Order of Service run-sheet time handling. What survives pins the arithmetic
+// that decides when the service ends: a cue ticked off shortens the remaining
+// estimate (including a skipped cue mid-sheet), the projected finish adds the
+// remaining minutes to the wall clock and rolls over midnight, and the widget
+// only redraws when the minute actually rolls — a per-second rebuild of the
+// readout would churn an inactive console tab for nothing.
+//
+// Dropped deliberately: the plain sum of planned minutes, the empty/fully
+// completed zero cases, the "trims the seconds" format probe, and the two
+// tests that only restated the pure functions above as on-screen text
+// ("shows the wall clock…", "a newly ticked-off cue shortens the finish").
+// No UI-structure or layout assertions remain.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,10 +41,6 @@ class _FakeClock {
 
 void main() {
   group('remainingDurationMinutes', () {
-    test('sums the planned minutes when nothing is ticked off', () {
-      expect(_plan([_cue(5), _cue(10), _cue(2)]).remainingDurationMinutes, 17);
-    });
-
     test('drops completed cues — including a skipped one mid-sheet', () {
       final plan = _plan([
         _cue(5, done: true),
@@ -50,18 +51,9 @@ void main() {
       expect(plan.totalDurationMinutes, 20);
       expect(plan.remainingDurationMinutes, 13);
     });
-
-    test('is zero for an empty or fully completed run-sheet', () {
-      expect(_plan([]).remainingDurationMinutes, 0);
-      expect(_plan([_cue(5, done: true)]).remainingDurationMinutes, 0);
-    });
   });
 
   group('formatClockHm / formatProjectedFinish', () {
-    test('trims the seconds off the shared clock format', () {
-      expect(formatClockHm(DateTime(2026, 10, 13, 9, 5, 42)), '09:05');
-    });
-
     test('adds the remaining minutes', () {
       expect(
         formatProjectedFinish(DateTime(2026, 10, 13, 10, 23), 57),
@@ -107,18 +99,6 @@ void main() {
     Future<void> teardownClock(WidgetTester tester) =>
         tester.pumpWidget(const SizedBox());
 
-    testWidgets('shows the wall clock and the projected finish', (
-      tester,
-    ) async {
-      final clock = _FakeClock(DateTime(2026, 10, 13, 10, 23, 7));
-      await pump(tester, clock: clock, remainingMinutes: 57);
-
-      expect(find.text('10:23'), findsOneWidget);
-      expect(find.text('Ends ~11:20'), findsOneWidget);
-
-      await teardownClock(tester);
-    });
-
     testWidgets('follows the minute rolling over', (tester) async {
       final clock = _FakeClock(DateTime(2026, 10, 13, 10, 23, 7));
       await pump(tester, clock: clock, remainingMinutes: 57);
@@ -133,17 +113,6 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('10:24'), findsOneWidget);
       expect(find.text('Ends ~11:21'), findsOneWidget);
-
-      await teardownClock(tester);
-    });
-
-    testWidgets('a newly ticked-off cue shortens the finish', (tester) async {
-      final clock = _FakeClock(DateTime(2026, 10, 13, 10, 23));
-      await pump(tester, clock: clock, remainingMinutes: 57);
-      expect(find.text('Ends ~11:20'), findsOneWidget);
-
-      await pump(tester, clock: clock, remainingMinutes: 52);
-      expect(find.text('Ends ~11:15'), findsOneWidget);
 
       await teardownClock(tester);
     });

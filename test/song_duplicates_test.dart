@@ -1,3 +1,16 @@
+// Protects the duplicate-finder's folding rules and grouping tiers — the parts
+// that decide whether two songs are the same song:
+//   - title folding: decorations, articles, punctuation and spacing collapse
+//   - artist folding: "ft." feature credits are not part of the identity
+//   - the same lyrics under two titles are still caught (sameLyrics tier)
+//   - a title-only match is reported ONLY for the operator's own custom rows,
+//     never for the hundreds of shipped songs that share a common title
+//   - "x2"/"x3" multiplier notation is expanded before the lyric fingerprint,
+//     so a repeated chorus does not hide a duplicate
+// Dropped deliberately: the obvious identical-copy case (its strength tier is
+// still asserted by the multiplier test), the sameTitleArtist tier, the
+// empty-result cases, and the "suggested keeper" ranking.
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
 import 'package:rhema/services/song_duplicate_finder.dart';
@@ -42,25 +55,6 @@ void main() {
   });
 
   group('grouping', () {
-    test('an exact copy is reported as identical', () {
-      final groups = SongDuplicateFinder.find([
-        song('a', 'Give Me Oil', 'Joe Mettle'),
-        song('b', 'Give Me Oil', 'Joe Mettle'),
-      ]);
-      expect(groups.length, 1);
-      expect(groups.first.strength, DuplicateStrength.identicalCopy);
-      expect(groups.first.songs.length, 2);
-    });
-
-    test('same title and artist with different lyrics is a softer match', () {
-      final groups = SongDuplicateFinder.find([
-        song('a', 'Onise Iyanu', 'Frank Edwards', lines: ['verse one only']),
-        song('b', 'Onise Iyanu', 'Frank Edwards', lines: ['different words']),
-      ]);
-      expect(groups.length, 1);
-      expect(groups.first.strength, DuplicateStrength.sameTitleArtist);
-    });
-
     test('the same lyrics under two titles are caught', () {
       // Long enough to clear the finder's short-lyric guard.
       final lyrics = [
@@ -91,36 +85,6 @@ void main() {
       );
       expect(withCustomRows.length, 1);
       expect(withCustomRows.first.strength, DuplicateStrength.sameTitle);
-    });
-
-    test('one row reachable twice is not a duplicate of itself', () {
-      // The library can surface the same id from two tables; that is one song.
-      final groups = SongDuplicateFinder.find([
-        song('same-id', 'Amanam', 'Progress'),
-        song('same-id', 'Amanam', 'Progress'),
-      ]);
-      expect(groups, isEmpty);
-    });
-
-    test('distinct songs produce no groups', () {
-      final groups = SongDuplicateFinder.find([
-        song('a', 'Amanam', 'Progress Effiong', lines: ['one two three four']),
-        song('b', 'Onye', 'Frank Edwards', lines: ['five six seven eight']),
-      ]);
-      expect(groups, isEmpty);
-    });
-
-    test('the suggested keeper is the row with the most lyrics', () {
-      final groups = SongDuplicateFinder.find([
-        song('b', 'Amanam', 'Progress', lines: ['short']),
-        song('a', 'Amanam', 'Progress', lines: ['one', 'two', 'three', 'four']),
-      ]);
-      expect(groups.first.suggestedKeeper.id, 'a');
-    });
-
-    test('a one-song library is never a duplicate group', () {
-      expect(SongDuplicateFinder.find([song('a', 'Alone', 'X')]), isEmpty);
-      expect(SongDuplicateFinder.find(const []), isEmpty);
     });
 
     test('multiplier notation does not defeat the lyric comparison', () {

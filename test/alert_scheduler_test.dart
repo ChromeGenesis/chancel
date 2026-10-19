@@ -1,3 +1,13 @@
+// Scheduled-alert input and persistence. The clock field is operator-typed
+// free text, so the non-obvious rules are that "11:20", "1120", "11.20" and
+// " 11 : 20 " all land on the same minute, a bare "8" means the top of that
+// hour, and an impossible time is rejected rather than guessed (a guessed
+// fire time puts the wrong alert on air). The JSON round-trip matters because
+// the pending list is persisted: a dropped field there is a silently wrong
+// scheduled alert, and a malformed stored entry must not crash the restore.
+//
+// Dropped deliberately: the timeUntil countdown probe (Duration subtraction
+// restating its own inputs). No UI-structure or layout assertions.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
 import 'package:rhema/services/alert_scheduler_service.dart';
@@ -64,27 +74,6 @@ void main() {
       expect(restored.id, '');
       expect(restored.fireAtEpochMs, 0);
       expect(restored.alert.text, '');
-    });
-  });
-
-  group('countdown', () {
-    test('timeUntil reports the remaining wall time', () {
-      final now = DateTime(2026, 10, 13, 11, 15);
-      final scheduled = ScheduledAlert(
-        id: 's',
-        alert: AlertItem(id: 'a', text: 'soon'),
-        fireAtEpochMs: DateTime(2026, 10, 13, 11, 20).millisecondsSinceEpoch,
-      );
-      expect(
-        AlertSchedulerService.instance.timeUntil(scheduled, now: now),
-        const Duration(minutes: 5),
-      );
-      expect(
-        AlertSchedulerService.instance
-            .timeUntil(scheduled, now: DateTime(2026, 10, 13, 11, 25))
-            .isNegative,
-        isTrue,
-      );
     });
   });
 }

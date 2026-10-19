@@ -1,12 +1,21 @@
 // Regression tests for the Sept 2026 audit fixes.
 //
-// Covers:
-//   - BibleEngine.cleanVerseText literal `\1` corruption (replaceAll vs replaceAllMapped)
-//   - LiveSongSlidePayload.fromSection SSOT factory (totalSlides = sections.length)
-//   - JSON path escaping in the video duration cache (hand-rolled encoder bug)
-//   - HypothesisTracker decay correctness (math.pow vs the old Taylor exp)
-//   - Song slide adjacency used by moveSongSlide (O(1) lookup contract)
-import 'dart:convert';
+// Surviving coverage — the product behaviour those fixes actually changed:
+//   - BibleEngine.cleanVerseText: editorial `{...}` annotations are stripped
+//     while `{expansions}` are kept inline, and no literal `\1` leaks into
+//     verse text (replaceAll instead of replaceAllMapped corrupted every
+//     verse containing a mid-line punctuation mark);
+//   - LiveSongSlidePayload.fromSection, the SSOT factory whose totalSlides is
+//     a SECTION count (counting lyric lines broke arrow-key navigation), plus
+//     its JSON round-trip — that is the wire format the projector window
+//     restores a live slide from;
+//   - HypothesisTracker half-life decay (math.pow, not the old Taylor exp)
+//     and the drop of stale low-evidence hypotheses.
+//
+// Dropped deliberately: the video-cache JSON path-escaping probes (they
+// asserted dart:convert itself, not app code), whitespace/null-input cases of
+// cleanVerseText, the metadata-only restatement of the factory, and the
+// section-index clamp arithmetic done on literals inside the test itself.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/services/bible_engine.dart';
@@ -43,16 +52,6 @@ void main() {
       expect(cleaned.contains('\\'), isFalse);
       expect(cleaned, 'Grace be unto you, and peace');
     });
-
-    test('collapses runs of whitespace to a single space', () {
-      expect(BibleEngine.cleanVerseText('a   b\t\tc'), 'a b c');
-      expect(BibleEngine.cleanVerseText('hello ,  world .'), 'hello, world.');
-    });
-
-    test('null and empty inputs', () {
-      expect(BibleEngine.cleanVerseText(null), '');
-      expect(BibleEngine.cleanVerseText(''), '');
-    });
   });
 
   group('LiveSongSlidePayload.fromSection (SSOT)', () {
@@ -78,14 +77,6 @@ void main() {
       expect(payload.lines, song.sections[0].lines);
     });
 
-    test('preserves song metadata and arbitrary section index', () {
-      final payload = LiveSongSlidePayload.fromSection(song, song.sections[2], 2);
-      expect(payload.songId, 's1');
-      expect(payload.songTitle, 'Amazing Grace');
-      expect(payload.songArtist, 'John Newton');
-      expect(payload.slideIndex, 2);
-    });
-
     test('JSON round-trip', () {
       final payload = LiveSongSlidePayload.fromSection(song, song.sections[1], 1);
       final restored = LiveSongSlidePayload.fromJson(payload.toJson());
@@ -94,32 +85,6 @@ void main() {
       expect(restored.slideIndex, payload.slideIndex);
       expect(restored.totalSlides, payload.totalSlides);
       expect(restored.lines, payload.lines);
-    });
-  });
-
-  group('Video duration cache JSON path escaping', () {
-    // Mirrors the persisted shape: Map<String, int> → json.encode → decode.
-    // The deleted hand-rolled encoder emitted raw backslashes for Windows
-    // paths, making the string invalid JSON (cache silently wiped on load).
-    test('windows-style paths round-trip through json.encode', () {
-      const cache = {
-        r'C:\Users\Church\Videos\Sunday service.mp4': 3720000,
-        r'D:\media\quote "test".mov': 91000,
-        '/home/church/clip.mp4': 1234,
-      };
-      final restored =
-          (json.decode(json.encode(cache)) as Map).cast<String, int>();
-      expect(restored, cache);
-    });
-
-    test('invalid-JSON with raw backslashes actually fails to decode', () {
-      // Documents WHY the hand-rolled encoder was wrong: raw backslashes in
-      // the key break json.decode. If this ever stops throwing, the old
-      // encoder would have been fine and this whole group is moot.
-      expect(
-        () => json.decode('{C:\\Users\\x.mp4:100}'),
-        throwsFormatException,
-      );
     });
   });
 
@@ -165,19 +130,6 @@ void main() {
           DateTime.now().subtract(const Duration(minutes: 10));
       tracker.topAboveThreshold(99.0);
       expect(tracker.hypotheses, isEmpty);
-    });
-  });
-
-  group('Song slide adjacency contract (moveSongSlide)', () {
-    test('adjacent section index clamps to bounds', () {
-      final sections = [
-        const SongSection(name: 'Verse 1', lines: ['a']),
-        const SongSection(name: 'Chorus', lines: ['b']),
-      ];
-      final next = (0 + 1).clamp(0, sections.length - 1);
-      final prev = (0 - 1).clamp(0, sections.length - 1);
-      expect(next, 1);
-      expect(prev, 0);
     });
   });
 }

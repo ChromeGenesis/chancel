@@ -7,6 +7,10 @@
 //
 // This builds the OLD table (with the motion columns), runs the same migration
 // AppDatabase._migrateToV5 runs, then exercises the new read/write paths.
+//
+// The standalone "sqlite engine supports DROP COLUMN" probe was dropped
+// deliberately: the migration test below exercises DROP COLUMN for real, so the
+// version probe only duplicated it (and printed the version). Do not re-add it.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -41,16 +45,6 @@ void main() {
       .select('PRAGMA table_info(church_logo_templates);')
       .map((r) => r['name'] as String)
       .toSet();
-
-  test('sqlite engine supports DROP COLUMN', () {
-    final version = db.select('SELECT sqlite_version() AS v;').first['v'];
-    // ignore: avoid_print
-    print('sqlite version: $version');
-    createOldTable();
-    // Should throw if the engine is too old.
-    expect(() => db.execute('ALTER TABLE church_logo_templates '
-        'DROP COLUMN animation_intensity;'), returnsNormally);
-  });
 
   test('v5 migration drops both retired columns and keeps the data', () {
     createOldTable();

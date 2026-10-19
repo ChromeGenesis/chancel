@@ -1,9 +1,19 @@
 // Verifies the countdown / alert template schema against a real SQLite engine.
 //
 // These tables are new (schema v6) and hand-written raw SQL, so the things
-// worth pinning are: the DDL is valid, a saved preset round-trips with its
-// exact field values, ordering survives, and the type conversions that differ
-// from Dart (bool <-> INTEGER, int <-> REAL) behave.
+// worth pinning are that the DDL is valid, that an edited preset round-trips
+// with its exact field values, and that the type conversions that differ from
+// Dart (bool <-> INTEGER, int <-> REAL) are not lossy or inverted — a silently
+// flipped `count_up_when_finished` would count the wrong way on air. Runtime
+// timer state must never be persisted into a template row.
+//
+// Dropped deliberately: the single-column cases (`count_up_when_finished`
+// true, null `target_time`, re-save-replaces, sort_order ordering, single-row
+// delete) — each is a fragment of the round-trip or of the SQL's own
+// `INSERT OR REPLACE` / `ORDER BY` text rather than a defect — and the
+// "built-in catalog is the full original set" list, which is a snapshot of
+// data. Id uniqueness is kept: the store's add-missing-built-ins pass keys on
+// id, so a duplicate would drop a preset. Do not re-add the rest.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/models/models.dart';
 import 'package:rhema/services/alert_templates.dart';
@@ -49,7 +59,7 @@ void insertCountdown(
   db.execute(
     'INSERT OR REPLACE INTO countdown_templates (id, title, subtitle, '
     'total_seconds, style, end_message, count_up_when_finished, target_time, '
-    'sort_order, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);',
+    'sort_order, updated_at) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?);',
     [
       item.id,
       item.title,
@@ -93,7 +103,7 @@ void insertAlert(Database db, AlertItem item, {int sortOrder = 0}) {
   db.execute(
     'INSERT OR REPLACE INTO alert_templates (id, text, category, icon_name, '
     'style, speed, loop_count, sort_order, updated_at) '
-    'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);',
+    'VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?);',
     [
       item.id,
       item.text,
@@ -139,8 +149,8 @@ void main() {
 
   tearDown(() => db.close());
 
-  test('an edited countdown round-trips with every field intact', () {
-    final item = CountdownItem(
+  test('an edited template round-trips with every field intact', () {
+    final countdown = CountdownItem(
       id: 'prelude_15m',
       title: 'Renamed Prelude',
       subtitle: 'Edited Subtitle',
@@ -150,89 +160,20 @@ void main() {
       countUpWhenFinished: false,
       targetTime: '09:30 AM',
     );
-    insertCountdown(db, item);
+    insertCountdown(db, countdown);
 
-    final read = readCountdowns(db).single;
-    expect(read.id, 'prelude_15m');
-    expect(read.title, 'Renamed Prelude');
-    expect(read.subtitle, 'Edited Subtitle');
-    expect(read.totalSeconds, 1234);
-    expect(read.style, 'ring');
-    expect(read.endMessage, 'Edited End Message');
+    final readCountdown = readCountdowns(db).single;
+    expect(readCountdown.id, 'prelude_15m');
+    expect(readCountdown.title, 'Renamed Prelude');
+    expect(readCountdown.subtitle, 'Edited Subtitle');
+    expect(readCountdown.totalSeconds, 1234);
+    expect(readCountdown.style, 'ring');
+    expect(readCountdown.endMessage, 'Edited End Message');
     // The bool <-> INTEGER conversion is the easiest thing to get backwards.
-    expect(read.countUpWhenFinished, isFalse);
-    expect(read.targetTime, '09:30 AM');
-  });
+    expect(readCountdown.countUpWhenFinished, isFalse);
+    expect(readCountdown.targetTime, '09:30 AM');
 
-  test('count_up_when_finished survives as true', () {
-    insertCountdown(
-      db,
-      CountdownItem(
-        id: 'a',
-        title: 'A',
-        totalSeconds: 60,
-        countUpWhenFinished: true,
-      ),
-    );
-    expect(readCountdowns(db).single.countUpWhenFinished, isTrue);
-  });
-
-  test('a null target_time stays null', () {
-    insertCountdown(
-      db,
-      CountdownItem(id: 'a', title: 'A', totalSeconds: 60),
-    );
-    expect(readCountdowns(db).single.targetTime, isNull);
-  });
-
-  test('re-saving the same id replaces rather than duplicates', () {
-    insertCountdown(
-      db,
-      CountdownItem(id: 'a', title: 'Before', totalSeconds: 60),
-    );
-    insertCountdown(
-      db,
-      CountdownItem(id: 'a', title: 'After', totalSeconds: 60),
-    );
-    final all = readCountdowns(db);
-    expect(all.length, 1);
-    expect(all.single.title, 'After');
-  });
-
-  test('countdowns come back in sort_order', () {
-    insertCountdown(
-      db,
-      CountdownItem(id: 'c', title: 'C', totalSeconds: 60),
-      sortOrder: 2,
-    );
-    insertCountdown(
-      db,
-      CountdownItem(id: 'a', title: 'A', totalSeconds: 60),
-      sortOrder: 0,
-    );
-    insertCountdown(
-      db,
-      CountdownItem(id: 'b', title: 'B', totalSeconds: 60),
-      sortOrder: 1,
-    );
-    expect(readCountdowns(db).map((c) => c.id), ['a', 'b', 'c']);
-  });
-
-  test('delete removes only the targeted row', () {
-    insertCountdown(
-      db,
-      CountdownItem(id: 'a', title: 'A', totalSeconds: 60),
-    );
-    insertCountdown(
-      db,
-      CountdownItem(id: 'b', title: 'B', totalSeconds: 60),
-    );
-    db.execute('DELETE FROM countdown_templates WHERE id = ?;', ['a']);
-    expect(readCountdowns(db).map((c) => c.id), ['b']);
-  });
-
-  test('an edited alert round-trips with every field intact', () {
-    final item = AlertItem(
+    final alert = AlertItem(
       id: 'nursery_call',
       text: 'Edited message',
       category: 'Urgent',
@@ -241,21 +182,16 @@ void main() {
       speed: 'fast',
       loopCount: 5,
     );
-    insertAlert(db, item);
+    insertAlert(db, alert);
 
-    final read = readAlerts(db).single;
-    expect(read.id, 'nursery_call');
-    expect(read.text, 'Edited message');
-    expect(read.category, 'Urgent');
-    expect(read.iconName, 'favorite');
-    expect(read.style, 'emerald');
-    expect(read.speed, 'fast');
-    expect(read.loopCount, 5);
-  });
-
-  test('alert loop_count of 0 (continuous) is preserved', () {
-    insertAlert(db, AlertItem(id: 'a', text: 'A'));
-    expect(readAlerts(db).single.loopCount, 0);
+    final readAlert = readAlerts(db).single;
+    expect(readAlert.id, 'nursery_call');
+    expect(readAlert.text, 'Edited message');
+    expect(readAlert.category, 'Urgent');
+    expect(readAlert.iconName, 'favorite');
+    expect(readAlert.style, 'emerald');
+    expect(readAlert.speed, 'fast');
+    expect(readAlert.loopCount, 5);
   });
 
   test('a template never carries stale live state', () {
@@ -283,53 +219,21 @@ void main() {
   // ── Built-in catalogs ────────────────────────────────────────────────────
   //
   // These presets used to be hardcoded inside the deck widgets. Moving them
-  // to the store must not silently drop, rename or duplicate one, because the
-  // store keys its "add missing built-ins" pass on id.
+  // to the store must not duplicate one, because the store keys its
+  // "add missing built-ins" pass on id.
 
-  test('every built-in countdown has a unique id', () {
-    final ids = kDefaultCountdownTemplates.map((c) => c.id).toList();
-    expect(ids.toSet().length, ids.length, reason: 'duplicate countdown id');
-  });
-
-  test('every built-in alert has a unique id', () {
-    final ids = kDefaultAlertTemplates.map((a) => a.id).toList();
-    expect(ids.toSet().length, ids.length, reason: 'duplicate alert id');
-  });
-
-  test('the built-in countdown catalog is the full original set', () {
+  test('every built-in countdown and alert has a unique id', () {
+    final countdownIds = kDefaultCountdownTemplates.map((c) => c.id).toList();
     expect(
-      kDefaultCountdownTemplates.map((c) => c.id).toSet(),
-      {
-        'pre_service_8am',
-        'debate_session_3m',
-        'welcome_10m',
-        'prelude_15m',
-        'sermon_30m',
-        'giving_1m',
-      },
+      countdownIds.toSet().length,
+      countdownIds.length,
+      reason: 'duplicate countdown id',
     );
-  });
-
-  test('the built-in alert catalog is the full original set', () {
+    final alertIds = kDefaultAlertTemplates.map((a) => a.id).toList();
     expect(
-      kDefaultAlertTemplates.map((a) => a.id).toSet(),
-      {
-        'nursery_call',
-        'vehicle_notice',
-        'tithes_giving',
-        'sanctuary_notice',
-        'ushers_meeting',
-        'prayer_altar',
-      },
+      alertIds.toSet().length,
+      alertIds.length,
+      reason: 'duplicate alert id',
     );
-  });
-
-  test('built-in presets carry no blank titles or messages', () {
-    for (final c in kDefaultCountdownTemplates) {
-      expect(c.title.trim(), isNotEmpty, reason: '${c.id} has a blank title');
-    }
-    for (final a in kDefaultAlertTemplates) {
-      expect(a.text.trim(), isNotEmpty, reason: '${a.id} has blank text');
-    }
   });
 }

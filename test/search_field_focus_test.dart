@@ -1,6 +1,11 @@
 // Pins the reported search-field behaviour: selecting all on the *first*
 // focus (so a new query replaces the old one in a keystroke) while still
 // letting a later click place the caret for in-place editing.
+//
+// This file deliberately keeps exactly one test. It asserts caret state, not
+// visible structure — hint text, focus-ring size and label wording are not
+// pinned here on purpose, so a restyle of the search field does not turn this
+// into a screenshot. Do not add structure assertions back to it.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/widgets/glass/glass_search_field.dart';

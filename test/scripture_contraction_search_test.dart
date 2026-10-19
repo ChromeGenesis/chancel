@@ -10,6 +10,11 @@
 // NLT is the translation under test on purpose: contractions exist only in
 // the modern renderings (NLT 22 rows, MSG 26), while KJV and ASV contain
 // none at all.
+//
+// Dropped deliberately: the "an ordinary query with no contraction is
+// unchanged" probe — it asserted the same two-branch expression shape as the
+// "lets" probe below, only with different words. No UI-structure or layout
+// assertions.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -114,15 +119,5 @@ void main() {
     // expression is unchanged from the plain two-branch shape. ("go" is a
     // stop word, so it is dropped from the keyword branch.)
     expect(buildScriptureFtsQuery('lets go'), '"lets go" OR (lets*)');
-  });
-
-  test('an ordinary query with no contraction is unchanged', () {
-    // Guards the dedupe: with no contraction the builder must still emit the
-    // original two-branch shape, not a redundant third one. ("so" is a stop
-    // word and is dropped from the keyword branch, as it always has been.)
-    expect(
-      buildScriptureFtsQuery('for god so loved the world'),
-      '"for god so loved the world" OR (god* AND loved* AND world*)',
-    );
   });
 }

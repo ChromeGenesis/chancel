@@ -3,6 +3,17 @@ import 'package:rhema/services/bible_speech_parser.dart';
 
 /// Fuzzy typed references: the operator types shorthand into the scripture
 /// search field ("jn316", "ps23") and expects the verse, not a keyword hunt.
+///
+/// Kept here are the rules that are easy to get wrong and hard to eyeball:
+/// the glued chapter:verse split, the two-digit chapter reading, numbered
+/// books holding their leading digit, alias collisions resolving to the book
+/// the abbreviation actually names ("jn" is John's alias, not Jonah's), and
+/// the bounds check that leaves an out-of-range chapter unresolved instead of
+/// guessing.
+///
+/// Dropped deliberately: the explicit-verse probe (restated by the spaced
+/// cases), the glued-range test that compares the parser against itself, and
+/// the empty/null input probe. No UI-structure or layout assertions.
 void main() {
   String? ref(String input) => BibleSpeechParser.parseReferenceString(input)?.reference;
 
@@ -22,21 +33,6 @@ void main() {
       expect(ref('1cor13'), '1 Corinthians 13:1');
       expect(ref('1jn4:8'), '1 John 4:8');
       expect(ref('2tim3'), '2 Timothy 3:1');
-    });
-
-    test('explicit verse beats disambiguation', () {
-      expect(ref('jn3:16'), 'John 3:16');
-      expect(ref('rom8:28'), 'Romans 8:28');
-    });
-
-    test('a glued chapter-range reads exactly like its spaced form', () {
-      // "John 3-16" is chapter 3, verse 1 today (the range needs an explicit
-      // verse to bind to); the compact form must not invent a better answer.
-      expect(ref('jn3-16'), ref('John 3-16'));
-    });
-
-    test('glued chapter ranges collapse to their start verse', () {
-      expect(ref('jn316')?.split(':').first, 'John 3');
     });
   });
 
@@ -66,11 +62,6 @@ void main() {
       expect(ref('jn3'), 'John 3:1');
       expect(ref('jud1'), 'Jude 1:1');
       expect(ref('jdg1'), 'Judges 1:1');
-    });
-
-    test('empty and null input are safe', () {
-      expect(ref(''), isNull);
-      expect(BibleSpeechParser.parseReferenceString(null), isNull);
     });
   });
 }

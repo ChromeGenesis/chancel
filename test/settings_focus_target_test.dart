@@ -8,6 +8,12 @@
 // Pinned here: the dialog opens on the pane holding the credential with the
 // caret in that input, and the pane search box does NOT steal the caret on the
 // way — two autofocus claimants would fight and the search box would win.
+//
+// Dropped deliberately: the rail-listing / one-pane-at-a-time /
+// search-hits-the-right-pane assertions that used to live in
+// settings_modal_layout_test.dart. That file was restating visible UI
+// structure and was deleted; the pane-selection contract is already covered
+// below by checking which pane is rendered.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

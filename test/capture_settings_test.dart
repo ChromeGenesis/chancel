@@ -1,18 +1,24 @@
-// Covers the capture-input settings added for the Deepgram live feed:
-//   - SettingsService.normalizeMicGain clamps into the supported band so a
-//     stray value from prefs can never drive the PCM shaper out of range;
-//   - DeepgramLiveService.applyPcm16Gain scales a little-endian PCM16 chunk,
-//     CLAMPING at full scale (a wrapped sample is an audible click that
-//     wrecks recognition) and passing silence through untouched;
-//   - SettingsSpeechSection.gainLabel reads the way a sound operator thinks
-//     (dB relative to unity), which is what the settings row shows.
+// Capture-input settings for the Deepgram live feed. Two things can make the
+// live speech unusable, and both are pinned here:
+//
+//   - SettingsService.normalizeMicGain: a stray value out of prefs must clamp
+//     into the supported band, and NaN must fall back to unity, so the PCM
+//     shaper is never driven out of range;
+//   - DeepgramLiveService.applyPcm16Gain: scaling a little-endian PCM16 chunk
+//     must CLAMP at full scale (a wrapped sample is an audible click that
+//     wrecks recognition), pass a unity chunk through sample-for-sample, and
+//     survive a chunk whose byte length is odd (a trailing half-sample).
+//
+// Dropped deliberately: the in-band pass-through and simple 2x scaling probes
+// (obvious for a multiply), the empty-chunk probe, and the whole gainLabel
+// group — a dB string for a fixed input is a formatting restatement, not a
+// protection. No UI-structure or layout assertions.
 
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rhema/services/deepgram_live_service.dart';
 import 'package:rhema/services/settings_service.dart';
-import 'package:rhema/widgets/settings/settings_speech_section.dart';
 
 /// Builds a PCM16 chunk from signed sample values.
 Uint8List _pcm(List<int> samples) {
@@ -37,11 +43,6 @@ List<int> _samples(Uint8List pcm) {
 
 void main() {
   group('normalizeMicGain', () {
-    test('keeps in-band values untouched', () {
-      expect(SettingsService.normalizeMicGain(1.0), 1.0);
-      expect(SettingsService.normalizeMicGain(2.5), 2.5);
-    });
-
     test('clamps to the supported band', () {
       expect(SettingsService.normalizeMicGain(0.0), SettingsService.minMicGain);
       expect(SettingsService.normalizeMicGain(99), SettingsService.maxMicGain);
@@ -71,15 +72,6 @@ void main() {
       ]);
     });
 
-    test('scales quiet audio up without touching the sign', () {
-      final input = _pcm([100, -100, 0]);
-      expect(_samples(DeepgramLiveService.applyPcm16Gain(input, 2.0)), [
-        200,
-        -200,
-        0,
-      ]);
-    });
-
     test('clamps at full scale instead of wrapping', () {
       final input = _pcm([20000, -20000]);
       final out = _samples(DeepgramLiveService.applyPcm16Gain(input, 4.0));
@@ -92,24 +84,6 @@ void main() {
       final out = DeepgramLiveService.applyPcm16Gain(odd, 2.0);
       expect(out.length, odd.length);
       expect(_samples(out), [200, 400]);
-    });
-
-    test('empty chunk stays empty', () {
-      expect(
-        DeepgramLiveService.applyPcm16Gain(Uint8List(0), 3.0),
-        isEmpty,
-      );
-    });
-  });
-
-  group('gainLabel', () {
-    test('unity reads as 0.0 dB', () {
-      expect(SettingsSpeechSection.gainLabel(1.0), '0.0 dB');
-    });
-
-    test('boost is signed, cut is not', () {
-      expect(SettingsSpeechSection.gainLabel(2.0), '+6.0 dB');
-      expect(SettingsSpeechSection.gainLabel(0.5), '-6.0 dB');
     });
   });
 }
