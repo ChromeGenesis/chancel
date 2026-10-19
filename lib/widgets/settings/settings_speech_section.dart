@@ -10,6 +10,12 @@ import 'settings_arrow_nav_scope.dart';
 
 class SettingsSpeechSection extends StatelessWidget {
   final TextEditingController keyController;
+
+  /// Attached to the API key input so the modal can put the caret straight
+  /// into it when the dialog was opened because this key is what the operator
+  /// is missing. Null when no jump was requested.
+  final FocusNode? keyFocusNode;
+
   final double hypothesisThreshold;
   final ValueChanged<double> onThresholdChanged;
 
@@ -28,6 +34,7 @@ class SettingsSpeechSection extends StatelessWidget {
   const SettingsSpeechSection({
     super.key,
     required this.keyController,
+    this.keyFocusNode,
     required this.hypothesisThreshold,
     required this.onThresholdChanged,
     this.micDevices = const [],
@@ -122,6 +129,7 @@ class SettingsSpeechSection extends StatelessWidget {
           // arrows must behave like a normal text field.
           builder: (context, focused) => TextField(
             controller: keyController,
+            focusNode: keyFocusNode,
             obscureText: true,
             style: OutfitStyle.get(fontSize: 12, color: colors.textPrimary),
             decoration: glassInputDecoration(

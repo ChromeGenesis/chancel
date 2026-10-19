@@ -15,22 +15,43 @@ import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
 import 'settings_general_section.dart';
 import 'settings_projector_section.dart';
+import 'settings_songs_section.dart';
 import 'settings_speech_section.dart';
 import 'settings_scroll_column.dart';
 
 class SettingsModal extends StatefulWidget {
   final ValueChanged<List<String>>? onSaved;
 
-  const SettingsModal({super.key, this.onSaved});
+  /// Opens the dialog on the pane holding this credential and puts the caret
+  /// in the field itself, for the "you need a key for X" gates. Null (the
+  /// header cog, Ctrl+S) opens on Appearance with the search box focused.
+  final SettingsFocusTarget? initialFocus;
+
+  /// Notified after the song library is merged from the Songs pane, so a
+  /// caller with a live song view behind the dialog can refresh it.
+  final VoidCallback? onLibraryChanged;
+
+  const SettingsModal({
+    super.key,
+    this.onSaved,
+    this.initialFocus,
+    this.onLibraryChanged,
+  });
 
   static Future<void> show(
     BuildContext context, {
     ValueChanged<List<String>>? onSaved,
+    SettingsFocusTarget? initialFocus,
+    VoidCallback? onLibraryChanged,
   }) {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
-      builder: (ctx) => SettingsModal(onSaved: onSaved),
+      builder: (ctx) => SettingsModal(
+        onSaved: onSaved,
+        initialFocus: initialFocus,
+        onLibraryChanged: onLibraryChanged,
+      ),
     );
   }
 
@@ -47,7 +68,16 @@ class _SettingsModalState extends State<SettingsModal> {
   /// Which pane the right-hand side is showing. A rail + one pane replaced a
   /// two-column layout whose split (four panes left, one right) told the
   /// operator nothing and made "is this setting somewhere else?" a scroll.
-  SettingsSectionId _selectedSection = SettingsSectionId.appearance;
+  ///
+  /// Seeded from [SettingsModal.initialFocus] so a gate that opened the dialog
+  /// for one credential lands on the pane that owns it rather than on
+  /// Appearance with the key two panes away.
+  late SettingsSectionId _selectedSection;
+
+  /// Caret targets for the two API key inputs. Owned here (not by the panes,
+  /// which are stateless) so the dialog can drive focus without a GlobalKey.
+  final FocusNode _deepgramKeyFocusNode = FocusNode();
+  final FocusNode _correctionKeyFocusNode = FocusNode();
 
   late final TextEditingController _keyController;
   late final TextEditingController _correctionKeyController;
@@ -90,6 +120,8 @@ class _SettingsModalState extends State<SettingsModal> {
   void initState() {
     super.initState();
     final settings = SettingsService.instance;
+    _selectedSection =
+        widget.initialFocus?.section ?? SettingsSectionId.appearance;
     _keyController = TextEditingController(text: settings.deepgramApiKey);
     _defaultTranslation = settings.defaultTranslation;
     _searchTranslation = settings.searchTranslation;
@@ -120,7 +152,27 @@ class _SettingsModalState extends State<SettingsModal> {
           e.value.model == settings.correctionModel,
     );
     _correctionProvider = match.isNotEmpty ? match.first.key : 'Custom';
+
+    // Put the caret in the field the operator came for. Deferred a frame
+    // because the pane has to exist first, and the correction key input is
+    // disabled while its toggle is off — that request is a harmless no-op
+    // there, and the pane itself still explains the toggle.
+    final focusTarget = widget.initialFocus;
+    if (focusTarget != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _focusNodeFor(focusTarget).requestFocus();
+      });
+    }
   }
+
+  /// The input a [SettingsFocusTarget] refers to. Exhaustive switch, so adding
+  /// a credential without wiring its field is a compile error rather than a
+  /// silently unfocusable dialog.
+  FocusNode _focusNodeFor(SettingsFocusTarget target) => switch (target) {
+        SettingsFocusTarget.deepgramKey => _deepgramKeyFocusNode,
+        SettingsFocusTarget.correctionKey => _correctionKeyFocusNode,
+      };
 
   /// Enumerates input devices for the picker. Failures are non-fatal: the
   /// picker keeps working with the system-default row.
@@ -175,6 +227,8 @@ class _SettingsModalState extends State<SettingsModal> {
     _correctionKeyController.dispose();
     _correctionBaseUrlController.dispose();
     _correctionModelController.dispose();
+    _deepgramKeyFocusNode.dispose();
+    _correctionKeyFocusNode.dispose();
     super.dispose();
   }
 
@@ -260,6 +314,7 @@ class _SettingsModalState extends State<SettingsModal> {
       case SettingsSectionId.speech:
         return SettingsSpeechSection(
           keyController: _keyController,
+          keyFocusNode: _deepgramKeyFocusNode,
           hypothesisThreshold: _hypothesisThreshold,
           onThresholdChanged: (v) =>
               setState(() => _hypothesisThreshold = v),
@@ -314,11 +369,14 @@ class _SettingsModalState extends State<SettingsModal> {
           onCorrectionEnabledChanged: (v) =>
               setState(() => _correctionEnabled = v),
           keyController: _correctionKeyController,
+          keyFocusNode: _correctionKeyFocusNode,
           provider: _correctionProvider,
           onProviderChanged: _onProviderChanged,
           modelController: _correctionModelController,
           baseUrlController: _correctionBaseUrlController,
         );
+      case SettingsSectionId.songs:
+        return SettingsSongsSection(onLibraryChanged: widget.onLibraryChanged);
     }
   }
 
@@ -468,7 +526,12 @@ class _SettingsModalState extends State<SettingsModal> {
               fontSize: 12,
               // The dialog is opened for one setting; let the operator type
               // their way to it instead of clicking the field first.
-              autofocus: true,
+              //
+              // Unless a gate opened the dialog for a specific credential, in
+              // which case the caret belongs in that field — two autofocus
+              // claimants would fight over it and the operator would land in
+              // the search box with the key two panes away.
+              autofocus: widget.initialFocus == null,
               onChanged: (value) => setState(() => _searchQuery = value),
             ),
             const SizedBox(height: 14),

@@ -265,6 +265,22 @@ class SongsViewState extends State<SongsView> {
   /// Public keyboard hook: clears all filters (Ctrl+L).
   void clearAllFilters() => _clearAllFilters();
 
+  /// Public keyboard hook: opens duplicate review (Ctrl+D).
+  ///
+  /// Also reachable from Settings › Songs & Lyrics, which is where it now
+  /// lives as a library maintenance task. It is kept here as well because only
+  /// this view can re-read and re-filter the shelf on screen after a merge;
+  /// the review modal re-scans itself either way.
+  void openDuplicateReview() {
+    SongDuplicatesModal.show(
+      context,
+      onMerged: () {
+        widget.onSongAdded();
+        _filterSongs();
+      },
+    );
+  }
+
   /// Filtered + ordered copy of [songs] under the active artist AND
   /// language filters.
   List<SongItem> _applyArtistFilter(Iterable<SongItem> songs) {
@@ -826,39 +842,31 @@ class SongsViewState extends State<SongsView> {
                           );
                         },
                       ),
-                      const SizedBox(width: 6),
-                      // Duplicate review: hand-typed songs accumulate copies,
-                      // and a library that lists one hymn three times is a
-                      // service-time coin flip over which card to fire.
-                      Tooltip(
-                        message: 'Review duplicate songs',
-                        child: GlassIconButton(
-                          // Overlapping twins, not a copy glyph: this button
-                          // reviews songs that exist twice, it copies nothing.
-                          icon: Icons.filter_none,
-                          size: 34,
-                          iconSize: 16,
-                          onPressed: () => SongDuplicatesModal.show(
-                            context,
-                            onMerged: () {
-                              widget.onSongAdded();
-                              _filterSongs();
-                            },
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
 
-                  // Filter Tabs (All / Custom / Most Used / Recent). A Wrap,
-                  // not a Row: four chips overflow the list column on a
-                  // narrow (or collapsed) sidebar and would paint the yellow
-                  // overflow stripes over the library.
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
+                  // Filter Tabs (All / Custom / Most Used / Recent). One line,
+                  // always.
+                  //
+                  // Most Used and Recent are icon-only: their glyphs were
+                  // already distinct and the words were the widest part of the
+                  // row. The label survives as a tooltip, and so as the
+                  // accessibility name.
+                  //
+                  // The row scrolls rather than wraps. A Wrap was the previous
+                  // answer to "these overflow the library column": it moved
+                  // the overflow stripes onto a second line, splitting the
+                  // operator's shelf filters across two rows exactly when the
+                  // screen was tightest. Scrolling degrades instead — at any
+                  // ordinary width nothing scrolls and this is visually a
+                  // plain Row; only a pathologically narrow column scrolls,
+                  // and it can neither wrap nor paint stripes.
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                       GlassChip(
                         label: 'All Songs (${_songEngine.songs.length})',
                         isSelected: _selectedFilter == 'all',
@@ -882,6 +890,8 @@ class SongsViewState extends State<SongsView> {
                           Icons.local_fire_department_rounded,
                           size: 12,
                         ),
+                        iconOnly: true,
+                        tooltip: 'Most Used',
                         isSelected: _selectedFilter == 'mostUsed',
                         onTap: () {
                           setState(() => _selectedFilter = 'mostUsed');
@@ -891,13 +901,16 @@ class SongsViewState extends State<SongsView> {
                       GlassChip(
                         label: 'Recent',
                         icon: const Icon(Icons.history_rounded, size: 12),
+                        iconOnly: true,
+                        tooltip: 'Recent',
                         isSelected: _selectedFilter == 'recent',
                         onTap: () {
                           setState(() => _selectedFilter = 'recent');
                           _filterSongs();
                         },
                       ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 8),
 

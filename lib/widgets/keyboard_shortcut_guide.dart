@@ -102,6 +102,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
                   _shortcut(colors, 'Ctrl + Y', 'Open artist filter'),
                   _shortcut(colors, 'Ctrl + G', 'Open language filter'),
                   _shortcut(colors, 'Ctrl + L', 'Clear all filters'),
+                  _shortcut(colors, 'Ctrl + D', 'Review duplicate songs'),
                 ],
                 colors,
                 isDark,

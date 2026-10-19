@@ -58,6 +58,15 @@ class CorrectionSettingsSection extends StatelessWidget {
   final TextEditingController modelController;
   final TextEditingController baseUrlController;
 
+  /// Attached to the API key input so the modal can put the caret straight
+  /// into it when the dialog was opened because this key is what the operator
+  /// is missing. Null when no jump was requested.
+  ///
+  /// Note the input is disabled while [correctionEnabled] is false, so a
+  /// request against a disabled field is a no-op — the modal still lands on
+  /// the right pane, where the toggle explains itself.
+  final FocusNode? keyFocusNode;
+
   const CorrectionSettingsSection({
     super.key,
     required this.correctionEnabled,
@@ -67,6 +76,7 @@ class CorrectionSettingsSection extends StatelessWidget {
     required this.onProviderChanged,
     required this.modelController,
     required this.baseUrlController,
+    this.keyFocusNode,
   });
 
   @override
@@ -245,6 +255,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                   const SizedBox(height: 8),
                   TextField(
                     controller: keyController,
+                    focusNode: keyFocusNode,
                     obscureText: true,
                     enabled: correctionEnabled,
                     style: FiraCodeStyle.get(

@@ -15,6 +15,7 @@ import '../services/logger.dart';
 import '../services/schedule_tray_service.dart';
 import '../services/settings_service.dart';
 import '../services/sidebar_layout_service.dart';
+import '../services/single_instance_guard.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
@@ -22,6 +23,7 @@ import '../widgets/glass/glass_snackbar.dart';
 import '../widgets/keyboard_shortcut_guide.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings/settings_modal.dart';
+import '../widgets/settings/settings_search_index.dart';
 import '../widgets/video_thumbnail_worker.dart';
 
 import 'operator/interlinear_controller.dart';
@@ -358,6 +360,17 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // launch ended up sharing the DB file with a zombie.
     try {
       SongEngine.instance.shutdownSearchWorker();
+    } catch (_) {}
+
+    // Drop the instance lock on the clean-exit path. Without this every quit
+    // strands rhema_main.lock and the next launch has to recover it by PID —
+    // which is only reliable because _isPidAlive checks the image name.
+    // Bounded so a stuck filesystem cannot delay the exit below.
+    try {
+      await SingleInstanceGuard.release().timeout(
+        const Duration(milliseconds: 300),
+        onTimeout: () {},
+      );
     } catch (_) {}
 
     await windowManager.destroy();
@@ -754,14 +767,16 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       }
       await _liveService?.stop();
     } else {
-      if (_settings.deepgramApiKey.isEmpty) {
+      if (_settings.deepgramApiKey.trim().isEmpty) {
         GlassSnackbar.show(
           context,
           type: SnackType.warning,
           title: 'API Key required',
           message: 'Please add your Deepgram API Key in Settings first.',
         );
-        _openSettingsDialog();
+        // Straight to Microphone & Speech with the caret in the key field —
+        // the operator pressed a mic button, not "browse settings".
+        _openSettingsDialog(initialFocus: SettingsFocusTarget.deepgramKey);
         return;
       }
 
@@ -832,9 +847,13 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     await OperatorWindowHelper.launchProjectorWindow(context: context);
   }
 
-  void _openSettingsDialog() {
+  /// Opens settings, optionally jumping straight to the pane and field that the
+  /// caller opened the dialog for. See [SettingsFocusTarget].
+  void _openSettingsDialog({SettingsFocusTarget? initialFocus}) {
     SettingsModal.show(
       context,
+      initialFocus: initialFocus,
+      onLibraryChanged: _refreshSongLibrary,
       onSaved: (changes) async {
         _translationBeforeBrowse = null;
         setState(() {
@@ -862,6 +881,14 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
         }
       },
     );
+  }
+
+  /// A duplicate merge can drop or retarget songs, so the Song Lyrics shelf
+  /// behind the settings dialog has to re-read the library.
+  void _refreshSongLibrary() {
+    if (!mounted) return;
+    final first = _songEngine.songs.isEmpty ? null : _songEngine.songs.first;
+    setState(() => _selectedSong = first);
   }
 
   /// Toggles the LLM transcript-correction pass from the live strip.
@@ -1059,8 +1086,9 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     // Song-library filter shortcuts (only meaningful on the Songs tab):
     // Ctrl+Y artist filter popover, Ctrl+G language filter popover,
-    // Ctrl+L clear all filters. Grouped with Ctrl+F as one-letter mnemonics
-    // so the operator never touches the mouse mid-service.
+    // Ctrl+L clear all filters, Ctrl+D duplicate review. Grouped with Ctrl+F
+    // as one-letter mnemonics so the operator never touches the mouse
+    // mid-service.
     if (HardwareKeyboard.instance.isControlPressed &&
         _activeTab == OperatorWorkspace.songs) {
       final songsView = _songsViewKey.currentState;
@@ -1074,6 +1102,13 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       }
       if (event.logicalKey == LogicalKeyboardKey.keyL) {
         songsView?.clearAllFilters();
+        return true;
+      }
+      if (event.logicalKey == LogicalKeyboardKey.keyD) {
+        // Duplicate review moved out of the browse toolbar into Settings ›
+        // Songs & Lyrics; this keeps it one keystroke away while working in
+        // the library, and only this view can refresh the shelf after a merge.
+        songsView?.openDuplicateReview();
         return true;
       }
     }

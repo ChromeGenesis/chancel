@@ -10,13 +10,31 @@ class GlassChip extends StatelessWidget {
   final VoidCallback onTap;
   final Widget? icon;
 
+  /// Renders [icon] alone, dropping the text and tightening the padding.
+  /// For filter rows that must stay on one line in a narrow column: the word
+  /// is the first thing that has to go, not the whole chip.
+  ///
+  /// Requires [icon] and a [tooltip] — an icon-only chip with no text needs
+  /// both a hover hint and a semantics label to say what it is, which is what
+  /// [tooltip] provides.
+  final bool iconOnly;
+
+  /// Hover hint. Also supplies the accessibility label, so it is required in
+  /// practice whenever [iconOnly] is set.
+  final String? tooltip;
+
   const GlassChip({
     super.key,
     required this.label,
     required this.isSelected,
     required this.onTap,
     this.icon,
-  });
+    this.iconOnly = false,
+    this.tooltip,
+  }) : assert(
+          !iconOnly || icon != null,
+          'An icon-only chip has nothing to render without an icon',
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -32,15 +50,22 @@ class GlassChip extends StatelessWidget {
 
     final textCol = isSelected ? colors.goldPrimary : colors.textSecondary;
 
-    return MouseRegion(
+    final chip = MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           clipBehavior: Clip.antiAlias,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+child: Container(
+              // Uniform height across every chip. Without it an icon-only chip
+              // is shorter than a labelled one (no text line box) and sits a
+              // couple of pixels off its neighbours in a row.
+              constraints: const BoxConstraints(minHeight: 26),
+              padding: EdgeInsets.symmetric(
+                horizontal: iconOnly ? 7 : 10,
+                vertical: 5,
+              ),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(8),
@@ -54,22 +79,28 @@ class GlassChip extends StatelessWidget {
                     data: IconThemeData(color: textCol, size: 13),
                     child: icon!,
                   ),
-                  const SizedBox(width: 4),
+                  if (!iconOnly) const SizedBox(width: 4),
                 ],
-                Text(
-                  label,
-                  style: OutfitStyle.get(
-                    fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                    color: textCol,
+                if (!iconOnly)
+                  Text(
+                    label,
+                    style: OutfitStyle.get(
+                      fontSize: 11,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color: textCol,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
         ),
       ),
     );
+
+    if (tooltip == null) return chip;
+    return Tooltip(message: tooltip!, child: chip);
   }
 }
 

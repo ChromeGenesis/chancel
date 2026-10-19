@@ -1,7 +1,35 @@
 import 'package:flutter/material.dart';
 
 /// Which pane of the settings modal a search hit belongs to.
-enum SettingsSectionId { appearance, speech, general, correction, projector }
+enum SettingsSectionId {
+  appearance,
+  speech,
+  general,
+  correction,
+  projector,
+  songs,
+}
+
+/// The specific input the settings dialog should open on — the "you need a key
+/// for X" jump.
+///
+/// Each entry owns BOTH halves of the jump: which pane holds the credential
+/// and which field inside it. Naming the credential is therefore the whole of
+/// what a caller has to know, so the pair cannot drift apart and a gate cannot
+/// land the operator on the wrong pane. Every such gate used to open the dialog
+/// on Appearance, with the key buried two panes away.
+enum SettingsFocusTarget {
+  /// Live-speech key — the mic gate in the operator console.
+  deepgramKey(section: SettingsSectionId.speech),
+
+  /// AI citation-correction provider key.
+  correctionKey(section: SettingsSectionId.correction);
+
+  const SettingsFocusTarget({required this.section});
+
+  /// The pane that owns this credential.
+  final SettingsSectionId section;
+}
 
 /// One indexed settings pane: how to find it, and what to call it in the
 /// result list.
@@ -163,6 +191,26 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'ai',
       'transcript',
       'grammar',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.songs,
+    title: 'Songs & Lyrics',
+    subtitle: 'Duplicate review, song library upkeep',
+    icon: Icons.library_music_outlined,
+    keywords: [
+      'song',
+      'songs',
+      'lyric',
+      'lyrics',
+      'duplicate',
+      'duplicates',
+      'merge',
+      'library',
+      'hymn',
+      'worship',
+      'cleanup',
+      'review',
     ],
   ),
 ];
