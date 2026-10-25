@@ -1,0 +1,77 @@
+name: Build Windows
+
+# Builds the x64 Windows release bundle on a hosted runner, so the app can be
+# produced without a local Flutter + Visual Studio toolchain. Manual only:
+# this exists to hand out a build, not to gate every push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Same pin as build-macos.yml: the SDK this tree is developed and verified
+  # against. Bump deliberately, not by tracking `stable`.
+  FLUTTER_VERSION: 3.44.6
+
+jobs:
+  build-windows:
+    # windows-latest is x64 (AMD64), which is what the operator's PC is.
+    # Visual Studio 2022 (Desktop C++) and the JDK that `jni` needs are both
+    # preinstalled on this image.
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Fetch data assets
+        # Not optional: assets/data/*.db and the interlinear archives are
+        # git-ignored and published in the rhema-data-v1 release (AGENTS.md
+        # section 2), so a bare checkout has no worship_songs.db and the app
+        # would build fine then boot with an empty library.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/fetch_data_assets.py
+
+      - name: Verify data assets
+        run: python scripts/fetch_data_assets.py --check
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Build Windows release
+        run: flutter build windows --release
+
+      - name: Package bundle
+        # The Release directory holds Rhema.exe plus every DLL and data/ folder
+        # the app needs, so ship the whole directory, not just the exe.
+        run: |
+          $release = "build\windows\x64\runner\Release"
+          if (-not (Test-Path "$release\Rhema.exe")) {
+            throw "expected $release\Rhema.exe to exist"
+          }
+          Compress-Archive -Path "$release\*" -DestinationPath rhema-windows-x64.zip -CompressionLevel Optimal
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rhema-windows-x64
+          path: rhema-windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
