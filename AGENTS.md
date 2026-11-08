@@ -125,6 +125,26 @@ Related vendored surface: `packages/desktop_multi_window` provides
 see §8 before touching it. The 400 ms move-before-fullscreen waits exist
 because of the same Mutter race (comment: "Same Mutter race as TV init").
 
+### 5c. Projector window uses the software renderer on Linux — on purpose
+
+Each Flutter window gets its own `FlEngine` and therefore its own
+`FlOpenGLManager`. On Linux the second engine's **platform** GL context often
+cannot be made current (Mesa `driBindContext` fails because the share context is
+already bound by that engine's raster thread → `EGL_BAD_ACCESS`; upstream
+flutter#191775 / #194399). The embedder logs `Failed to setup compositor
+shaders, unable to make OpenGL context current`, the compositor shader program
+stays 0, and the projector window is **black while the operator window renders
+fine**. This is not a Rhema layout/state bug.
+
+Fix: the projector window's engine is created on the software renderer
+(`FLUTTER_LINUX_RENDERER=software` + `enable_impeller = FALSE` for that engine
+only), set from `display_service.dart` via
+`WindowConfiguration(renderer: 'software')` and implemented in
+`packages/desktop_multi_window/linux/multi_window_manager.cc`. The operator
+window keeps the GPU renderer. Do not "optimise" the projector back to GL
+without a machine where the second engine's GL context actually binds; users can
+force either mode with `RHEMA_PROJECTOR_RENDERER=opengl|software`.
+
 ## 6. Do not touch without reading the in-code comments first
 
 - `pubspec.yaml` header: `media_kit` is vendored (`packages/media_kit`, hot-restart

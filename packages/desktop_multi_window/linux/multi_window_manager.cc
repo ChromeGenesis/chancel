@@ -93,13 +93,49 @@ std::string MultiWindowManager::Create(FlValue* args) {
 
   // Setup Flutter project
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+
+  // Renderer for this window's engine. Each window gets its own FlEngine and
+  // therefore its own FlOpenGLManager; on several Linux drivers the platform
+  // context of that second manager cannot be made current (Mesa driBindContext
+  // fails -> EGL_BAD_ACCESS, flutter#191775 / #194399 family), the compositor
+  // shaders never build, and the window stays black. The software renderer has
+  // no such context, so projector windows default to it here; RHEMA supports
+  // forcing either mode with RHEMA_PROJECTOR_RENDERER=opengl|software.
+  bool use_software_renderer = config.renderer == "software";
+  if (const gchar* renderer_override = g_getenv("RHEMA_PROJECTOR_RENDERER")) {
+    if (g_strcmp0(renderer_override, "opengl") == 0) {
+      use_software_renderer = false;
+    } else if (g_strcmp0(renderer_override, "software") == 0) {
+      use_software_renderer = true;
+    }
+  }
+  if (use_software_renderer) {
+    // The software renderer only accepts Skia display lists; leave Impeller on
+    // and the engine aborts with "Impeller DlText cannot be drawn to a Skia
+    // canvas".
+    fl_dart_project_set_enable_impeller(project, FALSE);
+  }
+
   const char* entrypoint_args[] = {"multi_window", window_id.c_str(),
                                    config.arguments.c_str(), nullptr};
   fl_dart_project_set_dart_entrypoint_arguments(
       project, const_cast<char**>(entrypoint_args));
 
-  // Create Flutter view
+  // Create Flutter view. fl_engine_new() reads FLUTTER_LINUX_RENDERER, so the
+  // variable only needs to be set while the engine is being created.
+  g_autofree gchar* prev_renderer = nullptr;
+  if (use_software_renderer) {
+    prev_renderer = g_strdup(g_getenv("FLUTTER_LINUX_RENDERER"));
+    g_setenv("FLUTTER_LINUX_RENDERER", "software", TRUE);
+  }
   auto fl_view = fl_view_new(project);
+  if (use_software_renderer) {
+    if (prev_renderer != nullptr) {
+      g_setenv("FLUTTER_LINUX_RENDERER", prev_renderer, TRUE);
+    } else {
+      g_unsetenv("FLUTTER_LINUX_RENDERER");
+    }
+  }
   gtk_widget_show(GTK_WIDGET(fl_view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(fl_view));
 

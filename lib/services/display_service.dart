@@ -340,6 +340,13 @@ class DisplayService extends ChangeNotifier with ScreenListener {
 
       final window = await WindowController.create(
         WindowConfiguration(
+          // The sub-window gets its own Flutter engine and FlOpenGLManager.
+          // On Linux its platform GL context frequently fails to become
+          // current (Mesa/X11; also NVIDIA/Wayland), leaving the projector
+          // black — see the Linux plugin's multi_window_manager.cc. Projector
+          // output runs on the software renderer there instead; the operator
+          // window keeps the GPU renderer.
+          renderer: Platform.isLinux ? 'software' : null,
           arguments: json.encode({
             'route': '/tv',
             'isTv': true,

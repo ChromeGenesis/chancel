@@ -6,6 +6,9 @@
 struct WindowConfiguration {
   std::string arguments;
   bool hidden_at_launch = false;
+  // Requested renderer for this window's engine: "software" or empty for the
+  // platform default (OpenGL). Only the Linux embedder reads it today.
+  std::string renderer;
 
   static WindowConfiguration FromFlValue(FlValue* value) {
     WindowConfiguration config;
@@ -25,6 +28,12 @@ struct WindowConfiguration {
       config.hidden_at_launch = fl_value_get_bool(hidden_value);
     }
 
+    FlValue* renderer_value = fl_value_lookup_string(value, "renderer");
+    if (renderer_value &&
+        fl_value_get_type(renderer_value) == FL_VALUE_TYPE_STRING) {
+      config.renderer = fl_value_get_string(renderer_value);
+    }
+
     return config;
   }
 
@@ -36,6 +45,11 @@ struct WindowConfiguration {
 
     fl_value_set_string_take(result, "hiddenAtLaunch",
                              fl_value_new_bool(hidden_at_launch));
+
+    if (!renderer.empty()) {
+      fl_value_set_string_take(result, "renderer",
+                               fl_value_new_string(renderer.c_str()));
+    }
 
     return fl_value_ref(result);
   }
