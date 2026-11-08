@@ -8,6 +8,26 @@ import 'package:screen_retriever/screen_retriever.dart';
 import '../widgets/glass/glass_snackbar.dart';
 import 'logger.dart';
 
+/// Stable identity for a [Display] on every platform.
+///
+/// `screen_retriever_linux` reports an EMPTY `id` for every monitor:
+/// `monitor_to_flvalue()` in screen_retriever_linux_plugin.cc does
+/// `fl_value_set_string_take(value, "id", fl_value_new_string(""))`. Every
+/// id-based comparison therefore collapses all monitors into one on Linux —
+/// the UI labels each screen "Console" and the projector thinks the selected
+/// screen IS the primary, so it silently refuses to open on the second
+/// screen. Windows/macOS report real ids and are unaffected.
+///
+/// Fall back to desktop geometry (position + size), which is unique per
+/// physical output. Mirrored monitors share geometry and so share an
+/// identity — correct, they cover the same pixels.
+String displayIdentity(Display display) {
+  if (display.id.isNotEmpty) return display.id;
+  final pos = display.visiblePosition;
+  return 'geom:${pos?.dx.toInt() ?? 0},${pos?.dy.toInt() ?? 0}'
+      '|${display.size.width.toInt()}x${display.size.height.toInt()}';
+}
+
 /// Returns all multi-window engines except the caller's own window (i.e. the
 /// projector sub-windows when called from the operator, or the operator window
 /// when called from a projector). Shared by [DisplayService] and
@@ -135,20 +155,32 @@ class DisplayService extends ChangeNotifier with ScreenListener {
       _displays = all;
       _primaryDisplay = primary;
 
-      // Auto-reconcile selected display
+      // Auto-reconcile selected display (identity, not raw id — Linux
+      // reports an empty id for every monitor; see displayIdentity).
       if (_displays.isEmpty) {
         _selectedDisplay = null;
       } else {
-        final previousSelectedId = _selectedDisplay?.id;
-        final currentSelectionMatches = _displays.any(
-          (d) => d.id == previousSelectedId,
-        );
+        final previousSelectedKey = _selectedDisplay == null
+            ? null
+            : displayIdentity(_selectedDisplay!);
+        Display? matchingSelection;
+        if (previousSelectedKey != null) {
+          for (final d in _displays) {
+            if (displayIdentity(d) == previousSelectedKey) {
+              matchingSelection = d;
+              break;
+            }
+          }
+        }
 
-        if (!currentSelectionMatches) {
+        if (matchingSelection == null) {
           // If the previous target monitor was disconnected, auto-select the secondary
           // external monitor if present, or fallback to the only screen.
+          final primaryKey = _primaryDisplay == null
+              ? null
+              : displayIdentity(_primaryDisplay!);
           final secondary = _displays.firstWhere(
-            (d) => d.id != _primaryDisplay?.id,
+            (d) => primaryKey == null || displayIdentity(d) != primaryKey,
             orElse: () => _displays.first,
           );
           _selectedDisplay = secondary;
@@ -159,6 +191,9 @@ class DisplayService extends ChangeNotifier with ScreenListener {
               !hasCustomCoordinates) {
             await closeProjector();
           }
+        } else {
+          // Re-point at the freshly scanned instance so its geometry is current.
+          _selectedDisplay = matchingSelection;
         }
       }
 
@@ -192,7 +227,8 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   bool _sameTopology(List<Display> a, List<Display> b) {
     if (a.length != b.length) return false;
     String key(Display d) =>
-        '${d.id}|${d.size.width}x${d.size.height}'
+        '${displayIdentity(d)}'
+        '|${d.size.width}x${d.size.height}'
         '|${d.visiblePosition?.dx ?? 0},${d.visiblePosition?.dy ?? 0}';
     final aKeys = a.map(key).toSet();
     return b.every((d) => aKeys.contains(key(d)));
@@ -231,7 +267,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   bool get _isExternalTarget =>
       _selectedDisplay != null &&
       _primaryDisplay != null &&
-      _selectedDisplay!.id != _primaryDisplay!.id;
+      displayIdentity(_selectedDisplay!) != displayIdentity(_primaryDisplay!);
 
   /// Queries the platform window manager for projector subwindow visibility.
   Future<bool> checkProjectorActive() async {

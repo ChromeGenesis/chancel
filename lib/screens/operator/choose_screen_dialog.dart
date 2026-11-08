@@ -285,7 +285,7 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
           builder: (ctx) {
             final isExternal = selectedDisplay != null &&
                 primary != null &&
-                selectedDisplay.id != primary.id;
+                displayIdentity(selectedDisplay) != displayIdentity(primary);
             final canProject = isExternal ||
                 _displayService.hasCustomCoordinates ||
                 _displayService.isProjectorActive;
@@ -399,8 +399,10 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
           children: displays.asMap().entries.map((entry) {
             final idx = entry.key;
             final d = entry.value;
-            final isPrimary = primary != null && d.id == primary.id;
-            final isSelected = selectedDisplay?.id == d.id;
+            final isPrimary =
+                primary != null && displayIdentity(d) == displayIdentity(primary);
+            final isSelected = selectedDisplay != null &&
+                displayIdentity(selectedDisplay) == displayIdentity(d);
 
             final x = ((d.visiblePosition?.dx ?? 0.0) - minX) * scale + offsetX;
             final y = ((d.visiblePosition?.dy ?? 0.0) - minY) * scale + offsetY;

@@ -167,7 +167,8 @@ class SidebarDisplaySelector extends StatelessWidget {
     } else {
       for (int i = 0; i < availableDisplays.length; i++) {
         final d = availableDisplays[i];
-        final isSelected = selectedDisplay?.id == d.id;
+        final isSelected = selectedDisplay != null &&
+            displayIdentity(selectedDisplay!) == displayIdentity(d);
         final isSecondary = i > 0;
         final label = i == 0
             ? 'Display 1 (Primary Console)'
