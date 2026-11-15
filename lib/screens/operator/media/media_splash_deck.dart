@@ -234,7 +234,10 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
                 crossAxisCount: _columns,
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
-                childAspectRatio: 1.18,
+                // Matches the sibling decks (alerts/countdowns/photos 1.45,
+                // videos 1.48): 1.18 made splash cards ~25% taller than
+                // everything else in the Service Deck.
+                childAspectRatio: 1.45,
               ),
               itemCount: templates.length,
               itemBuilder: (ctx, idx) {
