@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -14,9 +16,10 @@ import 'logger.dart';
 /// Owns user-installed extensions: storage, state, registries and the three
 /// provider lookups. Extensions are data-only JSON packages, never code.
 ///
-/// Packages are decoded once and cached by id; every lookup after that walks
-/// the in-memory payloads. Install state lives in one small `state.json` file
-/// so nothing has to be written back into an extension package.
+/// A package only points at its content. Content is cached on disk by
+/// [ExtensionCache] and fetched in the background, so lookups never download
+/// on a keystroke and never hold a whole library in memory. Install state
+/// lives in one small `state.json` file.
 class ExtensionService extends ChangeNotifier {
   static final ExtensionService instance = ExtensionService._();
   ExtensionService._();
@@ -88,6 +91,13 @@ class ExtensionService extends ChangeNotifier {
     }
     _isLoaded = true;
     notifyListeners();
+
+    // Warm caches and registry metadata off the startup path. Search itself
+    // never waits on a download.
+    unawaited(ExtensionCache.instance.prefetch(_installed));
+    for (final url in _registries) {
+      unawaited(refreshRegistry(url));
+    }
   }
 
   void _setError(String? message) {
@@ -134,6 +144,9 @@ class ExtensionService extends ChangeNotifier {
       final manifest = ExtensionManifest.fromJson(
         Map<String, dynamic>.from(rawManifest),
       );
+      // Validate the source before anything touches disk: a package without a
+      // usable pointer must never leave an orphan file behind.
+      final source = payload.source;
 
       final dir = await AppStorage.getExtensionsDirectory();
       final packageDir = Directory(
@@ -149,9 +162,17 @@ class ExtensionService extends ChangeNotifier {
       await packageFile.writeAsBytes(bytes, flush: true);
 
       final existing = _installed.indexWhere((e) => e.id == manifest.id);
+      if (existing != -1) {
+        final old = _installed[existing];
+        if (old.source.version != source.version ||
+            old.source.location != source.location ||
+            old.source.checksum != source.checksum) {
+          await ExtensionCache.instance.remove(manifest.id);
+        }
+      }
       final next = InstalledExtension(
         manifest: manifest,
-        source: payload.source,
+        source: source,
         sha256: digest,
         installedAt: existing == -1
             ? DateTime.now()
@@ -166,6 +187,7 @@ class ExtensionService extends ChangeNotifier {
       }
       await _persist();
       _setError(null);
+      unawaited(ExtensionCache.instance.prefetch([next]));
       return null;
     } on FormatException catch (e) {
       return e.message;
@@ -211,9 +233,9 @@ class ExtensionService extends ChangeNotifier {
       if (!uri.isAbsolute || !(uri.isScheme('http') || uri.isScheme('https'))) {
         return 'Enter an http(s) link';
       }
-      if (!_registries.contains(url)) _registries.add(url);
       final error = await refreshRegistry(url);
       if (error != null) return error;
+      if (!_registries.contains(url)) _registries.add(url);
       await _persist();
       _setError(null);
       return null;
@@ -259,15 +281,15 @@ class ExtensionService extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setEnabled(String id, bool enabled) {
+  Future<void> setEnabled(String id, bool enabled) async {
     final index = _installed.indexWhere((e) => e.id == id);
     if (index == -1) return;
     _installed[index] = _installed[index].copyWith(enabled: enabled);
-    _persist();
+    await _persist();
     notifyListeners();
   }
 
-  void movePriority(String id, int delta) {
+  Future<void> movePriority(String id, int delta) async {
     final sorted = [..._installed]
       ..sort((a, b) => a.priority.compareTo(b.priority));
     final index = sorted.indexWhere((e) => e.id == id);
@@ -279,7 +301,7 @@ class ExtensionService extends ChangeNotifier {
       _installed[_installed.indexWhere((e) => e.id == sorted[i].id)] =
           sorted[i].copyWith(priority: i);
     }
-    _persist();
+    await _persist();
     notifyListeners();
   }
 
@@ -324,10 +346,31 @@ class ExtensionService extends ChangeNotifier {
     return null;
   }
 
+  /// Translation names for pickers; verse text is loaded on demand via
+  /// [versesOf], so this never materializes whole translations.
   Future<List<ExtensionTranslation>> translations() =>
-      ExtensionCache.instance.translations(
+      ExtensionCache.instance.translationSummaries(
         _enabled(ExtensionCapability.scriptureProvider),
       );
+
+  Future<List<({int book, int chapter, int verse, String text})>> versesOf(
+    String extensionId,
+    String translationId, {
+    int? book,
+    int? chapter,
+  }) async {
+    for (final extension in _installed) {
+      if (extension.id == extensionId) {
+        return ExtensionCache.instance.versesOf(
+          extension,
+          translationId,
+          book: book,
+          chapter: chapter,
+        );
+      }
+    }
+    return const [];
+  }
 
   Future<String?> lyricsFor(String title, String artist) =>
       ExtensionCache.instance.lyricsFor(

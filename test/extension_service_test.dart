@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:rhema/services/extension_cache.dart';
 import 'package:rhema/services/extension_service.dart';
 
 class _FakePathProvider extends PathProviderPlatform
@@ -136,7 +137,8 @@ void main() {
     expect(service.installed.first.sha256, checksum);
   });
 
-  test('fetches content on first search and caches it on disk', () async {
+  test('caches content on disk in the background', () async {
+    await ExtensionCache.instance.prefetch(service.installed);
     final results = await service.searchSongs('Song A');
     expect(results.length, 2);
     final songA = results.firstWhere((s) => s.title == 'Song A');
@@ -150,12 +152,14 @@ void main() {
         .existsSync(), isTrue);
   });
 
-  test('reads translations and lyrics from the cache', () async {
-    expect((await service.translations()).first.verses.first.text, 'Verse text');
-    expect(
-      await service.lyricsFor('Song A', 'Author A'),
-      contains('Filled lyric'),
-    );
+  test('reads translation summaries, verses on demand and lyrics', () async {
+    final summaries = await service.translations();
+    expect(summaries.first.id, 'TEST');
+    expect(summaries.first.verses, isEmpty);
+
+    final verses = await service.versesOf('test-pack', 'TEST', book: 1);
+    expect(verses.first.text, 'Verse text');
+    expect(await service.lyricsFor('Song A', 'Author A'), contains('Filled lyric'));
     expect(await service.lyricsFor('Unknown', 'Nobody'), isNull);
   });
 

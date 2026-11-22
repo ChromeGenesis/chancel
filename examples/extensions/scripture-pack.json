@@ -6,7 +6,7 @@
     "author": "Your name",
     "description": "One or more Bible translations",
     "capabilities": ["scripture_provider"],
-    "permissions": {"network": []},
+    "permissions": {"network": ["example.com"]},
     "minAppVersion": "1.0.0"
   },
   "source": {

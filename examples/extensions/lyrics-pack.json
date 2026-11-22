@@ -6,7 +6,7 @@
     "author": "Your name",
     "description": "Fills text for songs that already exist",
     "capabilities": ["lyrics_provider"],
-    "permissions": {"network": []},
+    "permissions": {"network": ["example.com"]},
     "minAppVersion": "1.0.0"
   },
   "source": {

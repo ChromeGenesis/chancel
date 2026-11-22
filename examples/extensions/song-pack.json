@@ -6,7 +6,7 @@
     "author": "Your name",
     "description": "Songs supplied by this extension",
     "capabilities": ["song_provider"],
-    "permissions": {"network": []},
+    "permissions": {"network": ["example.com"]},
     "minAppVersion": "1.0.0"
   },
   "source": {

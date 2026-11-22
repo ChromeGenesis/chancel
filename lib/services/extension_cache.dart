@@ -25,6 +25,7 @@ class ExtensionCache {
 
   final Map<String, Database> _connections = {};
   final Map<String, String> _syncedKeys = {};
+  final Map<String, Future<void>> _syncing = {};
 
   Future<File> _fileFor(String id) async {
     final dir = await AppStorage.getExtensionsDirectory();
@@ -39,8 +40,45 @@ class ExtensionCache {
     final file = await _fileFor(id);
     try {
       if (file.existsSync()) await file.delete();
+      for (final suffix in ['-wal', '-shm']) {
+        final sidecar = File('${file.path}$suffix');
+        if (sidecar.existsSync()) await sidecar.delete();
+      }
     } catch (e) {
       Logger.error('Could not delete extension cache for $id: $e');
+    }
+  }
+
+  /// True when the on-disk cache matches the extension's source version.
+  Future<bool> isSynced(InstalledExtension extension) async {
+    final key = '${extension.source.version}:${extension.source.checksum}';
+    if (_syncedKeys[extension.id] == key) return true;
+    final file = await _fileFor(extension.id);
+    if (!file.existsSync()) return false;
+    Database? probe;
+    try {
+      probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
+      final rows = probe.select(
+        "SELECT v FROM meta WHERE k IN ('version','checksum');",
+      );
+      final meta = {for (final r in rows) r['k'] as String: r['v'] as String};
+      return meta['version'] == extension.source.version &&
+          meta['checksum'] == extension.source.checksum;
+    } catch (_) {
+      return false;
+    } finally {
+      probe?.close();
+    }
+  }
+
+  /// Warms caches in the background. Failures are logged, never thrown.
+  Future<void> prefetch(Iterable<InstalledExtension> extensions) async {
+    for (final extension in extensions) {
+      try {
+        await ensureSynced(extension);
+      } catch (e) {
+        Logger.warning('Could not warm extension cache ${extension.id}: $e');
+      }
     }
   }
 
@@ -57,9 +95,29 @@ class ExtensionCache {
     if (!uri.isAbsolute || !(uri.isScheme('http') || uri.isScheme('https'))) {
       throw const FormatException('Extension source must be an http(s) url');
     }
+    final allowed = extension.manifest.networkHosts;
+    if (allowed.isNotEmpty) {
+      final host = uri.host.toLowerCase();
+      final permitted = allowed.any((entry) {
+        final pattern = entry.toLowerCase();
+        if (pattern.startsWith('*.')) {
+          return host.endsWith(pattern.substring(1));
+        }
+        return host == pattern;
+      });
+      if (!permitted) {
+        throw StateError('Source host ${uri.host} is not declared by the extension');
+      }
+    }
     final response = await http.get(uri).timeout(const Duration(seconds: 30));
     if (response.statusCode != 200) {
       throw StateError('Content download failed (${response.statusCode})');
+    }
+    // A pointer can be replaced with an arbitrarily large file; cap it so a
+    // bad source cannot fill the disk during a background prefetch.
+    const maxContentBytes = 64 * 1024 * 1024;
+    if (response.bodyBytes.length > maxContentBytes) {
+      throw StateError('Extension content is larger than 64 MB');
     }
     return response.bodyBytes;
   }
@@ -69,7 +127,19 @@ class ExtensionCache {
   Future<void> ensureSynced(InstalledExtension extension) async {
     final key = '${extension.source.version}:${extension.source.checksum}';
     if (_syncedKeys[extension.id] == key) return;
+    final inFlight = _syncing[extension.id];
+    if (inFlight != null) return inFlight;
 
+    final future = _rebuildCache(extension, key);
+    _syncing[extension.id] = future;
+    try {
+      await future;
+    } finally {
+      _syncing.remove(extension.id);
+    }
+  }
+
+  Future<void> _rebuildCache(InstalledExtension extension, String key) async {
     final file = await _fileFor(extension.id);
     Database? probe;
     try {
@@ -103,6 +173,9 @@ class ExtensionCache {
       }
     }
 
+    // A source change replaces the file, so any open reader must be released
+    // first — otherwise later queries would keep reading the deleted inode.
+    _connections.remove(extension.id)?.close();
     if (file.existsSync()) await file.delete();
     final db = sqlite3.open(file.path);
     try {
@@ -171,10 +244,12 @@ class ExtensionCache {
     ''');
     try {
       db.execute('BEGIN TRANSACTION;');
+      final seenSongs = <String>{};
+      final seenTranslations = <String>{};
       for (final row in payload.list('songs')) {
         final id = (row['id'] as String? ?? '').trim();
         final title = (row['title'] as String? ?? '').trim();
-        if (id.isEmpty || title.isEmpty) continue;
+        if (id.isEmpty || title.isEmpty || !seenSongs.add(id)) continue;
         final sections = (row['sections'] as List<dynamic>? ?? const [])
             .whereType<Map>()
             .map((s) => {
@@ -195,7 +270,13 @@ class ExtensionCache {
           (row['category'] as String? ?? 'Hymn').toString(),
           sectionsJson,
         ]);
-        ftsStmt.execute([id, title, artist, sectionsJson]);
+        final searchableText = sections
+            .map(
+              (s) =>
+                  '${s['name']} ${(s['lines'] as List<String>).join(' ')}',
+            )
+            .join(' ');
+        ftsStmt.execute([id, title, artist, searchableText]);
       }
       for (final row in payload.list('lyrics')) {
         final title = normalize(row['title']?.toString() ?? '');
@@ -207,7 +288,7 @@ class ExtensionCache {
       for (final row in payload.list('translations')) {
         final id = (row['id'] as String? ?? '').trim();
         final name = (row['name'] as String? ?? '').trim();
-        if (id.isEmpty || name.isEmpty) continue;
+        if (id.isEmpty || name.isEmpty || !seenTranslations.add(id)) continue;
         translationStmt.execute([
           id,
           name,
@@ -250,7 +331,8 @@ class ExtensionCache {
     if (tokens.isEmpty) {
       tokens = prep.rawTokens
           .where((t) => t.length >= 2)
-          .map((t) => '"${t.replaceAll('"', '')}"')
+          .map((t) => '"${normalize(t)}"')
+          .where((t) => t != '""')
           .join(' ');
     }
     if (tokens.isEmpty) return const [];
@@ -261,7 +343,9 @@ class ExtensionCache {
         continue;
       }
       try {
-        await ensureSynced(extension);
+        // Never download on a keystroke. Caches are warmed in the background;
+        // a source that has not synced yet simply contributes no results.
+        if (!await isSynced(extension)) continue;
         final rows = (await _connection(extension.id)).select(
           'SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, '
           's.sections_json, bm25(songs_fts) AS score '
@@ -343,7 +427,8 @@ class ExtensionCache {
     return null;
   }
 
-  Future<List<ExtensionTranslation>> translations(
+  /// Metadata only — never loads the verses of every translation into memory.
+  Future<List<ExtensionTranslation>> translationSummaries(
     Iterable<InstalledExtension> extensions,
   ) async {
     final result = <ExtensionTranslation>[];
@@ -354,40 +439,63 @@ class ExtensionCache {
         continue;
       }
       try {
-        await ensureSynced(extension);
+        if (!await isSynced(extension)) continue;
         final rows = (await _connection(extension.id)).select(
-          'SELECT id, name, language, verses_json FROM translations;',
+          'SELECT id, name, language FROM translations;',
         );
         for (final row in rows) {
-          final verses = <({int book, int chapter, int verse, String text})>[];
-          for (final value
-              in jsonDecode(row['verses_json'] as String) as List<dynamic>) {
-            if (value is! Map) continue;
-            final book = int.tryParse(value['book']?.toString() ?? '');
-            final chapter = int.tryParse(value['chapter']?.toString() ?? '');
-            final verse = int.tryParse(value['verse']?.toString() ?? '');
-            if (book == null || chapter == null || verse == null) continue;
-            verses.add(
-              (
-                book: book,
-                chapter: chapter,
-                verse: verse,
-                text: value['text']?.toString() ?? '',
-              ),
-            );
-          }
           result.add(
             ExtensionTranslation(
               id: row['id'] as String,
               name: row['name'] as String,
               language: row['language'] as String? ?? 'en',
-              verses: verses,
+              verses: const [],
             ),
           );
         }
       } catch (e) {
-        Logger.error('Extension translations read failed: $e');
+        Logger.error('Extension translation list failed: $e');
       }
+    }
+    return result;
+  }
+
+  /// Verses for one translation, optionally narrowed to a chapter. This is
+  /// the only path that materializes verse text.
+  Future<List<({int book, int chapter, int verse, String text})>> versesOf(
+    InstalledExtension extension,
+    String translationId, {
+    int? book,
+    int? chapter,
+  }) async {
+    final result = <({int book, int chapter, int verse, String text})>[];
+    try {
+      if (!await isSynced(extension)) return result;
+      final rows = (await _connection(extension.id)).select(
+        'SELECT verses_json FROM translations WHERE id = ? LIMIT 1;',
+        [translationId],
+      );
+      if (rows.isEmpty) return result;
+      for (final value
+          in jsonDecode(rows.first['verses_json'] as String) as List<dynamic>) {
+        if (value is! Map) continue;
+        final vBook = int.tryParse(value['book']?.toString() ?? '');
+        final vChapter = int.tryParse(value['chapter']?.toString() ?? '');
+        final vVerse = int.tryParse(value['verse']?.toString() ?? '');
+        if (vBook == null || vChapter == null || vVerse == null) continue;
+        if (book != null && vBook != book) continue;
+        if (chapter != null && vChapter != chapter) continue;
+        result.add(
+          (
+            book: vBook,
+            chapter: vChapter,
+            verse: vVerse,
+            text: value['text']?.toString() ?? '',
+          ),
+        );
+      }
+    } catch (e) {
+      Logger.error('Extension verse read failed: $e');
     }
     return result;
   }
