@@ -10,7 +10,6 @@ import 'app_assets.dart';
 import '../models/models.dart';
 import 'artist_directory.dart';
 import 'database/app_database.dart';
-import 'database/efik_ibibio_songs.dart';
 import 'extension_service.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
@@ -84,7 +83,9 @@ class SongEngine {
   /// + 8 corroborating lyric sites).
   /// v54 (UNSHIPPED): expanded Songs of Sons (Asher Ruona) with the published
   /// walk-with-me cycle + echo-finale Response (sunadomusic).
-  static const int _kWorshipSongsDbVersion = 55;
+  /// v56 (UNSHIPPED): shipped database is empty — songs, custom_songs and
+  /// FTS rows removed. Content comes from installed extensions.
+  static const int _kWorshipSongsDbVersion = 56;
 
   Database? _db;
   String? _dbPath;
@@ -363,61 +364,6 @@ class SongEngine {
     }
   }
 
-  /// One-time seed of the curated Efik/Ibibio pack into custom_songs.
-  /// Idempotent: keyed on the first pack id, so existing installs pick the
-  /// pack up on next launch and re-seeds are no-ops. Runs on the main
-  /// isolate AFTER load (21 rows via prepared statement — sub-millisecond).
-  void _ensureEfikSongsSeeded() {
-    if (_db == null) return;
-    try {
-      final marker = _db!.select(
-        "SELECT 1 FROM custom_songs WHERE id = 'song-custom-efik-sosongo' LIMIT 1;",
-      );
-      if (marker.isNotEmpty) return;
-      final now = DateTime.now().millisecondsSinceEpoch;
-      final stmt = _db!.prepare('''
-        INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-      ''');
-      try {
-        _db!.execute('BEGIN TRANSACTION;');
-        for (final song in kEfikIbibioSongs) {
-          stmt.execute([
-            song.id,
-            song.title,
-            song.artist,
-            song.key,
-            song.ccli,
-            song.category,
-            json.encode(song.sections.map((s) => s.toJson()).toList()),
-            now,
-            now,
-          ]);
-        }
-        _db!.execute('COMMIT;');
-      } catch (_) {
-        try {
-          _db!.execute('ROLLBACK;');
-        } catch (_) {}
-        rethrow;
-      } finally {
-        stmt.close();
-      }
-      // Mirror into the in-memory library so the pack is visible this
-      // session without a restart.
-      for (final song in kEfikIbibioSongs) {
-        if (!_customSongs.any((s) => s.id == song.id)) {
-          _customSongs.add(song);
-        }
-      }
-      Logger.info(
-        'SongEngine: Seeded ${kEfikIbibioSongs.length} Efik/Ibibio songs.',
-      );
-    } catch (e) {
-      Logger.error('Error seeding Efik/Ibibio songs: $e');
-    }
-  }
-
   /// Rebuilds the id map + library list: custom saved songs first so they
   /// appear at the top, then [extra] (bundled DB songs on the happy path).
   /// Note: [defaultSongs] is deliberately NOT merged post-load — the
@@ -632,7 +578,6 @@ class SongEngine {
         }
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
-        _ensureEfikSongsSeeded();
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {
