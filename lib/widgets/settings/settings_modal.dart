@@ -13,6 +13,7 @@ import 'settings_arrow_nav_scope.dart';
 import 'settings_search_index.dart';
 import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
+import 'settings_extensions_section.dart';
 import 'settings_general_section.dart';
 import 'settings_projector_section.dart';
 import 'settings_songs_section.dart';
@@ -377,6 +378,8 @@ class _SettingsModalState extends State<SettingsModal> {
         );
       case SettingsSectionId.songs:
         return SettingsSongsSection(onLibraryChanged: widget.onLibraryChanged);
+      case SettingsSectionId.extensions:
+        return const SettingsExtensionsSection();
     }
   }
 

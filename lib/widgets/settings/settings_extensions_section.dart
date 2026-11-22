@@ -1,0 +1,274 @@
+import 'package:flutter/material.dart';
+import 'package:file_selector/file_selector.dart';
+
+import '../../services/extension_service.dart';
+import '../../services/theme_service.dart';
+import '../glass_widgets.dart';
+import 'settings_scroll_column.dart';
+
+/// Install and manage user-supplied extension packages and registries.
+class SettingsExtensionsSection extends StatefulWidget {
+  const SettingsExtensionsSection({super.key});
+
+  @override
+  State<SettingsExtensionsSection> createState() =>
+      _SettingsExtensionsSectionState();
+}
+
+class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
+  final _linkController = TextEditingController();
+  final _registryController = TextEditingController();
+  final ExtensionService _service = ExtensionService.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _service.init();
+  }
+
+  @override
+  void dispose() {
+    _linkController.dispose();
+    _registryController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _installFromLink() async {
+    final link = _linkController.text.trim();
+    if (link.isEmpty) return;
+    final error = await _service.installFromUrl(link);
+    if (!mounted) return;
+    if (error == null) {
+      _linkController.clear();
+      GlassSnackbar.show(
+        context,
+        type: SnackType.success,
+        title: 'Extension installed',
+        message: 'Enable it below to start using it.',
+      );
+    } else {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'Install failed',
+        message: error,
+      );
+    }
+  }
+
+  Future<void> _installFromFile() async {
+    const group = XTypeGroup(
+      label: 'Rhema extension',
+      extensions: ['json', 'rhemaext'],
+    );
+    final file = await openFile(acceptedTypeGroups: [group]);
+    if (file == null) return;
+    final error = await _service.installFromPath(file.path);
+    if (!mounted || error == null) return;
+    GlassSnackbar.show(
+      context,
+      type: SnackType.error,
+      title: 'Install failed',
+      message: error,
+    );
+  }
+
+  Future<void> _addRegistry() async {
+    final link = _registryController.text.trim();
+    if (link.isEmpty) return;
+    final error = await _service.addRegistry(link);
+    if (!mounted) return;
+    if (error == null) {
+      _registryController.clear();
+    } else {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'Registry failed',
+        message: error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return AnimatedBuilder(
+      animation: _service,
+      builder: (context, _) {
+        return SettingsScrollColumn(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SectionLabel('Install', fontSize: 12),
+              const SizedBox(height: 8),
+              GlassMorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _linkController,
+                      style: OutfitStyle.get(
+                        fontSize: 12,
+                        color: colors.textPrimary,
+                      ),
+                      decoration: glassInputDecoration(
+                        context: context,
+                        hintText: 'https://…/extension.json',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        GlassButton(
+                          label: 'Install from link',
+                          isPrimary: true,
+                          onPressed: _installFromLink,
+                        ),
+                        const SizedBox(width: 8),
+                        GlassButton(
+                          label: 'Choose file',
+                          onPressed: _installFromFile,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              const SectionLabel('Registries', fontSize: 12),
+              const SizedBox(height: 8),
+              GlassMorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _registryController,
+                      style: OutfitStyle.get(
+                        fontSize: 12,
+                        color: colors.textPrimary,
+                      ),
+                      decoration: glassInputDecoration(
+                        context: context,
+                        hintText: 'https://…/registry.json',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    GlassButton(label: 'Add registry', onPressed: _addRegistry),
+                    for (final url in _service.registries)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                url,
+                                overflow: TextOverflow.ellipsis,
+                                style: OutfitStyle.get(
+                                  fontSize: 11,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              '${_service.registryEntries(url).length}',
+                              style: OutfitStyle.get(
+                                fontSize: 11,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.refresh, size: 16),
+                              tooltip: 'Refresh',
+                              onPressed: () => _service.refreshRegistry(url),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close, size: 16),
+                              tooltip: 'Remove',
+                              onPressed: () => _service.removeRegistry(url),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              const SectionLabel('Installed extensions', fontSize: 12),
+              const SizedBox(height: 8),
+              if (_service.installed.isEmpty)
+                Text(
+                  'No extensions installed.',
+                  style: OutfitStyle.get(
+                    fontSize: 12,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              for (final extension in _service.installed)
+                GlassMorphicCard(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              extension.manifest.name,
+                              style: OutfitStyle.get(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: colors.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              '${extension.manifest.version} · '
+                              '${extension.manifest.capabilities.map((c) => c.value).join(', ')}',
+                              style: OutfitStyle.get(
+                                fontSize: 10.5,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.arrow_upward, size: 16),
+                        tooltip: 'Higher priority',
+                        onPressed: () => _service.movePriority(extension.id, -1),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.arrow_downward, size: 16),
+                        tooltip: 'Lower priority',
+                        onPressed: () => _service.movePriority(extension.id, 1),
+                      ),
+                      Switch(
+                        value: extension.enabled,
+                        onChanged: (value) =>
+                            _service.setEnabled(extension.id, value),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 16),
+                        tooltip: 'Uninstall',
+                        onPressed: () => _service.uninstall(extension.id),
+                      ),
+                    ],
+                  ),
+                ),
+              if (_service.lastError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _service.lastError!,
+                    style: OutfitStyle.get(
+                      fontSize: 11,
+                      color: colors.roseDanger,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

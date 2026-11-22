@@ -8,6 +8,7 @@ enum SettingsSectionId {
   correction,
   projector,
   songs,
+  extensions,
 }
 
 /// The specific input the settings dialog should open on — the "you need a key
@@ -211,6 +212,22 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'worship',
       'cleanup',
       'review',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.extensions,
+    title: 'Extensions',
+    subtitle: 'Install packages and registries',
+    icon: Icons.extension_outlined,
+    keywords: [
+      'extension',
+      'extensions',
+      'plugin',
+      'registry',
+      'install',
+      'link',
+      'url',
+      'download',
     ],
   ),
 ];
