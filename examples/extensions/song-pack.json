@@ -9,18 +9,10 @@
     "permissions": {"network": []},
     "minAppVersion": "1.0.0"
   },
-  "songs": [
-    {
-      "id": "example-1",
-      "title": "Example Hymn",
-      "artist": "Example Author",
-      "key": "C",
-      "ccli": "",
-      "category": "Hymn",
-      "sections": [
-        {"name": "Verse 1", "lines": ["Line one", "Line two"]},
-        {"name": "Chorus", "lines": ["Chorus line"]}
-      ]
-    }
-  ]
+  "source": {
+    "kind": "url",
+    "url": "https://example.com/extensions/data/songs.json",
+    "version": "1",
+    "checksum": ""
+  }
 }

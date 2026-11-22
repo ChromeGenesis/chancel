@@ -125,6 +125,7 @@ class RegistryEntry {
 /// A locally installed extension plus its mutable state.
 class InstalledExtension {
   final ExtensionManifest manifest;
+  final ExtensionSource source;
   final String sha256;
   final DateTime installedAt;
   final bool enabled;
@@ -132,6 +133,7 @@ class InstalledExtension {
 
   const InstalledExtension({
     required this.manifest,
+    required this.source,
     required this.sha256,
     required this.installedAt,
     this.enabled = true,
@@ -143,6 +145,7 @@ class InstalledExtension {
   InstalledExtension copyWith({bool? enabled, int? priority}) =>
       InstalledExtension(
         manifest: manifest,
+        source: source,
         sha256: sha256,
         installedAt: installedAt,
         enabled: enabled ?? this.enabled,
@@ -151,6 +154,7 @@ class InstalledExtension {
 
   Map<String, dynamic> toJson() => {
         'manifest': manifest.toJson(),
+        'source': source.toJson(),
         'sha256': sha256,
         'installedAt': installedAt.toIso8601String(),
         'enabled': enabled,
@@ -166,6 +170,9 @@ class InstalledExtension {
       manifest: ExtensionManifest.fromJson(
         Map<String, dynamic>.from(json['manifest'] as Map),
       ),
+      source: ExtensionSource.fromJson(
+        Map<String, dynamic>.from(json['source'] as Map),
+      ),
       sha256: json['sha256'] as String? ?? '',
       installedAt: installedAt,
       enabled: json['enabled'] as bool? ?? true,
@@ -174,11 +181,64 @@ class InstalledExtension {
   }
 }
 
-/// Parsed payload of an extension package, cached in memory after first use.
+/// Where an extension's content actually lives.
+///
+/// The package itself is tiny — it only carries this descriptor. Content is
+/// fetched once into a local cache database, so the app never holds thousands
+/// of full songs in memory.
+enum ExtensionSourceKind { url, asset }
+
+class ExtensionSource {
+  final ExtensionSourceKind kind;
+  final String location;
+  final String version;
+  final String checksum;
+
+  const ExtensionSource({
+    required this.kind,
+    required this.location,
+    this.version = '1',
+    this.checksum = '',
+  });
+
+  factory ExtensionSource.fromJson(Map<String, dynamic> json) {
+    final kind = switch (json['kind']?.toString()) {
+      'asset' => ExtensionSourceKind.asset,
+      _ => ExtensionSourceKind.url,
+    };
+    final location = (json['url'] ?? json['asset'] ?? '').toString().trim();
+    if (location.isEmpty) {
+      throw const FormatException('Extension source needs a url or asset');
+    }
+    return ExtensionSource(
+      kind: kind,
+      location: location,
+      version: (json['version'] ?? '1').toString(),
+      checksum: (json['checksum'] ?? '').toString().trim().toLowerCase(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'kind': kind.name,
+        'url': location,
+        'version': version,
+        'checksum': checksum,
+      };
+}
+
+/// Parsed payload of an extension package.
 class ExtensionPayload {
   final Map<String, dynamic> raw;
 
   const ExtensionPayload(this.raw);
+
+  ExtensionSource get source {
+    final value = raw['source'];
+    if (value is! Map) {
+      throw const FormatException('Extension package has no source descriptor');
+    }
+    return ExtensionSource.fromJson(Map<String, dynamic>.from(value));
+  }
 
   factory ExtensionPayload.decode(List<int> bytes) {
     final decoded = jsonDecode(utf8.decode(bytes));

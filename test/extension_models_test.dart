@@ -54,6 +54,23 @@ void main() {
     });
   });
 
+  group('ExtensionSource', () {
+    test('reads the pointer to remote content', () {
+      final payload = ExtensionPayload.decode(utf8.encode(json.encode({
+        'source': {
+          'kind': 'url',
+          'url': 'https://example.com/data.json',
+          'version': '2',
+          'checksum': 'ABC123',
+        },
+      })));
+      expect(payload.source.kind, ExtensionSourceKind.url);
+      expect(payload.source.location, 'https://example.com/data.json');
+      expect(payload.source.version, '2');
+      expect(payload.source.checksum, 'abc123');
+    });
+  });
+
   group('RegistryEntry', () {
     test('reads entry-level manifest and normalizes checksum', () {
       final entry = RegistryEntry.fromJson({

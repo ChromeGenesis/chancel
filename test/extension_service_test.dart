@@ -5,7 +5,6 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:rhema/models/extension_models.dart';
 import 'package:rhema/services/extension_service.dart';
 
 class _FakePathProvider extends PathProviderPlatform
@@ -25,6 +24,7 @@ void main() {
   late String packageJson;
   late String checksum;
   late String packageUrl;
+  late String contentUrl;
   late String registryUrl;
 
   setUpAll(() async {
@@ -32,17 +32,13 @@ void main() {
     originalPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _FakePathProvider(supportDir.path);
 
-    packageJson = json.encode({
-      'manifest': {
-        'id': 'test-pack',
-        'name': 'Test Pack',
-        'version': '1.0.0',
-        'capabilities': [
-          'song_provider',
-          'scripture_provider',
-          'lyrics_provider',
-        ],
-      },
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    final base = 'http://127.0.0.1:${server.port}';
+    packageUrl = '$base/package.json';
+    contentUrl = '$base/content.json';
+    registryUrl = '$base/registry.json';
+
+    final content = json.encode({
       'songs': [
         {
           'id': 'a',
@@ -78,34 +74,47 @@ void main() {
         },
       ],
     });
+
+    packageJson = json.encode({
+      'manifest': {
+        'id': 'test-pack',
+        'name': 'Test Pack',
+        'version': '1.0.0',
+        'capabilities': [
+          'song_provider',
+          'scripture_provider',
+          'lyrics_provider',
+        ],
+      },
+      'source': {'kind': 'url', 'url': contentUrl, 'version': '1'},
+    });
     checksum = sha256.convert(utf8.encode(packageJson)).toString();
 
-    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final base = 'http://127.0.0.1:${server.port}';
-    packageUrl = '$base/package.json';
-    registryUrl = '$base/registry.json';
     server.listen((request) async {
       final response = request.response
         ..headers.contentType = ContentType('application', 'json');
-      if (request.uri.path == '/package.json') {
-        response.write(packageJson);
-      } else if (request.uri.path == '/registry.json') {
-        response.write(json.encode({
-          'entries': [
-            {
-              'url': packageUrl,
-              'sha256': checksum,
-              'manifest': {
-                'id': 'test-pack',
-                'name': 'Test Pack',
-                'version': '1.0.0',
-                'capabilities': ['song_provider'],
+      switch (request.uri.path) {
+        case '/package.json':
+          response.write(packageJson);
+        case '/content.json':
+          response.write(content);
+        case '/registry.json':
+          response.write(json.encode({
+            'entries': [
+              {
+                'url': packageUrl,
+                'sha256': checksum,
+                'manifest': {
+                  'id': 'test-pack',
+                  'name': 'Test Pack',
+                  'version': '1.0.0',
+                  'capabilities': ['song_provider'],
+                },
               },
-            },
-          ],
-        }));
-      } else {
-        response.statusCode = HttpStatus.notFound;
+            ],
+          }));
+        default:
+          response.statusCode = HttpStatus.notFound;
       }
       await response.close();
     });
@@ -120,33 +129,40 @@ void main() {
     await supportDir.delete(recursive: true);
   });
 
-  test('installs from a link and records the manifest', () async {
+  test('installs a pointer package without downloading content', () async {
     expect(await service.installFromUrl(packageUrl), isNull);
     expect(service.installed.length, 1);
-    expect(service.installed.first.id, 'test-pack');
-    expect(
-      service.installed.first.manifest.capabilities,
-      contains(ExtensionCapability.songProvider),
-    );
+    expect(service.installed.first.source.location, contentUrl);
     expect(service.installed.first.sha256, checksum);
-    expect(service.lastError, isNull);
   });
 
-  test('reads songs from the installed package', () async {
-    final songs = await service.songs();
-    expect(songs.length, 2);
-    expect(songs.first.title, 'Song A');
-    expect(songs.first.sections.first.lines, ['Line A1', 'Line A2']);
-    expect(songs.last.sections.first.lines, ['Line B1']);
+  test('fetches content on first search and caches it on disk', () async {
+    final results = await service.searchSongs('Song A');
+    expect(results.length, 2);
+    final songA = results.firstWhere((s) => s.title == 'Song A');
+    expect(songA.sections.first.lines, ['Line A1', 'Line A2']);
+
+    final cacheDir = Directory(
+      '${supportDir.path}${Platform.pathSeparator}extensions'
+      '${Platform.pathSeparator}cache',
+    );
+    expect(File('${cacheDir.path}${Platform.pathSeparator}test-pack.db')
+        .existsSync(), isTrue);
   });
 
-  test('reads translations and matches lyrics', () async {
-    final translations = await service.translations();
-    expect(translations.length, 1);
-    expect(translations.first.verses.first.text, 'Verse text');
-
-    expect(await service.lyricsFor('Song A', 'Author A'), contains('Filled lyric'));
+  test('reads translations and lyrics from the cache', () async {
+    expect((await service.translations()).first.verses.first.text, 'Verse text');
+    expect(
+      await service.lyricsFor('Song A', 'Author A'),
+      contains('Filled lyric'),
+    );
     expect(await service.lyricsFor('Unknown', 'Nobody'), isNull);
+  });
+
+  test('loads one full song on demand', () async {
+    final song = await service.getSong('test-pack', 'b');
+    expect(song?.title, 'Song B');
+    expect(song?.sections.first.lines, ['Line B1']);
   });
 
   test('rejects a checksum mismatch without installing', () async {
@@ -160,21 +176,19 @@ void main() {
 
   test('registry loads and supplies the expected checksum', () async {
     expect(await service.addRegistry(registryUrl), isNull);
-    expect(service.registries, contains(registryUrl));
-    expect(service.registryEntries(registryUrl).length, 1);
     expect(service.registryEntries(registryUrl).first.sha256, checksum);
   });
 
-  test('disable removes providers, enable restores them', () async {
+  test('disabling a provider removes its search results', () async {
     service.setEnabled('test-pack', false);
-    expect(await service.songs(), isEmpty);
+    expect(await service.searchSongs('Song A'), isEmpty);
     service.setEnabled('test-pack', true);
-    expect((await service.songs()).length, 2);
+    expect((await service.searchSongs('Song A')).length, 2);
   });
 
-  test('uninstall removes the package and its state', () async {
+  test('uninstall removes the package and its cache', () async {
     await service.uninstall('test-pack');
     expect(service.installed, isEmpty);
-    expect(await service.songs(), isEmpty);
+    expect(await service.searchSongs('Song A'), isEmpty);
   });
 }

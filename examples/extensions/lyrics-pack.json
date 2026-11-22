@@ -9,11 +9,10 @@
     "permissions": {"network": []},
     "minAppVersion": "1.0.0"
   },
-  "lyrics": [
-    {
-      "title": "Example Hymn",
-      "artist": "Example Author",
-      "text": "[Verse 1]\nLine one\nLine two\n\n[Chorus]\nChorus line"
-    }
-  ]
+  "source": {
+    "kind": "url",
+    "url": "https://example.com/extensions/data/lyrics.json",
+    "version": "1",
+    "checksum": ""
+  }
 }

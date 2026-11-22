@@ -90,9 +90,6 @@ class SongEngine {
   String? _dbPath;
   List<SongItem> _songs = [];
   List<SongItem> _customSongs = [];
-  List<SongItem> _bundledSongs = const [];
-  List<SongItem> _extensionSongs = const [];
-  bool _extensionListenerAttached = false;
   final Map<String, SongItem> _songMap = {};
 
   /// lowercased title → songs with that title, rebuilt lazily whenever
@@ -281,27 +278,7 @@ class SongEngine {
     _songs = List.from(defaultSongs);
   }
 
-  Future<void> init() async {
-    if (!_extensionListenerAttached) {
-      ExtensionService.instance.addListener(_onExtensionsChanged);
-      _extensionListenerAttached = true;
-    }
-    await loadSongsAsync();
-  }
-
-  /// Extensions can be installed or toggled while the app is open; rebuild the
-  /// library and the worker's in-memory search list without touching SQLite.
-  void _onExtensionsChanged() {
-    if (!_isLoaded) return;
-    unawaited(_reloadExtensionSongs());
-  }
-
-  Future<void> _reloadExtensionSongs() async {
-    final songs = await ExtensionService.instance.songs();
-    _extensionSongs = songs;
-    _rebuildIndex([..._bundledSongs, ...songs]);
-    SongSearchWorker.syncCustomSongs([..._customSongs, ...songs]);
-  }
+  Future<void> init() => loadSongsAsync();
 
   Future<void> loadSongsAsync() async {
     if (_isLoaded) return;
@@ -311,19 +288,9 @@ class SongEngine {
       final customLoaded = await _loadCustomSongs();
       _customSongs = customLoaded;
 
-      // init() is idempotent, so this also covers the startup race where
-      // SongEngine and ExtensionService begin loading in the same Future.wait.
-      await ExtensionService.instance.init();
-      _extensionSongs = await ExtensionService.instance.songs();
-
       final dbPath = _dbPath;
       if (dbPath != null) {
-        unawaited(
-          SongSearchWorker.init(dbPath, [
-            ..._customSongs,
-            ..._extensionSongs,
-          ]),
-        );
+        unawaited(SongSearchWorker.init(dbPath, _customSongs));
       }
 
       if (_db != null) {
@@ -384,16 +351,14 @@ class SongEngine {
             }
           }
         }
-        _bundledSongs = bundled;
-        _rebuildIndex([...bundled, ..._extensionSongs]);
+        _rebuildIndex(bundled);
       } else {
-        _bundledSongs = const [];
-        _rebuildIndex(_extensionSongs);
+        _rebuildIndex();
       }
       _isLoaded = true;
     } catch (e) {
       Logger.error('Error loading songs SQLite database: $e');
-      _rebuildIndex(_extensionSongs);
+      _rebuildIndex();
       _isLoaded = true;
     }
   }
@@ -565,9 +530,7 @@ class SongEngine {
       // custom_songs rows). Bundled-row decode on the UI isolate is fine
       // here: this runs once per heal, a rare path.
       _customSongs = _queryCustomSongs(_db!);
-      SongSearchWorker.syncCustomSongs([..._customSongs, ..._extensionSongs]);
-      _bundledSongs = _queryBundledSongsOnConnection();
-      _rebuildIndex([..._bundledSongs, ..._extensionSongs]);
+      _rebuildIndex(_queryBundledSongsOnConnection());
       // Mark the healed copy as the current asset version so the next
       // launch takes the warm path instead of re-copying the 56 MB asset.
       try {
@@ -781,14 +744,51 @@ class SongEngine {
         artistKeys: artistKeys,
         languageKeys: languageKeys,
       );
-      if (workerResults != null) return workerResults;
+      if (workerResults != null) {
+        return _mergeExtensionResults(
+          workerResults,
+          clean,
+          artistKeys: artistKeys,
+          languageKeys: languageKeys,
+        );
+      }
     }
-    return searchSongs(
+    return _mergeExtensionResults(
+      searchSongs(
+        clean,
+        filter: filter,
+        artistKeys: artistKeys,
+        languageKeys: languageKeys,
+      ),
       clean,
-      filter: filter,
       artistKeys: artistKeys,
       languageKeys: languageKeys,
     );
+  }
+
+  /// Extension songs live in per-extension SQLite caches, so only the rows a
+  /// query matches are loaded — never the whole library into memory.
+  Future<List<SongItem>> _mergeExtensionResults(
+    List<SongItem> base,
+    String query, {
+    required Set<String> artistKeys,
+    required Set<String> languageKeys,
+  }) async {
+    final extensionResults = await ExtensionService.instance.searchSongs(query);
+    if (extensionResults.isEmpty) return base;
+    final ranked = SongSearchRanker.rankSongs(
+      [...base, ...extensionResults],
+      query,
+      usage: _usageCounts,
+    );
+    if (artistKeys.isEmpty && languageKeys.isEmpty) return ranked;
+    return ranked
+        .where(
+          (s) =>
+              ArtistDirectory.songMatchesArtists(s, artistKeys) &&
+              ArtistDirectory.songMatchesLanguages(s, languageKeys),
+        )
+        .toList();
   }
 
   /// Lightning-fast full-text search across Title, Artist, and full Lyrics.

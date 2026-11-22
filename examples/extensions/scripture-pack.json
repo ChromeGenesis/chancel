@@ -9,14 +9,10 @@
     "permissions": {"network": []},
     "minAppVersion": "1.0.0"
   },
-  "translations": [
-    {
-      "id": "EXAMPLE",
-      "name": "Example Version",
-      "language": "en",
-      "verses": [
-        {"book": 1, "chapter": 1, "verse": 1, "text": "Example verse text."}
-      ]
-    }
-  ]
+  "source": {
+    "kind": "url",
+    "url": "https://example.com/extensions/data/translations.json",
+    "version": "1",
+    "checksum": ""
+  }
 }

@@ -1,0 +1,9 @@
+{
+  "lyrics": [
+    {
+      "title": "Example Hymn",
+      "artist": "Example Author",
+      "text": "[Verse 1]\nLine one\nLine two\n\n[Chorus]\nChorus line"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import '../models/extension_models.dart';
 import '../models/song_models.dart';
 import 'app_storage.dart';
+import 'extension_cache.dart';
 import 'logger.dart';
 
 /// Owns user-installed extensions: storage, state, registries and the three
@@ -26,7 +27,6 @@ class ExtensionService extends ChangeNotifier {
   final List<InstalledExtension> _installed = [];
   final List<String> _registries = [];
   final Map<String, List<RegistryEntry>> _registryEntries = {};
-  final Map<String, ExtensionPayload> _payloads = {};
 
   bool _isLoaded = false;
   String? _lastError;
@@ -151,6 +151,7 @@ class ExtensionService extends ChangeNotifier {
       final existing = _installed.indexWhere((e) => e.id == manifest.id);
       final next = InstalledExtension(
         manifest: manifest,
+        source: payload.source,
         sha256: digest,
         installedAt: existing == -1
             ? DateTime.now()
@@ -163,7 +164,6 @@ class ExtensionService extends ChangeNotifier {
       } else {
         _installed[existing] = next;
       }
-      _payloads[manifest.id] = payload;
       await _persist();
       _setError(null);
       return null;
@@ -285,7 +285,7 @@ class ExtensionService extends ChangeNotifier {
 
   Future<void> uninstall(String id) async {
     _installed.removeWhere((e) => e.id == id);
-    _payloads.remove(id);
+    await ExtensionCache.instance.remove(id);
     final dir = await AppStorage.getExtensionsDirectory();
     final packageDir = Directory(
       '${dir.path}${Platform.pathSeparator}installed'
@@ -302,105 +302,37 @@ class ExtensionService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<ExtensionPayload?> _payloadFor(InstalledExtension extension) async {
-    final cached = _payloads[extension.id];
-    if (cached != null) return cached;
-    try {
-      final dir = await AppStorage.getExtensionsDirectory();
-      final file = File(
-        '${dir.path}${Platform.pathSeparator}installed'
-        '${Platform.pathSeparator}${extension.id}'
-        '${Platform.pathSeparator}$_packageFileName',
-      );
-      final payload = ExtensionPayload.decode(await file.readAsBytes());
-      _payloads[extension.id] = payload;
-      return payload;
-    } catch (e) {
-      Logger.error('Could not read extension ${extension.id}: $e');
-      return null;
-    }
-  }
-
   List<InstalledExtension> _enabled(ExtensionCapability capability) => installed
       .where((e) => e.enabled && e.manifest.provides(capability))
       .toList();
 
-  /// Songs from every enabled song provider, in priority order.
-  Future<List<SongItem>> songs() async {
-    final result = <SongItem>[];
-    for (final extension in _enabled(ExtensionCapability.songProvider)) {
-      final payload = await _payloadFor(extension);
-      if (payload == null) continue;
-      for (final raw in payload.list('songs')) {
-        final id = (raw['id'] as String? ?? '').trim();
-        final title = (raw['title'] as String? ?? '').trim();
-        if (id.isEmpty || title.isEmpty) continue;
-        final sections = <SongSection>[];
-        for (final value in raw['sections'] as List<dynamic>? ?? const []) {
-          if (value is! Map) continue;
-          sections.add(
-            SongSection(
-              name: (value['name'] as String? ?? '').toString(),
-              lines: (value['lines'] as List<dynamic>? ?? const [])
-                  .map((line) => line.toString())
-                  .toList(),
-            ),
-          );
-        }
-        result.add(
-          SongItem(
-            id: '${extension.id}:$id',
-            title: title,
-            artist: (raw['artist'] as String? ?? '').toString(),
-            key: (raw['key'] as String? ?? 'C').toString(),
-            ccli: (raw['ccli'] as String? ?? '').toString(),
-            category: (raw['category'] as String? ?? 'Hymn').toString(),
-            sections: sections,
-          ),
-        );
-      }
-    }
-    return List.unmodifiable(result);
-  }
+  /// Searches extension caches. Only matching rows are materialized.
+  Future<List<SongItem>> searchSongs(String query, {int limit = 40}) =>
+      ExtensionCache.instance.search(
+        _enabled(ExtensionCapability.songProvider),
+        query,
+        limit: limit,
+      );
 
-  /// Translations from every enabled scripture provider, in priority order.
-  Future<List<ExtensionTranslation>> translations() async {
-    final result = <ExtensionTranslation>[];
-    for (final extension in _enabled(ExtensionCapability.scriptureProvider)) {
-      final payload = await _payloadFor(extension);
-      if (payload == null) continue;
-      for (final raw in payload.list('translations')) {
-        final translation = ExtensionTranslation.fromJson(raw);
-        if (translation.id.isEmpty || translation.name.isEmpty) continue;
-        result.add(translation);
-      }
-    }
-    return List.unmodifiable(result);
-  }
-
-  /// First matching lyric text from enabled lyrics providers.
-  Future<String?> lyricsFor(String title, String artist) async {
-    final wantedTitle = _normalize(title);
-    final wantedArtist = _normalize(artist);
-    for (final extension in _enabled(ExtensionCapability.lyricsProvider)) {
-      final payload = await _payloadFor(extension);
-      if (payload == null) continue;
-      for (final raw in payload.list('lyrics')) {
-        final rawTitle = _normalize(raw['title']?.toString() ?? '');
-        final rawArtist = _normalize(raw['artist']?.toString() ?? '');
-        final artistMatches = rawArtist.isEmpty ||
-            wantedArtist.isEmpty ||
-            rawArtist == wantedArtist;
-        if (rawTitle == wantedTitle && artistMatches) {
-          return raw['text']?.toString();
-        }
+  /// Loads one full song from its extension cache on demand.
+  Future<SongItem?> getSong(String extensionId, String localId) async {
+    for (final extension in _installed) {
+      if (extension.id == extensionId) {
+        return ExtensionCache.instance.getSong(extension, localId);
       }
     }
     return null;
   }
 
-  static String _normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
-      .trim();
+  Future<List<ExtensionTranslation>> translations() =>
+      ExtensionCache.instance.translations(
+        _enabled(ExtensionCapability.scriptureProvider),
+      );
+
+  Future<String?> lyricsFor(String title, String artist) =>
+      ExtensionCache.instance.lyricsFor(
+        _enabled(ExtensionCapability.lyricsProvider),
+        title,
+        artist,
+      );
 }
