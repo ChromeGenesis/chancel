@@ -21,6 +21,7 @@ import 'app_assets.dart';
 import '../models/models.dart';
 import 'aho_corasick_spotter.dart';
 import 'bible_speech_parser.dart';
+import 'extension_service.dart';
 import 'isolate_worker.dart';
 import 'logger.dart';
 
@@ -139,6 +140,17 @@ class BibleEngine {
     'BSB',
     'ASV',
   ];
+
+  /// Built-in codes plus translations supplied by installed extensions.
+  static Future<List<String>> availableTranslations() async {
+    final codes = <String>{
+      ...offlineTranslations,
+      'ESV',
+      'WEB',
+      ...await ExtensionService.instance.translationCodes(),
+    };
+    return codes.toList()..sort();
+  }
 
   // ── Speech & reference parsing (delegated to BibleSpeechParser) ────────
 

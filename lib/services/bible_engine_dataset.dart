@@ -401,7 +401,31 @@ class _BibleDataset {
       }
     }
 
-    // 2. Fallback network API for other translations
+    // 2. Extension translations, cached on disk and loaded on demand.
+    if (ExtensionService.instance.hasTranslation(code)) {
+      final extensionVerses =
+          await ExtensionService.instance.versesForReference(
+        code,
+        book: bookMeta.index,
+        chapter: parsed.chapter,
+        verseStart: parsed.verseStart,
+        verseEnd: parsed.verseEnd,
+      );
+      if (extensionVerses.isNotEmpty) {
+        final result = extensionVerses
+            .map(
+              (v) => parsed.verseEnd != null
+                  ? '${v.verse}. ${BibleEngine.cleanVerseText(v.text)}'
+                  : BibleEngine.cleanVerseText(v.text),
+            )
+            .join(' ');
+        _verseTextCache[cacheKey] = result;
+        _trimCache(_verseTextCache, _maxVerseTextCacheEntries);
+        return result;
+      }
+    }
+
+    // 3. Fallback network API for other translations
     try {
       final encoded = Uri.encodeComponent(reference);
       final trans = code.toLowerCase();
@@ -475,6 +499,31 @@ class _BibleDataset {
         Logger.error(
           'SQLite getChapterVerses error ($code, $bookName $chapterNum): $e',
         );
+      }
+    }
+
+    if (ExtensionService.instance.hasTranslation(code)) {
+      final extensionVerses = await ExtensionService.instance.versesForReference(
+        code,
+        book: bookMeta.index,
+        chapter: chapterNum,
+      );
+      final res = extensionVerses
+          .map(
+            (v) => VerseItem(
+              reference: '${bookMeta.name} $chapterNum:${v.verse}',
+              book: bookMeta.name,
+              chapter: chapterNum,
+              verse: v.verse,
+              text: BibleEngine.cleanVerseText(v.text),
+              translation: code,
+            ),
+          )
+          .toList();
+      if (res.isNotEmpty) {
+        _chapterCache[cacheKey] = res;
+        _trimCache(_chapterCache, _maxChapterCacheEntries);
+        return res;
       }
     }
     return [];

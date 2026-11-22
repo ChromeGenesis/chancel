@@ -30,6 +30,7 @@ class ExtensionService extends ChangeNotifier {
   final List<InstalledExtension> _installed = [];
   final List<String> _registries = [];
   final Map<String, List<RegistryEntry>> _registryEntries = {};
+  final Map<String, InstalledExtension> _translationOwners = {};
 
   bool _isLoaded = false;
   String? _lastError;
@@ -94,7 +95,10 @@ class ExtensionService extends ChangeNotifier {
 
     // Warm caches and registry metadata off the startup path. Search itself
     // never waits on a download.
-    unawaited(ExtensionCache.instance.prefetch(_installed));
+    unawaited(() async {
+      await ExtensionCache.instance.prefetch(_installed);
+      await refreshTranslationIndex();
+    }());
     for (final url in _registries) {
       unawaited(refreshRegistry(url));
     }
@@ -187,7 +191,10 @@ class ExtensionService extends ChangeNotifier {
       }
       await _persist();
       _setError(null);
-      unawaited(ExtensionCache.instance.prefetch([next]));
+      unawaited(() async {
+        await ExtensionCache.instance.prefetch([next]);
+        await refreshTranslationIndex();
+      }());
       return null;
     } on FormatException catch (e) {
       return e.message;
@@ -286,6 +293,7 @@ class ExtensionService extends ChangeNotifier {
     if (index == -1) return;
     _installed[index] = _installed[index].copyWith(enabled: enabled);
     await _persist();
+    await refreshTranslationIndex();
     notifyListeners();
   }
 
@@ -321,6 +329,7 @@ class ExtensionService extends ChangeNotifier {
       Logger.error('Could not delete extension directory for $id: $e');
     }
     await _persist();
+    await refreshTranslationIndex();
     notifyListeners();
   }
 
@@ -352,6 +361,57 @@ class ExtensionService extends ChangeNotifier {
       ExtensionCache.instance.translationSummaries(
         _enabled(ExtensionCapability.scriptureProvider),
       );
+
+  /// Translation codes supplied by extensions, for pickers.
+  Future<List<String>> translationCodes() async {
+    final result = <String>{};
+    for (final owner in _translationOwners.keys) {
+      result.add(owner);
+    }
+    return result.toList()..sort();
+  }
+
+  bool hasTranslation(String code) =>
+      _translationOwners.containsKey(code.toUpperCase());
+
+  /// Verses for a reference, routed to the extension that owns [code].
+  Future<List<({int book, int chapter, int verse, String text})>>
+      versesForReference(
+    String code, {
+    required int book,
+    required int chapter,
+    int? verseStart,
+    int? verseEnd,
+  }) async {
+    final owner = _translationOwners[code.toUpperCase()];
+    if (owner == null) return const [];
+    var verses = await ExtensionCache.instance.versesOf(
+      owner,
+      code,
+      book: book,
+      chapter: chapter,
+    );
+    if (verseStart != null) {
+      final end = verseEnd ?? verseStart;
+      verses = verses
+          .where((v) => v.verse >= verseStart && v.verse <= end)
+          .toList();
+    }
+    return verses;
+  }
+
+  Future<void> refreshTranslationIndex() async {
+    _translationOwners.clear();
+    final providers = _enabled(ExtensionCapability.scriptureProvider);
+    for (final extension in providers) {
+      for (final summary
+          in await ExtensionCache.instance.translationSummaries([extension])) {
+        _translationOwners[summary.id.toUpperCase()] = extension;
+        _translationOwners[summary.name.toUpperCase()] = extension;
+      }
+    }
+    notifyListeners();
+  }
 
   Future<List<({int book, int chapter, int verse, String text})>> versesOf(
     String extensionId,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
+import '../../services/bible_engine.dart';
 import '../../services/deepgram_live_service.dart';
 import '../../services/display_sync.dart';
 import '../../services/idle_return_service.dart';
@@ -104,7 +105,7 @@ class _SettingsModalState extends State<SettingsModal> {
   late String _correctionProvider;
   late ThemeMode _selectedThemeMode;
   late AccentPreset _selectedAccent;
-  final List<String> _translations = [
+  List<String> _translations = [
     'NLT',
     'NIV',
     'KJV',
@@ -146,6 +147,10 @@ class _SettingsModalState extends State<SettingsModal> {
     _micDeviceLabel = settings.micDeviceLabel;
     _micGain = settings.micGain;
     unawaited(_scanMicrophones());
+    unawaited(() async {
+      final codes = await BibleEngine.availableTranslations();
+      if (mounted) setState(() => _translations = codes);
+    }());
 
     final match = kCorrectionProviderPresets.entries.where(
       (e) =>

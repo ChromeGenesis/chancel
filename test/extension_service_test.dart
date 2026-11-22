@@ -153,9 +153,20 @@ void main() {
   });
 
   test('reads translation summaries, verses on demand and lyrics', () async {
+    await service.refreshTranslationIndex();
     final summaries = await service.translations();
     expect(summaries.first.id, 'TEST');
     expect(summaries.first.verses, isEmpty);
+    expect(await service.translationCodes(), contains('TEST'));
+    expect(service.hasTranslation('test'), isTrue);
+
+    final byReference = await service.versesForReference(
+      'TEST',
+      book: 1,
+      chapter: 1,
+      verseStart: 1,
+    );
+    expect(byReference.first.text, 'Verse text');
 
     final verses = await service.versesOf('test-pack', 'TEST', book: 1);
     expect(verses.first.text, 'Verse text');

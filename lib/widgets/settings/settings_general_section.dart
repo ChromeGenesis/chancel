@@ -20,6 +20,12 @@ class SettingsGeneralSection extends StatelessWidget {
     required this.onSearchTranslationChanged,
   });
 
+  static String _translationKind(String code) {
+    if (BibleEngine.offlineTranslations.contains(code)) return 'Offline';
+    if (code == 'ESV' || code == 'WEB') return 'Online';
+    return 'Extension';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -77,8 +83,7 @@ class SettingsGeneralSection extends StatelessWidget {
                 items: translations.map((t) {
                   return GlassSelectItem(
                     value: t,
-                    label:
-                        '$t (${BibleEngine.offlineTranslations.contains(t) ? 'Offline' : 'Online'})',
+                    label: '$t (${_translationKind(t)})',
                   );
                 }).toList(),
                 onChanged: (v) {
