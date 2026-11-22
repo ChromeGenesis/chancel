@@ -42,6 +42,7 @@ class NewSongModal extends StatefulWidget {
 class _NewSongModalState extends State<NewSongModal> {
   late final TextEditingController _titleController;
   late final TextEditingController _artistController;
+  late final TextEditingController _ccliController;
   late final TextEditingController _lyricsController;
   final FocusNode _lyricsFocusNode = FocusNode();
   late String _selectedKey;
@@ -52,6 +53,7 @@ class _NewSongModalState extends State<NewSongModal> {
     final song = widget.existingSong;
     _titleController = TextEditingController(text: song?.title ?? '');
     _artistController = TextEditingController(text: song?.artist ?? '');
+    _ccliController = TextEditingController(text: song?.ccli ?? '');
     _selectedKey = song?.key ?? 'C';
 
     String initialLyrics = '';
@@ -113,6 +115,7 @@ class _NewSongModalState extends State<NewSongModal> {
     _lyricsController.removeListener(_onLyricsChanged);
     _titleController.dispose();
     _artistController.dispose();
+    _ccliController.dispose();
     _lyricsController.dispose();
     _lyricsFocusNode.dispose();
     super.dispose();
@@ -196,6 +199,7 @@ class _NewSongModalState extends State<NewSongModal> {
         artist: artist,
         lyrics: lyrics,
         key: _selectedKey,
+        ccli: _ccliController.text.trim(),
       );
     } else {
       SongEngine.instance.addSong(
@@ -203,6 +207,7 @@ class _NewSongModalState extends State<NewSongModal> {
         artist: artist,
         lyrics: lyrics,
         key: _selectedKey,
+        ccli: _ccliController.text.trim(),
       );
     }
 
@@ -286,6 +291,7 @@ class _NewSongModalState extends State<NewSongModal> {
                   SongMetadataForm(
                     titleController: _titleController,
                     artistController: _artistController,
+                    ccliController: _ccliController,
                     selectedKey: _selectedKey,
                     onKeyChanged: (v) => setState(() => _selectedKey = v),
                   ),

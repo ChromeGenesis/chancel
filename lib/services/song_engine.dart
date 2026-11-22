@@ -1003,6 +1003,7 @@ class SongEngine {
     required String lyrics,
     String key = 'C',
     String category = 'Custom',
+    String ccli = '',
   }) {
     final sections = parseLyricsToSections(lyrics);
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -1012,6 +1013,7 @@ class SongEngine {
       artist: artist,
       key: key,
       category: category,
+      ccli: ccli,
       sections: sections,
     );
     _customSongs.insert(0, newSong);
@@ -1033,6 +1035,7 @@ class SongEngine {
     required String lyrics,
     String key = 'C',
     String category = 'Custom',
+    String ccli = '',
   }) {
     final sections = parseLyricsToSections(lyrics);
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -1042,6 +1045,7 @@ class SongEngine {
       artist: artist,
       key: key,
       category: category,
+      ccli: ccli,
       sections: sections,
     );
 
