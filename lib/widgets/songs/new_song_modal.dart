@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
+import '../../services/extension_service.dart';
 import '../../services/song_engine.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -175,6 +176,40 @@ class _NewSongModalState extends State<NewSongModal> {
     _lyricsFocusNode.requestFocus();
   }
 
+  Future<void> _fetchLyrics() async {
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'Title needed',
+        message: 'Add a song title before fetching lyrics.',
+      );
+      return;
+    }
+    final text = await ExtensionService.instance.lyricsFor(
+      title,
+      _artistController.text.trim(),
+    );
+    if (!mounted) return;
+    if (text == null || text.trim().isEmpty) {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'No lyrics found',
+        message: 'No enabled lyrics extension returned text for this song.',
+      );
+      return;
+    }
+    _lyricsController.text = text.trim();
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: 'Lyrics loaded',
+      message: 'Review them, then save the song.',
+    );
+  }
+
   void _handleSave() {
     final title = _titleController.text.trim();
     final artist = _artistController.text.trim().isEmpty
@@ -303,6 +338,7 @@ class _NewSongModalState extends State<NewSongModal> {
                       bilingualLineCount: _bilingualLineCount,
                       onInsertTranslation: _insertTranslation,
                       onInsertTag: _insertTag,
+                      onFetchLyrics: _fetchLyrics,
                     ),
                   ),
                 ],

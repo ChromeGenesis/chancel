@@ -12,6 +12,7 @@ class SongLyricsEditorPane extends StatelessWidget {
   final int bilingualLineCount;
   final VoidCallback onInsertTranslation;
   final ValueChanged<String> onInsertTag;
+  final VoidCallback onFetchLyrics;
 
   const SongLyricsEditorPane({
     super.key,
@@ -20,6 +21,7 @@ class SongLyricsEditorPane extends StatelessWidget {
     required this.bilingualLineCount,
     required this.onInsertTranslation,
     required this.onInsertTag,
+    required this.onFetchLyrics,
   });
 
   @override
@@ -103,6 +105,10 @@ class SongLyricsEditorPane extends StatelessWidget {
             _buildTranslationChip(
               context: context,
               onTap: onInsertTranslation,
+            ),
+            _buildFetchChip(
+              context: context,
+              onTap: onFetchLyrics,
             ),
           ],
         ),
@@ -223,6 +229,54 @@ class SongLyricsEditorPane extends StatelessWidget {
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static Widget _buildFetchChip({
+    required BuildContext context,
+    required VoidCallback onTap,
+  }) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+
+    return HoverBuilder(
+      builder: (context, isHovered) {
+        return GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: isHovered
+                  ? colors.emeraldLive.withAlpha(isDark ? 60 : 70)
+                  : colors.emeraldLive.withAlpha(isDark ? 30 : 40),
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: isHovered
+                    ? colors.emeraldLive
+                    : colors.emeraldLive.withAlpha(isDark ? 130 : 110),
+                width: 1.0,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.download_outlined,
+                    size: 12, color: colors.emeraldLive),
+                const SizedBox(width: 4),
+                Text(
+                  'Fetch from extensions',
+                  style: OutfitStyle.get(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: colors.emeraldLive,
                   ),
                 ),
               ],
