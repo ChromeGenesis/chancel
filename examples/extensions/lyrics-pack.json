@@ -1,0 +1,19 @@
+{
+  "manifest": {
+    "id": "example-lyrics",
+    "name": "Example Lyrics",
+    "version": "1.0.0",
+    "author": "Your name",
+    "description": "Fills text for songs that already exist",
+    "capabilities": ["lyrics_provider"],
+    "permissions": {"network": []},
+    "minAppVersion": "1.0.0"
+  },
+  "lyrics": [
+    {
+      "title": "Example Hymn",
+      "artist": "Example Author",
+      "text": "[Verse 1]\nLine one\nLine two\n\n[Chorus]\nChorus line"
+    }
+  ]
+}

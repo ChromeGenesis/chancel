@@ -1,0 +1,22 @@
+{
+  "manifest": {
+    "id": "example-scripture",
+    "name": "Example Translation",
+    "version": "1.0.0",
+    "author": "Your name",
+    "description": "One or more Bible translations",
+    "capabilities": ["scripture_provider"],
+    "permissions": {"network": []},
+    "minAppVersion": "1.0.0"
+  },
+  "translations": [
+    {
+      "id": "EXAMPLE",
+      "name": "Example Version",
+      "language": "en",
+      "verses": [
+        {"book": 1, "chapter": 1, "verse": 1, "text": "Example verse text."}
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ class AppStorage {
 
   static Directory? _supportDir;
   static Directory? _videoThumbsDir;
+  static Directory? _extensionsDir;
 
   /// Returns the base application support directory.
   static Future<Directory> getSupportDirectory() async {
@@ -34,6 +35,19 @@ class AppStorage {
     }
     _videoThumbsDir = dir;
     return _videoThumbsDir!;
+  }
+
+  /// Root for user-installed extensions: `installed/<id>/extension.json`,
+  /// plus a small `index.json` holding enable/priority state.
+  static Future<Directory> getExtensionsDirectory() async {
+    if (_extensionsDir != null) return _extensionsDir!;
+    final base = await getSupportDirectory();
+    final dir = Directory(
+      '${base.path}${Platform.pathSeparator}extensions',
+    );
+    if (!dir.existsSync()) await dir.create(recursive: true);
+    _extensionsDir = dir;
+    return dir;
   }
 
   /// Returns the cached thumbnail target file for a given video path.

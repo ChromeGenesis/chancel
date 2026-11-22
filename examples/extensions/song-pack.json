@@ -1,0 +1,26 @@
+{
+  "manifest": {
+    "id": "example-songs",
+    "name": "Example Song Pack",
+    "version": "1.0.0",
+    "author": "Your name",
+    "description": "Songs supplied by this extension",
+    "capabilities": ["song_provider"],
+    "permissions": {"network": []},
+    "minAppVersion": "1.0.0"
+  },
+  "songs": [
+    {
+      "id": "example-1",
+      "title": "Example Hymn",
+      "artist": "Example Author",
+      "key": "C",
+      "ccli": "",
+      "category": "Hymn",
+      "sections": [
+        {"name": "Verse 1", "lines": ["Line one", "Line two"]},
+        {"name": "Chorus", "lines": ["Chorus line"]}
+      ]
+    }
+  ]
+}

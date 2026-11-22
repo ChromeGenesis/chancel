@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/bible_engine.dart';
 import '../services/database/app_database.dart';
 import '../services/display_service.dart';
+import '../services/extension_service.dart';
 import '../services/media_engine.dart';
 import '../services/service_order_service.dart';
 import '../services/song_engine.dart';
@@ -72,6 +73,7 @@ class _AppInitScreenState extends State<AppInitScreen>
         DisplayService.instance.init(),
         ServiceOrderService.instance.init(),
         MediaEngine.instance.init(),
+        ExtensionService.instance.init(),
       ]);
 
       setState(() {

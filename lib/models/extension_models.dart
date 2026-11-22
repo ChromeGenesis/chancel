@@ -1,0 +1,236 @@
+import 'dart:convert';
+
+/// What an extension supplies. Data-only — extensions never execute code.
+enum ExtensionCapability {
+  songProvider('song_provider'),
+  scriptureProvider('scripture_provider'),
+  lyricsProvider('lyrics_provider');
+
+  const ExtensionCapability(this.value);
+  final String value;
+
+  static ExtensionCapability? fromValue(Object? value) {
+    for (final capability in values) {
+      if (capability.value == value) return capability;
+    }
+    return null;
+  }
+}
+
+/// Identity and declared capabilities of an extension.
+///
+/// Parsed once at install time and cached; every other path reads the cached
+/// object instead of re-decoding the package.
+class ExtensionManifest {
+  final String id;
+  final String name;
+  final String version;
+  final String author;
+  final String description;
+  final List<ExtensionCapability> capabilities;
+  final List<String> networkHosts;
+  final String minAppVersion;
+
+  const ExtensionManifest({
+    required this.id,
+    required this.name,
+    required this.version,
+    this.author = '',
+    this.description = '',
+    required this.capabilities,
+    this.networkHosts = const [],
+    this.minAppVersion = '1.0.0',
+  });
+
+  factory ExtensionManifest.fromJson(Map<String, dynamic> json) {
+    final id = (json['id'] as String? ?? '').trim();
+    final name = (json['name'] as String? ?? '').trim();
+    if (id.isEmpty || name.isEmpty) {
+      throw const FormatException('Extension needs an id and a name');
+    }
+    if (!RegExp(r'^[a-z0-9][a-z0-9_-]*$').hasMatch(id)) {
+      throw const FormatException(
+        'Extension id must be lowercase letters, digits, - or _',
+      );
+    }
+    final rawCapabilities = json['capabilities'] as List<dynamic>? ?? const [];
+    final capabilities = <ExtensionCapability>[];
+    for (final value in rawCapabilities) {
+      final capability = ExtensionCapability.fromValue(value);
+      if (capability != null && !capabilities.contains(capability)) {
+        capabilities.add(capability);
+      }
+    }
+    if (capabilities.isEmpty) {
+      throw const FormatException('Extension declares no known capabilities');
+    }
+    final permissions = json['permissions'] is Map
+        ? Map<String, dynamic>.from(json['permissions'] as Map)
+        : const <String, dynamic>{};
+    return ExtensionManifest(
+      id: id,
+      name: name,
+      version: (json['version'] as String? ?? '1.0.0').trim(),
+      author: (json['author'] as String? ?? '').trim(),
+      description: (json['description'] as String? ?? '').trim(),
+      capabilities: capabilities,
+      networkHosts: (permissions['network'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
+      minAppVersion: (json['minAppVersion'] as String? ?? '1.0.0').trim(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'version': version,
+        'author': author,
+        'description': description,
+        'capabilities': capabilities.map((c) => c.value).toList(),
+        'permissions': {'network': networkHosts},
+        'minAppVersion': minAppVersion,
+      };
+
+  bool provides(ExtensionCapability capability) => capabilities.contains(capability);
+}
+
+/// One entry in a registry: where to get a package and its expected checksum.
+class RegistryEntry {
+  final ExtensionManifest manifest;
+  final String url;
+  final String sha256;
+
+  const RegistryEntry({
+    required this.manifest,
+    required this.url,
+    required this.sha256,
+  });
+
+  factory RegistryEntry.fromJson(Map<String, dynamic> json) {
+    final url = (json['url'] as String? ?? '').trim();
+    if (url.isEmpty) throw const FormatException('Registry entry needs a url');
+    return RegistryEntry(
+      manifest: ExtensionManifest.fromJson(
+        json['manifest'] is Map
+            ? Map<String, dynamic>.from(json['manifest'] as Map)
+            : json,
+      ),
+      url: url,
+      sha256: (json['sha256'] as String? ?? '').trim().toLowerCase(),
+    );
+  }
+}
+
+/// A locally installed extension plus its mutable state.
+class InstalledExtension {
+  final ExtensionManifest manifest;
+  final String sha256;
+  final DateTime installedAt;
+  final bool enabled;
+  final int priority;
+
+  const InstalledExtension({
+    required this.manifest,
+    required this.sha256,
+    required this.installedAt,
+    this.enabled = true,
+    this.priority = 0,
+  });
+
+  String get id => manifest.id;
+
+  InstalledExtension copyWith({bool? enabled, int? priority}) =>
+      InstalledExtension(
+        manifest: manifest,
+        sha256: sha256,
+        installedAt: installedAt,
+        enabled: enabled ?? this.enabled,
+        priority: priority ?? this.priority,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'manifest': manifest.toJson(),
+        'sha256': sha256,
+        'installedAt': installedAt.toIso8601String(),
+        'enabled': enabled,
+        'priority': priority,
+      };
+
+  factory InstalledExtension.fromJson(Map<String, dynamic> json) {
+    final installedAt = DateTime.tryParse(
+          json['installedAt'] as String? ?? '',
+        ) ??
+        DateTime.now();
+    return InstalledExtension(
+      manifest: ExtensionManifest.fromJson(
+        Map<String, dynamic>.from(json['manifest'] as Map),
+      ),
+      sha256: json['sha256'] as String? ?? '',
+      installedAt: installedAt,
+      enabled: json['enabled'] as bool? ?? true,
+      priority: json['priority'] as int? ?? 0,
+    );
+  }
+}
+
+/// Parsed payload of an extension package, cached in memory after first use.
+class ExtensionPayload {
+  final Map<String, dynamic> raw;
+
+  const ExtensionPayload(this.raw);
+
+  factory ExtensionPayload.decode(List<int> bytes) {
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map) {
+      throw const FormatException('Extension package must be a JSON object');
+    }
+    return ExtensionPayload(Map<String, dynamic>.from(decoded));
+  }
+
+  List<Map<String, dynamic>> list(String key) =>
+      (raw[key] as List<dynamic>? ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+}
+
+/// A translation supplied by a scripture provider.
+class ExtensionTranslation {
+  final String id;
+  final String name;
+  final String language;
+  final List<({int book, int chapter, int verse, String text})> verses;
+
+  const ExtensionTranslation({
+    required this.id,
+    required this.name,
+    required this.language,
+    required this.verses,
+  });
+
+  factory ExtensionTranslation.fromJson(Map<String, dynamic> json) {
+    final verses = <({int book, int chapter, int verse, String text})>[];
+    for (final value in json['verses'] as List<dynamic>? ?? const []) {
+      if (value is! Map) continue;
+      final book = int.tryParse(value['book']?.toString() ?? '');
+      final chapter = int.tryParse(value['chapter']?.toString() ?? '');
+      final verse = int.tryParse(value['verse']?.toString() ?? '');
+      if (book == null || chapter == null || verse == null) continue;
+      verses.add(
+        (
+          book: book,
+          chapter: chapter,
+          verse: verse,
+          text: value['text']?.toString() ?? '',
+        ),
+      );
+    }
+    return ExtensionTranslation(
+      id: (json['id'] as String? ?? '').toString(),
+      name: (json['name'] as String? ?? '').toString(),
+      language: (json['language'] as String? ?? 'en').toString(),
+      verses: verses,
+    );
+  }
+}

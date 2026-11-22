@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "url": "https://example.com/extensions/song-pack.json",
+      "sha256": "<sha256 of the package bytes>",
+      "manifest": {
+        "id": "example-songs",
+        "name": "Example Song Pack",
+        "version": "1.0.0",
+        "capabilities": ["song_provider"]
+      }
+    }
+  ]
+}

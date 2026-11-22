@@ -25,6 +25,8 @@ dependencies:
   path_provider: ^2.1.6
   path_provider_platform_interface: ^2.1.0
   http: ^1.6.0
+  # Extension package checksums (sha256 of the downloaded bytes).
+  crypto: ^3.0.7
   google_fonts: ^8.2.1
   intl: ^0.20.3
   onnxruntime: ^1.4.1
