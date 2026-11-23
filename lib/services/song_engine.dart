@@ -92,6 +92,9 @@ class SongEngine {
   String? _dbPath;
   List<SongItem> _songs = [];
   List<SongItem> _customSongs = [];
+  List<SongItem> _extensionLibrary = const [];
+  List<SongItem> _bundledSongsForRebuild = const [];
+  bool _extensionListenerAttached = false;
   final Map<String, SongItem> _songMap = {};
 
   /// lowercased title → songs with that title, rebuilt lazily whenever
@@ -183,6 +186,19 @@ class SongEngine {
   /// fallbacks below can never strand the UI on a partial library again.
   /// Rendered and dismissed by the songs screen; services only ever set it.
   final ValueNotifier<String?> libraryNotice = ValueNotifier<String?>(null);
+
+  /// Extension library rows carry only metadata; load their full lyrics from
+  /// the local cache when the operator actually opens one.
+  Future<SongItem> resolveForDisplay(SongItem song) async {
+    if (song.sections.isNotEmpty) return song;
+    final separator = song.id.indexOf(':');
+    if (separator <= 0) return song;
+    final full = await ExtensionService.instance.getSong(
+      song.id.substring(0, separator),
+      song.id.substring(separator + 1),
+    );
+    return full ?? song;
+  }
 
   SongItem? getSongById(String id) {
     final cached = _songMap[id];
@@ -280,7 +296,25 @@ class SongEngine {
     _songs = List.from(defaultSongs);
   }
 
-  Future<void> init() => loadSongsAsync();
+  Future<void> init() async {
+    if (!_extensionListenerAttached) {
+      ExtensionService.instance.addListener(_onExtensionsChanged);
+      _extensionListenerAttached = true;
+    }
+    await loadSongsAsync();
+  }
+
+  /// Extensions can be installed or toggled while the app is open.
+  void _onExtensionsChanged() {
+    if (!_isLoaded) return;
+    unawaited(_reloadExtensionLibrary());
+  }
+
+  Future<void> _reloadExtensionLibrary() async {
+    await ExtensionService.instance.init();
+    _extensionLibrary = await ExtensionService.instance.librarySongs();
+    _rebuildIndex([..._bundledSongsForRebuild, ..._extensionLibrary]);
+  }
 
   Future<void> loadSongsAsync() async {
     if (_isLoaded) return;
@@ -289,6 +323,9 @@ class SongEngine {
 
       final customLoaded = await _loadCustomSongs();
       _customSongs = customLoaded;
+
+      await ExtensionService.instance.init();
+      _extensionLibrary = await ExtensionService.instance.librarySongs();
 
       final dbPath = _dbPath;
       if (dbPath != null) {
@@ -353,14 +390,16 @@ class SongEngine {
             }
           }
         }
-        _rebuildIndex(bundled);
+        _bundledSongsForRebuild = bundled;
+        _rebuildIndex([...bundled, ..._extensionLibrary]);
       } else {
-        _rebuildIndex();
+        _bundledSongsForRebuild = const [];
+        _rebuildIndex(_extensionLibrary);
       }
       _isLoaded = true;
     } catch (e) {
       Logger.error('Error loading songs SQLite database: $e');
-      _rebuildIndex();
+      _rebuildIndex(_extensionLibrary);
       _isLoaded = true;
     }
   }

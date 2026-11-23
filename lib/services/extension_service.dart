@@ -341,6 +341,12 @@ class ExtensionService extends ChangeNotifier {
       .where((e) => e.enabled && e.manifest.provides(capability))
       .toList();
 
+  /// Metadata-only rows for the library grid; full lyrics load on selection.
+  Future<List<SongItem>> librarySongs() =>
+      ExtensionCache.instance.songSummaries(
+        _enabled(ExtensionCapability.songProvider),
+      );
+
   /// Searches extension caches. Only matching rows are materialized.
   Future<List<SongItem>> searchSongs(String query, {int limit = 40}) =>
       ExtensionCache.instance.search(

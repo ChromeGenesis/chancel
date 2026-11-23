@@ -321,6 +321,42 @@ class ExtensionCache {
     return db;
   }
 
+  /// Metadata-only rows for the library grid. Sections are left empty and
+  /// loaded on demand when the operator opens a song.
+  Future<List<SongItem>> songSummaries(
+    Iterable<InstalledExtension> extensions,
+  ) async {
+    final result = <SongItem>[];
+    for (final extension in extensions) {
+      if (!extension.manifest.provides(ExtensionCapability.songProvider)) {
+        continue;
+      }
+      try {
+        if (!await isSynced(extension)) continue;
+        final rows = (await _connection(extension.id)).select(
+          'SELECT id, title, artist, key, ccli, category FROM songs '
+          'ORDER BY title COLLATE NOCASE;',
+        );
+        for (final row in rows) {
+          result.add(
+            SongItem(
+              id: '${extension.id}:${row['id'] as String}',
+              title: row['title'] as String,
+              artist: row['artist'] as String? ?? '',
+              key: row['key'] as String? ?? 'C',
+              ccli: row['ccli'] as String? ?? '',
+              category: row['category'] as String? ?? 'Hymn',
+              sections: const [],
+            ),
+          );
+        }
+      } catch (e) {
+        Logger.error('Extension library read failed for ${extension.id}: $e');
+      }
+    }
+    return result;
+  }
+
   Future<List<SongItem>> search(
     Iterable<InstalledExtension> extensions,
     String query, {

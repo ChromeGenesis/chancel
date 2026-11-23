@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -314,7 +316,7 @@ class SongsViewState extends State<SongsView> {
                     _songEngine.songs.any((s) => s.id == liveSong.id))
                 ? liveSong
                 : _songEngine.songs.first;
-            widget.onSelectSong(toSelect);
+            unawaited(_selectSong(toSelect));
           }
         }
       });
@@ -329,7 +331,7 @@ class SongsViewState extends State<SongsView> {
             (liveSong != null && _filteredSongs.any((s) => s.id == liveSong.id))
             ? liveSong
             : _filteredSongs.first;
-        widget.onSelectSong(toSelect);
+        unawaited(_selectSong(toSelect));
       }
     }
   }
@@ -345,7 +347,7 @@ class SongsViewState extends State<SongsView> {
         ? 0
         : (currentIndex + delta).clamp(0, _filteredSongs.length - 1);
     if (nextIndex == currentIndex) return;
-    widget.onSelectSong(_filteredSongs[nextIndex]);
+    unawaited(_selectSong(_filteredSongs[nextIndex]));
     _ensureTileVisible(nextIndex);
   }
 
@@ -435,7 +437,7 @@ class SongsViewState extends State<SongsView> {
             final selectedInResults =
                 selected != null && results.any((s) => s.id == selected.id);
             if (followTopResult || !selectedInResults) {
-              widget.onSelectSong(results.first);
+              unawaited(_selectSong(results.first));
               if (followTopResult) _ensureTileVisible(0);
             }
           }
@@ -661,9 +663,9 @@ class SongsViewState extends State<SongsView> {
               _filterSongs();
               if (widget.selectedSong?.id == song.id) {
                 if (_filteredSongs.isNotEmpty) {
-                  widget.onSelectSong(_filteredSongs.first);
+                  unawaited(_selectSong(_filteredSongs.first));
                 } else if (_songEngine.songs.isNotEmpty) {
-                  widget.onSelectSong(_songEngine.songs.first);
+                  unawaited(_selectSong(_songEngine.songs.first));
                 }
               }
               GlassSnackbar.show(
@@ -690,8 +692,16 @@ class SongsViewState extends State<SongsView> {
     );
   }
 
-  void _projectSongLive(SongItem song) {
-    widget.onSelectSong(song);
+  Future<void> _selectSong(SongItem song) async {
+    final resolved = await _songEngine.resolveForDisplay(song);
+    if (mounted) widget.onSelectSong(resolved);
+  }
+
+  Future<void> _projectSongLive(SongItem song) async {
+    final resolved = await _songEngine.resolveForDisplay(song);
+    if (!mounted) return;
+    widget.onSelectSong(resolved);
+    song = resolved;
     if (song.sections.isEmpty) return;
 
     final searchQuery = _searchController.text.trim();
@@ -954,7 +964,7 @@ class SongsViewState extends State<SongsView> {
                                     _searchController.text.trim(),
                                   ),
                                 ),
-                                onTap: () => widget.onSelectSong(song),
+                                onTap: () => unawaited(_selectSong(song)),
                                 onDoubleTap: () => _projectSongLive(song),
                                 onFilterArtist: () {
                                   for (final key
