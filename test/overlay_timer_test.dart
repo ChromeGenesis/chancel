@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rhema/models/models.dart';
 import 'package:rhema/screens/operator/media/countdown_preset_card.dart';
 import 'package:rhema/screens/operator/media/media_countdowns_deck.dart';
@@ -91,6 +92,9 @@ void main() {
   // not throw), so without this the deck would sit on its loading spinner
   // forever. Point it at a scratch directory instead.
   setUpAll(() async {
+    // DisplaySyncService writes state on a debounce during tests; without a
+    // mock the late write hits the real platform channel after the test ends.
+    SharedPreferences.setMockInitialValues({});
     final dir = Directory.systemTemp.createTempSync('rhema_overlay_test');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
