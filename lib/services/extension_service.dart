@@ -133,6 +133,10 @@ class ExtensionService extends ChangeNotifier {
     String? expectedSha256,
   }) async {
     try {
+      const maxPackageBytes = 256 * 1024;
+      if (bytes.length > maxPackageBytes) {
+        return 'Package is larger than 256 KB';
+      }
       final digest = sha256.convert(bytes).toString();
       if (expectedSha256 != null &&
           expectedSha256.isNotEmpty &&

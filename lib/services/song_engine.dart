@@ -83,9 +83,10 @@ class SongEngine {
   /// + 8 corroborating lyric sites).
   /// v54 (UNSHIPPED): expanded Songs of Sons (Asher Ruona) with the published
   /// walk-with-me cycle + echo-finale Response (sunadomusic).
-  /// v56 (UNSHIPPED): shipped database is empty — songs, custom_songs and
-  /// FTS rows removed. Content comes from installed extensions.
-  static const int _kWorshipSongsDbVersion = 56;
+  /// v57 (UNSHIPPED): shipped catalog is metadata-only — title, artist, key,
+  /// CCLI and category, with empty lyric sections. Lyrics come from installed
+  /// lyrics extensions; additional songs come from song extensions.
+  static const int _kWorshipSongsDbVersion = 57;
 
   Database? _db;
   String? _dbPath;

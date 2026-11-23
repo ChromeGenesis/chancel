@@ -1,0 +1,134 @@
+# Rhema extensions
+
+An extension is a small JSON file that points to content hosted elsewhere. It
+never ships the content itself and never executes code. Rhema downloads the
+content once into a private SQLite cache with an FTS index; only the rows a
+query needs are loaded into memory.
+
+## Package
+
+```json
+{
+  "manifest": {
+    "id": "my-songs",
+    "name": "My Song Pack",
+    "version": "1.0.0",
+    "author": "Your name",
+    "description": "What this extension supplies",
+    "capabilities": ["song_provider"],
+    "permissions": { "network": ["example.com"] },
+    "minAppVersion": "1.0.0"
+  },
+  "source": {
+    "kind": "url",
+    "url": "https://example.com/rhema/songs.json",
+    "version": "1",
+    "checksum": ""
+  }
+}
+```
+
+- `id`: lowercase letters, digits, `-` or `_`; must start with a letter or digit; max 64 characters.
+- `capabilities`: one or more of `song_provider`, `lyrics_provider`, `scripture_provider`.
+- `permissions.network`: hosts the content URL is allowed to use. Empty means unrestricted; `*.example.com` is allowed.
+- `source.kind`: `url` (http/https) or `asset` (a bundled asset path).
+- `source.version`: bump it to force a re-download after content changes.
+- `source.checksum`: optional sha256 of the content file; when set, it is enforced.
+- Package file: **max 256 KB**. Anything larger will be rejected.
+
+## Content file
+
+One JSON object with any of these arrays:
+
+```json
+{
+  "songs": [
+    {
+      "id": "unique-within-extension",
+      "title": "Song title",
+      "artist": "Artist or author",
+      "key": "C",
+      "ccli": "",
+      "category": "Hymn",
+      "sections": [
+        { "name": "Verse 1", "lines": ["Line one", "Line two"] }
+      ]
+    }
+  ],
+  "lyrics": [
+    { "title": "Song title", "artist": "Artist", "text": "[Verse 1]\nLine one" }
+  ],
+  "translations": [
+    {
+      "id": "MYVERSION",
+      "name": "My Version",
+      "language": "en",
+      "verses": [
+        { "book": 1, "chapter": 1, "verse": 1, "text": "Verse text." }
+      ]
+    }
+  ]
+}
+```
+
+Limits (keep an extension focused — split large collections into several):
+
+| Item | Limit |
+| --- | --- |
+| Content file | 64 MB (enforced) |
+| Songs per extension | 20,000 |
+| Lyrics entries | 20,000 |
+| Translations | 10 |
+| Verses per translation | 100,000 |
+| Song/lyrics id | 128 characters |
+| Title / artist | 200 characters |
+| Sections per song | 200 |
+| Lines per section | 500 |
+| Characters per line | 500 |
+| Lyrics text per entry | 200 KB |
+
+`book` is the 1-based Bible book index, `chapter` and `verse` are numbers.
+
+## How installs work
+
+1. User pastes a package URL, chooses a local file, or installs from a registry.
+2. Rhema verifies the package checksum (when the registry supplies one), reads the manifest, and saves only the package file.
+3. Content is fetched in the background on install and on app start. Search never waits on a download.
+4. Changing `source.version` or `source.checksum` invalidates the cache and triggers one re-download.
+5. Disable, reorder or uninstall from Settings → Extensions. Uninstall deletes the package and its cache.
+
+## Registry
+
+A registry is a JSON file with an `entries` array. Each entry includes the
+package URL, its sha256, and the manifest:
+
+```json
+{
+  "entries": [
+    {
+      "url": "https://example.com/rhema/my-songs.json",
+      "sha256": "<sha256 of the package file>",
+      "manifest": {
+        "id": "my-songs",
+        "name": "My Song Pack",
+        "version": "1.0.0",
+        "capabilities": ["song_provider"]
+      }
+    }
+  ]
+}
+```
+
+Users add the registry URL in Settings → Extensions.
+
+## Examples and testing
+
+Working examples are in `examples/extensions/` and `examples/registry.json`.
+
+```bash
+flutter test test/extension_service_test.dart
+```
+
+That test serves a real package and content file over a local HTTP server and
+covers install, checksum verification, background caching, search, lyrics,
+translations, enable/disable and uninstall.
