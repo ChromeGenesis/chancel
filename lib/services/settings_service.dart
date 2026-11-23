@@ -24,6 +24,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyMicDeviceId = 'rhema_mic_device_id';
   static const String _keyMicDeviceLabel = 'rhema_mic_device_label';
   static const String _keyMicGain = 'rhema_mic_gain';
+  static const String _keySupportUrl = 'rhema_support_url';
 
   /// Recommended default — balances sensitivity vs. false-positive rate.
   static const double defaultHypothesisThreshold = 0.85;
@@ -52,6 +53,7 @@ class SettingsService extends ChangeNotifier {
   String _micDeviceId = '';
   String _micDeviceLabel = '';
   double _micGain = defaultMicGain;
+  String _supportUrl = '';
 
   SettingsService._();
 
@@ -78,6 +80,9 @@ class SettingsService extends ChangeNotifier {
 
   /// Software input gain, clamped to [minMicGain]–[maxMicGain].
   double get micGain => _micGain;
+
+  /// Optional donation/support link shown in Settings → Extensions.
+  String get supportUrl => _supportUrl;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -111,6 +116,7 @@ class SettingsService extends ChangeNotifier {
       _micGain = normalizeMicGain(
         prefs.getDouble(_keyMicGain) ?? defaultMicGain,
       );
+      _supportUrl = prefs.getString(_keySupportUrl) ?? '';
 
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
@@ -172,6 +178,15 @@ class SettingsService extends ChangeNotifier {
     _micGain = clamped;
     notifyListeners();
     unawaited(_saveDouble(_keyMicGain, clamped));
+  }
+
+  /// Sets the optional support link. Empty hides the Support button.
+  set supportUrl(String value) {
+    final trimmed = value.trim();
+    if (_supportUrl == trimmed) return;
+    _supportUrl = trimmed;
+    notifyListeners();
+    unawaited(_saveString(_keySupportUrl, trimmed));
   }
 
   /// Updates Transcript Correction enabled status and persists immediately.

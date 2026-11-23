@@ -8,12 +8,20 @@ A high-performance Flutter desktop church presentation and sanctuary projection 
 - **AI Live Scripture Detection**: Real-time microphone listening via Deepgram WebSocket API with Bible citation detection.
 - **Offline Bible Search**: Fast offline Scripture engine with KJV translation database.
 - **Dual Display Multi-Window Support**: Direct control of secondary window via `desktop_multi_window` and `window_manager`.
+- **Extensions**: Install user-supplied song, lyrics and Bible-translation sources from a link, local file or registry. Rhema ships no bundled lyrics; content is cached locally on first use.
 
 ## Getting Started
 
 ### Prerequisites
 - Flutter 3.44+ SDK
 - Windows desktop development tools with C++ CMake
+
+### Extensions
+
+Rhema ships a metadata-only song catalog (titles and artists). Lyrics and additional songs come from extensions you install yourself.
+
+- Author guide: [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)
+- Example packages and registry: [`examples/`](examples/)
 
 ### Running
 ```bash

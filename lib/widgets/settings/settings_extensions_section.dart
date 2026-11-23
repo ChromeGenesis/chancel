@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../services/extension_service.dart';
+import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 import 'settings_scroll_column.dart';
@@ -18,18 +20,22 @@ class SettingsExtensionsSection extends StatefulWidget {
 class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
   final _linkController = TextEditingController();
   final _registryController = TextEditingController();
+  final _supportController = TextEditingController();
   final ExtensionService _service = ExtensionService.instance;
+  final SettingsService _settings = SettingsService.instance;
 
   @override
   void initState() {
     super.initState();
     _service.init();
+    _supportController.text = _settings.supportUrl;
   }
 
   @override
   void dispose() {
     _linkController.dispose();
     _registryController.dispose();
+    _supportController.dispose();
     super.dispose();
   }
 
@@ -88,6 +94,14 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
         message: error,
       );
     }
+  }
+
+  Future<void> _openSupport() async {
+    final url = Uri.tryParse(_settings.supportUrl);
+    if (url == null || !(url.isScheme('http') || url.isScheme('https'))) {
+      return;
+    }
+    await launchUrl(url, mode: LaunchMode.externalApplication);
   }
 
   @override
@@ -254,6 +268,46 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                     ],
                   ),
                 ),
+              const SizedBox(height: 18),
+              const SectionLabel('Support', fontSize: 12),
+              const SizedBox(height: 8),
+              GlassMorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: _supportController,
+                      style: OutfitStyle.get(
+                        fontSize: 12,
+                        color: colors.textPrimary,
+                      ),
+                      decoration: glassInputDecoration(
+                        context: context,
+                        hintText: 'https://…/donate',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        GlassButton(
+                          label: 'Save link',
+                          onPressed: () => setState(
+                            () =>
+                                _settings.supportUrl =
+                                    _supportController.text.trim(),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (_settings.supportUrl.isNotEmpty)
+                          GlassButton(
+                            label: 'Open support page',
+                            onPressed: _openSupport,
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
               if (_service.lastError != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

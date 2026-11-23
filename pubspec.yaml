@@ -44,6 +44,7 @@ dependencies:
   # universal binary, so without this the app builds on a Mac but every
   # video/photo slide fails at playback with no usable error.
   media_kit_libs_macos_video: ^1.1.4
+  url_launcher: ^6.3.3
 
 dependency_overrides:
   # Vendored copy of media_kit 1.2.6 (from pub cache) with the upstream
