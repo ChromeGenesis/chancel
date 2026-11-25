@@ -191,13 +191,37 @@ class SongEngine {
   /// the local cache when the operator actually opens one.
   Future<SongItem> resolveForDisplay(SongItem song) async {
     if (song.sections.isNotEmpty) return song;
+
+    SongItem? resolved;
     final separator = song.id.indexOf(':');
-    if (separator <= 0) return song;
-    final full = await ExtensionService.instance.getSong(
-      song.id.substring(0, separator),
-      song.id.substring(separator + 1),
-    );
-    return full ?? song;
+    if (separator > 0) {
+      resolved = await ExtensionService.instance.getSong(
+        song.id.substring(0, separator),
+        song.id.substring(separator + 1),
+      );
+    } else {
+      // Bundled rows carry metadata only. Ask an installed lyrics extension
+      // to fill the text, then keep the result for this session.
+      final text = await ExtensionService.instance.lyricsFor(
+        song.title,
+        song.artist,
+      );
+      if (text != null && text.trim().isNotEmpty) {
+        resolved = SongItem(
+          id: song.id,
+          title: song.title,
+          artist: song.artist,
+          key: song.key,
+          ccli: song.ccli,
+          category: song.category,
+          sections: parseLyricsToSections(text),
+        );
+      }
+    }
+
+    if (resolved == null) return song;
+    _songMap[resolved.id] = resolved;
+    return resolved;
   }
 
   SongItem? getSongById(String id) {

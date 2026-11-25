@@ -119,7 +119,10 @@ package URL, its sha256, and the manifest:
 }
 ```
 
-Users add the registry URL in Settings → Extensions.
+Users add the registry URL in Settings → Extensions. The ready-made registry
+is at:
+
+`https://raw.githubusercontent.com/ChromeGenesis/rhema-extensions/main/registry.json`
 
 ## Examples and testing
 
