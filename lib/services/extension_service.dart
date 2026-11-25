@@ -31,6 +31,7 @@ class ExtensionService extends ChangeNotifier {
   final List<String> _registries = [];
   final Map<String, List<RegistryEntry>> _registryEntries = {};
   final Map<String, InstalledExtension> _translationOwners = {};
+  final Map<String, String> _translationLabels = {};
 
   bool _isLoaded = false;
   String? _lastError;
@@ -384,6 +385,13 @@ class ExtensionService extends ChangeNotifier {
   bool hasTranslation(String code) =>
       _translationOwners.containsKey(code.toUpperCase());
 
+  /// Cached codes for UI pickers — safe to read during build.
+  List<String> get cachedTranslationCodes =>
+      _translationOwners.keys.toList()..sort();
+
+  String? translationLabel(String code) =>
+      _translationLabels[code.toUpperCase()];
+
   /// Verses for a reference, routed to the extension that owns [code].
   Future<List<({int book, int chapter, int verse, String text})>>
       versesForReference(
@@ -412,12 +420,14 @@ class ExtensionService extends ChangeNotifier {
 
   Future<void> refreshTranslationIndex() async {
     _translationOwners.clear();
+    _translationLabels.clear();
     final providers = _enabled(ExtensionCapability.scriptureProvider);
     for (final extension in providers) {
       for (final summary
           in await ExtensionCache.instance.translationSummaries([extension])) {
         _translationOwners[summary.id.toUpperCase()] = extension;
         _translationOwners[summary.name.toUpperCase()] = extension;
+        _translationLabels[summary.id.toUpperCase()] = summary.name;
       }
     }
     notifyListeners();

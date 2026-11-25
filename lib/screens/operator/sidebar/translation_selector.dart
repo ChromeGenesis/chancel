@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../services/bible_engine.dart';
@@ -7,7 +5,7 @@ import '../../../services/extension_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/shared/text_style_cache.dart';
 
-class SidebarTranslationSelector extends StatefulWidget {
+class SidebarTranslationSelector extends StatelessWidget {
   final String activeTranslation;
   final ValueChanged<String>? onSelectTranslation;
 
@@ -17,13 +15,6 @@ class SidebarTranslationSelector extends StatefulWidget {
     this.onSelectTranslation,
   });
 
-  @override
-  State<SidebarTranslationSelector> createState() =>
-      _SidebarTranslationSelectorState();
-}
-
-class _SidebarTranslationSelectorState
-    extends State<SidebarTranslationSelector> {
   static const _builtinLabels = {
     'NLT': 'New Living Translation',
     'NIV': 'New International Version',
@@ -38,126 +29,86 @@ class _SidebarTranslationSelectorState
     'WEB': 'World English Bible',
   };
 
-  List<({String code, String label, String badge})> _items = [
-    for (final entry in _builtinLabels.entries)
-      (
-        code: entry.key,
-        label: entry.value,
-        badge: BibleEngine.offlineTranslations.contains(entry.key) ||
-                entry.key == 'KJV S'
-            ? 'Offline'
-            : 'Online',
-      ),
-  ];
-
-  final ExtensionService _extensions = ExtensionService.instance;
-
-  @override
-  void initState() {
-    super.initState();
-    _extensions.addListener(_onExtensionsChanged);
-    unawaited(_loadTranslations());
-  }
-
-  void _onExtensionsChanged() {
-    unawaited(_loadTranslations());
-  }
-
-  @override
-  void dispose() {
-    _extensions.removeListener(_onExtensionsChanged);
-    super.dispose();
-  }
-
-  Future<void> _loadTranslations() async {
-    final summaries = await ExtensionService.instance.translations();
-    final extensionLabels = {
-      for (final summary in summaries)
-        summary.id.toUpperCase(): summary.name,
-    };
-    final codes = await BibleEngine.availableTranslations();
-    if (!mounted) return;
-    setState(() {
-      _items = codes
-          .map((code) {
-            final extensionLabel = extensionLabels[code.toUpperCase()];
-            return (
-              code: code,
-              label: extensionLabel ?? _builtinLabels[code] ?? code,
-              badge: extensionLabel != null
-                  ? 'Extension'
-                  : BibleEngine.offlineTranslations.contains(code) ||
-                          code == 'KJV S'
-                      ? 'Offline'
-                      : 'Online',
-            );
-          })
-          .toList();
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final extensions = ExtensionService.instance;
+    return AnimatedBuilder(
+      animation: extensions,
+      builder: (context, _) {
+        final codes = <String>{
+          ..._builtinLabels.keys,
+          ...extensions.cachedTranslationCodes,
+        }.toList()..sort();
 
-    return Theme(
-      data: Theme.of(context).copyWith(
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-      ),
-      child: PopupMenuButton<String>(
-        tooltip: '',
-        offset: const Offset(0, -220),
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: colors.border.withAlpha(context.isDark ? 25 : 15),
+        return Theme(
+          data: Theme.of(context).copyWith(
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
           ),
-        ),
-        onSelected: widget.onSelectTranslation,
-        itemBuilder: (ctx) => [
-          for (final item in _items)
-            _buildTranslationItem(
-              ctx,
-              item.code,
-              item.label,
-              item.badge,
-            ),
-        ],
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: colors.scaffoldBackground.withAlpha(
-                context.isDark ? 100 : 20,
-              ),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: colors.primary.withAlpha(context.isDark ? 70 : 110),
+          child: PopupMenuButton<String>(
+            tooltip: '',
+            offset: const Offset(0, -220),
+            color: context.colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(
+                color: context.colors.border.withAlpha(
+                  context.isDark ? 25 : 15,
+                ),
               ),
             ),
-            child: Row(
-              children: [
-                Icon(Icons.bolt, size: 13, color: colors.primary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Bible: ${widget.activeTranslation}',
-                    style: OutfitStyle.get(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: colors.primary,
-                    ),
+            onSelected: onSelectTranslation,
+            itemBuilder: (ctx) => [
+              for (final code in codes)
+                _buildTranslationItem(
+                  ctx,
+                  code,
+                  extensions.translationLabel(code) ?? _builtinLabels[code] ?? code,
+                  extensions.translationLabel(code) != null
+                      ? 'Extension'
+                      : BibleEngine.offlineTranslations.contains(code) ||
+                              code == 'KJV S'
+                          ? 'Offline'
+                          : 'Online',
+                ),
+            ],
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: context.colors.scaffoldBackground
+                      .withAlpha(context.isDark ? 100 : 20),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: context.colors.primary
+                        .withAlpha(context.isDark ? 70 : 110),
                   ),
                 ),
-                Icon(Icons.unfold_more, size: 13, color: colors.textMuted),
-              ],
+                child: Row(
+                  children: [
+                    Icon(Icons.bolt, size: 13, color: context.colors.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Bible: $activeTranslation',
+                        style: OutfitStyle.get(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: context.colors.primary,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.unfold_more,
+                        size: 13, color: context.colors.textMuted),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -167,7 +118,7 @@ class _SidebarTranslationSelectorState
     String label,
     String badge,
   ) {
-    final isSelected = widget.activeTranslation == code;
+    final isSelected = activeTranslation == code;
     final colors = context.colors;
 
     return PopupMenuItem<String>(
