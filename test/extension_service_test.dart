@@ -201,6 +201,24 @@ void main() {
     expect((await service.searchSongs('Song A')).length, 2);
   });
 
+  test('GitHub repo URLs resolve to registry.json', () {
+    expect(
+      ExtensionService.normalizeRegistryUrl(
+        'https://github.com/ChromeGenesis/rhema-extensions',
+      ),
+      'https://raw.githubusercontent.com/ChromeGenesis/rhema-extensions/main/registry.json',
+    );
+    expect(
+      ExtensionService.normalizeRegistryUrl(
+        'https://github.com/owner/repo/tree/dev',
+      ),
+      'https://raw.githubusercontent.com/owner/repo/dev/registry.json',
+    );
+    const raw =
+        'https://raw.githubusercontent.com/owner/repo/main/registry.json';
+    expect(ExtensionService.normalizeRegistryUrl(raw), raw);
+  });
+
   test('uninstall removes the package and its cache', () async {
     await service.uninstall('test-pack');
     expect(service.installed, isEmpty);

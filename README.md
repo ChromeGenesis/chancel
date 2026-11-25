@@ -20,7 +20,7 @@ A high-performance Flutter desktop church presentation and sanctuary projection 
 
 Rhema ships a metadata-only song catalog (titles and artists). Lyrics and additional songs come from extensions you install yourself.
 
-- Ready-made registry: `https://raw.githubusercontent.com/ChromeGenesis/rhema-extensions/main/registry.json`
+- Ready-made registry: `https://github.com/ChromeGenesis/rhema-extensions`
 - Author guide: [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)
 - Example packages and registry: [`examples/`](examples/)
 

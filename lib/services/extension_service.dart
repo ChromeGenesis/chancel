@@ -239,8 +239,32 @@ class ExtensionService extends ChangeNotifier {
     }
   }
 
-  Future<String?> addRegistry(String url) async {
+  /// Accepts a GitHub repo URL and resolves its `registry.json` on the raw
+  /// host. Already-raw registry URLs and direct URLs pass through unchanged.
+  static String normalizeRegistryUrl(String input) {
+    final raw = input.trim();
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return raw;
+    final host = uri.host.toLowerCase();
+    if (host != 'github.com' && host != 'www.github.com') return raw;
+
+    final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (segments.length < 2) return raw;
+    final owner = segments[0];
+    final repo = segments[1].endsWith('.git')
+        ? segments[1].substring(0, segments[1].length - 4)
+        : segments[1];
+    var branch = 'main';
+    final tree = segments.indexOf('tree');
+    if (tree != -1 && segments.length > tree + 1) {
+      branch = segments[tree + 1];
+    }
+    return 'https://raw.githubusercontent.com/$owner/$repo/$branch/registry.json';
+  }
+
+  Future<String?> addRegistry(String input) async {
     try {
+      final url = normalizeRegistryUrl(input);
       final uri = Uri.parse(url);
       if (!uri.isAbsolute || !(uri.isScheme('http') || uri.isScheme('https'))) {
         return 'Enter an http(s) link';

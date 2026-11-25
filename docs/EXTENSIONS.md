@@ -119,10 +119,13 @@ package URL, its sha256, and the manifest:
 }
 ```
 
-Users add the registry URL in Settings → Extensions. The ready-made registry
-is at:
+Users add the GitHub repo URL in Settings → Extensions — Rhema resolves
+`registry.json` automatically. The ready-made registry repo is:
 
-`https://raw.githubusercontent.com/ChromeGenesis/rhema-extensions/main/registry.json`
+`https://github.com/ChromeGenesis/rhema-extensions`
+
+A raw `registry.json` URL also works. For a non-default branch, paste the repo
+tree URL, e.g. `https://github.com/owner/repo/tree/dev`.
 
 ## Examples and testing
 

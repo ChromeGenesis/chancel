@@ -164,7 +164,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                       ),
                       decoration: glassInputDecoration(
                         context: context,
-                        hintText: 'https://…/registry.json',
+                        hintText: 'https://github.com/owner/repo',
                       ),
                     ),
                     const SizedBox(height: 8),
