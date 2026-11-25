@@ -50,10 +50,23 @@ class _SidebarTranslationSelectorState
       ),
   ];
 
+  final ExtensionService _extensions = ExtensionService.instance;
+
   @override
   void initState() {
     super.initState();
+    _extensions.addListener(_onExtensionsChanged);
     unawaited(_loadTranslations());
+  }
+
+  void _onExtensionsChanged() {
+    unawaited(_loadTranslations());
+  }
+
+  @override
+  void dispose() {
+    _extensions.removeListener(_onExtensionsChanged);
+    super.dispose();
   }
 
   Future<void> _loadTranslations() async {
