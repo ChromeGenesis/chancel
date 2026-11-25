@@ -506,10 +506,11 @@ class ScripturesViewState extends State<ScripturesView> {
 
   List<GlassSelectItem<String>> _translationItems() {
     final extensions = ExtensionService.instance;
-    final codes = <String>{
-      ..._builtinTranslationInfo.keys,
-      ...extensions.cachedTranslationCodes,
-    }.toList()..sort();
+    final extensionCodes = extensions.cachedTranslationCodes
+        .where((code) => !_builtinTranslationInfo.containsKey(code))
+        .toList()
+      ..sort();
+    final codes = [..._builtinTranslationInfo.keys, ...extensionCodes];
     return codes
         .map(
           (code) => GlassSelectItem<String>(

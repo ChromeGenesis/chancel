@@ -35,10 +35,11 @@ class SidebarTranslationSelector extends StatelessWidget {
     return AnimatedBuilder(
       animation: extensions,
       builder: (context, _) {
-        final codes = <String>{
-          ..._builtinLabels.keys,
-          ...extensions.cachedTranslationCodes,
-        }.toList()..sort();
+        final extensionCodes = extensions.cachedTranslationCodes
+            .where((code) => !_builtinLabels.containsKey(code))
+            .toList()
+          ..sort();
+        final codes = [..._builtinLabels.keys, ...extensionCodes];
 
         return Theme(
           data: Theme.of(context).copyWith(
