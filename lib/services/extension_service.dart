@@ -428,6 +428,7 @@ class ExtensionService extends ChangeNotifier {
         _translationOwners[summary.id.toUpperCase()] = extension;
         _translationOwners[summary.name.toUpperCase()] = extension;
         _translationLabels[summary.id.toUpperCase()] = summary.name;
+        _translationLabels[summary.name.toUpperCase()] = summary.name;
       }
     }
     notifyListeners();
