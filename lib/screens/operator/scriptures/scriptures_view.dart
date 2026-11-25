@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../services/bible_engine.dart';
 import '../../../services/bible_engine_interlinear.dart';
+import '../../../services/extension_service.dart';
 import '../../../services/deepgram_live_service.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/settings_service.dart';
@@ -489,6 +490,42 @@ class ScripturesViewState extends State<ScripturesView> {
   }
 
   /// Whether the current translation is the virtual Strong's interlinear.
+  static const _builtinTranslationInfo = <String, ({String subtitle, String badge})>{
+    'NLT': (subtitle: 'New Living Translation', badge: 'Offline'),
+    'NIV': (subtitle: 'New International Version', badge: 'Offline'),
+    'KJV': (subtitle: 'King James Version', badge: 'Offline'),
+    'KJV S': (subtitle: "KJV w/ Strong's Numbers", badge: 'Offline'),
+    'NKJV': (subtitle: 'New King James Version', badge: 'Offline'),
+    'AMP': (subtitle: 'Amplified Bible', badge: 'Offline'),
+    'MSG': (subtitle: 'The Message', badge: 'Offline'),
+    'BSB': (subtitle: 'Berean Standard Bible', badge: 'Offline'),
+    'ASV': (subtitle: 'American Standard Version', badge: 'Offline'),
+    'ESV': (subtitle: 'English Standard Version', badge: 'Online'),
+    'WEB': (subtitle: 'World English Bible', badge: 'Online'),
+  };
+
+  List<GlassSelectItem<String>> _translationItems() {
+    final extensions = ExtensionService.instance;
+    final codes = <String>{
+      ..._builtinTranslationInfo.keys,
+      ...extensions.cachedTranslationCodes,
+    }.toList()..sort();
+    return codes
+        .map(
+          (code) => GlassSelectItem<String>(
+            value: code,
+            label: code,
+            subtitle: extensions.translationLabel(code) ??
+                _builtinTranslationInfo[code]?.subtitle ??
+                code,
+            badge: extensions.translationLabel(code) != null
+                ? 'Extension'
+                : _builtinTranslationInfo[code]?.badge ?? 'Offline',
+          ),
+        )
+        .toList();
+  }
+
   bool get _isStrongs => widget.activeTranslation.toUpperCase() == 'KJV S';
 
   /// For search queries, KJV S maps to KJV.
@@ -874,80 +911,15 @@ class ScripturesViewState extends State<ScripturesView> {
             const SizedBox(width: 8),
 
             // Translation Selector Dropdown (Anchored to top toolbar)
-            SizedBox(
-              width: 105,
-              child: GlassSelect<String>(
+            AnimatedBuilder(
+              animation: ExtensionService.instance,
+              builder: (context, _) => SizedBox(
+                width: 105,
+                child: GlassSelect<String>(
                 key: translationSelectKey,
                 value: widget.activeTranslation.toUpperCase(),
                 menuWidth: 260,
-                items: const [
-                  GlassSelectItem(
-                    value: 'NLT',
-                    label: 'NLT',
-                    subtitle: 'New Living Translation',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'NIV',
-                    label: 'NIV',
-                    subtitle: 'New International Version',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'KJV',
-                    label: 'KJV',
-                    subtitle: 'King James Version',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'KJV S',
-                    label: 'KJV S',
-                    subtitle: 'KJV w/ Strong\'s Numbers',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'NKJV',
-                    label: 'NKJV',
-                    subtitle: 'New King James Version',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'AMP',
-                    label: 'AMP',
-                    subtitle: 'Amplified Bible',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'MSG',
-                    label: 'MSG',
-                    subtitle: 'The Message',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'BSB',
-                    label: 'BSB',
-                    subtitle: 'Berean Standard Bible',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'ASV',
-                    label: 'ASV',
-                    subtitle: 'American Standard Version',
-                    badge: 'Offline',
-                  ),
-                  GlassSelectItem(
-                    value: 'ESV',
-                    label: 'ESV',
-                    subtitle: 'English Standard Version',
-                    badge: 'Online',
-                  ),
-                  GlassSelectItem(
-                    value: 'WEB',
-                    label: 'WEB',
-                    subtitle: 'World English Bible',
-                    badge: 'Online',
-                  ),
-                ],
+                items: _translationItems(),
                 onHighlightChanged: (val) =>
                     widget.onBrowseTranslation?.call(val),
                 onChanged: (val) {
@@ -955,6 +927,7 @@ class ScripturesViewState extends State<ScripturesView> {
                     widget.onSelectTranslation!(val);
                   }
                 },
+              ),
               ),
             ),
           ],
