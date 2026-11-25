@@ -169,7 +169,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                     ),
                     const SizedBox(height: 8),
                     GlassButton(label: 'Add registry', onPressed: _addRegistry),
-                    for (final url in _service.registries)
+                    for (final url in _service.registries) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Row(
@@ -204,6 +204,44 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                           ],
                         ),
                       ),
+                      for (final entry in _service.registryEntries(url))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6, left: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  entry.manifest.name,
+                                  style: OutfitStyle.get(
+                                    fontSize: 11.5,
+                                    color: colors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              GlassButton(
+                                label: 'Install',
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 5,
+                                ),
+                                fontSize: 10.5,
+                                onPressed: () async {
+                                  final error = await _service.installFromUrl(
+                                    entry.url,
+                                  );
+                                  if (!mounted || error == null) return;
+                                  GlassSnackbar.show(
+                                    context,
+                                    type: SnackType.error,
+                                    title: 'Install failed',
+                                    message: error,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),
