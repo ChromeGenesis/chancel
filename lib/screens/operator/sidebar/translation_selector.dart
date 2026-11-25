@@ -1,8 +1,13 @@
-import 'package:flutter/material.dart';
-import '../../../widgets/shared/text_style_cache.dart';
-import '../../../services/theme_service.dart';
+import 'dart:async';
 
-class SidebarTranslationSelector extends StatelessWidget {
+import 'package:flutter/material.dart';
+
+import '../../../services/bible_engine.dart';
+import '../../../services/extension_service.dart';
+import '../../../services/theme_service.dart';
+import '../../../widgets/shared/text_style_cache.dart';
+
+class SidebarTranslationSelector extends StatefulWidget {
   final String activeTranslation;
   final ValueChanged<String>? onSelectTranslation;
 
@@ -11,6 +16,72 @@ class SidebarTranslationSelector extends StatelessWidget {
     required this.activeTranslation,
     this.onSelectTranslation,
   });
+
+  @override
+  State<SidebarTranslationSelector> createState() =>
+      _SidebarTranslationSelectorState();
+}
+
+class _SidebarTranslationSelectorState
+    extends State<SidebarTranslationSelector> {
+  static const _builtinLabels = {
+    'NLT': 'New Living Translation',
+    'NIV': 'New International Version',
+    'KJV': 'King James Version',
+    'KJV S': 'KJV w/ Strong\'s Numbers',
+    'NKJV': 'New King James Version',
+    'AMP': 'Amplified Bible',
+    'MSG': 'The Message',
+    'BSB': 'Berean Standard Bible',
+    'ASV': 'American Standard Version',
+    'ESV': 'English Standard Version',
+    'WEB': 'World English Bible',
+  };
+
+  List<({String code, String label, String badge})> _items = [
+    for (final entry in _builtinLabels.entries)
+      (
+        code: entry.key,
+        label: entry.value,
+        badge: BibleEngine.offlineTranslations.contains(entry.key) ||
+                entry.key == 'KJV S'
+            ? 'Offline'
+            : 'Online',
+      ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadTranslations());
+  }
+
+  Future<void> _loadTranslations() async {
+    final summaries = await ExtensionService.instance.translations();
+    final extensionLabels = {
+      for (final summary in summaries)
+        summary.id.toUpperCase(): summary.name,
+    };
+    final codes = await BibleEngine.availableTranslations();
+    if (!mounted) return;
+    setState(() {
+      _items = codes
+          .map((code) {
+            final extensionLabel = extensionLabels[code.toUpperCase()];
+            return (
+              code: code,
+              label: extensionLabel ?? _builtinLabels[code] ?? code,
+              badge: extensionLabel != null
+                  ? 'Extension'
+                  : BibleEngine.offlineTranslations.contains(code) ||
+                          code == 'KJV S'
+                      ? 'Offline'
+                      : 'Online',
+            );
+          })
+          .toList();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,49 +102,15 @@ class SidebarTranslationSelector extends StatelessWidget {
             color: colors.border.withAlpha(context.isDark ? 25 : 15),
           ),
         ),
-        onSelected: onSelectTranslation,
+        onSelected: widget.onSelectTranslation,
         itemBuilder: (ctx) => [
-          _buildTranslationItem(
-            ctx,
-            'NLT',
-            'New Living Translation',
-            'Offline',
-          ),
-          _buildTranslationItem(
-            ctx,
-            'NIV',
-            'New International Version',
-            'Offline',
-          ),
-          _buildTranslationItem(ctx, 'KJV', 'King James Version', 'Offline'),
-          _buildTranslationItem(
-            ctx,
-            'KJV S',
-            'KJV w/ Strong\'s Numbers',
-            'Offline',
-          ),
-          _buildTranslationItem(
-            ctx,
-            'NKJV',
-            'New King James Version',
-            'Offline',
-          ),
-          _buildTranslationItem(ctx, 'AMP', 'Amplified Bible', 'Offline'),
-          _buildTranslationItem(ctx, 'MSG', 'The Message', 'Offline'),
-          _buildTranslationItem(ctx, 'BSB', 'Berean Standard Bible', 'Offline'),
-          _buildTranslationItem(
-            ctx,
-            'ASV',
-            'American Standard Version',
-            'Offline',
-          ),
-          _buildTranslationItem(
-            ctx,
-            'ESV',
-            'English Standard Version',
-            'Online',
-          ),
-          _buildTranslationItem(ctx, 'WEB', 'World English Bible', 'Online'),
+          for (final item in _items)
+            _buildTranslationItem(
+              ctx,
+              item.code,
+              item.label,
+              item.badge,
+            ),
         ],
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -94,7 +131,7 @@ class SidebarTranslationSelector extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Bible: $activeTranslation',
+                    'Bible: ${widget.activeTranslation}',
                     style: OutfitStyle.get(
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
@@ -117,7 +154,7 @@ class SidebarTranslationSelector extends StatelessWidget {
     String label,
     String badge,
   ) {
-    final isSelected = activeTranslation == code;
+    final isSelected = widget.activeTranslation == code;
     final colors = context.colors;
 
     return PopupMenuItem<String>(
@@ -134,13 +171,27 @@ class SidebarTranslationSelector extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(
-              code,
-              style: OutfitStyle.get(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                color: isSelected ? colors.primary : colors.foreground,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  code,
+                  style: OutfitStyle.get(
+                    fontSize: 12,
+                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                    color: isSelected ? colors.primary : colors.foreground,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: OutfitStyle.get(
+                    fontSize: 9,
+                    color: colors.textSecondary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
           ),
           Container(
