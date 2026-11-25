@@ -229,7 +229,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                                   final error = await _service.installFromUrl(
                                     entry.url,
                                   );
-                                  if (!mounted || error == null) return;
+                                  if (!context.mounted || error == null) return;
                                   GlassSnackbar.show(
                                     context,
                                     type: SnackType.error,
