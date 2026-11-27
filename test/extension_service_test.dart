@@ -214,6 +214,14 @@ void main() {
       ),
       'https://raw.githubusercontent.com/owner/repo/dev/registry.json',
     );
+    expect(
+      ExtensionService.normalizeRegistryUrl('https://rhema-extensions.web.app'),
+      'https://rhema-extensions.web.app/registry.json',
+    );
+    expect(
+      ExtensionService.normalizeRegistryUrl('https://rhema-extensions.web.app/'),
+      'https://rhema-extensions.web.app/registry.json',
+    );
     const raw =
         'https://raw.githubusercontent.com/owner/repo/main/registry.json';
     expect(ExtensionService.normalizeRegistryUrl(raw), raw);

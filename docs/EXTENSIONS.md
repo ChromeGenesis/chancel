@@ -119,13 +119,16 @@ package URL, its sha256, and the manifest:
 }
 ```
 
-Users add the GitHub repo URL in Settings → Extensions — Rhema resolves
-`registry.json` automatically. The ready-made registry repo is:
+Users add a GitHub repo URL or a hosting root URL in Settings → Extensions —
+Rhema resolves `registry.json` automatically. The ready-made registry is:
 
 `https://rhema-extensions.web.app`
 
-A raw `registry.json` URL also works. For a non-default branch, paste the repo
-tree URL, e.g. `https://github.com/owner/repo/tree/dev`.
+These all work:
+- `https://github.com/owner/repo` (resolves `main/registry.json`)
+- `https://github.com/owner/repo/tree/dev` (resolves `dev/registry.json`)
+- `https://my-project.web.app` (resolves `/registry.json`)
+- `https://example.com/registry.json` (used as-is)
 
 ## Examples and testing
 

@@ -246,7 +246,16 @@ class ExtensionService extends ChangeNotifier {
     final uri = Uri.tryParse(raw);
     if (uri == null) return raw;
     final host = uri.host.toLowerCase();
-    if (host != 'github.com' && host != 'www.github.com') return raw;
+    if (host != 'github.com' && host != 'www.github.com') {
+      // A hosting root such as https://my-project.web.app means its
+      // registry.json; a URL already ending in .json is used as-is.
+      final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+      if ((path.isEmpty || path == '') &&
+          (uri.isScheme('http') || uri.isScheme('https'))) {
+        return '${uri.origin}/registry.json';
+      }
+      return raw;
+    }
 
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
     if (segments.length < 2) return raw;
