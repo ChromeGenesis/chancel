@@ -492,7 +492,6 @@ class ScripturesViewState extends State<ScripturesView> {
   List<GlassSelectItem<String>> _translationItems() {
     final codes = <String>{
       ...BibleEngine.offlineTranslations,
-      ...BibleEngine.onlineTranslations,
       ...ExtensionService.instance.cachedTranslationCodes,
     }.toList()..sort();
     return codes

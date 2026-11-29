@@ -23,7 +23,6 @@ class SidebarTranslationSelector extends StatelessWidget {
       builder: (context, _) {
         final codes = <String>{
           ...BibleEngine.offlineTranslations,
-          ...BibleEngine.onlineTranslations,
           ...extensions.cachedTranslationCodes,
         }.toList()..sort();
 

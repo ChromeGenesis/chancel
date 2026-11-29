@@ -138,24 +138,18 @@ class BibleEngine {
     'ASV',
   ];
 
-  /// Translations fetched live from a public API — no bundled text.
-  static const List<String> onlineTranslations = ['ESV', 'WEB'];
-
   /// Display names for built-in codes. This is the single source for labels;
   /// extension translations supply their own name in the manifest.
   static const Map<String, String> translationNames = {
     'KJV': 'King James Version',
     'KJV S': "KJV w/ Strong's Numbers",
     'ASV': 'American Standard Version',
-    'ESV': 'English Standard Version',
-    'WEB': 'World English Bible',
   };
 
   /// Built-in codes plus translations supplied by installed extensions.
   static Future<List<String>> availableTranslations() async {
     final codes = <String>{
       ...offlineTranslations,
-      ...onlineTranslations,
       ...await ExtensionService.instance.translationCodes(),
     };
     return codes.toList()..sort();

@@ -63,7 +63,7 @@ void main() {
         home: Scaffold(
           body: ScripturesView(
             key: key,
-            activeTranslation: 'ESV',
+            activeTranslation: 'KJV',
             onSelectTranslation: commits.add,
             onBrowseTranslation: browses.add,
             onSelectVerse: (_) {},
@@ -125,12 +125,11 @@ void main() {
     await pumpView(tester);
     expect(browses, isEmpty, reason: 'nothing previewed before the first press');
 
-    // Press 1 opens on ESV (no move), presses 2+ walk down the list:
-    // ESV → KJV → KJV S → WEB.
-    await pressArrow(tester, 4);
+    // Press 1 opens on KJV (no move); later presses clamp at the last row.
+    await pressArrow(tester, 3);
     expect(
       browses,
-      ['ESV', 'KJV', 'KJV S', 'WEB'],
+      ['KJV', 'KJV S', 'ASV'],
       reason: 'the browse channel reports every row the highlight lands on',
     );
     expect(
@@ -144,7 +143,7 @@ void main() {
     tester,
   ) async {
     await pumpView(tester);
-    // ESV is the second row: open there, then press ↑ — advanceHighlight is
+    // KJV is the middle row: open there, then press ↑ — advanceHighlight is
     // non-wrapping for the toolbar cycle, so a reverse walk must clamp at ASV.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
@@ -172,7 +171,7 @@ void main() {
     // Reopen: the menu starts on the committed translation and reports it.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(browses, ['ESV']);
+    expect(browses, ['KJV']);
     expect(commits, isEmpty);
   });
 
@@ -183,16 +182,15 @@ void main() {
     browses.clear();
 
     await pressArrow(tester, 3);
-    expect(browses, ['ESV', 'KJV', 'KJV S']);
+    expect(browses, ['KJV', 'KJV S', 'ASV']);
     expect(commits, isEmpty, reason: 'browsing still must not commit');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    // Translation order is ASV, ESV, KJV, KJV S, WEB. The first press
-    // opens on ESV, so three presses walk to KJV S.
+    // Translation order is ASV, KJV, KJV S. The first press opens on KJV.
     expect(
       commits,
-      ['KJV S'],
+      ['ASV'],
       reason: 'Enter commits the browsed row — not the row before it',
     );
   });
@@ -206,7 +204,7 @@ void main() {
     // any value change as an external update and tear the menu down — so the
     // menu closed on the first press and traversal was impossible.
     final echoKey = GlobalKey<ScripturesViewState>();
-    var translation = 'ESV';
+    var translation = 'KJV';
 
     // Bound to echoKey — the shared operatorArrowHandler targets the other
     // view's key and would silently do nothing here.
@@ -269,13 +267,13 @@ void main() {
       );
     }
 
-    expect(translation, 'WEB', reason: 'the preview round-trips to the parent');
+    expect(translation, 'KJV', reason: 'the preview round-trips to the parent');
     expect(commits, isEmpty, reason: 'previewing still must not commit');
 
     // And the commit path still works end-to-end after the round-trip.
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(commits, ['WEB']);
+    expect(commits, ['KJV']);
     expect(
       echoKey.currentState!.isTranslationDropdownOpen,
       isFalse,
