@@ -1166,6 +1166,16 @@ class SongEngine {
       }
     }
 
+    // Legacy custom songs can also live in rhema_app.db (the old seeder
+    // wrote them there). Clear that copy too so a deleted song cannot return
+    // on the next launch.
+    try {
+      final appDb = AppDatabase.instance;
+      if (appDb.isInitialized) appDb.deleteCustomSong(songId);
+    } catch (e) {
+      Logger.error('Error deleting custom song from app DB: $e');
+    }
+
     // Single SSOT delete (worship_songs.db above); one-song delta to worker.
     SongSearchWorker.deleteCustomSongById(songId);
   }

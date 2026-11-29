@@ -57,6 +57,17 @@ class AppDatabase {
   }
 
   void _checkAndMigrateSchema() {
+    // Legacy installs had a placeholder "Sample Song Template" seeded here.
+    // It cannot be deleted permanently from the songs DB alone, so remove it
+    // on every launch regardless of schema version.
+    try {
+      _db!.execute(
+        "DELETE FROM custom_songs WHERE id = 'song-custom-sample-template';",
+      );
+    } catch (e) {
+      Logger.error('AppDatabase: sample-song cleanup failed: $e');
+    }
+
     final versionResult = _db!.select('PRAGMA user_version;');
     final currentVersion = versionResult.first.values.first as int;
 

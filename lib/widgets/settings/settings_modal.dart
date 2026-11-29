@@ -105,18 +105,7 @@ class _SettingsModalState extends State<SettingsModal> {
   late String _correctionProvider;
   late ThemeMode _selectedThemeMode;
   late AccentPreset _selectedAccent;
-  List<String> _translations = [
-    'NLT',
-    'NIV',
-    'KJV',
-    'NKJV',
-    'AMP',
-    'MSG',
-    'BSB',
-    'ASV',
-    'ESV',
-    'WEB',
-  ];
+  List<String> _translations = const [];
 
   @override
   void initState() {

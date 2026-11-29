@@ -4,7 +4,7 @@ part of 'bible_engine.dart';
 /// installs re-copy the bundled database. Without a bump, launches keep the
 /// existing local copy — which is what keeps startup fast (no ~98 MB asset
 /// decompression on every launch).
-const int _kBibleTranslationsDbVersion = 1;
+const int _kBibleTranslationsDbVersion = 2;
 
 /// Owns loading, indexing, and verse/chapter retrieval for the offline
 /// translation datasets (KJV, NIV, BSB, … plus the network fallback) using SQLite.

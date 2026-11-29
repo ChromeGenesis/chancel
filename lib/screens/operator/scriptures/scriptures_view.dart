@@ -489,39 +489,19 @@ class ScripturesViewState extends State<ScripturesView> {
     }
   }
 
-  /// Whether the current translation is the virtual Strong's interlinear.
-  static const _builtinTranslationInfo = <String, ({String subtitle, String badge})>{
-    'NLT': (subtitle: 'New Living Translation', badge: 'Offline'),
-    'NIV': (subtitle: 'New International Version', badge: 'Offline'),
-    'KJV': (subtitle: 'King James Version', badge: 'Offline'),
-    'KJV S': (subtitle: "KJV w/ Strong's Numbers", badge: 'Offline'),
-    'NKJV': (subtitle: 'New King James Version', badge: 'Offline'),
-    'AMP': (subtitle: 'Amplified Bible', badge: 'Offline'),
-    'MSG': (subtitle: 'The Message', badge: 'Offline'),
-    'BSB': (subtitle: 'Berean Standard Bible', badge: 'Offline'),
-    'ASV': (subtitle: 'American Standard Version', badge: 'Offline'),
-    'ESV': (subtitle: 'English Standard Version', badge: 'Online'),
-    'WEB': (subtitle: 'World English Bible', badge: 'Online'),
-  };
-
   List<GlassSelectItem<String>> _translationItems() {
-    final extensions = ExtensionService.instance;
-    final extensionCodes = extensions.cachedTranslationCodes
-        .where((code) => !_builtinTranslationInfo.containsKey(code))
-        .toList()
-      ..sort();
-    final codes = [..._builtinTranslationInfo.keys, ...extensionCodes];
+    final codes = <String>{
+      ...BibleEngine.offlineTranslations,
+      ...BibleEngine.onlineTranslations,
+      ...ExtensionService.instance.cachedTranslationCodes,
+    }.toList()..sort();
     return codes
         .map(
           (code) => GlassSelectItem<String>(
             value: code,
             label: code,
-            subtitle: extensions.translationLabel(code) ??
-                _builtinTranslationInfo[code]?.subtitle ??
-                code,
-            badge: extensions.translationLabel(code) != null
-                ? 'Extension'
-                : _builtinTranslationInfo[code]?.badge ?? 'Offline',
+            subtitle: BibleEngine.translationLabel(code),
+            badge: BibleEngine.translationKind(code),
           ),
         )
         .toList();

@@ -15,31 +15,17 @@ class SidebarTranslationSelector extends StatelessWidget {
     this.onSelectTranslation,
   });
 
-  static const _builtinLabels = {
-    'NLT': 'New Living Translation',
-    'NIV': 'New International Version',
-    'KJV': 'King James Version',
-    'KJV S': 'KJV w/ Strong\'s Numbers',
-    'NKJV': 'New King James Version',
-    'AMP': 'Amplified Bible',
-    'MSG': 'The Message',
-    'BSB': 'Berean Standard Bible',
-    'ASV': 'American Standard Version',
-    'ESV': 'English Standard Version',
-    'WEB': 'World English Bible',
-  };
-
   @override
   Widget build(BuildContext context) {
     final extensions = ExtensionService.instance;
     return AnimatedBuilder(
       animation: extensions,
       builder: (context, _) {
-        final extensionCodes = extensions.cachedTranslationCodes
-            .where((code) => !_builtinLabels.containsKey(code))
-            .toList()
-          ..sort();
-        final codes = [..._builtinLabels.keys, ...extensionCodes];
+        final codes = <String>{
+          ...BibleEngine.offlineTranslations,
+          ...BibleEngine.onlineTranslations,
+          ...extensions.cachedTranslationCodes,
+        }.toList()..sort();
 
         return Theme(
           data: Theme.of(context).copyWith(
@@ -64,13 +50,8 @@ class SidebarTranslationSelector extends StatelessWidget {
                 _buildTranslationItem(
                   ctx,
                   code,
-                  extensions.translationLabel(code) ?? _builtinLabels[code] ?? code,
-                  extensions.translationLabel(code) != null
-                      ? 'Extension'
-                      : BibleEngine.offlineTranslations.contains(code) ||
-                              code == 'KJV S'
-                          ? 'Offline'
-                          : 'Online',
+                  BibleEngine.translationLabel(code),
+                  BibleEngine.translationKind(code),
                 ),
             ],
             child: MouseRegion(

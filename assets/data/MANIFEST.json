@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "assets/data/bible_translations.db",
-      "sha256": "9bb99f996b269e2fc3b1a1e34fe5a0f34c28a7ef56d3bea42c6974f6357d25a2",
-      "bytes": 97763328
+      "sha256": "ffaaa9ebe9c39e5fec8b7858f617ad93da6ea6151222c990bcd6005d6d29fa6c",
+      "bytes": 48664576
     },
     {
       "path": "assets/data/bible_strongs.db",

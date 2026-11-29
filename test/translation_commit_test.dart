@@ -63,7 +63,7 @@ void main() {
         home: Scaffold(
           body: ScripturesView(
             key: key,
-            activeTranslation: 'NIV',
+            activeTranslation: 'ESV',
             onSelectTranslation: commits.add,
             onBrowseTranslation: browses.add,
             onSelectVerse: (_) {},
@@ -125,12 +125,12 @@ void main() {
     await pumpView(tester);
     expect(browses, isEmpty, reason: 'nothing previewed before the first press');
 
-    // Press 1 opens on NIV (no move), presses 2+ walk down the list:
-    // NIV → KJV → KJV S → NKJV.
+    // Press 1 opens on ESV (no move), presses 2+ walk down the list:
+    // ESV → KJV → KJV S → WEB.
     await pressArrow(tester, 4);
     expect(
       browses,
-      ['NIV', 'KJV', 'KJV S', 'NKJV'],
+      ['ESV', 'KJV', 'KJV S', 'WEB'],
       reason: 'the browse channel reports every row the highlight lands on',
     );
     expect(
@@ -144,16 +144,16 @@ void main() {
     tester,
   ) async {
     await pumpView(tester);
-    // NLT is the first row: open there, then press ↑ — advanceHighlight is
-    // non-wrapping for the toolbar cycle, so a reverse walk must clamp.
+    // ESV is the second row: open there, then press ↑ — advanceHighlight is
+    // non-wrapping for the toolbar cycle, so a reverse walk must clamp at ASV.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.pumpAndSettle();
 
-    expect(browses.last, 'NLT');
+    expect(browses.last, 'ASV');
     expect(
-      browses.where((t) => t == 'NLT').length,
+      browses.where((t) => t == 'ASV').length,
       greaterThanOrEqualTo(1),
       reason: '↑ past the first row must not wrap to the last translation',
     );
@@ -172,7 +172,7 @@ void main() {
     // Reopen: the menu starts on the committed translation and reports it.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pumpAndSettle();
-    expect(browses, ['NIV']);
+    expect(browses, ['ESV']);
     expect(commits, isEmpty);
   });
 
@@ -183,13 +183,13 @@ void main() {
     browses.clear();
 
     await pressArrow(tester, 3);
-    expect(browses, ['NIV', 'KJV', 'KJV S']);
+    expect(browses, ['ESV', 'KJV', 'KJV S']);
     expect(commits, isEmpty, reason: 'browsing still must not commit');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    // Translation order is NLT, NIV, KJV, KJV S, NKJV…  The first press
-    // opens on NIV, so three presses walk to KJV S.
+    // Translation order is ASV, ESV, KJV, KJV S, WEB. The first press
+    // opens on ESV, so three presses walk to KJV S.
     expect(
       commits,
       ['KJV S'],
@@ -206,7 +206,7 @@ void main() {
     // any value change as an external update and tear the menu down — so the
     // menu closed on the first press and traversal was impossible.
     final echoKey = GlobalKey<ScripturesViewState>();
-    var translation = 'NIV';
+    var translation = 'ESV';
 
     // Bound to echoKey — the shared operatorArrowHandler targets the other
     // view's key and would silently do nothing here.
@@ -269,13 +269,13 @@ void main() {
       );
     }
 
-    expect(translation, 'NKJV', reason: 'the preview round-trips to the parent');
+    expect(translation, 'WEB', reason: 'the preview round-trips to the parent');
     expect(commits, isEmpty, reason: 'previewing still must not commit');
 
     // And the commit path still works end-to-end after the round-trip.
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
-    expect(commits, ['NKJV']);
+    expect(commits, ['WEB']);
     expect(
       echoKey.currentState!.isTranslationDropdownOpen,
       isFalse,
@@ -288,7 +288,7 @@ void main() {
   ) async {
     // The guard above must not weaken the original behaviour: a value change
     // the owner did not originate still dismisses the menu.
-    var translation = 'NIV';
+    var translation = 'KJV';
 
     HardwareKeyboard.instance.addHandler(operatorArrowHandler);
     addTearDown(

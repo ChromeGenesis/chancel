@@ -14,7 +14,6 @@ class DatabaseSeeder {
     try {
       seedCuePresets(db);
       seedDefaultServicePlans(db);
-      seedCustomSongs(db);
       db.execute('COMMIT;');
       Logger.info('DatabaseSeeder: Successfully seeded default SQLite templates, plans, and songs.');
     } catch (e) {
@@ -22,30 +21,6 @@ class DatabaseSeeder {
       Logger.error('DatabaseSeeder: Failed to seed database: $e');
       rethrow;
     }
-  }
-
-  /// Seeds standard custom songs (e.g. Eze Abata by Chinyere Udoma).
-  static void seedCustomSongs(Database db) {
-    final stmt = db.prepare('''
-      INSERT OR REPLACE INTO custom_songs (id, title, artist, musical_key, ccli, category, sections_json, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-    ''');
-
-    final now = DateTime.now().millisecondsSinceEpoch;
-    for (final song in defaultCustomSongs) {
-      stmt.execute([
-        song.id,
-        song.title,
-        song.artist,
-        song.key,
-        song.ccli,
-        song.category,
-        json.encode(song.sections.map((s) => s.toJson()).toList()),
-        now,
-        now,
-      ]);
-    }
-    stmt.close();
   }
 
   /// Seeds standard presets for Stage Cues, Countdowns, Church Branding, and Alerts.
@@ -157,35 +132,6 @@ class DatabaseSeeder {
     planStmt.close();
     cueStmt.close();
   }
-
-  // ── Seed Templates (Add sample items here for future seeding) ─────────────
-
-  /// Template example for adding custom songs
-  static final List<SongItem> defaultCustomSongs = [
-    SongItem(
-      id: 'song-custom-sample-template',
-      title: 'Sample Song Template',
-      artist: 'Sample Worship Leader',
-      key: 'C',
-      category: 'Worship',
-      sections: [
-        const SongSection(
-          name: 'Verse 1',
-          lines: [
-            'Line 1 of sample lyrics',
-            'Line 2 of sample lyrics',
-          ],
-        ),
-        const SongSection(
-          name: 'Chorus',
-          lines: [
-            'Chorus line 1',
-            'Chorus line 2',
-          ],
-        ),
-      ],
-    ),
-  ];
 
   /// Template example for adding stage header cues
   static const List<PresetTemplateItem> defaultStageCuePresets = [

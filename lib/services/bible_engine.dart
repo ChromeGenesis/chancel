@@ -130,26 +130,47 @@ final _reMultiSpace = RegExp(r'\s+');
 class BibleEngine {
   static List<BibleBookMeta> get books => kBibleBooks;
 
+  /// Only public-domain translations ship in the app. The others are supplied
+  /// by installed scripture extensions.
   static const List<String> offlineTranslations = [
-    'NLT',
-    'NIV',
     'KJV',
-    'NKJV',
-    'AMP',
-    'MSG',
-    'BSB',
+    'KJV S',
     'ASV',
   ];
+
+  /// Translations fetched live from a public API — no bundled text.
+  static const List<String> onlineTranslations = ['ESV', 'WEB'];
+
+  /// Display names for built-in codes. This is the single source for labels;
+  /// extension translations supply their own name in the manifest.
+  static const Map<String, String> translationNames = {
+    'KJV': 'King James Version',
+    'KJV S': "KJV w/ Strong's Numbers",
+    'ASV': 'American Standard Version',
+    'ESV': 'English Standard Version',
+    'WEB': 'World English Bible',
+  };
 
   /// Built-in codes plus translations supplied by installed extensions.
   static Future<List<String>> availableTranslations() async {
     final codes = <String>{
       ...offlineTranslations,
-      'ESV',
-      'WEB',
+      ...onlineTranslations,
       ...await ExtensionService.instance.translationCodes(),
     };
     return codes.toList()..sort();
+  }
+
+  /// Label for a code, from an extension when present, built-in map otherwise.
+  static String translationLabel(String code) =>
+      ExtensionService.instance.translationLabel(code) ??
+      translationNames[code.toUpperCase()] ??
+      code;
+
+  static String translationKind(String code) {
+    if (ExtensionService.instance.hasTranslation(code)) return 'Extension';
+    if (offlineTranslations.contains(code)) return 'Offline';
+    return 'Online';
   }
 
   // ── Speech & reference parsing (delegated to BibleSpeechParser) ────────
