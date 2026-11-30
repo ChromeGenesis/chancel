@@ -1,3 +1,4 @@
+import '../models/bible_verse_counts.dart';
 import '../models/models.dart';
 
 class BibleSpeechParser {
@@ -152,11 +153,11 @@ class BibleSpeechParser {
                 caseSensitive: false,
               ),
               undelimited: RegExp(
-                '\\b${RegExp.escape(alias)}\\s*[:.,]?\\s*(\\d{2,6})\\b',
+                '\\b${RegExp.escape(alias)}\\s*[:.,]?\\s*(\\d{3,6})\\b(?!\\s*[:.,]\\s*\\d|\\d)',
                 caseSensitive: false,
               ),
               chapterOnly: RegExp(
-                '\\b${RegExp.escape(alias)}\\s+(\\d{1,3})(?!\\s*[:.,\\s]\\d|\\d)',
+                '\\b${RegExp.escape(alias)}\\s+(\\d{1,3})(?!\\s*[:.,]?\\s*\\d|\\d)',
                 caseSensitive: false,
               ),
             ),
@@ -185,6 +186,21 @@ class BibleSpeechParser {
     }
     if (prefixMatches.length == 1) return prefixMatches.first;
     return null;
+  }
+
+  /// A bare book alias ("John") must not fire when the text actually names a
+  /// numbered book ("1 John"): both books carry the "john" alias.
+  static bool _isNumberedBookLeak(String text, int matchStart, BibleBookMeta book) {
+    final before = text.substring(0, matchStart).toLowerCase();
+    final number = RegExp(r'(?:\d|\b(?:one|two|three))\s+$').firstMatch(before);
+    if (number == null) return false;
+    final token = number.group(0)!.trim();
+    const numbered = {'1', '2', '3', 'one', 'two', 'three'};
+    if (!numbered.contains(token)) return false;
+    final bookIsNumbered =
+        RegExp(r'^[123]\s').hasMatch(book.name) ||
+        book.aliases.any((a) => RegExp(r'^[123]').hasMatch(a));
+    return !bookIsNumbered;
   }
 
   /// Returns true when [text] reads like a fragment of a longer utterance —
@@ -298,7 +314,9 @@ class BibleSpeechParser {
     s = s.replaceAllMapped(_hundredsPhrase, (m) {
       final h = int.parse(m.group(1)!);
       final rest = m.group(2) != null ? int.parse(m.group(2)!) : 0;
-      return '${h * 100 + rest}';
+      // The trailing \s* may have been consumed when there is no "and N"
+      // tail; keep the separator so "one hundred years" stays two tokens.
+      return '${h * 100 + rest}${m.group(2) == null ? ' ' : ''}';
     });
     s = s.replaceAll(_hundredWord, '100');
 
@@ -355,6 +373,9 @@ class BibleSpeechParser {
     return null;
   }
 
+  static int _maxVerse(BibleBookMeta book, int chapter) =>
+      kVerseCounts['${book.index}:$chapter'] ?? 176;
+
   static ParsedReference? parseReferenceString(String? refStr) {
     if (refStr == null || refStr.trim().isEmpty) return null;
     final normalized = normalizeSpokenWords(refStr);
@@ -382,8 +403,13 @@ class BibleSpeechParser {
         // ("john316" normalizes to "john 316", which _refString reads as
         // chapter 316), and the compact/undelimited passes below are the ones
         // that can still make sense of it.
-        if (chapter >= 1 && chapter <= bookMeta.chapters) {
-          if (verseEnd == null || verseEnd >= verseStart) {
+        final maxVerse = _maxVerse(bookMeta, chapter);
+        if (chapter >= 1 &&
+            chapter <= bookMeta.chapters &&
+            verseStart >= 1 &&
+            verseStart <= maxVerse &&
+            (verseEnd == null ||
+                (verseEnd >= verseStart && verseEnd <= maxVerse))) {
             final ref = hasExplicitVerse
                 ? (verseEnd != null
                       ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
@@ -399,7 +425,6 @@ class BibleSpeechParser {
               hasExplicitVerse: hasExplicitVerse,
               reference: ref,
             );
-          }
         }
       }
     }
@@ -479,7 +504,11 @@ class BibleSpeechParser {
     if (chapter == null || chapter < 1 || chapter > bookMeta.chapters) {
       return null;
     }
-    if (verseEnd != null && verseEnd < verseStart) return null;
+    final maxVerse = _maxVerse(bookMeta, chapter);
+    if (verseStart < 1 || verseStart > maxVerse) return null;
+    if (verseEnd != null && (verseEnd < verseStart || verseEnd > maxVerse)) {
+      return null;
+    }
 
     final hasExplicitVerse = explicitVerse != null || digits.length > 2;
     final ref = verseEnd != null
@@ -511,16 +540,20 @@ class BibleSpeechParser {
 
       // 1. Standard explicit & spaced format: (e.g. "malachi 3:10", "malachi 3 10", "malachi 3:10-12")
       for (final match in pattern.standard.allMatches(text)) {
+        if (_isNumberedBookLeak(text, match.start, book)) continue;
         final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
         final verseStart = int.tryParse(match.group(2) ?? '') ?? 0;
         final verseEnd = match.group(3) != null
             ? int.tryParse(match.group(3)!)
             : null;
 
+        final maxVerse = _maxVerse(book, chapter);
         if (chapter > 0 &&
             chapter <= book.chapters &&
             verseStart > 0 &&
-            verseStart <= 176) {
+            verseStart <= maxVerse &&
+            (verseEnd == null ||
+                (verseEnd >= verseStart && verseEnd <= maxVerse))) {
           final verseRef = verseEnd != null
               ? '${book.name} $chapter:$verseStart-$verseEnd'
               : '${book.name} $chapter:$verseStart';
@@ -541,6 +574,7 @@ class BibleSpeechParser {
 
       // 2. Undelimited numeric format: (e.g. "malachi 310" -> Malachi 3:10)
       for (final match in pattern.undelimited.allMatches(text)) {
+        if (_isNumberedBookLeak(text, match.start, book)) continue;
         final digits = match.group(1) ?? '';
         final split = disambiguateChapterVerse(book, digits);
         if (split != null) {
@@ -564,6 +598,7 @@ class BibleSpeechParser {
       //    book+chapter combination and the token following the chapter number
       //    is NOT a digit (so we don't re-match things already caught above).
       for (final match in pattern.chapterOnly.allMatches(text)) {
+        if (_isNumberedBookLeak(text, match.start, book)) continue;
         final chapter = int.tryParse(match.group(1) ?? '') ?? 0;
         if (chapter > 0 && chapter <= book.chapters) {
           final verseRef = '${book.name} $chapter:1';

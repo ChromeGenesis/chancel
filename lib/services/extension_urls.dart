@@ -38,11 +38,25 @@ bool _hostAllowed(String host, List<String> allowed) {
 }
 
 bool isPrivateHost(String host) {
-  if (host.isEmpty) return true;
-  if (host == 'localhost' || host.endsWith('.localhost')) return true;
-  if (host == '::1' || host.startsWith('[::1')) return true;
+  var cleaned = host.trim().toLowerCase();
+  if (cleaned.endsWith('.')) cleaned = cleaned.substring(0, cleaned.length - 1);
+  if (cleaned.isEmpty) return true;
+  if (cleaned == 'localhost' || cleaned.endsWith('.localhost')) return true;
+  if (cleaned == '::1' || cleaned.startsWith('[::1')) return true;
+  if (cleaned.contains('::ffff:')) {
+    final mapped = cleaned.split('::ffff:').last.replaceAll(']', '');
+    return isPrivateHost(mapped) || mapped == '127.0.0.1';
+  }
+  if (cleaned.startsWith('fc') ||
+      cleaned.startsWith('fd') ||
+      cleaned.startsWith('fe80:')) {
+    return true; // IPv6 unique-local / link-local
+  }
+  // Short IPv4 loopback such as 127.1.
+  final shortLoopback = RegExp(r'^127(?:\.\d{1,3}){0,3}$').firstMatch(cleaned);
+  if (shortLoopback != null) return true;
   final ipv4 = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$')
-      .firstMatch(host);
+      .firstMatch(cleaned);
   if (ipv4 != null) {
     final a = int.parse(ipv4.group(1)!);
     final b = int.parse(ipv4.group(2)!);

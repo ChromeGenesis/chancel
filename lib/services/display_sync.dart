@@ -170,6 +170,10 @@ class DisplaySyncService extends ChangeNotifier {
       final saved = prefs.getString(_storageKey);
       if (saved != null) {
         _state = DisplayState.fromJson(json.decode(saved));
+        // A projector opened after startup must see the restored state; without
+        // bumping the generation its first poll can cache 0 and early-return
+        // forever.
+        _stateGeneration++;
         notifyListeners();
       }
     } catch (e) {
@@ -180,7 +184,7 @@ class DisplaySyncService extends ChangeNotifier {
   Future<void> _saveState() async {
     final jsonStr = json.encode(_state.toJson());
     notifyListeners();
-    _broadcastToSubWindows(jsonStr);
+    _broadcastToSubWindows();
     // Debounce the disk write: rapid mutations (slide changes, countdown
     // tweaks, alert updates) would otherwise serialize + write prefs on every
     // single commit. UI update + projector broadcast above stay immediate;
@@ -206,14 +210,18 @@ class DisplaySyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> _broadcastToSubWindows(String jsonStr) async {
+  Future<void> _broadcastToSubWindows() async {
+    final envelope = json.encode({
+      'state': _state.toJson(),
+      'generation': _stateGeneration,
+    });
     try {
       // Fire all broadcasts concurrently — one stalled projector window must
       // not add its 1.5s timeout to every other window's delivery.
       for (final wc in await otherWindows()) {
         unawaited(
           wc
-              .invokeMethod('sync_display_state', jsonStr)
+              .invokeMethod('sync_display_state', envelope)
               .timeout(const Duration(milliseconds: 1500))
               .then(
                 (_) {},

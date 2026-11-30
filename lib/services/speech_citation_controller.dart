@@ -83,6 +83,10 @@ class SpeechCitationController {
   Timer? _correctionFlushTimer;
   static const int _correctionBatchSize = 6;
 
+  /// Incremented when the mic is turned off so late async correction results
+  /// cannot project a verse after the operator stopped listening.
+  int _cancelGeneration = 0;
+
   // Single-flight guard for [detectCitations]: utterance ticks fire it
   // unawaited while [flushCorrection] can start overlapping runs — two runs
   // would race on _detectedVerses and duplicate the heavy content-detection
@@ -142,8 +146,12 @@ class SpeechCitationController {
     _hypothesisTracker.accumulate(spotterMatches);
 
     final topHyp = _hypothesisTracker.topAboveThreshold(_threshold);
-    if (topHyp != null && isAutoPushEnabled()) {
-      _injectFastPathHypothesis(topHyp);
+    // A hypothesis that was already injected must not block detection of the
+    // next spoken reference. Only take the fast path for a genuinely new ref.
+    final newHypothesis = topHyp != null &&
+        !_detectedVerses.any((v) => v.reference == topHyp.reference);
+    if (topHyp != null && isAutoPushEnabled() && newHypothesis) {
+      unawaited(_injectFastPathHypothesis(topHyp));
       _lastCallWasFastPath = true;
       // Still queue the LLM correction pass for transcript quality, but do
       // NOT run the slow detection tiers for this utterance.
@@ -387,9 +395,26 @@ class SpeechCitationController {
   /// lines back onto the rolling window by sequence id, then re-runs citation
   /// detection on the corrected text. Dedupe in the detected-verses queue
   /// keeps citations from appearing twice.
+  /// Drops all pending speech work. Called when the mic pill is switched off.
+  void cancel() {
+    _cancelGeneration++;
+    _correctionFlushTimer?.cancel();
+    _correctionFlushTimer = null;
+    _pendingCorrection.clear();
+    _pendingCorrectionSeqs.clear();
+    _recentSegments.clear();
+    _correctedSegments.clear();
+    _segmentSeqs.clear();
+    _detectRerunDirty = false;
+    _lastCallWasFastPath = false;
+    _correctionBusy = false;
+    onDetectedVersesChanged();
+  }
+
   Future<void> flushCorrection() async {
     _correctionFlushTimer?.cancel();
     if (_pendingCorrection.isEmpty) return;
+    final generation = _cancelGeneration;
     final rawLines = List<String>.from(_pendingCorrection);
     final seqs = List<int>.from(_pendingCorrectionSeqs);
     _pendingCorrection.clear();
@@ -398,7 +423,7 @@ class SpeechCitationController {
     _correctionBusy = true;
     onDetectedVersesChanged();
     final corrected = await TranscriptCorrector.correctLines(rawLines);
-    if (_disposed) return;
+    if (_disposed || generation != _cancelGeneration) return;
 
     _correctionBusy = false;
     if (corrected.length == rawLines.length && corrected.isNotEmpty) {

@@ -395,6 +395,9 @@ class SongsViewState extends State<SongsView> {
   /// best-ranked match, not stay parked on a previously chosen song that
   /// merely still matches the query further down the list.
   void _filterSongs({bool followTopResult = false}) {
+    // Invalidate any in-flight search as soon as the query changes — including
+    // when it becomes empty, otherwise late results can repopulate the list.
+    _filterSeq++;
     final query = _searchController.text.trim();
     if (query.isEmpty) {
       setState(() {

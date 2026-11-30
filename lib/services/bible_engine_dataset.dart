@@ -432,7 +432,7 @@ class _BibleDataset {
 
     // 3. Fallback network API for other translations
     try {
-      final encoded = Uri.encodeComponent(reference);
+      final encoded = Uri.encodeComponent(parsed.reference);
       final trans = Uri.encodeComponent(code.toLowerCase());
       final res = await http
           .get(
@@ -548,7 +548,7 @@ class _BibleDataset {
       parsed.chapter,
       translation: translation,
     );
-    final nextVerseNum = parsed.verseStart + 1;
+    final nextVerseNum = (parsed.verseEnd ?? parsed.verseStart) + 1;
 
     if (nextVerseNum <= chapterVerses.length) {
       return chapterVerses[nextVerseNum - 1];

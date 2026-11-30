@@ -206,9 +206,14 @@ class ExtensionSource {
       'asset' => ExtensionSourceKind.asset,
       _ => ExtensionSourceKind.url,
     };
-    final location = (json['url'] ?? json['asset'] ?? '').toString().trim();
+    final url = json['url']?.toString().trim() ?? '';
+    final asset = json['asset']?.toString().trim() ?? '';
+    final location = kind == ExtensionSourceKind.asset ? asset : url;
     if (location.isEmpty) {
-      throw const FormatException('Extension source needs a url or asset');
+      throw FormatException(
+        'Extension source kind ${kind.name} needs a '
+        '${kind == ExtensionSourceKind.asset ? 'asset' : 'url'} field',
+      );
     }
     return ExtensionSource(
       kind: kind,

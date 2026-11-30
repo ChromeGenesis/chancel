@@ -6,6 +6,7 @@ import 'package:record/record.dart';
 import '../../services/bible_engine.dart';
 import '../../services/deepgram_live_service.dart';
 import '../../services/display_sync.dart';
+import '../../services/extension_service.dart';
 import '../../services/idle_return_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
@@ -105,6 +106,14 @@ class _SettingsModalState extends State<SettingsModal> {
   late String _correctionProvider;
   late ThemeMode _selectedThemeMode;
   late AccentPreset _selectedAccent;
+
+  // Values applied immediately by their panes; restored if the operator
+  // presses Cancel instead of Save.
+  ThemeMode? _originalThemeMode;
+  AccentPreset? _originalAccent;
+  int? _originalSlideLines;
+  bool? _originalIdleReturn;
+  double? _originalMicGain;
   List<String> _translations = const [];
 
   @override
@@ -116,8 +125,10 @@ class _SettingsModalState extends State<SettingsModal> {
     _keyController = TextEditingController(text: settings.deepgramApiKey);
     _defaultTranslation = settings.defaultTranslation;
     _searchTranslation = settings.searchTranslation;
-    _selectedThemeMode = AppThemeService.instance.themeMode;
-    _selectedAccent = AppThemeService.instance.accent;
+    _originalThemeMode = AppThemeService.instance.themeMode;
+    _originalAccent = AppThemeService.instance.accent;
+    _selectedThemeMode = _originalThemeMode!;
+    _selectedAccent = _originalAccent!;
     _correctionKeyController = TextEditingController(
       text: settings.correctionApiKey,
     );
@@ -128,18 +139,19 @@ class _SettingsModalState extends State<SettingsModal> {
       text: settings.correctionModel,
     );
     _correctionEnabled = settings.correctionEnabled;
-    _idleReturnEnabled = IdleReturnService.instance.isEnabled;
+    _originalIdleReturn = IdleReturnService.instance.isEnabled;
+    _idleReturnEnabled = _originalIdleReturn!;
     _idleMinutes = IdleReturnService.instance.minutes;
     _hypothesisThreshold = settings.hypothesisThreshold;
-    _slideLines = DisplaySyncService.instance.state.theme.slideLines;
+    _originalSlideLines = DisplaySyncService.instance.state.theme.slideLines;
+    _slideLines = _originalSlideLines!;
     _micDeviceId = settings.micDeviceId;
     _micDeviceLabel = settings.micDeviceLabel;
-    _micGain = settings.micGain;
+    _originalMicGain = settings.micGain;
+    _micGain = _originalMicGain!;
     unawaited(_scanMicrophones());
-    unawaited(() async {
-      final codes = await BibleEngine.availableTranslations();
-      if (mounted) setState(() => _translations = codes);
-    }());
+    ExtensionService.instance.addListener(_reloadTranslations);
+    unawaited(_reloadTranslations());
 
     final match = kCorrectionProviderPresets.entries.where(
       (e) =>
@@ -224,6 +236,7 @@ class _SettingsModalState extends State<SettingsModal> {
     _correctionModelController.dispose();
     _deepgramKeyFocusNode.dispose();
     _correctionKeyFocusNode.dispose();
+    ExtensionService.instance.removeListener(_reloadTranslations);
     super.dispose();
   }
 
@@ -487,6 +500,37 @@ class _SettingsModalState extends State<SettingsModal> {
     );
   }
 
+  Future<void> _reloadTranslations() async {
+    final codes = await BibleEngine.availableTranslations();
+    if (mounted) setState(() => _translations = codes);
+  }
+
+  void _cancel() {
+    // Some panes apply changes immediately for live preview. Undo those on
+    // Cancel so the dialog behaves like a normal modal.
+    unawaited(() async {
+      if (_originalThemeMode != null) {
+        await AppThemeService.instance.setThemeMode(_originalThemeMode!);
+      }
+      if (_originalAccent != null) {
+        await AppThemeService.instance.setAccent(_originalAccent!);
+      }
+    }());
+    if (_originalSlideLines != null) {
+      final sync = DisplaySyncService.instance;
+      sync.updateTheme(
+        sync.state.theme.copyWith(slideLines: _originalSlideLines!),
+      );
+    }
+    if (_originalIdleReturn != null) {
+      IdleReturnService.instance.setEnabled(_originalIdleReturn!);
+    }
+    if (_originalMicGain != null) {
+      SettingsService.instance.micGain = _originalMicGain!;
+    }
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -503,7 +547,7 @@ class _SettingsModalState extends State<SettingsModal> {
         actions: [
           GlassButton(
             label: 'Cancel',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _cancel,
           ),
           const SizedBox(width: 8),
           GlassButton(

@@ -764,7 +764,7 @@ class _BibleSearch {
     // leaked OT chapters while the NT filter (or vice versa) was active,
     // bypassing the operator's filter for exactly the queries that parse.
     if (parsed != null &&
-        parsed.verseEnd == null &&
+        !parsed.hasExplicitVerse &&
         testament.matchesBookIndex(parsed.bookMeta.index)) {
       final chapterVerses = await _BibleDataset.getChapterVerses(
         parsed.book,

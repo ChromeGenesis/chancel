@@ -326,27 +326,29 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true):
             _openAddCueModal,
-        const SingleActivator(LogicalKeyboardKey.pageDown): () =>
-            _service.advanceCue(),
-        const SingleActivator(LogicalKeyboardKey.pageUp): () =>
-            _service.previousCue(),
+        const SingleActivator(LogicalKeyboardKey.pageDown): () {
+          if (!_isTypingInField) _service.advanceCue();
+        },
+        const SingleActivator(LogicalKeyboardKey.pageUp): () {
+          if (!_isTypingInField) _service.previousCue();
+        },
         const SingleActivator(LogicalKeyboardKey.enter): () {
-          if (selectedCue != null) {
+          if (selectedCue != null && !_isTypingInField) {
             _service.fireCue(selectedCue);
           }
         },
         const SingleActivator(LogicalKeyboardKey.numpadEnter): () {
-          if (selectedCue != null) {
+          if (selectedCue != null && !_isTypingInField) {
             _service.fireCue(selectedCue);
           }
         },
         const SingleActivator(LogicalKeyboardKey.space): () {
-          if (selectedCue != null) {
+          if (selectedCue != null && !_isTypingInField) {
             _service.fireCue(selectedCue);
           }
         },
         const SingleActivator(LogicalKeyboardKey.space, control: true): () {
-          if (selectedCue != null) {
+          if (selectedCue != null && !_isTypingInField) {
             _service.fireCue(selectedCue);
           }
         },

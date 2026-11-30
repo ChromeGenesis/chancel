@@ -140,8 +140,13 @@ class ExtensionService extends ChangeNotifier {
     });
     try {
       await tmp.writeAsString(payload, flush: true);
-      if (target.existsSync()) await target.delete();
-      await tmp.rename(target.path);
+      try {
+        await tmp.rename(target.path);
+      } catch (_) {
+        // Windows cannot rename over an existing file.
+        if (target.existsSync()) await target.delete();
+        await tmp.rename(target.path);
+      }
     } catch (e) {
       Logger.error('ExtensionService._persist failed: $e');
       _setError('Could not save extension state: $e');
@@ -207,12 +212,19 @@ class ExtensionService extends ChangeNotifier {
             ? DateTime.now()
             : _installed[existing].installedAt,
         enabled: existing == -1 ? true : _installed[existing].enabled,
-        priority: existing == -1 ? _installed.length : _installed[existing].priority,
+        priority: existing == -1 ? 0 : _installed[existing].priority,
       );
       if (existing == -1) {
         _installed.add(next);
       } else {
         _installed[existing] = next;
+      }
+      // Reassign contiguous priorities from the canonical order so uninstall
+      // and reinstall cannot leave duplicate ranks.
+      final ordered = installed;
+      for (var i = 0; i < ordered.length; i++) {
+        final idx = _installed.indexWhere((e) => e.id == ordered[i].id);
+        _installed[idx] = ordered[i].copyWith(priority: i);
       }
       await _persist();
       _setError(null);
@@ -247,10 +259,16 @@ class ExtensionService extends ChangeNotifier {
       final matches = _registryEntries.values
           .expand((entries) => entries)
           .where((e) => e.url == url)
-          .map((e) => e.sha256)
-          .toList();
-      final expected = matches.isEmpty ? null : matches.first;
-      return await installBytes(bytes, expectedSha256: expected);
+          .map((e) => e.sha256.trim().toLowerCase())
+          .where((sha) => sha.isNotEmpty)
+          .toSet();
+      if (matches.length > 1) {
+        return 'Registries disagree on this package checksum';
+      }
+      return await installBytes(
+        bytes,
+        expectedSha256: matches.isEmpty ? null : matches.first,
+      );
     } catch (e) {
       return 'Could not download extension: $e';
     }
@@ -332,6 +350,7 @@ class ExtensionService extends ChangeNotifier {
       _setError(null);
       return null;
     } catch (e) {
+      _setError('Could not read registry: $e');
       return 'Could not read registry: $e';
     }
   }
@@ -457,11 +476,12 @@ class ExtensionService extends ChangeNotifier {
     int? verseStart,
     int? verseEnd,
   }) async {
-    final owner = _translationOwners[_resolveTranslationCode(code)];
+    final resolved = _resolveTranslationCode(code);
+    final owner = _translationOwners[resolved];
     if (owner == null) return const [];
     var verses = await ExtensionCache.instance.versesOf(
       owner,
-      code,
+      resolved,
       book: book,
       chapter: chapter,
     );
@@ -484,6 +504,12 @@ class ExtensionService extends ChangeNotifier {
       for (final summary
           in await ExtensionCache.instance.translationSummaries([extension])) {
         final id = summary.id.toUpperCase();
+        // Never let an extension hijack a built-in translation code.
+        if (BibleEngine.offlineTranslations.contains(id) ||
+            BibleEngine.translationNames.containsKey(id) ||
+            BibleEngine.offlineTranslations.contains(summary.name.toUpperCase())) {
+          continue;
+        }
         // putIfAbsent keeps the highest-priority provider (first in the list).
         _translationOwners.putIfAbsent(id, () => extension);
         _translationLabels.putIfAbsent(id, () => summary.name);

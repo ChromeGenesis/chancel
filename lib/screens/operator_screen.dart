@@ -19,6 +19,7 @@ import '../services/single_instance_guard.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
+import '../widgets/glass/glass_select.dart';
 import '../widgets/glass/glass_snackbar.dart';
 import '../widgets/keyboard_shortcut_guide.dart';
 import '../widgets/sanctuary_background.dart';
@@ -765,6 +766,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
         _micLevel.value = 0.0;
         _currentInterim.value = '';
       }
+      _speechController.cancel();
       await _liveService?.stop();
     } else {
       if (_settings.deepgramApiKey.trim().isEmpty) {
@@ -793,7 +795,9 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       _liveService = DeepgramLiveService(
         apiKey: _settings.deepgramApiKey,
         onTranscript: (item) {
-          if (!mounted) return;
+          // Deepgram can flush a buffered utterance during stop(); never let
+          // it create a citation after the mic pill has been turned off.
+          if (!mounted || !_isListening) return;
           setState(() {
             _transcriptHistory.add(item);
             if (_transcriptHistory.length > 80) _transcriptHistory.removeAt(0);
@@ -960,6 +964,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (route != null && !route.isCurrent) {
       return false;
     }
+    // A GlassSelect dropdown owns the arrow keys while it is open.
+    if (GlassSelect.isAnyDropdownOpen) return false;
 
     // ↑/↓ drive the scripture translation list on the scriptures workspace.
     // This runs BEFORE the isInputFocused bail-out below: that tab parks

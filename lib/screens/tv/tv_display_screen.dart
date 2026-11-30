@@ -154,9 +154,15 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
       await current.setWindowMethodHandler((call) async {
         switch (call.method) {
           case 'sync_display_state':
-            final jsonMap =
+            final envelope =
                 json.decode(call.arguments.toString()) as Map<String, dynamic>;
-            final newState = DisplayState.fromJson(jsonMap);
+            final generation = envelope['generation'] as int? ?? -1;
+            // A slow push must never overwrite a newer polled state.
+            if (generation < _ipc.lastKnownGeneration) break;
+            _ipc.lastKnownGeneration = generation;
+            final stateMap = envelope['state'] as Map<String, dynamic>?;
+            if (stateMap == null) break;
+            final newState = DisplayState.fromJson(stateMap);
             // Listener (_onStateChange) rebuilds via updateFromBroadcast's
             // notifyListeners — no second setState needed.
             _displaySync.updateFromBroadcast(newState);

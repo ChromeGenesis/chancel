@@ -26,6 +26,10 @@ class ExtensionCache {
   final Map<String, Database> _connections = {};
   final Map<String, String> _syncedKeys = {};
   final Map<String, Future<void>> _syncing = {};
+  final Map<
+    String,
+    List<({int book, int chapter, int verse, String text})>
+  > _versesCache = {};
 
   Future<File> _fileFor(String id) async {
     final dir = await AppStorage.getExtensionsDirectory();
@@ -35,9 +39,18 @@ class ExtensionCache {
   }
 
   Future<void> remove(String id) async {
+    // Wait for any in-flight rebuild so it cannot recreate the file after it
+    // has been deleted below.
+    final pending = _syncing[id];
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+    }
     _connections.remove(id)?.close();
     _syncedKeys.remove(id);
     _syncing.remove(id);
+    _versesCache.removeWhere((key, _) => key.startsWith('$id:'));
     final file = await _fileFor(id);
     try {
       if (file.existsSync()) await file.delete();
@@ -60,7 +73,7 @@ class ExtensionCache {
     try {
       probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
       final rows = probe.select(
-        "SELECT v FROM meta WHERE k IN ('version','checksum');",
+        "SELECT k, v FROM meta WHERE k IN ('version','checksum');",
       );
       final meta = {for (final r in rows) r['k'] as String: r['v'] as String};
       return meta['version'] == extension.source.version &&
@@ -127,7 +140,7 @@ class ExtensionCache {
       if (file.existsSync()) {
         probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
         final rows = probe.select(
-          "SELECT v FROM meta WHERE k IN ('version','checksum');",
+          "SELECT k, v FROM meta WHERE k IN ('version','checksum');",
         );
         final meta = {for (final r in rows) r['k'] as String: r['v'] as String};
         if (meta['version'] == extension.source.version &&
@@ -426,23 +439,35 @@ class ExtensionCache {
   ) async {
     final wantedTitle = normalize(title);
     final wantedArtist = normalize(artist);
+    String? blankFallback;
     for (final extension in extensions) {
       if (!extension.manifest.provides(ExtensionCapability.lyricsProvider)) {
         continue;
       }
       try {
         await ensureSynced(extension);
-        final rows = (await _connection(extension.id)).select(
+        final db = await _connection(extension.id);
+        final exact = db.select(
           'SELECT text FROM lyrics WHERE title_norm = ? '
-          'AND (artist_norm = ? OR artist_norm = \'\') LIMIT 1;',
+          'AND artist_norm = ? LIMIT 1;',
           [wantedTitle, wantedArtist],
         );
-        if (rows.isNotEmpty) return rows.first['text'] as String;
+        if (exact.isNotEmpty) return exact.first['text'] as String;
+        if (blankFallback == null) {
+          final generic = db.select(
+            'SELECT text FROM lyrics WHERE title_norm = ? '
+            'AND artist_norm = \'\' LIMIT 1;',
+            [wantedTitle],
+          );
+          if (generic.isNotEmpty) {
+            blankFallback = generic.first['text'] as String;
+          }
+        }
       } catch (e) {
         Logger.error('Extension lyrics read failed for ${extension.id}: $e');
       }
     }
-    return null;
+    return blankFallback;
   }
 
   /// Metadata only — never loads the verses of every translation into memory.
@@ -487,30 +512,40 @@ class ExtensionCache {
     int? chapter,
   }) async {
     final result = <({int book, int chapter, int verse, String text})>[];
+    final key = '${extension.id}:$translationId';
     try {
       if (!await isSynced(extension)) return result;
-      final rows = (await _connection(extension.id)).select(
-        'SELECT verses_json FROM translations WHERE id = ? LIMIT 1;',
-        [translationId],
-      );
-      if (rows.isEmpty) return result;
-      for (final value
-          in jsonDecode(rows.first['verses_json'] as String) as List<dynamic>) {
-        if (value is! Map) continue;
-        final vBook = int.tryParse(value['book']?.toString() ?? '');
-        final vChapter = int.tryParse(value['chapter']?.toString() ?? '');
-        final vVerse = int.tryParse(value['verse']?.toString() ?? '');
-        if (vBook == null || vChapter == null || vVerse == null) continue;
-        if (book != null && vBook != book) continue;
-        if (chapter != null && vChapter != chapter) continue;
-        result.add(
-          (
-            book: vBook,
-            chapter: vChapter,
-            verse: vVerse,
-            text: value['text']?.toString() ?? '',
-          ),
+      var all = _versesCache[key];
+      if (all == null) {
+        final rows = (await _connection(extension.id)).select(
+          'SELECT verses_json FROM translations WHERE id = ? LIMIT 1;',
+          [translationId],
         );
+        if (rows.isEmpty) return result;
+        all = [];
+        for (final value
+            in jsonDecode(rows.first['verses_json'] as String)
+                as List<dynamic>) {
+          if (value is! Map) continue;
+          final vBook = int.tryParse(value['book']?.toString() ?? '');
+          final vChapter = int.tryParse(value['chapter']?.toString() ?? '');
+          final vVerse = int.tryParse(value['verse']?.toString() ?? '');
+          if (vBook == null || vChapter == null || vVerse == null) continue;
+          all.add(
+            (
+              book: vBook,
+              chapter: vChapter,
+              verse: vVerse,
+              text: value['text']?.toString() ?? '',
+            ),
+          );
+        }
+        _versesCache[key] = all;
+      }
+      for (final v in all) {
+        if (book != null && v.book != book) continue;
+        if (chapter != null && v.chapter != chapter) continue;
+        result.add(v);
       }
     } catch (e) {
       Logger.error('Extension verse read failed: $e');

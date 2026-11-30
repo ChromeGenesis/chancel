@@ -295,7 +295,13 @@ const List<BibleBookMeta> kBibleBooks = [
   ),
   BibleBookMeta(
     name: 'Zechariah',
-    aliases: ['zech', 'zechariah', 'zec'],
+    aliases: [
+      'zech',
+      'zechariah',
+      'zec',
+      'zachariah',
+      'zacharias',
+    ],
     chapters: 14,
     abbrev: 'zc',
     index: 37,

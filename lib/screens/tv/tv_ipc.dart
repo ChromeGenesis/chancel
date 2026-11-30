@@ -79,10 +79,10 @@ class TvIpcClient {
       // actually changed. Idle seconds now cost an int IPC, not a full
       // DisplayState serialization.
       final generation = await sendToMainWindow<int>('get_display_generation');
-      if (generation != null) {
-        if (generation == lastKnownGeneration) return;
-        lastKnownGeneration = generation;
-      }
+      // Do not mark the generation as seen until the full state has actually
+      // been applied. A transient IPC failure must leave the door open for the
+      // next poll to fetch it.
+      if (generation != null && generation == lastKnownGeneration) return;
       final responseJson = await sendToMainWindow<String>('get_display_state');
       if (responseJson != null && responseJson.isNotEmpty) {
         final response = json.decode(responseJson) as Map<String, dynamic>;

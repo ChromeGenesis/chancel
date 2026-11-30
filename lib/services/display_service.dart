@@ -238,6 +238,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     _selectedDisplay = display;
     _customCoordinates = null;
     notifyListeners();
+    unawaited(repositionProjector());
   }
 
   void setCustomCoordinates(Rect bounds) {
@@ -274,9 +275,12 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     try {
       final others = await otherWindows();
       if (others.isNotEmpty) {
-        final isVisible = await others.first.isVisible();
-        _isProjectorOpen = isVisible;
-        return isVisible;
+        for (final wc in others) {
+          if (await wc.isVisible()) {
+            _isProjectorOpen = true;
+            return true;
+          }
+        }
       }
     } catch (_) {}
     _isProjectorOpen = false;
@@ -426,16 +430,37 @@ class DisplayService extends ChangeNotifier with ScreenListener {
             await wc.setFullScreen(true);
           }
         }
+      } else {
+        // Internal/custom target: never leave the projector window fullscreen
+        // over the operator console.
+        await wc.setFullScreen(false);
       }
     } catch (_) {}
   }
 
-
+  /// Re-positions an already-open projector after the target display or custom
+  /// bounds change, without hiding it mid-service.
+  Future<void> repositionProjector() async {
+    if (!_isProjectorOpen) return;
+    try {
+      for (final wc in await otherWindows()) {
+        if (await wc.isVisible()) {
+          await _positionSubWindow(wc);
+          await wc.show();
+        }
+      }
+    } catch (e) {
+      Logger.error('DisplayService: could not reposition projector: $e');
+    }
+  }
 
   Future<void> closeProjector() async {
     if (!_isProjectorOpen) return;
     try {
       for (final wc in await otherWindows()) {
+        try {
+          await wc.invokeMethod('video_stop');
+        } catch (_) {}
         await wc.hide();
       }
       invalidateOtherWindowsCache(); // window visibility changed

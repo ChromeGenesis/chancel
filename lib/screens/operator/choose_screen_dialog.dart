@@ -302,7 +302,11 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
               onPressed: canProject
                   ? () async {
                       Navigator.of(context).pop();
-                      await _displayService.toggleProjector(context: context);
+                      if (_displayService.isProjectorActive) {
+                        await _displayService.repositionProjector();
+                      } else {
+                        await _displayService.toggleProjector(context: context);
+                      }
                     }
                   : null,
             );

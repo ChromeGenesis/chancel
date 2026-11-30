@@ -288,7 +288,9 @@ class ServiceOrderService extends ChangeNotifier {
 
   Future<void> deletePlan(String planId) async {
     if (_plans.length <= 1) {
-      // Keep at least one plan
+      // Keep at least one plan, but remove the replaced one first so it does
+      // not reappear after a restart.
+      AppDatabase.instance.deletePlan(planId);
       final fresh = DatabaseSeeder.buildDefaultServicePlans().first;
       _plans = [fresh];
       _activePlanId = fresh.id;

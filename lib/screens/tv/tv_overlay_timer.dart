@@ -82,7 +82,8 @@ class TvOverlayTimer extends StatelessWidget {
 
   Widget _buildFrame(BuildContext context, int remaining) {
     final isFinished = remaining <= 0;
-    final isOvertime = isFinished && timer.countUpWhenFinished;
+    final isOvertime =
+        remaining < 0 && timer.countUpWhenFinished;
     final displaySec = isFinished ? remaining.abs() : remaining;
 
     return LayoutBuilder(

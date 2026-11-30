@@ -434,11 +434,12 @@ class SongEngine {
   /// bundled DB is the library's content SSOT once it's loaded.
   void _rebuildIndex([List<SongItem> extra = const []]) {
     _songMap.clear();
-    for (final s in _customSongs) {
-      _songMap[s.id] = s;
-    }
-    for (final s in extra) {
-      _songMap[s.id] = s;
+    // Custom rows come first and win on id collisions: the v57 catalog has
+    // metadata-only twins of older custom songs, and those must not shadow
+    // the operator's real lyrics.
+    final seen = <String>{};
+    for (final s in [..._customSongs, ...extra]) {
+      if (seen.add(s.id)) _songMap[s.id] = s;
     }
     _songs = _songMap.values.toList();
   }
@@ -488,9 +489,71 @@ class SongEngine {
     });
   }
 
+  static List<Map<dynamic, dynamic>> _readPreservedRows(
+    Database db,
+    String sql,
+  ) {
+    try {
+      return db.select(sql).map((r) => Map<dynamic, dynamic>.from(r)).toList();
+    } catch (e) {
+      Logger.warning('Could not preserve rows before DB reset: $e');
+      return const [];
+    }
+  }
+
+  void _replayPreservedRows(
+    String table,
+    List<String> columns,
+    List<Map<dynamic, dynamic>> rows,
+  ) {
+    if (rows.isEmpty) return;
+    final placeholders = List.filled(columns.length, '?').join(', ');
+    final stmt = _db!.prepare(
+      'INSERT OR REPLACE INTO $table (${columns.join(', ')}) VALUES ($placeholders);',
+    );
+    try {
+      _db!.execute('BEGIN TRANSACTION;');
+      for (final row in rows) {
+        stmt.execute([for (final column in columns) row[column]]);
+      }
+      _db!.execute('COMMIT;');
+    } catch (e) {
+      _db!.execute('ROLLBACK;');
+      Logger.error('Could not restore preserved rows into $table: $e');
+    } finally {
+      stmt.close();
+    }
+  }
+
   Future<bool> _doResetDatabaseFromAsset() async {
     final dbPath = _dbPath;
     if (dbPath == null) return false;
+
+    // Custom songs and usage history exist only in the local DB. Keep them
+    // before the corrupted file is deleted, then replay them into the fresh
+    // copy — otherwise a heal silently wipes the operator's library.
+    List<Map<dynamic, dynamic>> customRows = const [];
+    List<Map<dynamic, dynamic>> usageRows = const [];
+    if (File(dbPath).existsSync()) {
+      Database? oldDb;
+      try {
+        oldDb = sqlite3.open(dbPath, mode: OpenMode.readOnly);
+        customRows = _readPreservedRows(
+          oldDb,
+          'SELECT id, title, artist, musical_key, ccli, category, '
+          'sections_json, created_at, updated_at FROM custom_songs;',
+        );
+        usageRows = _readPreservedRows(
+          oldDb,
+          'SELECT song_id, use_count, last_used_at FROM song_usage;',
+        );
+      } catch (e) {
+        Logger.warning('Could not open DB for preservation before heal: $e');
+      } finally {
+        oldDb?.close();
+      }
+    }
+
     SongSearchWorker.closeDatabase();
     // The rows are about to be replaced wholesale, so any decoded copies of
     // them must go too.
@@ -536,9 +599,21 @@ class SongEngine {
       _db!.execute(
         "INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');",
       );
-      // Restore in-memory state from the repaired DB (the bundled asset's
-      // custom_songs rows). Bundled-row decode on the UI isolate is fine
-      // here: this runs once per heal, a rare path.
+      _replayPreservedRows(
+        'custom_songs',
+        const [
+          'id', 'title', 'artist', 'musical_key', 'ccli', 'category',
+          'sections_json', 'created_at', 'updated_at',
+        ],
+        customRows,
+      );
+      _replayPreservedRows(
+        'song_usage',
+        const ['song_id', 'use_count', 'last_used_at'],
+        usageRows,
+      );
+      // Restore in-memory state from the repaired DB. Bundled-row decode on
+      // the UI isolate is fine here: this runs once per heal, a rare path.
       _customSongs = _queryCustomSongs(_db!);
       _bundledSongsForRebuild = _queryBundledSongsOnConnection();
       _rebuildIndex([..._bundledSongsForRebuild, ..._extensionLibrary]);
@@ -670,52 +745,19 @@ class SongEngine {
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
 
-        final customRows = preservedCustomSongs;
-        if (customRows != null && customRows.isNotEmpty) {
-          final stmt = _db!.prepare('''
-            INSERT OR REPLACE INTO custom_songs (
-              id, title, artist, musical_key, ccli, category,
-              sections_json, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-          ''');
-          try {
-            _db!.execute('BEGIN TRANSACTION;');
-            for (final row in customRows) {
-              stmt.execute([
-                row['id'], row['title'], row['artist'], row['musical_key'],
-                row['ccli'], row['category'], row['sections_json'],
-                row['created_at'], row['updated_at'],
-              ]);
-            }
-            _db!.execute('COMMIT;');
-          } catch (e) {
-            _db!.execute('ROLLBACK;');
-            Logger.error('Could not restore custom songs after DB copy: $e');
-          } finally {
-            stmt.close();
-          }
-        }
-        final usageRows = preservedUsage;
-        if (usageRows != null && usageRows.isNotEmpty) {
-          final stmt = _db!.prepare('''
-            INSERT OR REPLACE INTO song_usage (song_id, use_count, last_used_at)
-            VALUES (?, ?, ?);
-          ''');
-          try {
-            _db!.execute('BEGIN TRANSACTION;');
-            for (final row in usageRows) {
-              stmt.execute([
-                row['song_id'], row['use_count'], row['last_used_at'],
-              ]);
-            }
-            _db!.execute('COMMIT;');
-          } catch (e) {
-            _db!.execute('ROLLBACK;');
-            Logger.error('Could not restore usage history after DB copy: $e');
-          } finally {
-            stmt.close();
-          }
-        }
+        _replayPreservedRows(
+          'custom_songs',
+          const [
+            'id', 'title', 'artist', 'musical_key', 'ccli', 'category',
+            'sections_json', 'created_at', 'updated_at',
+          ],
+          preservedCustomSongs ?? const [],
+        );
+        _replayPreservedRows(
+          'song_usage',
+          const ['song_id', 'use_count', 'last_used_at'],
+          preservedUsage ?? const [],
+        );
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {
@@ -732,6 +774,28 @@ class SongEngine {
           _db?.close();
         } catch (_) {}
         _db = null;
+
+        // Try to salvage custom songs and usage even from a partially corrupt
+        // file before it is deleted below.
+        List<Map<dynamic, dynamic>> healCustom = const [];
+        List<Map<dynamic, dynamic>> healUsage = const [];
+        Database? salvage;
+        try {
+          salvage = sqlite3.open(dbFile.path, mode: OpenMode.readOnly);
+          healCustom = _readPreservedRows(
+            salvage,
+            'SELECT id, title, artist, musical_key, ccli, category, '
+            'sections_json, created_at, updated_at FROM custom_songs;',
+          );
+          healUsage = _readPreservedRows(
+            salvage,
+            'SELECT song_id, use_count, last_used_at FROM song_usage;',
+          );
+        } catch (_) {
+        } finally {
+          salvage?.close();
+        }
+
         // Sidecars must go too: a stale -wal/-shm left beside a fresh DB
         // copy can fail WAL recovery on next open and re-corrupt it.
         for (final suffix in ['', '-wal', '-shm', '.stamp']) {
@@ -749,6 +813,20 @@ class SongEngine {
         }
         await dbFile.writeAsBytes(assetBytes, flush: true);
         _db = _openSongsDatabase(dbFile.path);
+        ensureSearchColumns(_db!);
+        _replayPreservedRows(
+          'custom_songs',
+          const [
+            'id', 'title', 'artist', 'musical_key', 'ccli', 'category',
+            'sections_json', 'created_at', 'updated_at',
+          ],
+          healCustom,
+        );
+        _replayPreservedRows(
+          'song_usage',
+          const ['song_id', 'use_count', 'last_used_at'],
+          healUsage,
+        );
         writeStamp();
         libraryNotice.value =
             'Song library was repaired from the bundled copy.';
@@ -769,7 +847,7 @@ class SongEngine {
     try {
       return _decodeBundledSongs(
         db.select(
-          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs',
         ),
       );
     } finally {
@@ -783,7 +861,7 @@ class SongEngine {
     try {
       return _decodeBundledSongs(
         _db!.select(
-          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs LIMIT 500',
+          'SELECT id, title, artist, key, ccli, category, sections_json FROM songs',
           [],
         ),
       );
@@ -831,6 +909,7 @@ class SongEngine {
         return _mergeExtensionResults(
           workerResults,
           clean,
+          filter: filter,
           artistKeys: artistKeys,
           languageKeys: languageKeys,
         );
@@ -844,6 +923,7 @@ class SongEngine {
         languageKeys: languageKeys,
       ),
       clean,
+      filter: filter,
       artistKeys: artistKeys,
       languageKeys: languageKeys,
     );
@@ -854,9 +934,11 @@ class SongEngine {
   Future<List<SongItem>> _mergeExtensionResults(
     List<SongItem> base,
     String query, {
+    required String filter,
     required Set<String> artistKeys,
     required Set<String> languageKeys,
   }) async {
+    if (filter == 'custom') return base;
     final extensionResults = await ExtensionService.instance.searchSongs(query);
     if (extensionResults.isEmpty) return base;
     final ranked = SongSearchRanker.rankSongs(
@@ -1067,10 +1149,8 @@ class SongEngine {
     return const [];
   }
 
-  bool isCustomSong(String songId) {
-    return _customSongs.any((s) => s.id == songId) ||
-        songId.startsWith('song-custom-');
-  }
+  bool isCustomSong(String songId) =>
+      _customSongs.any((s) => s.id == songId);
 
   /// Records one live usage of [songId]. The worker isolate owns persistence
   /// (single writer to song_usage); this only mirrors the count into the

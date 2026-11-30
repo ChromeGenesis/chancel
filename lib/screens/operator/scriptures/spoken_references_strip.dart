@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/models.dart';
+import '../../../services/bible_engine.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
@@ -58,15 +58,21 @@ class SpokenReferencesStrip extends StatelessWidget {
                       message: '${item.reference}\n"${item.text}"',
                       waitDuration: const Duration(milliseconds: 500),
                       child: GestureDetector(
-                        onTap: () => onSelectVerse(
-                          VerseItem(
-                            reference: item.reference,
-                            book: item.reference.split(' ').first,
-                            chapter: 1,
-                            verse: 1,
-                            text: item.text,
-                          ),
-                        ),
+                        onTap: () {
+                          final parsed = BibleEngine.parseReferenceString(
+                            item.reference,
+                          );
+                          onSelectVerse(
+                            VerseItem(
+                              reference: item.reference,
+                              book: parsed?.book ??
+                                  item.reference.split(' ').first,
+                              chapter: parsed?.chapter ?? 1,
+                              verse: parsed?.verseStart ?? 1,
+                              text: item.text,
+                            ),
+                          );
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,

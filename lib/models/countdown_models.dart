@@ -432,6 +432,7 @@ class OverlayTimer implements LiveCountdown {
     remainingSeconds: item.remainingSeconds,
     isRunning: item.isRunning,
     targetEpochMs: item.targetEpochMs,
+    countUpWhenFinished: item.countUpWhenFinished,
   );
 
   OverlayTimer copyWith({

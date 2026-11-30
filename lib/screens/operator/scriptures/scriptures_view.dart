@@ -471,6 +471,9 @@ class ScripturesViewState extends State<ScripturesView> {
       _isSearchMode = false;
       _searchResults = [];
       _isSearching = false;
+      // A live push parks the view in a chapter; the abandoned search must
+      // stop being a Ctrl+Z target.
+      _searchSnapshot = null;
       _pendingScrollRef = liveRef;
       _searchController.text = liveRef;
       _searchController.selection = TextSelection(
@@ -544,6 +547,11 @@ class ScripturesViewState extends State<ScripturesView> {
   void _onSearchChanged(String query, {bool userInitiated = true}) {
     if (userInitiated) {
       _chapterContextResolved = false;
+      // Enter during the debounce window must not act on the previous query's
+      // results.
+      if (_searchResults.isNotEmpty && mounted) {
+        setState(() => _searchResults = []);
+      }
       // A real edit means the operator has moved on from the search they
       // abandoned, so that search is no longer an undo target. This is also
       // what keeps Ctrl+Z working as text undo while they type: the operator

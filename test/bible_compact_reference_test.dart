@@ -61,6 +61,14 @@ void main() {
       expect(ref('obadiah 99'), isNull);
     });
 
+    test('nonexistent verses stay unresolved', () {
+      expect(ref('Psalms 23:19'), isNull);
+      expect(ref('John 3:0'), isNull);
+      expect(ref('obadiah 1:999'), isNull);
+      expect(ref('Genesis 1:0-2'), isNull);
+      expect(ref('jn3162'), isNull);
+    });
+
     test('alias collisions resolve to the book the abbreviation names', () {
       // 'jn' is claimed by John's aliases and — before the fix — by Jonah's
       // abbrev, which findBook reaches first because it walks the canon in

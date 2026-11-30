@@ -215,7 +215,17 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                             IconButton(
                               icon: const Icon(Icons.refresh, size: 16),
                               tooltip: 'Refresh',
-                              onPressed: () => _service.refreshRegistry(url),
+                              onPressed: () async {
+                                final error =
+                                    await _service.refreshRegistry(url);
+                                if (!context.mounted || error == null) return;
+                                GlassSnackbar.show(
+                                  context,
+                                  type: SnackType.error,
+                                  title: 'Registry refresh failed',
+                                  message: error,
+                                );
+                              },
                             ),
                             IconButton(
                               icon: const Icon(Icons.close, size: 16),

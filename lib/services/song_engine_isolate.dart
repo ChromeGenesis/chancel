@@ -482,10 +482,12 @@ class SongSearchWorker {
           if (customSongs.isEmpty) {
             try {
               final customRows = db!.select(
-                'SELECT id, title, artist, key, ccli, category, sections_json FROM custom_songs;',
+                'SELECT id, title, artist, musical_key AS key, ccli, category, sections_json FROM custom_songs;',
               );
               customSongs = customRows
-                  .map((r) => SongItem.fromDbRow(r))
+                  .map(
+                    (r) => SongItem.fromDbRow(r, keyColumn: 'key'),
+                  )
                   .toList();
             } catch (_) {}
           }
