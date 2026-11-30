@@ -169,11 +169,21 @@ class BibleSpeechParser {
   static BibleBookMeta? findBook(String? nameOrAlias) {
     if (nameOrAlias == null || nameOrAlias.trim().isEmpty) return null;
     final clean = nameOrAlias.trim().toLowerCase();
+    final prefixMatches = <BibleBookMeta>{};
     for (final book in kBibleBooks) {
-      if (book.name.toLowerCase() == clean) return book;
-      if (book.abbrev.toLowerCase() == clean) return book;
-      if (book.aliases.any((a) => a.toLowerCase() == clean)) return book;
+      final names = [book.name, book.abbrev, ...book.aliases]
+          .map((n) => n.toLowerCase())
+          .toList();
+      if (names.contains(clean)) return book;
+      // A half-typed name ("psal" while reaching for "psalm") is still the
+      // book when exactly one book matches the prefix. Ambiguous prefixes
+      // ("jo") stay unresolved rather than guessing.
+      if (clean.length >= 2 &&
+          names.any((n) => n.startsWith(clean))) {
+        prefixMatches.add(book);
+      }
     }
+    if (prefixMatches.length == 1) return prefixMatches.first;
     return null;
   }
 

@@ -43,6 +43,12 @@ void main() {
       expect(ref('Genesis 1'), 'Genesis 1:1');
     });
 
+    test('a half-typed unique book name still resolves', () {
+      expect(ref('PSA 90:1'), 'Psalms 90:1');
+      expect(ref('PSAL 90:1'), 'Psalms 90:1');
+      expect(ref('psalm 23'), 'Psalms 23:1');
+    });
+
     test('prose and keywords are still not references', () {
       expect(ref('grace and mercy'), isNull);
       expect(ref('love 316'), isNull);
