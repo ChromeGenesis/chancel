@@ -14,12 +14,12 @@ enum _MediaLibraryTab { photos, videos }
 
 class MediaLibraryView extends StatefulWidget {
   final VoidCallback onRefresh;
-  final FocusNode? searchFocusNode;
+  final ValueChanged<FocusNode?>? onActiveSearchFocusChanged;
 
   const MediaLibraryView({
     super.key,
     required this.onRefresh,
-    this.searchFocusNode,
+    this.onActiveSearchFocusChanged,
   });
 
   @override
@@ -28,6 +28,30 @@ class MediaLibraryView extends StatefulWidget {
 
 class _MediaLibraryViewState extends State<MediaLibraryView> {
   _MediaLibraryTab _activeTab = _MediaLibraryTab.photos;
+  final FocusNode _photosFocus = FocusNode();
+  final FocusNode _videosFocus = FocusNode();
+
+  FocusNode get _activeFocus =>
+      _activeTab == _MediaLibraryTab.photos ? _photosFocus : _videosFocus;
+
+  void _selectTab(_MediaLibraryTab tab) {
+    if (_activeTab == tab) return;
+    setState(() => _activeTab = tab);
+    widget.onActiveSearchFocusChanged?.call(_activeFocus);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onActiveSearchFocusChanged?.call(_activeFocus);
+  }
+
+  @override
+  void dispose() {
+    _photosFocus.dispose();
+    _videosFocus.dispose();
+    super.dispose();
+  }
 
   /// Multi-select photo import, in place.
   ///
@@ -143,7 +167,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
                       label: 'Photos',
                       isActive: _activeTab == _MediaLibraryTab.photos,
                       onTap: () => setState(
-                        () => _activeTab = _MediaLibraryTab.photos,
+                        () => _selectTab(_MediaLibraryTab.photos),
                       ),
                     ),
                     MediaTabButton(
@@ -151,7 +175,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
                       label: 'Videos',
                       isActive: _activeTab == _MediaLibraryTab.videos,
                       onTap: () => setState(
-                        () => _activeTab = _MediaLibraryTab.videos,
+                        () => _selectTab(_MediaLibraryTab.videos),
                       ),
                     ),
                   ],
@@ -212,12 +236,8 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
                   child: IndexedStack(
                     index: _activeTab.index,
                     children: [
-                      MediaPhotosGrid(
-                        searchFocusNode: widget.searchFocusNode,
-                      ),
-                      MediaVideosGrid(
-                        searchFocusNode: widget.searchFocusNode,
-                      ),
+                      MediaPhotosGrid(searchFocusNode: _photosFocus),
+                      MediaVideosGrid(searchFocusNode: _videosFocus),
                     ],
                   ),
                 ),

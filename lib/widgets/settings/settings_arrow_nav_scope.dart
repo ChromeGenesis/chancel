@@ -244,6 +244,8 @@ class _SettingsArrowNavScopeState extends State<SettingsArrowNavScope> {
   }
 
   bool _handleKey(KeyEvent event) {
+    // Nested dialogs/sheets own the keyboard while they are on screen.
+    if (ModalRoute.of(context)?.isCurrent != true) return false;
     // Escape inside a focused text field drops text-field focus back onto
     // the row scope. Without this, clicking into the Deepgram API key field
     // trapped keyboard users — arrows went to the caret and no key could

@@ -54,7 +54,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   final FocusNode _scripturesSearchFocusNode = FocusNode();
   final FocusNode _songsSearchFocusNode = FocusNode();
   final FocusNode _serviceDeckSearchFocusNode = FocusNode();
-  final FocusNode _mediaSearchFocusNode = FocusNode();
+  FocusNode? _mediaActiveSearchFocusNode;
 
   OperatorWorkspace _activeTab = OperatorWorkspace.scriptures;
 
@@ -396,7 +396,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _scripturesSearchFocusNode.dispose();
     _songsSearchFocusNode.dispose();
     _serviceDeckSearchFocusNode.dispose();
-    _mediaSearchFocusNode.dispose();
+
     _micLevel.dispose();
     _currentInterim.dispose();
     super.dispose();
@@ -1000,7 +1000,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
         _scripturesSearchFocusNode.hasFocus ||
         _songsSearchFocusNode.hasFocus ||
         _serviceDeckSearchFocusNode.hasFocus ||
-        _mediaSearchFocusNode.hasFocus;
+        (_mediaActiveSearchFocusNode?.hasFocus ?? false);
 
     if (isInputFocused) {
       // While typing in the song search box, up/down walks the result tiles
@@ -1042,7 +1042,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           _serviceDeckSearchFocusNode.requestFocus();
           break;
         case OperatorWorkspace.media:
-          _mediaSearchFocusNode.requestFocus();
+          _mediaActiveSearchFocusNode?.requestFocus();
           break;
         case OperatorWorkspace.orderOfService:
           break;
@@ -1355,7 +1355,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           _serviceDeckSearchFocusNode.requestFocus();
           break;
         case OperatorWorkspace.media:
-          _mediaSearchFocusNode.requestFocus();
+          _mediaActiveSearchFocusNode?.requestFocus();
           break;
         case OperatorWorkspace.orderOfService:
           break;
@@ -1426,7 +1426,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
         ),
         MediaLibraryView(
           onRefresh: () => setState(() {}),
-          searchFocusNode: _mediaSearchFocusNode,
+          onActiveSearchFocusChanged: (node) =>
+              _mediaActiveSearchFocusNode = node,
         ),
         OrderOfServiceView(
           onRefresh: () => setState(() {}),
