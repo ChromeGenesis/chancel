@@ -1,35 +1,67 @@
 # Rhema Live Desktop (Flutter)
 
-A high-performance Flutter desktop church presentation and sanctuary projection system with AI speech-to-text live citation detection, scripture lookup, worship lyrics presenter, and dual-window HDMI TV projection.
+Church presentation and sanctuary projection software: scripture lookup,
+worship lyrics, media decks, service order, AI speech-to-scripture detection,
+and dual-window projector output.
 
 ## Features
-- **Operator Console**: Real-time control dashboard for scriptures, worship songs, lower thirds, and media.
-- **TV/Projector Display**: Secondary fullscreen window for sanctuary projector / HDMI displays.
-- **AI Live Scripture Detection**: Real-time microphone listening via Deepgram WebSocket API with Bible citation detection.
-- **Offline Bible Search**: Fast offline Scripture engine with KJV translation database.
-- **Dual Display Multi-Window Support**: Direct control of secondary window via `desktop_multi_window` and `window_manager`.
-- **Extensions**: Install user-supplied song, lyrics and Bible-translation sources from a link, local file or registry. Rhema ships no bundled lyrics; content is cached locally on first use.
 
-## Getting Started
+- **Operator Console** — scriptures, songs, lower thirds, media and service order.
+- **Projector / TV Display** — borderless fullscreen second window.
+- **Offline Bible Search** — KJV and ASV ship in the app; other translations come from extensions.
+- **Extensions** — add songs, lyrics and translations from a link, local file or registry. Content is cached locally on first use, then works offline.
+- **AI Live Scripture Detection** — optional Deepgram key required.
 
-### Prerequisites
-- Flutter 3.44+ SDK
-- Windows desktop development tools with C++ CMake
+## Prerequisites
 
-### Extensions
+- Flutter stable (3.44+ recommended)
+- Desktop build tools:
+  - Linux: `libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libsecret-1-dev libmpv-dev`, `python3-pil`
+  - Windows: C++ CMake build tools
+  - macOS: Xcode command line tools
 
-Rhema ships a metadata-only song catalog (titles and artists). Lyrics and additional songs come from extensions you install yourself.
+## First build
+
+The large databases are **not in git** and must be downloaded before the first build:
+
+```bash
+python3 scripts/fetch_data_assets.py   # Windows: .\scripts\fetch_data_assets.ps1
+flutter pub get
+flutter run -d linux                   # or windows / macos
+```
+
+Verify the assets at any time with `python3 scripts/fetch_data_assets.py --check`.
+
+## Install (Linux)
+
+```bash
+flutter build linux --release
+./scripts/install_linux.sh             # user install to ~/.local/lib/rhema
+# or: ./scripts/install_linux.sh --system   (needs sudo)
+```
+
+The installer creates a launcher (`Rhema`) and hicolor icons. It installs the
+bundle to its own prefix and does **not** touch the app's data directory.
+
+## Settings you must provide
+
+- **Deepgram API key** (Settings → Microphone & Speech) for live scripture detection.
+- Optional transcript-correction endpoint/key.
+- Optional support/donation link (Settings → Extensions → Support).
+
+## Extensions
+
+Rhema ships a metadata-only song catalog (titles and artists, no lyrics) and
+public-domain KJV/ASV. Everything else comes from extensions.
 
 - Ready-made registry: `https://rhema-extensions.web.app`
 - Author guide: [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)
-- Example packages and registry: [`examples/`](examples/)
+- Example packages: [`examples/`](examples/)
 
-### Running
-```bash
-# Install dependencies
-flutter pub get
+Add the registry URL in Settings → Extensions, install the extensions you want,
+and enable them. Content downloads once and is cached locally.
 
-# Run on Windows desktop
-flutter run -d windows
-```
+## Data assets
 
+See [`assets/data/README.md`](assets/data/README.md) for the asset list,
+checksums and the `rhema-data-v1` release flow.

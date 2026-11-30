@@ -540,7 +540,8 @@ class SongEngine {
       // custom_songs rows). Bundled-row decode on the UI isolate is fine
       // here: this runs once per heal, a rare path.
       _customSongs = _queryCustomSongs(_db!);
-      _rebuildIndex(_queryBundledSongsOnConnection());
+      _bundledSongsForRebuild = _queryBundledSongsOnConnection();
+      _rebuildIndex([..._bundledSongsForRebuild, ..._extensionLibrary]);
       // Mark the healed copy as the current asset version so the next
       // launch takes the warm path instead of re-copying the 56 MB asset.
       try {
@@ -595,6 +596,32 @@ class SongEngine {
         }
       }
 
+      // Custom songs and usage history live ONLY in this local DB, not in the
+      // bundled asset. Keep them before the version bump overwrites the file.
+      List<Map<dynamic, dynamic>>? preservedCustomSongs;
+      List<Map<dynamic, dynamic>>? preservedUsage;
+      if (needsCopy && dbFile.existsSync()) {
+        Database? oldDb;
+        try {
+          oldDb = sqlite3.open(dbFile.path, mode: OpenMode.readOnly);
+          preservedCustomSongs = oldDb
+              .select(
+                'SELECT id, title, artist, musical_key, ccli, category, '
+                'sections_json, created_at, updated_at FROM custom_songs;',
+              )
+              .map((row) => Map<dynamic, dynamic>.from(row))
+              .toList();
+          preservedUsage = oldDb
+              .select('SELECT song_id, use_count, last_used_at FROM song_usage;')
+              .map((row) => Map<dynamic, dynamic>.from(row))
+              .toList();
+        } catch (e) {
+          Logger.warning('Could not preserve custom songs before DB copy: $e');
+        } finally {
+          oldDb?.close();
+        }
+      }
+
       Uint8List? assetBytes;
       if (needsCopy) {
         final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
@@ -642,6 +669,53 @@ class SongEngine {
         }
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
+
+        final customRows = preservedCustomSongs;
+        if (customRows != null && customRows.isNotEmpty) {
+          final stmt = _db!.prepare('''
+            INSERT OR REPLACE INTO custom_songs (
+              id, title, artist, musical_key, ccli, category,
+              sections_json, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+          ''');
+          try {
+            _db!.execute('BEGIN TRANSACTION;');
+            for (final row in customRows) {
+              stmt.execute([
+                row['id'], row['title'], row['artist'], row['musical_key'],
+                row['ccli'], row['category'], row['sections_json'],
+                row['created_at'], row['updated_at'],
+              ]);
+            }
+            _db!.execute('COMMIT;');
+          } catch (e) {
+            _db!.execute('ROLLBACK;');
+            Logger.error('Could not restore custom songs after DB copy: $e');
+          } finally {
+            stmt.close();
+          }
+        }
+        final usageRows = preservedUsage;
+        if (usageRows != null && usageRows.isNotEmpty) {
+          final stmt = _db!.prepare('''
+            INSERT OR REPLACE INTO song_usage (song_id, use_count, last_used_at)
+            VALUES (?, ?, ?);
+          ''');
+          try {
+            _db!.execute('BEGIN TRANSACTION;');
+            for (final row in usageRows) {
+              stmt.execute([
+                row['song_id'], row['use_count'], row['last_used_at'],
+              ]);
+            }
+            _db!.execute('COMMIT;');
+          } catch (e) {
+            _db!.execute('ROLLBACK;');
+            Logger.error('Could not restore usage history after DB copy: $e');
+          } finally {
+            stmt.close();
+          }
+        }
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {

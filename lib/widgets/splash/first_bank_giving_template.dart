@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/settings_service.dart';
 import '../shared/text_style_cache.dart';
 
 /// Standalone presentation widget for the First Bank Tithes & Offering display.
@@ -22,6 +23,16 @@ class FirstBankGivingTemplate extends StatelessWidget {
     const goldLight = Color(0xFFFDE68A);
     const navyDeep = Color(0xFF040E1C);
     const navyCard = Color(0xFF0C1B33);
+    final settings = SettingsService.instance;
+    final accountNumber = settings.givingAccountNumber.isEmpty
+        ? '—'
+        : settings.givingAccountNumber;
+    final accountName = settings.givingAccountName.isEmpty
+        ? '—'
+        : settings.givingAccountName;
+    final bankName = settings.givingBankName.isEmpty
+        ? '—'
+        : settings.givingBankName;
 
     // Responsive scaling based on nameFontSize, dramatically enlarged for full-screen impact
     final titleSize = (nameFontSize * 1.25).clamp(30.0, 76.0);
@@ -243,9 +254,9 @@ class FirstBankGivingTemplate extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  // Grouped account number formatting: "2014 080 287"
+                  // Configured in Settings; nothing is hardcoded.
                   SelectableText(
-                    '2014 080 287',
+                    accountNumber,
                     textAlign: TextAlign.center,
                     style: OutfitStyle.get(
                       fontSize: accDigitSize,
@@ -277,7 +288,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                     children: [
                       _buildDetailCard(
                         label: 'BANK NAME',
-                        value: 'First Bank of Nigeria',
+                        value: bankName,
                         icon: Icons.account_balance_rounded,
                         valueColor: Colors.white,
                         labelSize: labelSize * 0.9,
@@ -286,7 +297,7 @@ class FirstBankGivingTemplate extends StatelessWidget {
                       ),
                       _buildDetailCard(
                         label: 'ACCOUNT NAME',
-                        value: 'Mcfan Outreach',
+                        value: accountName,
                         icon: Icons.verified_user_rounded,
                         valueColor: goldLight,
                         labelSize: labelSize * 0.9,

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import 'bible_speech_parser.dart';
+import 'extension_urls.dart';
 import 'logger.dart';
 
 /// Two-stage STT transcript correction for the speech-to-scripture pipeline.
@@ -93,11 +94,17 @@ class TranscriptCorrector {
   }
 
   static Future<List<String>?> _chatCorrect(List<String> lines) async {
+    final endpoint = Uri.parse(
+      '${baseUrl.replaceAll(RegExp(r'/$'), '')}/chat/completions',
+    );
+    if (endpoint.scheme != 'https' || isPrivateHost(endpoint.host)) {
+      throw StateError(
+        'Transcript correction endpoint must use https on a public host',
+      );
+    }
     final res = await http
         .post(
-          Uri.parse(
-            '${baseUrl.replaceAll(RegExp(r'/$'), '')}/chat/completions',
-          ),
+          endpoint,
           headers: {
             'Authorization': 'Bearer ${apiKey.trim()}',
             'Content-Type': 'application/json',
@@ -115,7 +122,7 @@ class TranscriptCorrector {
         .timeout(_timeout);
 
     if (res.statusCode != 200) {
-      Logger.error('TranscriptCorrector: HTTP ${res.statusCode} ${res.body}');
+      Logger.error('TranscriptCorrector: HTTP ${res.statusCode}');
       return null;
     }
 

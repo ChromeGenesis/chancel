@@ -21,6 +21,11 @@ class _BibleDataset {
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
 
+  static void clearTranslationCaches() {
+    _verseTextCache.clear();
+    _chapterCache.clear();
+  }
+
   // Caches stay bounded
   static const int _maxVerseTextCacheEntries = 800;
   static const int _maxChapterCacheEntries = 120;
@@ -49,7 +54,7 @@ class _BibleDataset {
       if (!needsCopy) {
         try {
           needsCopy =
-              int.parse(stampFile.readAsStringSync().trim()) !=
+              int.parse(stampFile.readAsStringSync().trim()) <
               _kBibleTranslationsDbVersion;
         } catch (_) {
           needsCopy = true;
@@ -428,10 +433,12 @@ class _BibleDataset {
     // 3. Fallback network API for other translations
     try {
       final encoded = Uri.encodeComponent(reference);
-      final trans = code.toLowerCase();
-      final res = await http.get(
-        Uri.parse('https://bible-api.com/$encoded?translation=$trans'),
-      );
+      final trans = Uri.encodeComponent(code.toLowerCase());
+      final res = await http
+          .get(
+            Uri.parse('https://bible-api.com/$encoded?translation=$trans'),
+          )
+          .timeout(const Duration(seconds: 5));
       if (res.statusCode == 200) {
         final jsonMap = json.decode(res.body);
         if (jsonMap['text'] != null) {

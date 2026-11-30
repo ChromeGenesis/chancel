@@ -77,14 +77,13 @@ def download_with_gh(entry, abs_path, repo, release):
 
 
 def download_with_urllib(entry, abs_path, repo, release):
+    # Works anonymously for public repos; a token only raises rate limits.
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-    if not token:
-        raise RuntimeError("gh CLI not found and GITHUB_TOKEN/GH_TOKEN is not set")
+    headers = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     api = f"https://api.github.com/repos/{repo}/releases/tags/{release}"
-    req = urllib.request.Request(api, headers={
-        "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github+json",
-    })
+    req = urllib.request.Request(api, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as resp:
         data = json.load(resp)
     pattern = os.path.basename(entry["path"])
@@ -92,10 +91,10 @@ def download_with_urllib(entry, abs_path, repo, release):
     if asset is None:
         raise RuntimeError(f"asset {pattern} not found in release {release}")
     os.makedirs(os.path.dirname(abs_path), exist_ok=True)
-    req = urllib.request.Request(
-        asset["url"],
-        headers={"Authorization": f"Bearer {token}", "Accept": "application/octet-stream"},
-    )
+    download_headers = {"Accept": "application/octet-stream"}
+    if token:
+        download_headers["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(asset["browser_download_url"], headers=download_headers)
     with urllib.request.urlopen(req, timeout=600) as resp, open(abs_path, "wb") as out:
         shutil.copyfileobj(resp, out, length=4 * 1024 * 1024)
 
@@ -128,7 +127,13 @@ def main():
         print(f"  [SYNC] {entry['path']} ({reason}) ...")
         try:
             if has_gh:
-                download_with_gh(entry, abs_path, repo, release)
+                try:
+                    download_with_gh(entry, abs_path, repo, release)
+                except Exception as gh_error:
+                    # gh may be installed but unauthenticated; fall back to
+                    # the anonymous GitHub API path.
+                    print(f"  [FALLBACK] gh failed ({gh_error}); using HTTPS")
+                    download_with_urllib(entry, abs_path, repo, release)
             else:
                 download_with_urllib(entry, abs_path, repo, release)
         except Exception as e:

@@ -12,6 +12,10 @@ import 'logger.dart';
 class SecureSettings {
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
 
+  /// False when the platform keyring is unavailable, so callers can warn that
+  /// credentials are being kept in plaintext preferences instead.
+  static bool secureStorageAvailable = true;
+
   static const String deepgramKey = 'rhema_deepgram_key';
   static const String correctionKey = 'rhema_correction_key';
 
@@ -90,6 +94,7 @@ class SecureSettings {
       await _storage.write(key: key, value: value);
       return true;
     } catch (e) {
+      secureStorageAvailable = false;
       Logger.error('SecureSettings write failed for $key: $e');
       return false;
     }

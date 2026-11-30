@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
 
+import '../../services/secure_settings.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -144,6 +145,17 @@ class SettingsSpeechSection extends StatelessWidget {
           'Processes preacher audio in real-time in ~200ms with near-zero latency.',
           style: OutfitStyle.get(fontSize: 10.5, color: colors.textSecondary),
         ),
+        if (!SecureSettings.secureStorageAvailable)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'No system keyring available — keys are stored in plaintext preferences.',
+              style: OutfitStyle.get(
+                fontSize: 10.5,
+                color: colors.roseDanger,
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
 
         // ── Hypothesis threshold slider ───────────────────────────────────

@@ -21,6 +21,9 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
   final _linkController = TextEditingController();
   final _registryController = TextEditingController();
   final _supportController = TextEditingController();
+  final _givingAccountController = TextEditingController();
+  final _givingNameController = TextEditingController();
+  final _givingBankController = TextEditingController();
   final ExtensionService _service = ExtensionService.instance;
   final SettingsService _settings = SettingsService.instance;
 
@@ -29,6 +32,9 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     super.initState();
     _service.init();
     _supportController.text = _settings.supportUrl;
+    _givingAccountController.text = _settings.givingAccountNumber;
+    _givingNameController.text = _settings.givingAccountName;
+    _givingBankController.text = _settings.givingBankName;
   }
 
   @override
@@ -36,6 +42,9 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     _linkController.dispose();
     _registryController.dispose();
     _supportController.dispose();
+    _givingAccountController.dispose();
+    _givingNameController.dispose();
+    _givingBankController.dispose();
     super.dispose();
   }
 
@@ -102,6 +111,18 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
       return;
     }
     await launchUrl(url, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String hint,
+    Color color,
+  ) {
+    return TextField(
+      controller: controller,
+      style: OutfitStyle.get(fontSize: 12, color: color),
+      decoration: glassInputDecoration(context: context, hintText: hint),
+    );
   }
 
   @override
@@ -313,17 +334,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    TextField(
-                      controller: _supportController,
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textPrimary,
-                      ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'https://…/donate',
-                      ),
-                    ),
+                    _field(_supportController, 'https://…/donate', colors.textPrimary),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -342,6 +353,36 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                             onPressed: _openSupport,
                           ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    const SectionLabel('Giving display', fontSize: 11),
+                    const SizedBox(height: 6),
+                    _field(
+                      _givingAccountController,
+                      'Account number',
+                      colors.textPrimary,
+                    ),
+                    const SizedBox(height: 6),
+                    _field(
+                      _givingNameController,
+                      'Account name',
+                      colors.textPrimary,
+                    ),
+                    const SizedBox(height: 6),
+                    _field(
+                      _givingBankController,
+                      'Bank name',
+                      colors.textPrimary,
+                    ),
+                    const SizedBox(height: 8),
+                    GlassButton(
+                      label: 'Save giving details',
+                      onPressed: () => setState(() {
+                        _settings.givingAccountNumber =
+                            _givingAccountController.text;
+                        _settings.givingAccountName = _givingNameController.text;
+                        _settings.givingBankName = _givingBankController.text;
+                      }),
                     ),
                   ],
                 ),

@@ -167,6 +167,10 @@ class BibleEngine {
     return 'Online';
   }
 
+  /// Called when installed translations change so stale projected text cannot
+  /// survive an uninstall or replacement.
+  static void clearTranslationCaches() => _BibleDataset.clearTranslationCaches();
+
   // ── Speech & reference parsing (delegated to BibleSpeechParser) ────────
 
   static BibleBookMeta? findBook(String? nameOrAlias) =>

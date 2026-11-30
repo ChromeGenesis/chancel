@@ -3,12 +3,12 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../models/extension_models.dart';
 import '../models/song_models.dart';
 import 'app_storage.dart';
+import 'extension_urls.dart';
 import 'logger.dart';
 import 'song_search_ranker.dart';
 
@@ -37,6 +37,7 @@ class ExtensionCache {
   Future<void> remove(String id) async {
     _connections.remove(id)?.close();
     _syncedKeys.remove(id);
+    _syncing.remove(id);
     final file = await _fileFor(id);
     try {
       if (file.existsSync()) await file.delete();
@@ -91,35 +92,11 @@ class ExtensionCache {
         data.lengthInBytes,
       );
     }
-    final uri = Uri.parse(source.location);
-    if (!uri.isAbsolute || !(uri.isScheme('http') || uri.isScheme('https'))) {
-      throw const FormatException('Extension source must be an http(s) url');
-    }
-    final allowed = extension.manifest.networkHosts;
-    if (allowed.isNotEmpty) {
-      final host = uri.host.toLowerCase();
-      final permitted = allowed.any((entry) {
-        final pattern = entry.toLowerCase();
-        if (pattern.startsWith('*.')) {
-          return host.endsWith(pattern.substring(1));
-        }
-        return host == pattern;
-      });
-      if (!permitted) {
-        throw StateError('Source host ${uri.host} is not declared by the extension');
-      }
-    }
-    final response = await http.get(uri).timeout(const Duration(seconds: 30));
-    if (response.statusCode != 200) {
-      throw StateError('Content download failed (${response.statusCode})');
-    }
-    // A pointer can be replaced with an arbitrarily large file; cap it so a
-    // bad source cannot fill the disk during a background prefetch.
-    const maxContentBytes = 64 * 1024 * 1024;
-    if (response.bodyBytes.length > maxContentBytes) {
-      throw StateError('Extension content is larger than 64 MB');
-    }
-    return response.bodyBytes;
+    return fetchValidatedBytes(
+      source.location,
+      allowedHosts: extension.manifest.networkHosts,
+      maxBytes: 64 * 1024 * 1024,
+    );
   }
 
   /// Downloads and indexes the source on first use, or when its version or
@@ -134,6 +111,10 @@ class ExtensionCache {
     _syncing[extension.id] = future;
     try {
       await future;
+      // A concurrent source change may have invalidated the in-flight sync.
+      if (_syncedKeys[extension.id] != key) {
+        await _rebuildCache(extension, key);
+      }
     } finally {
       _syncing.remove(extension.id);
     }
@@ -163,10 +144,11 @@ class ExtensionCache {
 
     final bytes = await _fetch(extension);
     final payload = ExtensionPayload.decode(bytes);
+    if (extension.source.kind != ExtensionSourceKind.asset &&
+        extension.source.checksum.isEmpty) {
+      throw StateError('Extension content has no pinned checksum');
+    }
     if (extension.source.checksum.isNotEmpty) {
-      // Checksum verification is done by the caller at install time for the
-      // package; for content the source may rotate, so only a pinned checksum
-      // is enforced here.
       final digest = sha256.convert(bytes).toString();
       if (digest != extension.source.checksum) {
         throw StateError('Content checksum mismatch for ${extension.id}');

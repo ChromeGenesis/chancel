@@ -16,7 +16,10 @@ APP_ID="com.genesis.rhema"
 ICON_SRC="$PROJECT_ROOT/assets/app_icon.png"
 BUNDLE="$PROJECT_ROOT/build/linux/x64/release/bundle"
 
-PREFIX="$HOME/.local/share/rhema"
+# The bundle lives in its own prefix. Never install into the application
+# support directory: that is where the app keeps its database, caches and
+# extensions, and replacing it would silently wipe user data.
+PREFIX="$HOME/.local/lib/rhema"
 APPS_DIR="$HOME/.local/share/applications"
 ICONS_DIR="$HOME/.local/share/icons"
 SYSTEM=0

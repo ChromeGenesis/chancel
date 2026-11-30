@@ -156,6 +156,7 @@ class DisplaySyncService extends ChangeNotifier {
     _previewMode = false;
     _localScripturePreview = null;
     _state = _previewState;
+    _stateGeneration++;
     _saveState();
   }
 

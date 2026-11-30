@@ -5,9 +5,9 @@ not stored in git (same pattern as `mt5_publisher`'s `template.zip`):
 
 | File | Size | Source |
 |------|------|--------|
-| `assets/data/bible_translations.db` | ~98 MB | Release `rhema-data-v1` |
+| `assets/data/bible_translations.db` | ~49 MB | Release `rhema-data-v1` |
 | `assets/data/bible_strongs.db` | ~83 MB | Release `rhema-data-v1` |
-| `assets/data/worship_songs.db` | ~55 MB | Release `rhema-data-v1` |
+| `assets/data/worship_songs.db` | ~34 MB | Release `rhema-data-v1` |
 | `assets/data/model_quantized.onnx` | ~34 MB | Release `rhema-data-v1` |
 | `assets/data/bible_vectors.bin` | ~24 MB | Release `rhema-data-v1` |
 | `assets/data/strongs_interlinear/interlinear.json.gz` | ~12 MB | Release `rhema-data-v1` |

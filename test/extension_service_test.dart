@@ -87,7 +87,12 @@ void main() {
           'lyrics_provider',
         ],
       },
-      'source': {'kind': 'url', 'url': contentUrl, 'version': '1'},
+      'source': {
+        'kind': 'url',
+        'url': contentUrl,
+        'version': '1',
+        'checksum': sha256.convert(utf8.encode(content)).toString(),
+      },
     });
     checksum = sha256.convert(utf8.encode(packageJson)).toString();
 

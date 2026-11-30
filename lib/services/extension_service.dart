@@ -5,12 +5,10 @@ import 'package:crypto/crypto.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-
-import '../models/extension_models.dart';
-import '../models/song_models.dart';
+import 'bible_engine.dart';
 import 'app_storage.dart';
 import 'extension_cache.dart';
+import 'extension_urls.dart';
 import 'logger.dart';
 
 /// Owns user-installed extensions: storage, state, registries and the three
@@ -32,6 +30,7 @@ class ExtensionService extends ChangeNotifier {
   final Map<String, List<RegistryEntry>> _registryEntries = {};
   final Map<String, InstalledExtension> _translationOwners = {};
   final Map<String, String> _translationLabels = {};
+  final Map<String, String> _translationAliases = {};
 
   bool _isLoaded = false;
   String? _lastError;
@@ -56,8 +55,18 @@ class ExtensionService extends ChangeNotifier {
   List<RegistryEntry> registryEntries(String url) =>
       List.unmodifiable(_registryEntries[url] ?? const []);
 
-  Future<void> init() async {
-    if (_isLoaded) return;
+  Future<void>? _initFuture;
+
+  Future<void> init() {
+    final pending = _initFuture;
+    if (pending != null) return pending;
+    if (_isLoaded) return Future.value();
+    final future = _doInit();
+    _initFuture = future;
+    return future.whenComplete(() => _initFuture = null);
+  }
+
+  Future<void> _doInit() async {
     final dir = await AppStorage.getExtensionsDirectory();
     final stateFile = File('${dir.path}${Platform.pathSeparator}$_stateFileName');
     try {
@@ -110,7 +119,18 @@ class ExtensionService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _persist() async {
+  Future<void>? _persistChain;
+
+  Future<void> _persist() {
+    final previous = _persistChain ?? Future.value();
+    final next = previous.then((_) => _writeState());
+    _persistChain = next;
+    return next.whenComplete(() {
+      if (identical(_persistChain, next)) _persistChain = null;
+    });
+  }
+
+  Future<void> _writeState() async {
     final dir = await AppStorage.getExtensionsDirectory();
     final target = File('${dir.path}${Platform.pathSeparator}$_stateFileName');
     final tmp = File('${target.path}.tmp');
@@ -219,21 +239,18 @@ class ExtensionService extends ChangeNotifier {
 
   Future<String?> installFromUrl(String url) async {
     try {
-      final uri = Uri.parse(url);
-      if (!uri.isAbsolute || !(uri.isScheme('http') || uri.isScheme('https'))) {
-        return 'Enter an http(s) link';
-      }
-      final response = await http.get(uri).timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) {
-        return 'Download failed (${response.statusCode})';
-      }
+      final bytes = await fetchValidatedBytes(
+        url,
+        maxBytes: 256 * 1024,
+        timeout: const Duration(seconds: 20),
+      );
       final matches = _registryEntries.values
           .expand((entries) => entries)
           .where((e) => e.url == url)
           .map((e) => e.sha256)
           .toList();
       final expected = matches.isEmpty ? null : matches.first;
-      return await installBytes(response.bodyBytes, expectedSha256: expected);
+      return await installBytes(bytes, expectedSha256: expected);
     } catch (e) {
       return 'Could not download extension: $e';
     }
@@ -291,12 +308,12 @@ class ExtensionService extends ChangeNotifier {
 
   Future<String?> refreshRegistry(String url) async {
     try {
-      final response =
-          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) {
-        return 'Registry download failed (${response.statusCode})';
-      }
-      final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      final bytes = await fetchValidatedBytes(
+        url,
+        maxBytes: 1024 * 1024,
+        timeout: const Duration(seconds: 20),
+      );
+      final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! Map || decoded['entries'] is! List) {
         return 'Registry must contain an "entries" list';
       }
@@ -348,6 +365,7 @@ class ExtensionService extends ChangeNotifier {
           sorted[i].copyWith(priority: i);
     }
     await _persist();
+    await refreshTranslationIndex();
     notifyListeners();
   }
 
@@ -415,15 +433,20 @@ class ExtensionService extends ChangeNotifier {
     return result.toList()..sort();
   }
 
-  bool hasTranslation(String code) =>
-      _translationOwners.containsKey(code.toUpperCase());
+  String _resolveTranslationCode(String code) {
+    final upper = code.toUpperCase();
+    return _translationAliases[upper] ?? upper;
+  }
 
-  /// Cached codes for UI pickers — safe to read during build.
+  bool hasTranslation(String code) =>
+      _translationOwners.containsKey(_resolveTranslationCode(code));
+
+  /// Cached translation IDs for UI pickers — safe to read during build.
   List<String> get cachedTranslationCodes =>
       _translationOwners.keys.toList()..sort();
 
   String? translationLabel(String code) =>
-      _translationLabels[code.toUpperCase()];
+      _translationLabels[_resolveTranslationCode(code)];
 
   /// Verses for a reference, routed to the extension that owns [code].
   Future<List<({int book, int chapter, int verse, String text})>>
@@ -434,7 +457,7 @@ class ExtensionService extends ChangeNotifier {
     int? verseStart,
     int? verseEnd,
   }) async {
-    final owner = _translationOwners[code.toUpperCase()];
+    final owner = _translationOwners[_resolveTranslationCode(code)];
     if (owner == null) return const [];
     var verses = await ExtensionCache.instance.versesOf(
       owner,
@@ -454,13 +477,20 @@ class ExtensionService extends ChangeNotifier {
   Future<void> refreshTranslationIndex() async {
     _translationOwners.clear();
     _translationLabels.clear();
+    _translationAliases.clear();
+    BibleEngine.clearTranslationCaches();
     final providers = _enabled(ExtensionCapability.scriptureProvider);
     for (final extension in providers) {
       for (final summary
           in await ExtensionCache.instance.translationSummaries([extension])) {
-        _translationOwners[summary.id.toUpperCase()] = extension;
-        _translationOwners[summary.name.toUpperCase()] = extension;
-        _translationLabels[summary.id.toUpperCase()] = summary.name;
+        final id = summary.id.toUpperCase();
+        // putIfAbsent keeps the highest-priority provider (first in the list).
+        _translationOwners.putIfAbsent(id, () => extension);
+        _translationLabels.putIfAbsent(id, () => summary.name);
+        _translationAliases.putIfAbsent(
+          summary.name.toUpperCase(),
+          () => id,
+        );
         _translationLabels[summary.name.toUpperCase()] = summary.name;
       }
     }

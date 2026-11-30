@@ -25,6 +25,9 @@ class SettingsService extends ChangeNotifier {
   static const String _keyMicDeviceLabel = 'rhema_mic_device_label';
   static const String _keyMicGain = 'rhema_mic_gain';
   static const String _keySupportUrl = 'rhema_support_url';
+  static const String _keyGivingAccountNumber = 'rhema_giving_account_number';
+  static const String _keyGivingAccountName = 'rhema_giving_account_name';
+  static const String _keyGivingBankName = 'rhema_giving_bank_name';
 
   /// Recommended default — balances sensitivity vs. false-positive rate.
   static const double defaultHypothesisThreshold = 0.85;
@@ -54,6 +57,9 @@ class SettingsService extends ChangeNotifier {
   String _micDeviceLabel = '';
   double _micGain = defaultMicGain;
   String _supportUrl = '';
+  String _givingAccountNumber = '';
+  String _givingAccountName = '';
+  String _givingBankName = '';
 
   SettingsService._();
 
@@ -83,6 +89,9 @@ class SettingsService extends ChangeNotifier {
 
   /// Optional donation/support link shown in Settings → Extensions.
   String get supportUrl => _supportUrl;
+  String get givingAccountNumber => _givingAccountNumber;
+  String get givingAccountName => _givingAccountName;
+  String get givingBankName => _givingBankName;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -117,6 +126,9 @@ class SettingsService extends ChangeNotifier {
         prefs.getDouble(_keyMicGain) ?? defaultMicGain,
       );
       _supportUrl = prefs.getString(_keySupportUrl) ?? '';
+      _givingAccountNumber = prefs.getString(_keyGivingAccountNumber) ?? '';
+      _givingAccountName = prefs.getString(_keyGivingAccountName) ?? '';
+      _givingBankName = prefs.getString(_keyGivingBankName) ?? '';
 
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
@@ -187,6 +199,21 @@ class SettingsService extends ChangeNotifier {
     _supportUrl = trimmed;
     notifyListeners();
     unawaited(_saveString(_keySupportUrl, trimmed));
+  }
+
+  set givingAccountNumber(String value) {
+    _givingAccountNumber = value.trim();
+    unawaited(_saveString(_keyGivingAccountNumber, _givingAccountNumber));
+  }
+
+  set givingAccountName(String value) {
+    _givingAccountName = value.trim();
+    unawaited(_saveString(_keyGivingAccountName, _givingAccountName));
+  }
+
+  set givingBankName(String value) {
+    _givingBankName = value.trim();
+    unawaited(_saveString(_keyGivingBankName, _givingBankName));
   }
 
   /// Updates Transcript Correction enabled status and persists immediately.
