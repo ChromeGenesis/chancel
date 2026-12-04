@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:rhema/services/single_instance_guard.dart';
+import 'package:chancel/services/single_instance_guard.dart';
 
 /// A lock left behind by a previous run is only ever recovered by looking at
 /// the PID it recorded — and the OS hands that PID to something else. Windows
@@ -11,7 +11,7 @@ import 'package:rhema/services/single_instance_guard.dart';
 /// typically points at a live, unrelated process within days.
 ///
 /// The guard used to ask only "does any process own this PID?". That made it
-/// report "Rhema Live is already running" forever, with no Rhema anywhere on
+/// report "Chancel Live is already running" forever, with no Chancel anywhere on
 /// the machine, so no build could boot again. The operator saw that as a ghost
 /// process; there was never a ghost, only a recycled PID.
 class _FakePathProvider extends PathProviderPlatform
@@ -23,7 +23,7 @@ class _FakePathProvider extends PathProviderPlatform
   Future<String?> getApplicationSupportPath() async => root;
 }
 
-/// A live process this machine really has, which is definitely not Rhema.
+/// A live process this machine really has, which is definitely not Chancel.
 ///
 /// It must be one the OS actually reports. Pinning a famous PID instead
 /// (Windows' idle process 4, say) quietly guts the test: tasklist filters
@@ -46,7 +46,7 @@ void main() {
 
   String readLock() => File(lockPath).readAsStringSync().trim();
 
-  /// PID of a live, non-Rhema process, guaranteed listed by the OS.
+  /// PID of a live, non-Chancel process, guaranteed listed by the OS.
   Future<int> foreignPid() async {
     final p = await startForeignProcess();
     spawned.add(p);
@@ -54,10 +54,10 @@ void main() {
   }
 
   setUp(() async {
-    supportDir = await Directory.systemTemp.createTemp('rhema_guard_test');
+    supportDir = await Directory.systemTemp.createTemp('chancel_guard_test');
     originalInstance = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _FakePathProvider(supportDir.path);
-    lockPath = '${supportDir.path}${Platform.pathSeparator}rhema_main.lock';
+    lockPath = '${supportDir.path}${Platform.pathSeparator}chancel_main.lock';
     await SingleInstanceGuard.release();
   });
 
@@ -76,7 +76,7 @@ void main() {
   test('a recycled PID owned by an unrelated process does NOT block launch',
       () async {
     // The exact field failure: a stale lock whose PID was reissued to a live
-    // non-Rhema process. Under the old PID-only check this returned false and
+    // non-Chancel process. Under the old PID-only check this returned false and
     // the operator got the "already running" screen, forever.
     final live = await foreignPid();
     File(lockPath).writeAsStringSync('$live');
@@ -84,7 +84,7 @@ void main() {
     expect(
       await SingleInstanceGuard.acquire(),
       isTrue,
-      reason: 'PID $live is alive but is not Rhema, so the lock is stale',
+      reason: 'PID $live is alive but is not Chancel, so the lock is stale',
     );
     expect(readLock(), '$pid', reason: 'the lock must be reclaimed');
   });

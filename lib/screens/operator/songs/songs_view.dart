@@ -449,7 +449,7 @@ class SongsViewState extends State<SongsView> {
 
   /// Active artist + language chips (each dismissible) + "Clear" + the
   /// smart suggestion chip when a dominant artist was detected for the query.
-  Widget _buildArtistChipsRow(RhemaColors colors) {
+  Widget _buildArtistChipsRow(ChancelColors colors) {
     final directory = {for (final a in _getArtistDirectory()) a.matchKey: a};
 
     return Column(
@@ -547,7 +547,7 @@ class SongsViewState extends State<SongsView> {
     );
   }
 
-  Widget _buildSongListEmptyState(RhemaColors colors) {
+  Widget _buildSongListEmptyState(ChancelColors colors) {
     final query = _searchController.text.trim();
     final isCustomTab = _selectedFilter == 'custom';
 
@@ -735,7 +735,7 @@ class SongsViewState extends State<SongsView> {
   /// Dismissible banner for [SongEngine.libraryNotice] (library self-heal /
   /// degraded-library states). Amber alert accent via the shared AlertItem
   /// tokens; solid-ish fill so body text stays legible over artwork.
-  Widget _buildLibraryNoticeBanner(RhemaColors colors, String message) {
+  Widget _buildLibraryNoticeBanner(ChancelColors colors, String message) {
     final accent = AlertItem.colorForStyle('amber');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),

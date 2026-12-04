@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/scriptures/scriptures_view.dart';
-import 'package:rhema/screens/operator/scriptures/verse_card.dart';
-import 'package:rhema/screens/operator/scriptures/verse_stepper_bar.dart';
-import 'package:rhema/services/display_sync.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/scriptures/scriptures_view.dart';
+import 'package:chancel/screens/operator/scriptures/verse_card.dart';
+import 'package:chancel/screens/operator/scriptures/verse_stepper_bar.dart';
+import 'package:chancel/services/display_sync.dart';
 
 /// Confirming a search result walks the operator out of their results list and
 /// into the full chapter around the verse they picked — the field then holds

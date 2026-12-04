@@ -16,7 +16,7 @@ import 'splash_templates.dart';
 class ServiceOrderService extends ChangeNotifier {
   static final ServiceOrderService instance = ServiceOrderService._();
 
-  static const String _activePlanKey = 'rhema_active_plan_id';
+  static const String _activePlanKey = 'chancel_active_plan_id';
 
   List<ServicePlan> _plans = [];
   String? _activePlanId;

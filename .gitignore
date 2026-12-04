@@ -48,7 +48,7 @@ app.*.map.json
 # Codebuff tooling
 .freebuff/
 
-# Rhema large data assets — fetched from GitHub Release rhema-data-v1
+# Chancel large data assets — fetched from GitHub Release rhema-data-v1
 # (see assets/data/README.md + scripts/fetch_data_assets.py).
 # Small files (bible_refs.json, vocab.txt, strongs_*.json, fonts) stay in git.
 /assets/data/bible_translations.db

@@ -8,7 +8,7 @@
 // depending on the bundled asset. It still runs the exact expression the app
 // ships (buildScriptureFtsQuery / buildVerseFtsQuery).
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/bible_engine.dart';
+import 'package:chancel/services/bible_engine.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 const _translation = 'TEST';

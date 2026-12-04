@@ -11,7 +11,7 @@
 	<key>com.apple.security.network.client</key>
 	<true/>
 	<!-- Media the operator picks (file_selector) — photos, videos, and the
-	     service recording import. Rhema's own database lives in the app
+	     service recording import. Chancel's own database lives in the app
 	     container and needs no entitlement. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>

@@ -149,7 +149,7 @@ class SongSectionsPane extends StatelessWidget {
   Widget _sectionTile(
     BuildContext context,
     DisplaySyncService displaySync,
-    RhemaColors colors,
+    ChancelColors colors,
     List<LiveSongSlidePayload> allSlides,
     int idx,
   ) {

@@ -16,9 +16,9 @@
 // already asserted. Do not re-add them.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/sidebar/schedule_tray.dart';
-import 'package:rhema/services/schedule_tray_service.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/sidebar/schedule_tray.dart';
+import 'package:chancel/services/schedule_tray_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 ServiceCueItem _cue(String id) => ServiceCueItem(

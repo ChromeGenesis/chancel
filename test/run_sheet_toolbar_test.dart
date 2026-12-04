@@ -10,8 +10,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/screens/operator/order_of_service/order_of_service_view.dart';
-import 'package:rhema/services/display_sync.dart';
+import 'package:chancel/screens/operator/order_of_service/order_of_service_view.dart';
+import 'package:chancel/services/display_sync.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The app's minimum window width (1040) minus the operator sidebar.

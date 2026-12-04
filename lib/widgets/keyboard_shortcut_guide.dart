@@ -190,7 +190,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
   Widget _section(
     String title,
     List<Widget> shortcuts,
-    RhemaColors colors,
+    ChancelColors colors,
     bool isDark,
   ) {
     return Column(
@@ -212,7 +212,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
   }
 
   Widget _shortcut(
-    RhemaColors colors,
+    ChancelColors colors,
     String keys,
     String description,
   ) {

@@ -1,4 +1,4 @@
-# AGENTS.md — instructions for AI agents (and future chats) working on Rhema
+# AGENTS.md — instructions for AI agents (and future chats) working on Chancel
 
 ## 1. Commit attribution — STRICTLY FORBIDDEN
 
@@ -112,7 +112,7 @@ races that Windows simply does not have. Do not delete any of it because it
    user's display configuration: it fights the compositor (GNOME Settings
    reverts unknown changes), it's a no-op under Wayland, and "extend vs
    mirror" is the user's OS-level choice (GNOME calls extend "Join"; most
-   distros default to extend with two monitors). Rhema places a borderless
+   distros default to extend with two monitors). Chancel places a borderless
    fullscreen window on the target display — compositor-correct on both X11
    and Wayland.
 
@@ -134,7 +134,7 @@ already bound by that engine's raster thread → `EGL_BAD_ACCESS`; upstream
 flutter#191775 / #194399). The embedder logs `Failed to setup compositor
 shaders, unable to make OpenGL context current`, the compositor shader program
 stays 0, and the projector window is **black while the operator window renders
-fine**. This is not a Rhema layout/state bug.
+fine**. This is not a Chancel layout/state bug.
 
 Fix: the projector window's engine is created on the software renderer
 (`FLUTTER_LINUX_RENDERER=software` + `enable_impeller = FALSE` for that engine
@@ -143,13 +143,13 @@ only), set from `display_service.dart` via
 `packages/desktop_multi_window/linux/multi_window_manager.cc`. The operator
 window keeps the GPU renderer. Do not "optimise" the projector back to GL
 without a machine where the second engine's GL context actually binds; users can
-force either mode with `RHEMA_PROJECTOR_RENDERER=opengl|software`.
+force either mode with `CHANCEL_PROJECTOR_RENDERER=opengl|software`.
 
 ## 6. Do not touch without reading the in-code comments first
 
 - `pubspec.yaml` header: `media_kit` is vendored (`packages/media_kit`, hot-restart
   fix) + `media_kit_libs_linux` is REQUIRED (system libmpv segfaults at startup)
-- App ID is `com.genesis.rhema` (Android, iOS/macOS, Linux, desktop files)
+- App ID is `com.genesis.chancel` (Android, iOS/macOS, Linux, desktop files)
 - Linux window icon lives in `linux/runner/my_application.cc`
 
 ## 7. Code rules — SSOT / DRY (was DEVELOPER_GUIDE.md, now merged)

@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/media_import_service.dart';
-import 'package:rhema/widgets/shared/media_grid_query.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/media_import_service.dart';
+import 'package:chancel/widgets/shared/media_grid_query.dart';
 
 /// Two independent risks are pinned here:
 ///
@@ -100,7 +100,7 @@ void main() {
     late Directory temp;
 
     setUp(() async {
-      temp = await Directory.systemTemp.createTemp('rhema_media_test');
+      temp = await Directory.systemTemp.createTemp('chancel_media_test');
     });
 
     tearDown(() async {

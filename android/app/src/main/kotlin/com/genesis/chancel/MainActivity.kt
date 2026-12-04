@@ -1,4 +1,4 @@
-package com.genesis.rhema
+package com.genesis.chancel
 
 import io.flutter.embedding.android.FlutterActivity
 

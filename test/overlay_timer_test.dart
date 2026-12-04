@@ -4,14 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/media/countdown_preset_card.dart';
-import 'package:rhema/screens/operator/media/media_countdowns_deck.dart';
-import 'package:rhema/screens/operator/monitor/monitor_overlay_deck.dart';
-import 'package:rhema/screens/tv/tv_overlay_timer.dart';
-import 'package:rhema/services/countdown_templates.dart';
-import 'package:rhema/services/display_sync.dart';
-import 'package:rhema/services/service_order_service.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/media/countdown_preset_card.dart';
+import 'package:chancel/screens/operator/media/media_countdowns_deck.dart';
+import 'package:chancel/screens/operator/monitor/monitor_overlay_deck.dart';
+import 'package:chancel/screens/tv/tv_overlay_timer.dart';
+import 'package:chancel/services/countdown_templates.dart';
+import 'package:chancel/services/display_sync.dart';
+import 'package:chancel/services/service_order_service.dart';
 
 /// Coverage for the countdown overlay that runs *alongside* live content.
 ///
@@ -95,7 +95,7 @@ void main() {
     // DisplaySyncService writes state on a debounce during tests; without a
     // mock the late write hits the real platform channel after the test ends.
     SharedPreferences.setMockInitialValues({});
-    final dir = Directory.systemTemp.createTempSync('rhema_overlay_test');
+    final dir = Directory.systemTemp.createTempSync('chancel_overlay_test');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('plugins.flutter.io/path_provider'),

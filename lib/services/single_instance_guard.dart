@@ -4,14 +4,14 @@ import 'package:path_provider/path_provider.dart';
 
 /// Single-instance guard for the main operator window.
 ///
-/// Two Rhema processes sharing one app-data dir will chew up
+/// Two Chancel processes sharing one app-data dir will chew up
 /// worship_songs.db (stamp ping-pong + concurrent startup writes), so the
 /// second main-window launch shows this notice instead of booting.
 /// Sub-window (projector) engines bypass the guard — they are meant to
 /// coexist with the main window. Stale locks (crash) self-heal via the PID
 /// liveness check below.
 class SingleInstanceGuard {
-  static const _lockName = 'rhema_main.lock';
+  static const _lockName = 'chancel_main.lock';
   static RandomAccessFile? _lockHandle;
 
   /// Returns true when this process owns the instance lock and may boot.
@@ -98,7 +98,7 @@ class SingleInstanceGuard {
   /// what separates a real conflict from a recycled PID.
   ///
   /// Matching on the executable's NAME rather than its full path is
-  /// deliberate: a copied or differently-built Rhema is still a genuine
+  /// deliberate: a copied or differently-built Chancel is still a genuine
   /// conflict, because both resolve to the same app-data dir and would share
   /// worship_songs.db.
   static Future<bool> _isPidAlive(int owner) async {

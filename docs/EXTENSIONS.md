@@ -1,7 +1,7 @@
-# Rhema extensions
+# Chancel extensions
 
 An extension is a small JSON file that points to content hosted elsewhere. It
-never ships the content itself and never executes code. Rhema downloads the
+never ships the content itself and never executes code. Chancel downloads the
 content once into a private SQLite cache with an FTS index; only the rows a
 query needs are loaded into memory.
 
@@ -21,7 +21,7 @@ query needs are loaded into memory.
   },
   "source": {
     "kind": "url",
-    "url": "https://example.com/rhema/songs.json",
+    "url": "https://example.com/chancel/songs.json",
     "version": "1",
     "checksum": ""
   }
@@ -92,7 +92,7 @@ Limits (keep an extension focused — split large collections into several):
 ## How installs work
 
 1. User pastes a package URL, chooses a local file, or installs from a registry.
-2. Rhema verifies the package checksum (when the registry supplies one), reads the manifest, and saves only the package file.
+2. Chancel verifies the package checksum (when the registry supplies one), reads the manifest, and saves only the package file.
 3. Content is fetched in the background on install and on app start. Search never waits on a download.
 4. Changing `source.version` or `source.checksum` invalidates the cache and triggers one re-download.
 5. Disable, reorder or uninstall from Settings → Extensions. Uninstall deletes the package and its cache.
@@ -106,7 +106,7 @@ package URL, its sha256, and the manifest:
 {
   "entries": [
     {
-      "url": "https://example.com/rhema/my-songs.json",
+      "url": "https://example.com/chancel/my-songs.json",
       "sha256": "<sha256 of the package file>",
       "manifest": {
         "id": "my-songs",
@@ -120,7 +120,7 @@ package URL, its sha256, and the manifest:
 ```
 
 Users add a GitHub repo URL or a hosting root URL in Settings → Extensions —
-Rhema resolves `registry.json` automatically. The ready-made registry is:
+Chancel resolves `registry.json` automatically. The ready-made registry is:
 
 `https://rhema-extensions.web.app`
 

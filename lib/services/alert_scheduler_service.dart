@@ -56,7 +56,7 @@ class ScheduledAlert {
 class AlertSchedulerService extends ChangeNotifier {
   static final AlertSchedulerService instance = AlertSchedulerService._();
 
-  static const String _storageKey = 'rhema_scheduled_alerts';
+  static const String _storageKey = 'chancel_scheduled_alerts';
 
   /// Offered as one-tap offsets in the schedule sheet, in minutes.
   static const List<int> quickOffsets = [5, 10, 15, 30, 60];

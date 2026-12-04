@@ -4,6 +4,12 @@ Trains the embedder on paraphrase pairs mined from the bundled translations, so
 it learns natural phrasing ↔ KJV ("God told Paul he was persecuting him" ≈
 "why persecutest thou me?").
 
+**Licensing:** only fine-tune on text you have the rights to use. KJV and ASV
+are public domain; NIV, NLT, MSG, NKJV, AMP, BSB and ESV are licensed and must
+not be mined into a shipped model without permission from their publishers.
+The recommended pair list below is a historical experiment note, not a grant
+of rights — use public-domain sources for any model you distribute.
+
 **Upload** to `/content/bibles/`: `bible-kjv.json` (required, the corpus) +
 any others. Recommended: `kjv + niv + nlt + msg + nkjv` (~122k pairs,
 20.5 MB) — NKJV (or the tiny `bible_refs.json`) defines the canonical
@@ -243,10 +249,10 @@ print('bytes:', os.path.getsize('bible_vectors.bin'))  # 23886336
 ```python
 from google.colab import files
 import zipfile
-with zipfile.ZipFile('rhema-embedder.zip', 'w') as z:
+with zipfile.ZipFile('chancel-embedder.zip', 'w') as z:
     z.write('model_quantized.onnx')
     z.write('bible_vectors.bin')
-files.download('rhema-embedder.zip')
+files.download('chancel-embedder.zip')
 ```
 
 ## Back in the app

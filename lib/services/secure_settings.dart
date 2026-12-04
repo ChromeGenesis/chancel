@@ -16,8 +16,8 @@ class SecureSettings {
   /// credentials are being kept in plaintext preferences instead.
   static bool secureStorageAvailable = true;
 
-  static const String deepgramKey = 'rhema_deepgram_key';
-  static const String correctionKey = 'rhema_correction_key';
+  static const String deepgramKey = 'chancel_deepgram_key';
+  static const String correctionKey = 'chancel_correction_key';
 
   static Future<({String deepgramKey, String correctionKey})> load() async {
     final prefs = await SharedPreferences.getInstance();

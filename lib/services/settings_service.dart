@@ -14,20 +14,20 @@ import 'transcript_corrector.dart';
 class SettingsService extends ChangeNotifier {
   static final SettingsService instance = SettingsService._();
 
-  static const String _keyAutoPush = 'rhema_auto_push';
-  static const String _keyDefaultTranslation = 'rhema_default_translation';
-  static const String _keySearchTranslation = 'rhema_search_translation';
-  static const String _keyCorrectionBaseUrl = 'rhema_correction_base_url';
-  static const String _keyCorrectionModel = 'rhema_correction_model';
-  static const String _keyCorrectionEnabled = 'rhema_correction_enabled';
-  static const String _keyHypothesisThreshold = 'rhema_hypothesis_threshold';
-  static const String _keyMicDeviceId = 'rhema_mic_device_id';
-  static const String _keyMicDeviceLabel = 'rhema_mic_device_label';
-  static const String _keyMicGain = 'rhema_mic_gain';
-  static const String _keySupportUrl = 'rhema_support_url';
-  static const String _keyGivingAccountNumber = 'rhema_giving_account_number';
-  static const String _keyGivingAccountName = 'rhema_giving_account_name';
-  static const String _keyGivingBankName = 'rhema_giving_bank_name';
+  static const String _keyAutoPush = 'chancel_auto_push';
+  static const String _keyDefaultTranslation = 'chancel_default_translation';
+  static const String _keySearchTranslation = 'chancel_search_translation';
+  static const String _keyCorrectionBaseUrl = 'chancel_correction_base_url';
+  static const String _keyCorrectionModel = 'chancel_correction_model';
+  static const String _keyCorrectionEnabled = 'chancel_correction_enabled';
+  static const String _keyHypothesisThreshold = 'chancel_hypothesis_threshold';
+  static const String _keyMicDeviceId = 'chancel_mic_device_id';
+  static const String _keyMicDeviceLabel = 'chancel_mic_device_label';
+  static const String _keyMicGain = 'chancel_mic_gain';
+  static const String _keySupportUrl = 'chancel_support_url';
+  static const String _keyGivingAccountNumber = 'chancel_giving_account_number';
+  static const String _keyGivingAccountName = 'chancel_giving_account_name';
+  static const String _keyGivingBankName = 'chancel_giving_bank_name';
 
   /// Recommended default — balances sensitivity vs. false-positive rate.
   static const double defaultHypothesisThreshold = 0.85;

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/extension_models.dart';
+import 'package:chancel/models/extension_models.dart';
 
 Map<String, dynamic> manifestFor(String id, List<String> capabilities) => {
       'id': id,

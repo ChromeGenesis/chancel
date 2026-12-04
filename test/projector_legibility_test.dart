@@ -17,11 +17,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/monitor/monitor_screen_preview.dart';
-import 'package:rhema/screens/operator/scriptures/scriptures_view.dart';
-import 'package:rhema/services/display_theme_renderer.dart';
-import 'package:rhema/widgets/glass_widgets.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/monitor/monitor_screen_preview.dart';
+import 'package:chancel/screens/operator/scriptures/scriptures_view.dart';
+import 'package:chancel/services/display_theme_renderer.dart';
+import 'package:chancel/widgets/glass_widgets.dart';
 
 void main() {
   group('projector legibility', () {

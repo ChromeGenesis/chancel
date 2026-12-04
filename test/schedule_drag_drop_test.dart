@@ -4,7 +4,7 @@
 // at two different places and the first drag usually missed.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/widgets/shared/schedule_drag_feedback.dart';
+import 'package:chancel/widgets/shared/schedule_drag_feedback.dart';
 
 /// Mirrors the schedule layout: a drag source tile that is far larger than
 /// the feedback pill, with the drop target below it.

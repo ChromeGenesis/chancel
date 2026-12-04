@@ -13,8 +13,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/order_of_service/service_run_clock.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/order_of_service/service_run_clock.dart';
 
 ServiceCueItem _cue(int minutes, {bool done = false}) => ServiceCueItem(
   id: 'cue_$minutes${done ? '_done' : ''}',

@@ -15,9 +15,9 @@
 // data. Id uniqueness is kept: the store's add-missing-built-ins pass keys on
 // id, so a duplicate would drop a preset. Do not re-add the rest.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/alert_templates.dart';
-import 'package:rhema/services/countdown_templates.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/alert_templates.dart';
+import 'package:chancel/services/countdown_templates.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// Creates both tables exactly as AppDatabase does.

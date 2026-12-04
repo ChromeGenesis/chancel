@@ -55,11 +55,11 @@ static void my_application_set_window_icon(GtkWindow* window) {
   const char* home = g_get_home_dir();
   g_autofree char* user_icon = g_build_filename(
       home, ".local/share/icons/hicolor/256x256/apps",
-      "com.genesis.rhema.png", nullptr);
+      "com.genesis.chancel.png", nullptr);
   const char* candidates[] = {
       user_icon,
-      "/usr/local/share/icons/hicolor/256x256/apps/com.genesis.rhema.png",
-      "/usr/share/icons/hicolor/256x256/apps/com.genesis.rhema.png",
+      "/usr/local/share/icons/hicolor/256x256/apps/com.genesis.chancel.png",
+      "/usr/share/icons/hicolor/256x256/apps/com.genesis.chancel.png",
       nullptr,
   };
   for (int i = 0; candidates[i] != nullptr; i++) {
@@ -101,11 +101,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "rhema");
+    gtk_header_bar_set_title(header_bar, "chancel");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "rhema");
+    gtk_window_set_title(window, "chancel");
   }
 
   gtk_window_set_default_size(window, 1280, 720);

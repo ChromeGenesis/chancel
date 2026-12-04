@@ -19,10 +19,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/bible_engine.dart';
-import 'package:rhema/services/song_engine.dart';
-import 'package:rhema/services/song_engine_isolate.dart';
-import 'package:rhema/services/song_search_ranker.dart';
+import 'package:chancel/services/bible_engine.dart';
+import 'package:chancel/services/song_engine.dart';
+import 'package:chancel/services/song_engine_isolate.dart';
+import 'package:chancel/services/song_search_ranker.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 SongItem _song(String id, String title, String lines) => SongItem(

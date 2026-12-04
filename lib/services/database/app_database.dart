@@ -37,7 +37,7 @@ class AppDatabase {
 
     try {
       final docDir = await getApplicationDocumentsDirectory();
-      final dbFile = File('${docDir.path}/rhema_app.db');
+      final dbFile = File('${docDir.path}/chancel_app.db');
 
       _db = sqlite3.open(dbFile.path);
       _db!.execute('PRAGMA foreign_keys = ON;');

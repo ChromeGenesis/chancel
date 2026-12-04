@@ -1,4 +1,4 @@
-# Rhema data assets — NOT in git (large binaries)
+# Chancel data assets — NOT in git (large binaries)
 
 These files are downloaded from the GitHub Release **`rhema-data-v1`**,
 not stored in git (same pattern as `mt5_publisher`'s `template.zip`):

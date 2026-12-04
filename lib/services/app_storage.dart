@@ -16,7 +16,7 @@ class AppStorage {
       _supportDir = await getApplicationSupportDirectory();
     } catch (_) {
       _supportDir = Directory(
-        '${Directory.systemTemp.path}${Platform.pathSeparator}rhema_support',
+        '${Directory.systemTemp.path}${Platform.pathSeparator}chancel_support',
       );
     }
     if (!_supportDir!.existsSync()) {

@@ -73,8 +73,8 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
 
   Future<void> _installFromFile() async {
     const group = XTypeGroup(
-      label: 'Rhema extension',
-      extensions: ['json', 'rhemaext'],
+      label: 'Chancel extension',
+      extensions: ['json', 'chancelext'],
     );
     final file = await openFile(acceptedTypeGroups: [group]);
     if (file == null) return;

@@ -364,7 +364,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } catch (_) {}
 
     // Drop the instance lock on the clean-exit path. Without this every quit
-    // strands rhema_main.lock and the next launch has to recover it by PID —
+    // strands chancel_main.lock and the next launch has to recover it by PID —
     // which is only reliable because _isPidAlive checks the image name.
     // Bounded so a stuck filesystem cannot delay the exit below.
     try {

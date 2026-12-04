@@ -26,7 +26,7 @@ class _AppInitScreenState extends State<AppInitScreen>
   late final AnimationController _pulseController;
   late final Animation<double> _fadeAnimation;
 
-  String _statusText = 'Starting Rhema engines...';
+  String _statusText = 'Starting Chancel engines...';
   double _progress = 0.1;
 
   @override
@@ -165,7 +165,7 @@ class _AppInitScreenState extends State<AppInitScreen>
 
               // Title
               Text(
-                'RHEMA LIVE',
+                'CHANCEL LIVE',
                 style: OutfitStyle.get(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,

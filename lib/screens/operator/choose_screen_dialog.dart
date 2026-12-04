@@ -319,7 +319,7 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
   Widget _buildCoordinateInput(
     String label,
     TextEditingController controller,
-    RhemaColors colors,
+    ChancelColors colors,
   ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

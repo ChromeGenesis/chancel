@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/screens/operator/order_of_service/service_inspector_pane.dart';
+import 'package:chancel/screens/operator/order_of_service/service_inspector_pane.dart';
 
 /// The inspector resolves a cue's scripture asynchronously. Selecting a new
 /// cue starts a fresh load while the previous one may still be in flight, so a

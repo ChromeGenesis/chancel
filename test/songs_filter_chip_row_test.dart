@@ -12,8 +12,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/screens/operator/songs/songs_view.dart';
-import 'package:rhema/widgets/glass_widgets.dart';
+import 'package:chancel/screens/operator/songs/songs_view.dart';
+import 'package:chancel/widgets/glass_widgets.dart';
 
 /// Width of the Song Lyrics workspace in its tightest realistic case: the
 /// operator's window is at its 1040px minimum, the sidebar is up and the Live

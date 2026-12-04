@@ -1,11 +1,11 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Rhema
+Name=Chancel
 Comment=Church presentation, scripture projection, and worship display
 Exec=__EXEC__
-Icon=com.genesis.rhema
+Icon=com.genesis.chancel
 Terminal=false
 Categories=AudioVideo;
-StartupWMClass=com.genesis.rhema
+StartupWMClass=com.genesis.chancel
 StartupNotify=true

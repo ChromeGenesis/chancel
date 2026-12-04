@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.genesis.rhema" "\0"
-            VALUE "FileDescription", "Rhema" "\0"
+            VALUE "CompanyName", "com.genesis.chancel" "\0"
+            VALUE "FileDescription", "Chancel" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "Rhema" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.genesis.rhema. All rights reserved." "\0"
-            VALUE "OriginalFilename", "Rhema.exe" "\0"
-            VALUE "ProductName", "Rhema" "\0"
+            VALUE "InternalName", "Chancel" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 com.genesis.chancel. All rights reserved." "\0"
+            VALUE "OriginalFilename", "Chancel.exe" "\0"
+            VALUE "ProductName", "Chancel" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

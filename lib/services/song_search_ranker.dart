@@ -40,7 +40,7 @@ class _SongLyricNorm {
   });
 }
 
-/// Single Source of Truth (SSOT) for song relevance ranking across Rhema.
+/// Single Source of Truth (SSOT) for song relevance ranking across Chancel.
 ///
 /// Ensures Title and Artist/Writer matches take strict priority over verse/chorus lyrics,
 /// while still allowing full-phrase lyric searches to surface relevant songs.

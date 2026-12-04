@@ -394,7 +394,7 @@ class _SettingsModalState extends State<SettingsModal> {
   /// split is a scanning aid, not a way to hide an answer — a hit in the right
   /// column must not look like a miss because the operator searched on the
   /// left.
-  Widget _buildSearchResults(RhemaColors colors) {
+  Widget _buildSearchResults(ChancelColors colors) {
     final matches = matchSettingsSections(_searchQuery);
     if (matches.isEmpty) {
       return const Center(
@@ -436,7 +436,7 @@ class _SettingsModalState extends State<SettingsModal> {
   /// Left rail: one row per pane. The pane is rendered beside it only for the
   /// selected row, so there is exactly one scroll region in the dialog and the
   /// section list can never scroll out of view.
-  Widget _buildSectionRail(RhemaColors colors) {
+  Widget _buildSectionRail(ChancelColors colors) {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -445,7 +445,7 @@ class _SettingsModalState extends State<SettingsModal> {
     );
   }
 
-  Widget _railRow(RhemaColors colors, SettingsSectionInfo section) {
+  Widget _railRow(ChancelColors colors, SettingsSectionInfo section) {
     final isSelected = section.id == _selectedSection;
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),

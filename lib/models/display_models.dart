@@ -113,8 +113,9 @@ class ChurchSplashInfo {
   /// Id of the [LogoTemplate] used to render the logo screen.
   final String template;
 
-  /// The emblem character shown by emblem-style templates (default 'R' for
-  /// Rhema; the old default was the Greek rho 'Ρ', which reads as a "P").
+  /// The emblem character shown by emblem-style templates (default 'M' for the
+  /// bundled church identity; the old default was the Greek rho 'Ρ', which
+  /// reads as a "P").
   final String monogram;
 
   /// Absolute path to a user-supplied photo for the 'photo' template.

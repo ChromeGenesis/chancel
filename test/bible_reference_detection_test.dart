@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/bible_engine.dart';
+import 'package:chancel/services/bible_engine.dart';
 
 /// Spoken detection feeds auto-push, so a phantom citation can reach the
 /// projector. These cases pin the parser and detector to the same refs.

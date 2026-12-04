@@ -186,7 +186,7 @@ class SidebarCueItemTile extends StatelessWidget {
 
   /// Immediate drag grip. Kept narrow (10px) and muted so it reads as an
   /// affordance without competing with the cue's thumbnail.
-  Widget _buildDragHandle(RhemaColors colors) {
+  Widget _buildDragHandle(ChancelColors colors) {
     return ReorderableDragStartListener(
       index: index,
       child: MouseRegion(
@@ -206,7 +206,7 @@ class SidebarCueItemTile extends StatelessWidget {
     );
   }
 
-  Widget _buildLeadingWidget(RhemaColors colors, bool isDark) {
+  Widget _buildLeadingWidget(ChancelColors colors, bool isDark) {
     if (cue.type == ServiceCueType.splash) {
       final templateId = cue.payload['splashTemplateId'] as String?;
       final photoPath = cue.payload['splashPhotoPath'] as String?;
@@ -296,7 +296,7 @@ class SidebarCueItemTile extends StatelessWidget {
 
   Widget _buildThumbnail({
     required Widget child,
-    required RhemaColors colors,
+    required ChancelColors colors,
     required bool isDark,
   }) {
     return Container(
@@ -314,7 +314,7 @@ class SidebarCueItemTile extends StatelessWidget {
     );
   }
 
-  Widget _buildMediaFallback(RhemaColors colors, bool isVideo) {
+  Widget _buildMediaFallback(ChancelColors colors, bool isVideo) {
     return Container(
       color: colors.surfaceVariant,
       alignment: Alignment.center,

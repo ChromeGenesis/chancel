@@ -6,7 +6,7 @@ import '../../services/splash_motion_preferences.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../shared/text_style_cache.dart';
-import 'first_bank_giving_template.dart';
+import 'giving_template.dart';
 import 'splash_ambient_animation.dart';
 
 /// Single render path for the church splash screen, shared by the TV projector,
@@ -133,7 +133,7 @@ class ChurchSplashView extends StatelessWidget {
       case 'welcome':
         return _welcome(context);
       case 'giving':
-        return FirstBankGivingTemplate(
+        return GivingTemplate(
           nameFontSize: nameFontSize,
           taglineFontSize: taglineFontSize,
         );

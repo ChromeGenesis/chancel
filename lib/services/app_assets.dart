@@ -1,4 +1,4 @@
-/// Single Source of Truth (SSOT) for all static asset paths used throughout Rhema.
+/// Single Source of Truth (SSOT) for all static asset paths used throughout Chancel.
 abstract final class AppAssets {
   // Data Assets Directory
   static const String _dataDir = 'assets/data';

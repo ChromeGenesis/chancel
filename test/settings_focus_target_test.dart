@@ -17,8 +17,8 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/widgets/settings/settings_modal.dart';
-import 'package:rhema/widgets/settings/settings_search_index.dart';
+import 'package:chancel/widgets/settings/settings_modal.dart';
+import 'package:chancel/widgets/settings/settings_search_index.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _pumpSettings(

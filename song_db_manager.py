@@ -1,11 +1,11 @@
 """
-Rhema Worship Song Database Manager & Synchronization Utility.
+Chancel Worship Song Database Manager & Synchronization Utility.
 Maintains single-source-of-truth (SSOT) SQLite databases, dual-stream FTS5 indexes,
 and diacritic-agnostic search across all targets:
   1. assets/data/worship_songs.db (Primary codebase SSOT)
   2. build/flutter_assets/assets/data/worship_songs.db (Local Flutter asset build)
-  3. %APPDATA%/com.genesis.rhema/rhema/worship_songs.db (Windows AppData cache)
-  4. ~/Documents/rhema_app.db (User documents database)
+  3. %APPDATA%/com.genesis.chancel/chancel/worship_songs.db (Windows AppData cache)
+  4. ~/Documents/chancel_app.db (User documents database)
 """
 
 import sqlite3
@@ -79,7 +79,7 @@ def get_db_targets():
     targets = [
         os.path.join(base_dir, 'assets', 'data', 'worship_songs.db'),
         os.path.join(base_dir, 'build', 'flutter_assets', 'assets', 'data', 'worship_songs.db'),
-        os.path.join(app_data, 'com.genesis.rhema', 'rhema', 'worship_songs.db') if app_data else '',
+        os.path.join(app_data, 'com.genesis.chancel', 'chancel', 'worship_songs.db') if app_data else '',
     ]
     return [t for t in targets if t and (os.path.exists(t) or os.path.exists(os.path.dirname(t)))]
 
@@ -153,8 +153,8 @@ def sync_song(song_dict: dict, timestamp_ms: int = None) -> bool:
             print(f"  ✗ Error syncing {target}: {e}")
             success = False
 
-    # Also sync Documents/rhema_app.db if it exists
-    app_path = os.path.expanduser('~/Documents/rhema_app.db')
+    # Also sync Documents/chancel_app.db if it exists
+    app_path = os.path.expanduser('~/Documents/chancel_app.db')
     if os.path.exists(app_path):
         try:
             app_conn = sqlite3.connect(app_path)
@@ -197,7 +197,7 @@ def inspect_db_stats():
     total_custom = cur.execute("SELECT count(*) FROM custom_songs;").fetchone()[0]
     
     print("=" * 60)
-    print("RHEMA SONG DATABASE STATUS")
+    print("CHANCEL SONG DATABASE STATUS")
     print("=" * 60)
     print(f"Database Path:  {primary_db}")
     print(f"Integrity:      {integrity[0][0] if integrity else 'unknown'}")
@@ -236,7 +236,7 @@ def search_songs(query: str, limit: int = 5):
         conn.close()
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="Rhema Song Database Manager")
+    parser = argparse.ArgumentParser(description="Chancel Song Database Manager")
     parser.add_argument('--stats', action='store_true', help="Print DB stats and integrity check")
     parser.add_argument('--search', type=str, help="Test search query against FTS5")
     args = parser.parse_args()

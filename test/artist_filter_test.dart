@@ -9,9 +9,9 @@
 // trivial split/fold edge cases (empty input, plain names, casing), which restate
 // behaviour with no defect behind them.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/artist_directory.dart';
-import 'package:rhema/services/song_engine.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/artist_directory.dart';
+import 'package:chancel/services/song_engine.dart';
 
 SongItem _song(String id, String title, String artist) => SongItem(
       id: id,

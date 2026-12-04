@@ -11,7 +11,7 @@
 // fromSection factory is covered by audit_fixes_test.dart.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
+import 'package:chancel/models/models.dart';
 
 SongSection _section(String name, int rows) => SongSection(
   name: name,

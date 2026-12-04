@@ -99,10 +99,10 @@ std::string MultiWindowManager::Create(FlValue* args) {
   // context of that second manager cannot be made current (Mesa driBindContext
   // fails -> EGL_BAD_ACCESS, flutter#191775 / #194399 family), the compositor
   // shaders never build, and the window stays black. The software renderer has
-  // no such context, so projector windows default to it here; RHEMA supports
-  // forcing either mode with RHEMA_PROJECTOR_RENDERER=opengl|software.
+  // no such context, so projector windows default to it here; CHANCEL supports
+  // forcing either mode with CHANCEL_PROJECTOR_RENDERER=opengl|software.
   bool use_software_renderer = config.renderer == "software";
-  if (const gchar* renderer_override = g_getenv("RHEMA_PROJECTOR_RENDERER")) {
+  if (const gchar* renderer_override = g_getenv("CHANCEL_PROJECTOR_RENDERER")) {
     if (g_strcmp0(renderer_override, "opengl") == 0) {
       use_software_renderer = false;
     } else if (g_strcmp0(renderer_override, "software") == 0) {

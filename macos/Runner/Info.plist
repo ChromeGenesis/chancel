@@ -28,7 +28,7 @@
 	     the mic is requested only while the operator enables live captioning.
 	     macOS terminates the app on first mic access without this string. -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Rhema uses the microphone to transcribe live speech during a service, so the words can be projected and corrected afterwards.</string>
+	<string>Chancel uses the microphone to transcribe live speech during a service, so the words can be projected and corrected afterwards.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

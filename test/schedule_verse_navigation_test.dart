@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/service_deck_view.dart';
-import 'package:rhema/screens/operator/sidebar/operator_sidebar.dart';
-import 'package:rhema/screens/operator_screen.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/service_deck_view.dart';
+import 'package:chancel/screens/operator/sidebar/operator_sidebar.dart';
+import 'package:chancel/screens/operator_screen.dart';
 
 /// Firing a cue from the schedule does NOT go through the operator console's
 /// own selection path: `ServiceOrderService.fireCue` pushes straight to

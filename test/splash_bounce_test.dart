@@ -13,7 +13,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/widgets/splash/splash_ambient_animation.dart';
+import 'package:chancel/widgets/splash/splash_ambient_animation.dart';
 
 /// Offsets the wrapper applied in the frame that just rendered.
 Offset _offset(WidgetTester tester) {

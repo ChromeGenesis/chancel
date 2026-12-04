@@ -15,7 +15,7 @@ class VideoDurationCache extends ChangeNotifier {
   static final VideoDurationCache instance = VideoDurationCache._();
   VideoDurationCache._();
 
-  static const String _storageKey = 'rhema_video_durations';
+  static const String _storageKey = 'chancel_video_durations';
 
   /// video path → duration in milliseconds
   final Map<String, int> _cache = {};

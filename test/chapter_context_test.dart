@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/scriptures/scriptures_view.dart';
-import 'package:rhema/screens/operator/scriptures/verse_card.dart';
-import 'package:rhema/services/display_sync.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/scriptures/scriptures_view.dart';
+import 'package:chancel/screens/operator/scriptures/verse_card.dart';
+import 'package:chancel/services/display_sync.dart';
 
 /// Selecting a scripture resolves the view onto the whole chapter: the
 /// operator gets the verses before and after the one they picked, and the

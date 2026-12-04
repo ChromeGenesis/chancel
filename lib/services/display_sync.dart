@@ -14,7 +14,7 @@ import 'splash_templates.dart';
 class DisplaySyncService extends ChangeNotifier {
   static final DisplaySyncService instance = DisplaySyncService._();
 
-  static const String _storageKey = 'rhema_display_state';
+  static const String _storageKey = 'chancel_display_state';
   static const Duration _persistDelay = Duration(milliseconds: 800);
   Timer? _persistTimer;
   DisplayState _state = DisplayState();

@@ -38,7 +38,7 @@ const double kSplashDefaultIntensity = 0.0;
 class SplashMotionPreferences extends ChangeNotifier {
   static final SplashMotionPreferences instance = SplashMotionPreferences._();
 
-  static const String _storageKey = 'rhema_splash_motion_preferences';
+  static const String _storageKey = 'chancel_splash_motion_preferences';
 
   /// Style ids that no longer exist, mapped to the surviving style an install
   /// should keep using instead.

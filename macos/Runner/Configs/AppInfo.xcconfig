@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = rhema
+PRODUCT_NAME = chancel
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.genesis.rhema
+PRODUCT_BUNDLE_IDENTIFIER = com.genesis.chancel
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.genesis.rhema. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 com.genesis.chancel. All rights reserved.

@@ -23,8 +23,8 @@ import 'logger.dart';
 class IdleReturnService extends ChangeNotifier {
   static final IdleReturnService instance = IdleReturnService._();
 
-  static const String _keyEnabled = 'rhema_idle_return_enabled';
-  static const String _keyMinutes = 'rhema_idle_return_minutes';
+  static const String _keyEnabled = 'chancel_idle_return_enabled';
+  static const String _keyMinutes = 'chancel_idle_return_minutes';
 
   /// Idle periods offered in settings, in minutes. Off is the separate
   /// [isEnabled] switch, never a 0-minute choice — "never" and "immediately"

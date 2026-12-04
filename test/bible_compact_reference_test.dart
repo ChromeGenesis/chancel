@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/bible_speech_parser.dart';
+import 'package:chancel/services/bible_speech_parser.dart';
 
 /// Fuzzy typed references: the operator types shorthand into the scripture
 /// search field ("jn316", "ps23") and expects the verse, not a keyword hunt.

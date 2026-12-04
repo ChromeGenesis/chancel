@@ -18,9 +18,9 @@
 // section-index clamp arithmetic done on literals inside the test itself.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/bible_engine.dart';
-import 'package:rhema/services/hypothesis_tracker.dart';
-import 'package:rhema/services/aho_corasick_spotter.dart';
+import 'package:chancel/services/bible_engine.dart';
+import 'package:chancel/services/hypothesis_tracker.dart';
+import 'package:chancel/services/aho_corasick_spotter.dart';
 
 void main() {
   group('BibleEngine.cleanVerseText', () {

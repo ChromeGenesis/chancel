@@ -13,8 +13,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/artist_directory.dart';
-import 'package:rhema/widgets/songs/artist_filter_popover.dart';
+import 'package:chancel/services/artist_directory.dart';
+import 'package:chancel/widgets/songs/artist_filter_popover.dart';
 
 void main() {
   late Set<String> artistSelected;

@@ -13,7 +13,7 @@ import 'service_order_service.dart';
 class ScheduleTrayService extends ChangeNotifier {
   static final ScheduleTrayService instance = ScheduleTrayService._();
 
-  static const String _storageKey = 'rhema_sidebar_schedule_tray_items';
+  static const String _storageKey = 'chancel_sidebar_schedule_tray_items';
   static const int _maxUndoDepth = 20;
 
   List<ServiceCueItem> _items = [];

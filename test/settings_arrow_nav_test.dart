@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/widgets/settings/settings_arrow_nav_scope.dart';
+import 'package:chancel/widgets/settings/settings_arrow_nav_scope.dart';
 
 /// Exercises the settings modal's arrow-key navigation core: focus moves
 /// between registered rows, activation is direction-aware, and text fields

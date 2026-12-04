@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fetch_data_assets.py - download large Rhema data assets from GitHub Release.
+"""fetch_data_assets.py - download large Chancel data assets from GitHub Release.
 
 Same pattern as mt5_publisher's template.zip flow (build_release.ps1):
 large binaries live in a GitHub Release, not in git.

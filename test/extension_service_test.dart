@@ -5,8 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
-import 'package:rhema/services/extension_cache.dart';
-import 'package:rhema/services/extension_service.dart';
+import 'package:chancel/services/extension_cache.dart';
+import 'package:chancel/services/extension_service.dart';
 
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
@@ -29,7 +29,7 @@ void main() {
   late String registryUrl;
 
   setUpAll(() async {
-    supportDir = await Directory.systemTemp.createTemp('rhema_ext_test');
+    supportDir = await Directory.systemTemp.createTemp('chancel_ext_test');
     originalPathProvider = PathProviderPlatform.instance;
     PathProviderPlatform.instance = _FakePathProvider(supportDir.path);
 

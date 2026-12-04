@@ -14,8 +14,8 @@
 // above). Gesture-level reordering is covered in
 // test/schedule_tray_drag_handle_test.dart. Do not re-add either.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/schedule_tray_service.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/schedule_tray_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 ServiceCueItem _cue(String id) => ServiceCueItem(

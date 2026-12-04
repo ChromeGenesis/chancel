@@ -19,11 +19,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/splash_motion_preferences.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/splash_motion_preferences.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _kStorageKey = 'rhema_splash_motion_preferences';
+const _kStorageKey = 'chancel_splash_motion_preferences';
 
 /// A preset whose saved motion is the hostile case: motion OFF, and a
 /// different style than the operator has chosen.

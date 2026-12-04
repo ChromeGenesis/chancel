@@ -1,4 +1,4 @@
-# Rhema Live Desktop (Flutter)
+# Chancel Live Desktop (Flutter)
 
 Church presentation and sanctuary projection software: scripture lookup,
 worship lyrics, media decks, service order, AI speech-to-scripture detection,
@@ -36,12 +36,16 @@ Verify the assets at any time with `python3 scripts/fetch_data_assets.py --check
 
 ```bash
 flutter build linux --release
-./scripts/install_linux.sh             # user install to ~/.local/lib/rhema
+./scripts/install_linux.sh             # user install to ~/.local/lib/chancel
 # or: ./scripts/install_linux.sh --system   (needs sudo)
 ```
 
-The installer creates a launcher (`Rhema`) and hicolor icons. It installs the
+The installer creates a launcher (`Chancel`) and hicolor icons. It installs the
 bundle to its own prefix and does **not** touch the app's data directory.
+
+Every platform icon is rendered from `scripts/app_icon.svg` and
+`scripts/app_glyph.svg`. After changing either source, run
+`python3 scripts/generate_app_icons.py` (needs cairosvg and Pillow).
 
 ## Settings you must provide
 
@@ -51,7 +55,7 @@ bundle to its own prefix and does **not** touch the app's data directory.
 
 ## Extensions
 
-Rhema ships a metadata-only song catalog (titles and artists, no lyrics) and
+Chancel ships a metadata-only song catalog (titles and artists, no lyrics) and
 public-domain KJV/ASV. Everything else comes from extensions.
 
 - Ready-made registry: `https://rhema-extensions.web.app`

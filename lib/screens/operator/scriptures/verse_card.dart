@@ -133,7 +133,7 @@ class VerseCard extends StatelessWidget {
 
   /// Builds the inline Strong's view via the shared renderer so the verse
   /// cards, live monitor, and TV projector all render identically.
-  Widget _buildStrongInline(BuildContext context, RhemaColors colors) {
+  Widget _buildStrongInline(BuildContext context, ChancelColors colors) {
     return StrongsInlineText(
       aligned: alignInterlinear(
         verse.text,

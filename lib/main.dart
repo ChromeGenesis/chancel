@@ -55,7 +55,7 @@ void main(List<String> args) async {
 
   if (isSubWindow) {
     runApp(
-      RhemaTvApp(
+      ChancelTvApp(
         windowController: windowController,
         arguments: windowArguments,
       ),
@@ -180,7 +180,7 @@ void main(List<String> args) async {
       center: true,
       backgroundColor: Colors.transparent,
       skipTaskbar: false,
-      title: 'Rhema Live',
+      title: 'Chancel Live',
     );
 
     windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -201,17 +201,17 @@ void main(List<String> args) async {
     Logger.error('windowManager options error: $e');
   }
 
-  runApp(const RhemaApp());
+  runApp(const ChancelApp());
 }
 
-class RhemaApp extends StatefulWidget {
-  const RhemaApp({super.key});
+class ChancelApp extends StatefulWidget {
+  const ChancelApp({super.key});
 
   @override
-  State<RhemaApp> createState() => _RhemaAppState();
+  State<ChancelApp> createState() => _ChancelAppState();
 }
 
-class _RhemaAppState extends State<RhemaApp> {
+class _ChancelAppState extends State<ChancelApp> {
   bool _isInitialized = false;
 
   void _onAppReady() {
@@ -226,7 +226,7 @@ class _RhemaAppState extends State<RhemaApp> {
       animation: AppThemeService.instance,
       builder: (context, _) {
         return MaterialApp(
-          title: 'Rhema Live',
+          title: 'Chancel Live',
           debugShowCheckedModeBanner: false,
           scrollBehavior: const SmoothDesktopScrollBehavior(),
           themeMode: AppThemeService.instance.themeMode,
@@ -305,17 +305,17 @@ class SmoothDesktopScrollBehavior extends MaterialScrollBehavior {
   }
 }
 
-class RhemaTvApp extends StatelessWidget {
+class ChancelTvApp extends StatelessWidget {
 
   final WindowController? windowController;
   final Map<String, dynamic> arguments;
 
-  const RhemaTvApp({super.key, this.windowController, required this.arguments});
+  const ChancelTvApp({super.key, this.windowController, required this.arguments});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Rhema TV Display',
+      title: 'Chancel TV Display',
       debugShowCheckedModeBanner: false,
       scrollBehavior: const SmoothDesktopScrollBehavior(),
       theme: ThemeData(
@@ -338,7 +338,7 @@ class _AlreadyRunningApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Rhema Live',
+      title: 'Chancel Live',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
       home: Scaffold(
@@ -350,7 +350,7 @@ class _AlreadyRunningApp extends StatelessWidget {
               const Icon(Icons.info_outline, color: Colors.amber, size: 40),
               const SizedBox(height: 16),
               const Text(
-                'Rhema Live is already running.',
+                'Chancel Live is already running.',
                 style: TextStyle(color: Colors.white, fontSize: 18),
               ),
               const SizedBox(height: 8),

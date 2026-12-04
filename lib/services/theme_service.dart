@@ -5,7 +5,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'logger.dart';
 
-class RhemaColors extends ThemeExtension<RhemaColors> {
+class ChancelColors extends ThemeExtension<ChancelColors> {
   final Color scaffoldBackground;
   final Color surface;
   final Color surfaceGlass;
@@ -28,7 +28,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
   final Color liveBadgeText;
   final bool isDark;
 
-  const RhemaColors({
+  const ChancelColors({
     required this.scaffoldBackground,
     required this.surface,
     required this.surfaceGlass,
@@ -53,7 +53,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
   });
 
   @override
-  ThemeExtension<RhemaColors> copyWith({
+  ThemeExtension<ChancelColors> copyWith({
     Color? scaffoldBackground,
     Color? surface,
     Color? surfaceGlass,
@@ -76,7 +76,7 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
     Color? liveBadgeText,
     bool? isDark,
   }) {
-    return RhemaColors(
+    return ChancelColors(
       scaffoldBackground: scaffoldBackground ?? this.scaffoldBackground,
       surface: surface ?? this.surface,
       surfaceGlass: surfaceGlass ?? this.surfaceGlass,
@@ -102,12 +102,12 @@ class RhemaColors extends ThemeExtension<RhemaColors> {
   }
 
   @override
-  ThemeExtension<RhemaColors> lerp(
-    ThemeExtension<RhemaColors>? other,
+  ThemeExtension<ChancelColors> lerp(
+    ThemeExtension<ChancelColors>? other,
     double t,
   ) {
-    if (other is! RhemaColors) return this;
-    return RhemaColors(
+    if (other is! ChancelColors) return this;
+    return ChancelColors(
       scaffoldBackground: Color.lerp(
         scaffoldBackground,
         other.scaffoldBackground,
@@ -234,8 +234,8 @@ class AccentPreset {
 class AppThemeService extends ChangeNotifier {
   static final AppThemeService instance = AppThemeService._();
 
-  static const String _storageKey = 'rhema_theme_mode';
-  static const String _accentKey = 'rhema_accent';
+  static const String _storageKey = 'chancel_theme_mode';
+  static const String _accentKey = 'chancel_accent';
   ThemeMode _themeMode = ThemeMode.dark;
   AccentPreset _accent = AccentPreset.amber;
 
@@ -333,7 +333,7 @@ class AppThemeService extends ChangeNotifier {
     }
   }
 
-  static const darkColors = RhemaColors(
+  static const darkColors = ChancelColors(
     scaffoldBackground: Color(0xFF000000), // Pure black
     surface: Color(0xFF0A0A0A), // Near-black
     surfaceGlass: Color(0xFF0A0A0A),
@@ -357,7 +357,7 @@ class AppThemeService extends ChangeNotifier {
     isDark: true,
   );
 
-  static const lightColors = RhemaColors(
+  static const lightColors = ChancelColors(
     scaffoldBackground: Color(0xFFF1F5F9), // Slate-100
     surface: Color(0xFFFFFFFF), // Pure white
     surfaceGlass: Color(0xF0FFFFFF),
@@ -382,23 +382,23 @@ class AppThemeService extends ChangeNotifier {
   );
 
   /// Base palettes with the currently selected accent applied.
-  static RhemaColors get darkAccentColors =>
+  static ChancelColors get darkAccentColors =>
       darkColors.copyWith(
             goldPrimary: instance._accent.darkPrimary,
             goldGlow: instance._accent.darkGlow,
             textGold: instance._accent.darkTextGold,
             orbSecondary: instance._accent.darkOrb,
           )
-          as RhemaColors;
+          as ChancelColors;
 
-  static RhemaColors get lightAccentColors =>
+  static ChancelColors get lightAccentColors =>
       lightColors.copyWith(
             goldPrimary: instance._accent.lightPrimary,
             goldGlow: instance._accent.lightGlow,
             textGold: instance._accent.lightTextGold,
             orbSecondary: instance._accent.lightOrb,
           )
-          as RhemaColors;
+          as ChancelColors;
 
   // ThemeData construction is expensive (GoogleFonts text theme, extensions).
   // Cache the built themes and invalidate on any theme notification so every
@@ -485,11 +485,11 @@ class AppThemeService extends ChangeNotifier {
     );
   }
 
-  static const RhemaColors fallbackDark = darkColors;
-  static const RhemaColors fallbackLight = lightColors;
+  static const ChancelColors fallbackDark = darkColors;
+  static const ChancelColors fallbackLight = lightColors;
 }
 
-extension RhemaColorsExt on RhemaColors {
+extension ChancelColorsExt on ChancelColors {
   Color get primary => goldPrimary;
   Color get foreground => textPrimary;
   Color get background => scaffoldBackground;
@@ -497,13 +497,13 @@ extension RhemaColorsExt on RhemaColors {
   Color get live => emeraldLive;
 }
 
-extension RhemaThemeExtension on BuildContext {
-  RhemaColors get colors =>
-      Theme.of(this).extension<RhemaColors>() ??
+extension ChancelThemeExtension on BuildContext {
+  ChancelColors get colors =>
+      Theme.of(this).extension<ChancelColors>() ??
       (Theme.of(this).brightness == Brightness.dark
           ? AppThemeService.darkColors
           : AppThemeService.lightColors);
-  RhemaColors get cs => colors;
+  ChancelColors get cs => colors;
   ThemeData get theme => Theme.of(this);
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   bool get isLight => Theme.of(this).brightness == Brightness.light;

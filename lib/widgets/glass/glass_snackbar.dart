@@ -7,7 +7,7 @@ enum SnackType { success, error, warning, info }
 
 /// Premium overlay snackbar with a pulsing glow icon, slide-in animation, and
 /// a countdown progress bar. Variants: success / error / warning / info.
-/// Ported from the trademum design system and adapted to RhemaColors.
+/// Ported from the trademum design system and adapted to ChancelColors.
 class GlassSnackbar {
   GlassSnackbar._();
 
@@ -145,7 +145,7 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
     }
   }
 
-  Color _accent(RhemaColors colors) {
+  Color _accent(ChancelColors colors) {
     switch (widget.type) {
       case SnackType.success:
         return colors.emeraldLive;
@@ -192,7 +192,7 @@ class _GlassSnackbarWidgetState extends State<_GlassSnackbarWidget>
     );
   }
 
-  Widget _buildCard(RhemaColors colors, Color bg, Color fg) {
+  Widget _buildCard(ChancelColors colors, Color bg, Color fg) {
     final accent = _accent(colors);
 
     return RepaintBoundary(

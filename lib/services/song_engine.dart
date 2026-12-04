@@ -1320,7 +1320,7 @@ class SongEngine {
       }
     }
 
-    // Legacy custom songs can also live in rhema_app.db (the old seeder
+    // Legacy custom songs can also live in chancel_app.db (the old seeder
     // wrote them there). Clear that copy too so a deleted song cannot return
     // on the next launch.
     try {

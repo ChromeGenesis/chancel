@@ -12,10 +12,10 @@ class LiveBadge extends StatelessWidget {
   /// The label text rendered inside the badge.
   final String label;
 
-  /// Background color. Defaults to [RhemaColors.live] (green).
+  /// Background color. Defaults to [ChancelColors.live] (green).
   final Color? color;
 
-  /// Text / icon color. Defaults to [RhemaColors.liveBadgeText].
+  /// Text / icon color. Defaults to [ChancelColors.liveBadgeText].
   final Color? textColor;
 
   /// When `true`, a small filled circle (dot indicator) is shown before the

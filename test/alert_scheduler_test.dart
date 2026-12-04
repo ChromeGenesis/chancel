@@ -9,9 +9,9 @@
 // Dropped deliberately: the timeUntil countdown probe (Duration subtraction
 // restating its own inputs). No UI-structure or layout assertions.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/alert_scheduler_service.dart';
-import 'package:rhema/widgets/shared/alert_schedule_sheet.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/alert_scheduler_service.dart';
+import 'package:chancel/widgets/shared/alert_schedule_sheet.dart';
 
 void main() {
   group('alert clock parsing', () {

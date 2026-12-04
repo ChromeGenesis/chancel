@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Single source of truth for resolving icon names to Material IconData across Rhema.
+/// Single source of truth for resolving icon names to Material IconData across Chancel.
 class AppIconRegistry {
   AppIconRegistry._();
 

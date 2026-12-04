@@ -148,7 +148,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                   Row(
                     children: [
                       Text(
-                        'Rhema Live',
+                        'Chancel Live',
                         style: OutfitStyle.get(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,

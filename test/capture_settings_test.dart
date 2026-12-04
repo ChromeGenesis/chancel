@@ -17,8 +17,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/services/deepgram_live_service.dart';
-import 'package:rhema/services/settings_service.dart';
+import 'package:chancel/services/deepgram_live_service.dart';
+import 'package:chancel/services/settings_service.dart';
 
 /// Builds a PCM16 chunk from signed sample values.
 Uint8List _pcm(List<int> samples) {

@@ -411,7 +411,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
     );
   }
 
-  Widget _buildEmptyState(RhemaColors colors, bool isDark) {
+  Widget _buildEmptyState(ChancelColors colors, bool isDark) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
@@ -454,7 +454,7 @@ class _SidebarScheduleTrayState extends State<SidebarScheduleTray> {
   Widget _buildCueList(
     List<ServiceCueItem> cues,
     DisplayState displayState,
-    RhemaColors colors,
+    ChancelColors colors,
     bool isDark,
   ) {
     return Theme(

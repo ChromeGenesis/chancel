@@ -3,7 +3,7 @@ import 'dart:ui';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 
-import 'package:rhema/services/display_service.dart';
+import 'package:chancel/services/display_service.dart';
 
 /// Linux projector targeting depends on distinguishing monitors.
 ///

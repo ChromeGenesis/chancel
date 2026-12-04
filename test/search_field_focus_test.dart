@@ -8,7 +8,7 @@
 // into a screenshot. Do not add structure assertions back to it.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/widgets/glass/glass_search_field.dart';
+import 'package:chancel/widgets/glass/glass_search_field.dart';
 
 bool _selectsAll(TextEditingController c) =>
     c.text.isNotEmpty &&

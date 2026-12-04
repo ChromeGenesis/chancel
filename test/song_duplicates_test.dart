@@ -12,8 +12,8 @@
 // empty-result cases, and the "suggested keeper" ranking.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/services/song_duplicate_finder.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/services/song_duplicate_finder.dart';
 
 SongItem song(
   String id,

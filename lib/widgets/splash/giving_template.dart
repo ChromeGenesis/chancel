@@ -3,15 +3,13 @@ import 'package:flutter/material.dart';
 import '../../services/settings_service.dart';
 import '../shared/text_style_cache.dart';
 
-/// Standalone presentation widget for the First Bank Tithes & Offering display.
-///
-/// Designed specifically for projector/live stage presentation with maximized
-/// screen presence, massive account number visibility, and prominent bank details.
-class FirstBankGivingTemplate extends StatelessWidget {
+/// Giving slide for tithes and offerings, built entirely from the operator's
+/// own settings. No third-party logo or bank branding is bundled with the app.
+class GivingTemplate extends StatelessWidget {
   final double nameFontSize;
   final double taglineFontSize;
 
-  const FirstBankGivingTemplate({
+  const GivingTemplate({
     super.key,
     required this.nameFontSize,
     required this.taglineFontSize,
@@ -39,7 +37,6 @@ class FirstBankGivingTemplate extends StatelessWidget {
     final badgeTextSize = (taglineFontSize * 1.1).clamp(12.0, 22.0);
     final cardPaddingH = (nameFontSize * 1.6).clamp(44.0, 140.0);
     final cardPaddingV = (nameFontSize * 0.95).clamp(32.0, 80.0);
-    final logoH = (nameFontSize * 1.5).clamp(48.0, 110.0);
     final accDigitSize = (nameFontSize * 2.35).clamp(52.0, 145.0);
     final labelSize = (nameFontSize * 0.58).clamp(14.0, 28.0);
     final detailValueSize = (nameFontSize * 0.95).clamp(22.0, 50.0);
@@ -195,28 +192,13 @@ class FirstBankGivingTemplate extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Image.asset(
-                      'assets/first_bank_logo.png',
-                      height: logoH,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.account_balance,
-                            color: Color(0xFF002D62),
-                            size: 32,
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            'FIRST BANK',
-                            style: OutfitStyle.get(
-                              fontWeight: FontWeight.w900,
-                              fontSize: titleSize * 0.55,
-                              color: const Color(0xFF002D62),
-                            ),
-                          ),
-                        ],
+                    child: Text(
+                      bankName.isEmpty ? 'GIVING' : bankName.toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: OutfitStyle.get(
+                        fontWeight: FontWeight.w900,
+                        fontSize: titleSize * 0.55,
+                        color: const Color(0xFF0C1B33),
                       ),
                     ),
                   ),

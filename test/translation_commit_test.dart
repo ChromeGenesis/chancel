@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rhema/models/models.dart';
-import 'package:rhema/screens/operator/scriptures/scriptures_view.dart';
-import 'package:rhema/services/display_sync.dart';
+import 'package:chancel/models/models.dart';
+import 'package:chancel/screens/operator/scriptures/scriptures_view.dart';
+import 'package:chancel/services/display_sync.dart';
 
 /// Translation selection is a TWO-phase commit:
 ///

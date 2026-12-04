@@ -17,8 +17,8 @@ import 'logger.dart';
 class SidebarLayoutService extends ChangeNotifier {
   static final SidebarLayoutService instance = SidebarLayoutService._();
 
-  static const String _keyWidth = 'rhema_sidebar_expanded_width';
-  static const String _keyCollapsed = 'rhema_sidebar_collapsed';
+  static const String _keyWidth = 'chancel_sidebar_expanded_width';
+  static const String _keyCollapsed = 'chancel_sidebar_collapsed';
 
   /// Narrowest width that still shows "Order of Service" unclipped.
   static const double minExpandedWidth = 168;

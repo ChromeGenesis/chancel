@@ -1,4 +1,4 @@
-# Rhema — Performance Audit TODO
+# Chancel — Performance Audit TODO
 
 > Generated 2026-09-05 from a 6-agent + main-agent sweep audit (152 Dart files, ~39.5k lines).
 > ~100 deduplicated findings, ranked by impact: **P0 Critical → P1 High → P2 Medium → P3 Low**.
@@ -135,7 +135,7 @@
 - [x] **#92 `lib/screens/tv/tv_song_render.dart:64` + `lib/services/display_theme_renderer.dart:241-249` — Lyric lines parsed twice per build.** `getSongScale` + render both call `ParsedLyricLine.parse`. **Fix:** parse once per slide payload, share. **Gain:** per-rebuild parse ↓.
 - [x] **#93 `lib/widgets/shared/glass_modal_shell.dart:147-150` — Identical rounded-rect clip applied twice per modal open.** **Fix:** keep one. **Gain:** clip ops ↓.
 - [x] **#94 `lib/widgets/glass_snackbar.dart:105,325` — Infinite pulse re-creates Icon/TextStyle per frame.** Glyph re-rasterization for 2.5 s. **Fix:** `Transform.scale` + static shadow. **Gain:** animation cost ↓.
-- [x] **#95 `lib/widgets/first_bank_giving_template.dart:256` — `SelectableText` on the projector.** Drags EditableText machinery into TV render for static text. **Fix:** plain `Text`. **Gain:** TV render cost ↓.
+- [x] **#95 `lib/widgets/splash/giving_template.dart:256` — `SelectableText` on the projector.** Drags EditableText machinery into TV render for static text. **Fix:** plain `Text`. **Gain:** TV render cost ↓.
 - [x] **#96 `lib/widgets/shared/highlighted_text.dart:60,192-201` — Span LRU keyed by `style.hashCode`, 2000 entries.** Several MB + hash-collision risk. **Fix:** ~256 entries, identity key. **Gain:** memory + correctness.
 - [x] **#97 `lib/models/display_models.dart:386-387` — `churchSplash` serialized twice per payload.** Duplicate `churchLogo` key on every commit + poll. **Fix:** emit once, read-compat in `fromJson`. **Gain:** bytes per commit ↓.
 - [x] **#98 `lib/services/display_sync.dart:560-566` — Video commands await each window sequentially with 1.5 s timeout.** Broadcast path is concurrent. **Fix:** concurrent pattern. **Gain:** command latency ↓.

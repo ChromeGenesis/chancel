@@ -4,7 +4,7 @@ import 'text_style_cache.dart';
 import '../../services/theme_service.dart';
 import '../glass/glass_button.dart';
 
-/// Standardized, reusable modal dialog shell for Rhema modals.
+/// Standardized, reusable modal dialog shell for Chancel modals.
 ///
 /// Encapsulates:
 /// - Frosted translucent backdrop container with ambient shadow
