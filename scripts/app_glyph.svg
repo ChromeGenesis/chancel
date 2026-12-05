@@ -1,14 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Chancel glyph">
-  <!-- Projected screen with a waveform of scripture/song content. -->
-  <rect x="248" y="196" width="528" height="190" rx="30" fill="none" stroke="#E8B44A" stroke-width="28"/>
-  <g fill="#F5F1E8" stroke="#101828" stroke-width="10">
-    <rect x="372" y="278" width="52" height="72" rx="18"/>
-    <rect x="486" y="246" width="52" height="104" rx="18"/>
-    <rect x="600" y="278" width="52" height="72" rx="18"/>
+  <!-- Projection window. The navy keyline keeps it legible on light surfaces. -->
+  <rect x="236" y="190" width="552" height="198" rx="34" fill="#D9A441"
+        stroke="#D9A441" stroke-width="30"/>
+  <rect x="268" y="222" width="488" height="134" rx="18" fill="none"
+        stroke="#101827" stroke-opacity="0.35" stroke-width="4"/>
+  <circle cx="306" cy="289" r="9" fill="#F7EEDC" stroke="#101827" stroke-width="4"/>
+  <g fill="#101827">
+    <rect x="344" y="262" width="52" height="72" rx="16"/>
+    <rect x="476" y="238" width="52" height="96" rx="16"/>
+    <rect x="608" y="262" width="52" height="72" rx="16"/>
   </g>
-  <path d="M512 386 L512 490" stroke="#E8B44A" stroke-width="24" stroke-linecap="round"/>
-  <g fill="#F5F1E8" stroke="#101828" stroke-width="18" stroke-linejoin="round">
-    <path d="M162 514 Q162 498 180 500 L480 538 Q496 540 496 556 L496 774 L180 738 Q162 736 162 720 Z"/>
-    <path d="M528 556 Q528 540 544 538 L844 500 Q862 498 862 514 L862 720 Q862 736 844 738 L528 774 Z"/>
+
+  <path d="M470 388 L554 388 L534 492 L490 492 Z"
+        fill="#D9A441" fill-opacity="0.22"/>
+  <path d="M512 388 L512 492" stroke="#F2C96B" stroke-width="10"
+        stroke-linecap="round"/>
+
+  <g fill="#F7EEDC" stroke="#101828" stroke-width="18" stroke-linejoin="round">
+    <path d="M162 514 Q162 498 180 500 L480 538 Q496 540 496 556
+             L496 774 L180 738 Q162 736 162 720 Z"/>
+    <path d="M528 556 Q528 540 544 538 L844 500 Q862 498 862 514
+             L862 720 Q862 736 844 738 L528 774 Z"/>
+  </g>
+  <g stroke="#101827" stroke-opacity="0.28" stroke-width="7" stroke-linecap="round">
+    <path d="M222 562 L422 580"/>
+    <path d="M222 596 L422 614"/>
+    <path d="M602 580 L802 562"/>
+    <path d="M602 614 L802 596"/>
   </g>
 </svg>

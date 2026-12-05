@@ -1,17 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Chancel app icon">
-  <rect width="1024" height="1024" rx="224" fill="#101828"/>
-  <!-- Projected screen: the window that receives scripture and songs. -->
-  <rect x="248" y="196" width="528" height="190" rx="30" fill="#101828" stroke="#E8B44A" stroke-width="28"/>
-  <g fill="#F5F1E8">
-    <rect x="372" y="278" width="52" height="72" rx="18"/>
-    <rect x="486" y="246" width="52" height="104" rx="18"/>
-    <rect x="600" y="278" width="52" height="72" rx="18"/>
+  <!-- Midnight ground with a fine engraved keyline. -->
+  <rect width="1024" height="1024" rx="224" fill="#101827"/>
+  <rect x="22" y="22" width="980" height="980" rx="206" fill="none"
+        stroke="#D9A441" stroke-opacity="0.16" stroke-width="6"/>
+
+  <!-- Quiet radiance around the projected screen. -->
+  <g stroke="#D9A441" stroke-opacity="0.20" stroke-width="8" stroke-linecap="round">
+    <path d="M512 92 L512 146"/>
+    <path d="M298 138 L330 180"/>
+    <path d="M726 138 L694 180"/>
   </g>
-  <!-- Short stand/light path linking the screen to the open Word. -->
-  <path d="M512 386 L512 490" stroke="#E8B44A" stroke-width="24" stroke-linecap="round"/>
-  <!-- Open book: the source text, with a clear gap below the screen. -->
-  <g fill="#F5F1E8">
-    <path d="M162 514 Q162 498 180 500 L480 538 Q496 540 496 556 L496 774 L180 738 Q162 736 162 720 Z"/>
-    <path d="M528 556 Q528 540 544 538 L844 500 Q862 498 862 514 L862 720 Q862 736 844 738 L528 774 Z"/>
+
+  <!-- Projection window: double-framed, with a live dot and a line of content. -->
+  <rect x="236" y="190" width="552" height="198" rx="34"
+        fill="#D9A441" stroke="#D9A441" stroke-width="30"/>
+  <rect x="268" y="222" width="488" height="134" rx="18" fill="none"
+        stroke="#F7EEDC" stroke-opacity="0.65" stroke-width="4"/>
+  <circle cx="306" cy="289" r="9" fill="#F7EEDC"/>
+  <g fill="#101827">
+    <rect x="344" y="262" width="52" height="72" rx="16"/>
+    <rect x="476" y="238" width="52" height="96" rx="16"/>
+    <rect x="608" y="262" width="52" height="72" rx="16"/>
   </g>
+
+  <!-- Light path from the screen to the open Word. -->
+  <path d="M470 388 L554 388 L534 492 L490 492 Z"
+        fill="#D9A441" fill-opacity="0.18"/>
+  <path d="M512 388 L512 492" stroke="#F2C96B" stroke-width="10"
+        stroke-linecap="round"/>
+
+  <!-- Open book: the source text, with restrained page engraving. -->
+  <g fill="#F7EEDC">
+    <path d="M162 514 Q162 498 180 500 L480 538 Q496 540 496 556
+             L496 774 L180 738 Q162 736 162 720 Z"/>
+    <path d="M528 556 Q528 540 544 538 L844 500 Q862 498 862 514
+             L862 720 Q862 736 844 738 L528 774 Z"/>
+  </g>
+  <g stroke="#101827" stroke-opacity="0.16" stroke-width="7" stroke-linecap="round">
+    <path d="M222 562 L422 580"/>
+    <path d="M222 596 L422 614"/>
+    <path d="M602 580 L802 562"/>
+    <path d="M602 614 L802 596"/>
+  </g>
+  <path d="M512 542 L512 772" stroke="#D9A441" stroke-opacity="0.32" stroke-width="6"/>
 </svg>
