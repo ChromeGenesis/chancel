@@ -190,6 +190,10 @@ class _OperatorHeaderState extends State<OperatorHeader> {
               ),
               const SizedBox(width: 18),
 
+              // Live projection status: on-air pulse, target display and F5 toggle.
+              ProjectionStatusPill(onToggle: widget.onLaunchProjector),
+              const SizedBox(width: 14),
+
               // AI Speech Mic Button + Live Meter (pulsing pill + equalizer)
               _MicControl(
                 isListening: widget.isListening,

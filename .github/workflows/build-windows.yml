@@ -59,19 +59,19 @@ jobs:
         run: flutter build windows --release
 
       - name: Package bundle
-        # The Release directory holds Rhema.exe plus every DLL and data/ folder
+        # The Release directory holds Chancel.exe plus every DLL and data/ folder
         # the app needs, so ship the whole directory, not just the exe.
         run: |
           $release = "build\windows\x64\runner\Release"
-          if (-not (Test-Path "$release\Rhema.exe")) {
-            throw "expected $release\Rhema.exe to exist"
+          if (-not (Test-Path "$release\Chancel.exe")) {
+            throw "expected $release\Chancel.exe to exist"
           }
-          Compress-Archive -Path "$release\*" -DestinationPath rhema-windows-x64.zip -CompressionLevel Optimal
+          Compress-Archive -Path "$release\*" -DestinationPath chancel-windows-x64.zip -CompressionLevel Optimal
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rhema-windows-x64
-          path: rhema-windows-x64.zip
+          name: chancel-windows-x64
+          path: chancel-windows-x64.zip
           if-no-files-found: error
           retention-days: 30

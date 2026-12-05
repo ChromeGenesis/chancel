@@ -72,14 +72,14 @@ jobs:
         # ditto (not zip) preserves the bundle's symlinks, code signature and
         # extended attributes; a plain zip produces an app macOS refuses to run.
         run: |
-          APP="build/macos/Build/Products/Release/rhema.app"
+          APP="build/macos/Build/Products/Release/chancel.app"
           test -d "$APP" || { echo "expected $APP to exist"; exit 1; }
-          ditto -c -k --sequesterRsrc --keepParent "$APP" rhema-macos.zip
+          ditto -c -k --sequesterRsrc --keepParent "$APP" chancel-macos.zip
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rhema-macos
-          path: rhema-macos.zip
+          name: chancel-macos
+          path: chancel-macos.zip
           if-no-files-found: error
           retention-days: 30

@@ -69,3 +69,9 @@ and enable them. Content downloads once and is cached locally.
 
 See [`assets/data/README.md`](assets/data/README.md) for the asset list,
 checksums and the `rhema-data-v1` release flow.
+
+## License
+
+The source code is MIT-licensed — see [`LICENSE`](LICENSE). Downloadable data
+assets, fonts, vendored packages, the embedding model and extension content
+have their own terms; see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
