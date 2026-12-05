@@ -1,12 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Chancel app icon">
   <rect width="1024" height="1024" rx="224" fill="#101828"/>
+  <!-- Projected screen: the window that receives scripture and songs. -->
+  <rect x="248" y="196" width="528" height="190" rx="30" fill="#101828" stroke="#E8B44A" stroke-width="28"/>
   <g fill="#F5F1E8">
-    <path d="M162 466 Q162 450 180 452 L480 490 Q496 492 496 508 L496 726 L180 690 Q162 688 162 672 Z"/>
-    <path d="M528 508 Q528 492 544 490 L844 452 Q862 450 862 466 L862 672 Q862 688 844 690 L528 726 Z"/>
+    <rect x="372" y="278" width="52" height="72" rx="18"/>
+    <rect x="486" y="246" width="52" height="104" rx="18"/>
+    <rect x="600" y="278" width="52" height="72" rx="18"/>
   </g>
-  <g fill="#E8B44A">
-    <rect x="275" y="330" width="110" height="96" rx="32"/>
-    <rect x="457" y="258" width="110" height="168" rx="32"/>
-    <rect x="639" y="330" width="110" height="96" rx="32"/>
+  <!-- Short stand/light path linking the screen to the open Word. -->
+  <path d="M512 386 L512 490" stroke="#E8B44A" stroke-width="24" stroke-linecap="round"/>
+  <!-- Open book: the source text, with a clear gap below the screen. -->
+  <g fill="#F5F1E8">
+    <path d="M162 514 Q162 498 180 500 L480 538 Q496 540 496 556 L496 774 L180 738 Q162 736 162 720 Z"/>
+    <path d="M528 556 Q528 540 544 538 L844 500 Q862 498 862 514 L862 720 Q862 736 844 738 L528 774 Z"/>
   </g>
 </svg>

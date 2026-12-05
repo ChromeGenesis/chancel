@@ -17,7 +17,6 @@ export 'shared/hover_builder.dart';
 export 'shared/info_pill.dart';
 export 'shared/interactive_card_shell.dart';
 export 'shared/live_badge.dart';
-export 'shared/projection_status_pill.dart';
 export 'shared/media_empty_state.dart';
 export 'shared/section_label.dart';
 export 'shared/text_style_cache.dart';
