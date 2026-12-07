@@ -283,7 +283,12 @@ class GivingTemplate extends StatelessWidget {
     required Color goldLight,
   }) {
     final isCrypto = giving.method == GivingMethod.crypto;
-    final data = isCrypto ? giving.cryptoAddress : giving.link;
+    // A giving page is stored without a scheme sometimes; the QR must carry a
+    // full URL. A wallet address is already the exact payload and must never
+    // be turned into one.
+    final data = isCrypto
+        ? giving.cryptoAddress
+        : GivingQr.normalize(giving.link);
     final dataSize = qrBlock * 0.76;
     final quietZone = qrBlock * 0.12;
     final cardPadding = qrBlock * 0.055;

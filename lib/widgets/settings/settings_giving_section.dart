@@ -872,7 +872,12 @@ class _GivingPreview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        GivingQr(data: draft.link, size: 170, padding: 10, borderRadius: 10),
+        GivingQr(
+          data: GivingQr.normalize(draft.link),
+          size: 170,
+          padding: 10,
+          borderRadius: 10,
+        ),
         const SizedBox(height: 12),
         Text(
           givingLinkLabel(draft.link),

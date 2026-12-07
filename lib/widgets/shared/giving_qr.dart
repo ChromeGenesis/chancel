@@ -19,6 +19,11 @@ abstract final class GivingPalette {
 /// machine and the code is drawn from it, so the projector never depends on a
 /// remote QR service.
 class GivingQr extends StatelessWidget {
+  /// The exact payload encoded in the code.
+  ///
+  /// Callers pass the final string: a normalized URL for a giving page, or a
+  /// raw wallet address for crypto. No scheme is ever added here — prefixing
+  /// `https://` to a wallet address makes the code useless to a wallet app.
   final String data;
   final double size;
   final double padding;
@@ -53,7 +58,7 @@ class GivingQr extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
       ),
       child: QrImageView(
-        data: normalize(data),
+        data: data,
         size: size,
         version: QrVersions.auto,
         gapless: true,
