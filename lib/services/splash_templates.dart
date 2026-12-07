@@ -29,14 +29,13 @@ const List<SplashTemplate> kSplashTemplates = [
   SplashTemplate(
     id: 'clean',
     label: 'Clean',
-    description: 'Minimalist title with glowing gold accent line',
-    icon: Icons.crop_square_outlined,
+    description: 'Left-aligned editorial lockup beside a gold rule',
+    icon: Icons.format_align_left_rounded,
   ),
   SplashTemplate(
     id: 'horizon',
     label: 'Horizon Beam',
-    description:
-        'Dual-wing gradient accent rules framing a central diamond pip',
+    description: 'Name rising over a glowing beam with a diamond pip',
     icon: Icons.horizontal_rule_rounded,
   ),
   SplashTemplate(
@@ -48,13 +47,13 @@ const List<SplashTemplate> kSplashTemplates = [
   SplashTemplate(
     id: 'crest_diamond',
     label: 'Diamond Crest',
-    description: 'Refined geometric diamond monogram frame',
+    description: 'Double-diamond monogram crest, letterspaced name',
     icon: Icons.diamond_outlined,
   ),
   SplashTemplate(
     id: 'bold',
     label: 'Bold Gold',
-    description: 'Grand golden headline with crown star ornament',
+    description: 'Marquee rules framing a glowing gold headline',
     icon: Icons.workspace_premium_outlined,
   ),
 ];

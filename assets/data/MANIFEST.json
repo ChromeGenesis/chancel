@@ -1,6 +1,6 @@
 {
   "release": "rhema-data-v1",
-  "repo": "ChromeGenesis/rhema",
+  "repo": "ChromeGenesis/chancel",
   "note": "Large binary data assets are NOT stored in git. Run scripts/fetch_data_assets.py (or .ps1 on Windows) before flutter build. Files are verified by sha256.",
   "files": [
     {

@@ -1,15 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'logger.dart';
+
 /// Shared validation and bounded download for all extension-related URLs.
 ///
 /// Production requires HTTPS and refuses private/loopback targets. Debug
 /// builds allow plain HTTP on loopback so integration tests can use a local
 /// server; this path is compiled out of release behavior by [kDebugMode].
-Uri validateExtensionUri(
-  Uri uri, {
-  List<String> allowedHosts = const [],
-}) {
+Uri validateExtensionUri(Uri uri, {List<String> allowedHosts = const []}) {
   final scheme = uri.scheme.toLowerCase();
   final loopback = isPrivateHost(uri.host.toLowerCase());
   final httpLoopback = kDebugMode && scheme == 'http' && loopback;
@@ -19,8 +18,11 @@ Uri validateExtensionUri(
   if (!kDebugMode && loopback) {
     throw const FormatException('Private extension URLs are not allowed');
   }
-  if (allowedHosts.isNotEmpty && !_hostAllowed(uri.host.toLowerCase(), allowedHosts)) {
-    throw StateError('Source host ${uri.host} is not declared by the extension');
+  if (allowedHosts.isNotEmpty &&
+      !_hostAllowed(uri.host.toLowerCase(), allowedHosts)) {
+    throw StateError(
+      'Source host ${uri.host} is not declared by the extension',
+    );
   }
   return uri;
 }
@@ -55,8 +57,9 @@ bool isPrivateHost(String host) {
   // Short IPv4 loopback such as 127.1.
   final shortLoopback = RegExp(r'^127(?:\.\d{1,3}){0,3}$').firstMatch(cleaned);
   if (shortLoopback != null) return true;
-  final ipv4 = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$')
-      .firstMatch(cleaned);
+  final ipv4 = RegExp(
+    r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',
+  ).firstMatch(cleaned);
   if (ipv4 != null) {
     final a = int.parse(ipv4.group(1)!);
     final b = int.parse(ipv4.group(2)!);
@@ -74,6 +77,11 @@ Future<Uint8List> fetchValidatedBytes(
   List<String> allowedHosts = const [],
   int maxBytes = 64 * 1024 * 1024,
   Duration timeout = const Duration(seconds: 30),
+
+  /// Called after each chunk so UI can show real transfer progress. [total]
+  /// is null when the server does not send a content length. The callback is
+  /// best-effort: a throwing listener never aborts a download.
+  void Function(int received, int? total)? onProgress,
 }) async {
   var uri = validateExtensionUri(Uri.parse(url), allowedHosts: allowedHosts);
   final client = http.Client();
@@ -89,7 +97,9 @@ Future<Uint8List> fetchValidatedBytes(
           status == 308) {
         final location = response.headers['location'];
         await response.stream.drain<void>();
-        if (location == null) throw const FormatException('Redirect without location');
+        if (location == null) {
+          throw const FormatException('Redirect without location');
+        }
         uri = validateExtensionUri(
           uri.resolve(location),
           allowedHosts: allowedHosts,
@@ -101,16 +111,45 @@ Future<Uint8List> fetchValidatedBytes(
         throw StateError('Download failed ($status)');
       }
       final bytes = <int>[];
+      final declaredLength = response.contentLength;
+      int? total = declaredLength != null && declaredLength > 0
+          ? declaredLength
+          : null;
+
+      // A server can send a stale/compressed Content-Length (seen on a
+      // 1.2 MB header for a 3.7 MB body). Once the bytes overtake the
+      // estimate, switch to an indeterminate progress bar instead of
+      // showing "3.7 MB / 1.2 MB".
+      void report() {
+        if (onProgress == null) return;
+        if (total != null && bytes.length > total!) total = null;
+        _reportProgress(onProgress, bytes.length, total);
+      }
+
+      report();
       await for (final chunk in response.stream) {
         bytes.addAll(chunk);
         if (bytes.length > maxBytes) {
           throw StateError('Download is larger than $maxBytes bytes');
         }
+        report();
       }
       return Uint8List.fromList(bytes);
     }
     throw const FormatException('Too many redirects');
   } finally {
     client.close();
+  }
+}
+
+void _reportProgress(
+  void Function(int received, int? total) callback,
+  int received,
+  int? total,
+) {
+  try {
+    callback(received, total);
+  } catch (e) {
+    Logger.warning('Extension progress callback failed: $e');
   }
 }

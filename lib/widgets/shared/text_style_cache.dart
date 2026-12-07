@@ -315,6 +315,32 @@ class RobotoStyle {
   static void clear() => cache.clear();
 }
 
+/// Noto Sans for original-language interlinear words. On the projector this
+/// used to call GoogleFonts.notoSans() directly inside build; google_fonts then
+/// re-runs its asset lookup / FontLoader check on every spotlight rebuild.
+class NotoSansStyle {
+  NotoSansStyle._();
+
+  static final cache = FontStyleCache(
+    fontBuilder: ({FontWeight fontWeight = FontWeight.w400}) =>
+        GoogleFonts.notoSans(fontWeight: fontWeight),
+  );
+
+  static TextStyle get({
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+    Color? color,
+    double? height,
+  }) => cache.get(
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color,
+    height: height,
+  );
+
+  static void clear() => cache.clear();
+}
+
 /// Centralized cache for frequently-used Montserrat TextStyle objects.
 class MontserratStyle {
   MontserratStyle._();

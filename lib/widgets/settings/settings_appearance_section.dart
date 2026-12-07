@@ -28,8 +28,8 @@ class SettingsAppearanceSection extends StatelessWidget {
         // Theme Switcher (Dark / Light / System)
         const SectionLabel(
           'Application Theme Mode',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0,
           isUppercase: false,
         ),
@@ -74,8 +74,8 @@ class SettingsAppearanceSection extends StatelessWidget {
         // Accent color picker
         const SectionLabel(
           'App Accent Color',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
           letterSpacing: 0,
           isUppercase: false,
         ),

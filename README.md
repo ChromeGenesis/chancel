@@ -51,7 +51,7 @@ Every platform icon is rendered from `scripts/app_icon.svg` and
 
 - **Deepgram API key** (Settings → Microphone & Speech) for live scripture detection.
 - Optional transcript-correction endpoint/key.
-- Optional support/donation link (Settings → Extensions → Support).
+- Optional support/donation link (Settings → Support & Giving).
 
 ## Extensions
 
@@ -64,6 +64,27 @@ public-domain KJV/ASV. Everything else comes from extensions.
 
 Add the registry URL in Settings → Extensions, install the extensions you want,
 and enable them. Content downloads once and is cached locally.
+
+### Adding songs to an extension (agent-friendly CLI)
+
+`scripts/extension_songs.py` writes songs into an extension's *content* (not
+the bundled library). It checks for an already-available title/artist in both
+the `songs` and `lyrics` stores before writing:
+
+```bash
+# Pre-flight: does the extension already have it?
+python3 scripts/extension_songs.py find chancel-lyrics --title "Song" --artist "Artist"
+
+# Add from a JSON file (lyrics text with [Verse]/[Chorus] markers), then publish:
+python3 scripts/extension_songs.py add chancel-lyrics --song-json /tmp/song.json \
+  --repo ../chancel-extensions --both --sync
+```
+
+`--local` writes a private copy into the app's extension storage, `--repo DIR`
+updates a repository working copy (content.json, extension.json and
+registry.json checksums; this is the default), `--both` does both, and `--sync`
+drops a marker the running app polls every 4 seconds to reload content.
+Use `--force` only when deliberately replacing an existing entry.
 
 ## Data assets
 

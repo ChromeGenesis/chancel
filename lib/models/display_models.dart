@@ -8,6 +8,15 @@ import 'countdown_models.dart';
 import 'media_models.dart';
 import 'song_models.dart';
 
+/// Backdrop for a display that has never had its theme set.
+///
+/// Vantablack, deliberately: it is the house look, and a fresh install
+/// should open on it. This only fills the *unset* case (new config, or a
+/// saved config with no preset key). A preset the operator picks is
+/// persisted in the saved display state and always wins over this default —
+/// including an explicit Midnight Gold, which must never be clobbered back.
+const String kDefaultDisplayPreset = 'vantablack';
+
 class DisplayThemeConfig {
   final String layout; // 'fullscreen'
   final String preset;
@@ -26,7 +35,7 @@ class DisplayThemeConfig {
 
   DisplayThemeConfig({
     this.layout = 'fullscreen',
-    this.preset = 'midnight',
+    this.preset = kDefaultDisplayPreset,
     this.fontSize = 'max',
     this.headerSize = 'auto',
     this.fontFamily = 'segoe',
@@ -92,7 +101,7 @@ class DisplayThemeConfig {
   factory DisplayThemeConfig.fromJson(Map<String, dynamic> json) =>
       DisplayThemeConfig(
         layout: json['layout'] ?? 'fullscreen',
-        preset: json['preset'] ?? 'midnight',
+        preset: json['preset'] ?? kDefaultDisplayPreset,
         fontSize: json['fontSize'] ?? 'max',
         headerSize: json['headerSize'] ?? 'auto',
         fontFamily: json['fontFamily'] ?? 'segoe',

@@ -82,17 +82,18 @@ class ExtensionManifest {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'version': version,
-        'author': author,
-        'description': description,
-        'capabilities': capabilities.map((c) => c.value).toList(),
-        'permissions': {'network': networkHosts},
-        'minAppVersion': minAppVersion,
-      };
+    'id': id,
+    'name': name,
+    'version': version,
+    'author': author,
+    'description': description,
+    'capabilities': capabilities.map((c) => c.value).toList(),
+    'permissions': {'network': networkHosts},
+    'minAppVersion': minAppVersion,
+  };
 
-  bool provides(ExtensionCapability capability) => capabilities.contains(capability);
+  bool provides(ExtensionCapability capability) =>
+      capabilities.contains(capability);
 }
 
 /// One entry in a registry: where to get a package and its expected checksum.
@@ -153,18 +154,17 @@ class InstalledExtension {
       );
 
   Map<String, dynamic> toJson() => {
-        'manifest': manifest.toJson(),
-        'source': source.toJson(),
-        'sha256': sha256,
-        'installedAt': installedAt.toIso8601String(),
-        'enabled': enabled,
-        'priority': priority,
-      };
+    'manifest': manifest.toJson(),
+    'source': source.toJson(),
+    'sha256': sha256,
+    'installedAt': installedAt.toIso8601String(),
+    'enabled': enabled,
+    'priority': priority,
+  };
 
   factory InstalledExtension.fromJson(Map<String, dynamic> json) {
-    final installedAt = DateTime.tryParse(
-          json['installedAt'] as String? ?? '',
-        ) ??
+    final installedAt =
+        DateTime.tryParse(json['installedAt'] as String? ?? '') ??
         DateTime.now();
     return InstalledExtension(
       manifest: ExtensionManifest.fromJson(
@@ -186,7 +186,7 @@ class InstalledExtension {
 /// The package itself is tiny — it only carries this descriptor. Content is
 /// fetched once into a local cache database, so the app never holds thousands
 /// of full songs in memory.
-enum ExtensionSourceKind { url, asset }
+enum ExtensionSourceKind { url, asset, file }
 
 class ExtensionSource {
   final ExtensionSourceKind kind;
@@ -204,11 +204,17 @@ class ExtensionSource {
   factory ExtensionSource.fromJson(Map<String, dynamic> json) {
     final kind = switch (json['kind']?.toString()) {
       'asset' => ExtensionSourceKind.asset,
+      'file' => ExtensionSourceKind.file,
       _ => ExtensionSourceKind.url,
     };
     final url = json['url']?.toString().trim() ?? '';
     final asset = json['asset']?.toString().trim() ?? '';
-    final location = kind == ExtensionSourceKind.asset ? asset : url;
+    final path = json['path']?.toString().trim() ?? '';
+    final location = switch (kind) {
+      ExtensionSourceKind.asset => asset,
+      ExtensionSourceKind.file => path.isEmpty ? url : path,
+      ExtensionSourceKind.url => url,
+    };
     if (location.isEmpty) {
       throw FormatException(
         'Extension source kind ${kind.name} needs a '
@@ -224,11 +230,14 @@ class ExtensionSource {
   }
 
   Map<String, dynamic> toJson() => {
-        'kind': kind.name,
-        'url': location,
-        'version': version,
-        'checksum': checksum,
-      };
+    'kind': kind.name,
+    // Keep `url` for older readers; `path` is authoritative for file sources
+    // and lets a locally authored package be reinstalled.
+    'url': location,
+    if (kind == ExtensionSourceKind.file) 'path': location,
+    'version': version,
+    'checksum': checksum,
+  };
 }
 
 /// Parsed payload of an extension package.
@@ -282,14 +291,12 @@ class ExtensionTranslation {
       final chapter = int.tryParse(value['chapter']?.toString() ?? '');
       final verse = int.tryParse(value['verse']?.toString() ?? '');
       if (book == null || chapter == null || verse == null) continue;
-      verses.add(
-        (
-          book: book,
-          chapter: chapter,
-          verse: verse,
-          text: value['text']?.toString() ?? '',
-        ),
-      );
+      verses.add((
+        book: book,
+        chapter: chapter,
+        verse: verse,
+        text: value['text']?.toString() ?? '',
+      ));
     }
     return ExtensionTranslation(
       id: (json['id'] as String? ?? '').toString(),
@@ -298,4 +305,34 @@ class ExtensionTranslation {
       verses: verses,
     );
   }
+}
+
+/// Where an extension's content download stands.
+///
+/// Installing a package only stores a pointer; the content download is what
+/// makes its songs/lyrics/translations usable. Without a visible state, an
+/// operator sees "installed" but an empty library and no explanation.
+enum ExtensionSyncState { pending, downloading, indexing, ready, failed }
+
+class ExtensionSyncStatus {
+  final ExtensionSyncState state;
+  final int received;
+  final int? total;
+  final String? error;
+
+  /// Human summary of what is now usable, e.g. "2 songs · 1 translation".
+  final String? detail;
+
+  const ExtensionSyncStatus({
+    this.state = ExtensionSyncState.pending,
+    this.received = 0,
+    this.total,
+    this.error,
+    this.detail,
+  });
+
+  bool get isBusy =>
+      state == ExtensionSyncState.pending ||
+      state == ExtensionSyncState.downloading ||
+      state == ExtensionSyncState.indexing;
 }

@@ -301,10 +301,26 @@ class SongsViewState extends State<SongsView> {
     super.initState();
     _filteredSongs = _shelfSongs();
 
+    // A song restored from the last session is still a metadata-only row:
+    // its lyrics live in the extension cache. Without this the section pane
+    // opens blank with just the title and a "0" badge until the operator
+    // taps the song again.
+    final restored = widget.selectedSong;
+    if (restored != null && restored.sections.isEmpty) {
+      unawaited(_selectSong(restored));
+    }
+
     if (!_songEngine.isLoaded) {
       _songEngine.loadSongsAsync().then((_) {
         if (mounted) {
           _filterSongs();
+          // The engine finished loading after the first resolve attempt —
+          // give the restored song one more chance now that providers are
+          // registered and their content cache is warm.
+          final pending = widget.selectedSong;
+          if (pending != null && pending.sections.isEmpty) {
+            unawaited(_selectSong(pending));
+          }
           if (widget.selectedSong == null && _songEngine.songs.isNotEmpty) {
             final activeSongId =
                 DisplaySyncService.instance.state.activeSongSlide?.songId;
@@ -430,9 +446,7 @@ class SongsViewState extends State<SongsView> {
               // filter yet) with a dominant artist near the top of the
               // ranked head.
               _suggestedArtist = _activeArtistKeys.isEmpty
-                  ? ArtistDirectory.dominantArtist(
-                      results.take(12).toList(),
-                    )
+                  ? ArtistDirectory.dominantArtist(results.take(12).toList())
                   : null;
             });
             if (results.isEmpty) return;
@@ -477,8 +491,11 @@ class SongsViewState extends State<SongsView> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.auto_awesome_rounded,
-                        size: 12, color: colors.goldPrimary),
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 12,
+                      color: colors.goldPrimary,
+                    ),
                     const SizedBox(width: 5),
                     Text(
                       'Only ${_suggestedArtist!.name} (${_suggestedArtist!.count})',
@@ -488,8 +505,11 @@ class SongsViewState extends State<SongsView> {
                         color: colors.goldPrimary,
                       ),
                     ),
-                    Icon(Icons.arrow_forward_rounded,
-                        size: 12, color: colors.goldPrimary),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 12,
+                      color: colors.goldPrimary,
+                    ),
                   ],
                 ),
               ),
@@ -524,8 +544,11 @@ class SongsViewState extends State<SongsView> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.close,
-                            size: 11, color: colors.roseDanger.withAlpha(200)),
+                        Icon(
+                          Icons.close,
+                          size: 11,
+                          color: colors.roseDanger.withAlpha(200),
+                        ),
                         const SizedBox(width: 3),
                         Text(
                           'Clear',
@@ -746,11 +769,7 @@ class SongsViewState extends State<SongsView> {
       ),
       child: Row(
         children: [
-          Icon(
-            AlertItem.iconForName('info'),
-            size: 16,
-            color: accent,
-          ),
+          Icon(AlertItem.iconForName('info'), size: 16, color: accent),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -1011,14 +1030,12 @@ class SongsViewState extends State<SongsView> {
                     )
                   : SongSectionsPane(
                       song: widget.selectedSong!,
-                      onEditSong: _songEngine.isCustomSong(
-                        widget.selectedSong!.id,
-                      )
+                      onEditSong:
+                          _songEngine.isCustomSong(widget.selectedSong!.id)
                           ? () => _openEditSongModal(widget.selectedSong!)
                           : null,
-                      onDeleteSong: _songEngine.isCustomSong(
-                        widget.selectedSong!.id,
-                      )
+                      onDeleteSong:
+                          _songEngine.isCustomSong(widget.selectedSong!.id)
                           ? () => _confirmDeleteSong(widget.selectedSong!)
                           : null,
                     ),
@@ -1092,10 +1109,7 @@ class _ArtistFilterButton extends StatelessWidget {
                         color: colors.goldPrimary,
                         shape: BoxShape.circle,
                         boxShadow: [
-                          BoxShadow(
-                            color: colors.goldGlow,
-                            blurRadius: 4,
-                          ),
+                          BoxShadow(color: colors.goldGlow, blurRadius: 4),
                         ],
                       ),
                     ),

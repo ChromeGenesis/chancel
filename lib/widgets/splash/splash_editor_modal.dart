@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
+import '../../services/display_sync.dart';
+import '../../services/display_theme_renderer.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
-import 'church_splash_view.dart';
+import 'splash_preview_stage.dart';
 
 /// Single source of truth for creating and editing church splash screens.
 ///
@@ -145,6 +147,11 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // Previews stage the lockup on the live display theme's backdrop —
+    // the same surface the template deck and the projector use.
+    final stageDecoration = DisplayThemeRenderer.getThemeDecoration(
+      DisplaySyncService.instance.state.theme,
+    );
 
     return GlassModalShell(
       width: 720,
@@ -177,11 +184,6 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                   width: 280,
                   height: 180,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF111827), Color(0xFF030712)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: colors.goldPrimary.withAlpha(80),
@@ -197,20 +199,14 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(11),
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: ChurchSplashView(
-                            logo: draft,
-                            fontFamily: 'segoe',
-                            nameFontSize: 22,
-                            taglineFontSize: 8.5,
-                            emblemSize: 44,
-                          ),
-                        ),
-                      ),
+                    child: SplashPreviewStage(
+                      logo: draft,
+                      fontFamily: 'segoe',
+                      nameFontSize: 22,
+                      taglineFontSize: 8.5,
+                      emblemSize: 44,
+                      decoration: stageDecoration,
+                      padding: 16,
                     ),
                   ),
                 ),
@@ -381,32 +377,18 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                               children: [
                                 // Mini visual preview
                                 Expanded(
-                                  child: Container(
-                                    margin: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFF111827),
-                                          Color(0xFF030712),
-                                        ],
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                      ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: ClipRRect(
                                       borderRadius: BorderRadius.circular(7),
-                                    ),
-                                    child: Center(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(6),
-                                          child: ChurchSplashView(
-                                            logo: previewLogo,
-                                            fontFamily: 'segoe',
-                                            nameFontSize: 10,
-                                            taglineFontSize: 4.2,
-                                            emblemSize: 18,
-                                          ),
-                                        ),
+                                      child: SplashPreviewStage(
+                                        logo: previewLogo,
+                                        fontFamily: 'segoe',
+                                        nameFontSize: 13,
+                                        taglineFontSize: 5.5,
+                                        emblemSize: 26,
+                                        decoration: stageDecoration,
+                                        padding: 6,
                                       ),
                                     ),
                                   ),

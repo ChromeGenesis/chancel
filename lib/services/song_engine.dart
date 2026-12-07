@@ -195,10 +195,20 @@ class SongEngine {
     SongItem? resolved;
     final separator = song.id.indexOf(':');
     if (separator > 0) {
+      final extensionId = song.id.substring(0, separator);
       resolved = await ExtensionService.instance.getSong(
-        song.id.substring(0, separator),
+        extensionId,
         song.id.substring(separator + 1),
       );
+      if (resolved == null &&
+          ExtensionService.instance.syncStatus(extensionId).state ==
+              ExtensionSyncState.failed) {
+        // A silent empty lyric view was the worst part of extension
+        // onboarding: point at the pane that can actually retry the download.
+        libraryNotice.value =
+            'This song comes from an extension whose content failed to '
+            'download. Open Settings → Extensions to retry.';
+      }
     } else {
       // Bundled rows carry metadata only. Ask an installed lyrics extension
       // to fill the text, then keep the result for this session.
@@ -599,19 +609,22 @@ class SongEngine {
       _db!.execute(
         "INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');",
       );
-      _replayPreservedRows(
-        'custom_songs',
-        const [
-          'id', 'title', 'artist', 'musical_key', 'ccli', 'category',
-          'sections_json', 'created_at', 'updated_at',
-        ],
-        customRows,
-      );
-      _replayPreservedRows(
-        'song_usage',
-        const ['song_id', 'use_count', 'last_used_at'],
-        usageRows,
-      );
+      _replayPreservedRows('custom_songs', const [
+        'id',
+        'title',
+        'artist',
+        'musical_key',
+        'ccli',
+        'category',
+        'sections_json',
+        'created_at',
+        'updated_at',
+      ], customRows);
+      _replayPreservedRows('song_usage', const [
+        'song_id',
+        'use_count',
+        'last_used_at',
+      ], usageRows);
       // Restore in-memory state from the repaired DB. Bundled-row decode on
       // the UI isolate is fine here: this runs once per heal, a rare path.
       _customSongs = _queryCustomSongs(_db!);
@@ -687,7 +700,9 @@ class SongEngine {
               .map((row) => Map<dynamic, dynamic>.from(row))
               .toList();
           preservedUsage = oldDb
-              .select('SELECT song_id, use_count, last_used_at FROM song_usage;')
+              .select(
+                'SELECT song_id, use_count, last_used_at FROM song_usage;',
+              )
               .map((row) => Map<dynamic, dynamic>.from(row))
               .toList();
         } catch (e) {
@@ -745,19 +760,22 @@ class SongEngine {
         _db!.execute(kEnsureSongUsageSql);
         ensureSearchColumns(_db!);
 
-        _replayPreservedRows(
-          'custom_songs',
-          const [
-            'id', 'title', 'artist', 'musical_key', 'ccli', 'category',
-            'sections_json', 'created_at', 'updated_at',
-          ],
-          preservedCustomSongs ?? const [],
-        );
-        _replayPreservedRows(
-          'song_usage',
-          const ['song_id', 'use_count', 'last_used_at'],
-          preservedUsage ?? const [],
-        );
+        _replayPreservedRows('custom_songs', const [
+          'id',
+          'title',
+          'artist',
+          'musical_key',
+          'ccli',
+          'category',
+          'sections_json',
+          'created_at',
+          'updated_at',
+        ], preservedCustomSongs ?? const []);
+        _replayPreservedRows('song_usage', const [
+          'song_id',
+          'use_count',
+          'last_used_at',
+        ], preservedUsage ?? const []);
         for (final r in _db!.select(
           'SELECT song_id, use_count, last_used_at FROM song_usage;',
         )) {
@@ -814,19 +832,22 @@ class SongEngine {
         await dbFile.writeAsBytes(assetBytes, flush: true);
         _db = _openSongsDatabase(dbFile.path);
         ensureSearchColumns(_db!);
-        _replayPreservedRows(
-          'custom_songs',
-          const [
-            'id', 'title', 'artist', 'musical_key', 'ccli', 'category',
-            'sections_json', 'created_at', 'updated_at',
-          ],
-          healCustom,
-        );
-        _replayPreservedRows(
-          'song_usage',
-          const ['song_id', 'use_count', 'last_used_at'],
-          healUsage,
-        );
+        _replayPreservedRows('custom_songs', const [
+          'id',
+          'title',
+          'artist',
+          'musical_key',
+          'ccli',
+          'category',
+          'sections_json',
+          'created_at',
+          'updated_at',
+        ], healCustom);
+        _replayPreservedRows('song_usage', const [
+          'song_id',
+          'use_count',
+          'last_used_at',
+        ], healUsage);
         writeStamp();
         libraryNotice.value =
             'Song library was repaired from the bundled copy.';
@@ -1149,8 +1170,7 @@ class SongEngine {
     return const [];
   }
 
-  bool isCustomSong(String songId) =>
-      _customSongs.any((s) => s.id == songId);
+  bool isCustomSong(String songId) => _customSongs.any((s) => s.id == songId);
 
   /// Records one live usage of [songId]. The worker isolate owns persistence
   /// (single writer to song_usage); this only mirrors the count into the

@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/display_theme_renderer.dart';
 import '../../../services/splash_templates.dart';
 import '../../../services/theme_service.dart';
-import '../../../widgets/splash/church_splash_view.dart';
 import '../../../widgets/shared/text_style_cache.dart';
 import '../../../widgets/splash/splash_editor_modal.dart';
+import '../../../widgets/splash/splash_preview_stage.dart';
 import '../../../widgets/shared/schedule_drag_feedback.dart';
 import 'splash_template_card.dart';
 
@@ -209,6 +210,13 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
     final state = _displaySync.state;
     final templates = _store.templates;
     final isSplashLive = _isSplashLive;
+    // Every card stages its lockup on the backdrop the projector will
+    // actually use (theme preset or custom CSS), read from the theme
+    // itself — not getBackgroundDecoration(state), whose blackout gate
+    // must never darken the gallery while output is blanked.
+    final stageDecoration = DisplayThemeRenderer.getThemeDecoration(
+      state.theme,
+    );
 
     // Keep focused index in bounds after deletions
     final clampedFocus = _focusedIndex.clamp(
@@ -245,20 +253,31 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
                 final isSelected = state.churchSplash.id == tpl.id;
                 final isBuiltIn = tpl.id.startsWith('tpl-');
                 final isFocused = _focusNode.hasFocus && idx == clampedFocus;
-                final styleLabel = splashTemplateById(tpl.template).label;
+                final style = splashTemplateById(tpl.template);
                 final card = SplashTemplateCard(
-                  title: tpl.name.isNotEmpty ? tpl.name : styleLabel,
-                  styleLabel: styleLabel,
-                  isBuiltIn: isBuiltIn,
+                  // Built-ins all carry the same saved church name, so
+                  // titling their cards with it made the footer repeat the
+                  // preview five times. A built-in's identity is its
+                  // layout: title it with the style, and let the subtitle
+                  // carry the catalogue description. A custom template's
+                  // saved name is the distinguishing field, so it stays.
+                  title: isBuiltIn
+                      ? style.label
+                      : (tpl.name.isNotEmpty ? tpl.name : style.label),
+                  subtitle: isBuiltIn
+                      ? 'Built-in preset'
+                      : '${style.label} · Custom',
                   isSelected: isSelected,
                   isLive: isSelected && isSplashLive,
                   isFocused: isFocused,
-                  preview: ChurchSplashView(
+                  preview: SplashPreviewStage(
                     logo: tpl,
                     fontFamily: state.theme.fontFamily,
-                    nameFontSize: 14.5,
-                    taglineFontSize: 6.0,
-                    emblemSize: 30,
+                    nameFontSize: 24,
+                    taglineFontSize: 9,
+                    emblemSize: 48,
+                    decoration: stageDecoration,
+                    padding: 10,
                   ),
                   onTap: () {
                     _focusNode.requestFocus();

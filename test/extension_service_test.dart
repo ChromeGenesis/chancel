@@ -5,8 +5,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
+import 'package:chancel/models/extension_models.dart';
 import 'package:chancel/services/extension_cache.dart';
 import 'package:chancel/services/extension_service.dart';
+import 'package:chancel/services/extension_urls.dart';
 
 class _FakePathProvider extends PathProviderPlatform
     with MockPlatformInterfaceMixin {
@@ -46,7 +48,10 @@ void main() {
           'title': 'Song A',
           'artist': 'Author A',
           'sections': [
-            {'name': 'Verse 1', 'lines': ['Line A1', 'Line A2']},
+            {
+              'name': 'Verse 1',
+              'lines': ['Line A1', 'Line A2'],
+            },
           ],
         },
         {
@@ -54,7 +59,10 @@ void main() {
           'title': 'Song B',
           'artist': 'Author B',
           'sections': [
-            {'name': 'Chorus', 'lines': ['Line B1']},
+            {
+              'name': 'Chorus',
+              'lines': ['Line B1'],
+            },
           ],
         },
       ],
@@ -105,20 +113,22 @@ void main() {
         case '/content.json':
           response.write(content);
         case '/registry.json':
-          response.write(json.encode({
-            'entries': [
-              {
-                'url': packageUrl,
-                'sha256': checksum,
-                'manifest': {
-                  'id': 'test-pack',
-                  'name': 'Test Pack',
-                  'version': '1.0.0',
-                  'capabilities': ['song_provider'],
+          response.write(
+            json.encode({
+              'entries': [
+                {
+                  'url': packageUrl,
+                  'sha256': checksum,
+                  'manifest': {
+                    'id': 'test-pack',
+                    'name': 'Test Pack',
+                    'version': '1.0.0',
+                    'capabilities': ['song_provider'],
+                  },
                 },
-              },
-            ],
-          }));
+              ],
+            }),
+          );
         default:
           response.statusCode = HttpStatus.notFound;
       }
@@ -142,8 +152,21 @@ void main() {
     expect(service.installed.first.sha256, checksum);
   });
 
+  test('download progress is reported to callers', () async {
+    final events = <(int, int?)>[];
+    final bytes = await fetchValidatedBytes(
+      contentUrl,
+      onProgress: (received, total) => events.add((received, total)),
+    );
+    expect(events, isNotEmpty);
+    expect(events.last.$1, bytes.length);
+  });
+
   test('caches content on disk in the background', () async {
     await ExtensionCache.instance.prefetch(service.installed);
+    final status = service.syncStatus('test-pack');
+    expect(status.state, ExtensionSyncState.ready);
+    expect(status.detail, contains('songs'));
     final results = await service.searchSongs('Song A');
     expect(results.length, 2);
     final songA = results.firstWhere((s) => s.title == 'Song A');
@@ -153,8 +176,12 @@ void main() {
       '${supportDir.path}${Platform.pathSeparator}extensions'
       '${Platform.pathSeparator}cache',
     );
-    expect(File('${cacheDir.path}${Platform.pathSeparator}test-pack.db')
-        .existsSync(), isTrue);
+    expect(
+      File(
+        '${cacheDir.path}${Platform.pathSeparator}test-pack.db',
+      ).existsSync(),
+      isTrue,
+    );
   });
 
   test('reads translation summaries, verses on demand and lyrics', () async {
@@ -175,7 +202,10 @@ void main() {
 
     final verses = await service.versesOf('test-pack', 'TEST', book: 1);
     expect(verses.first.text, 'Verse text');
-    expect(await service.lyricsFor('Song A', 'Author A'), contains('Filled lyric'));
+    expect(
+      await service.lyricsFor('Song A', 'Author A'),
+      contains('Filled lyric'),
+    );
     expect(await service.lyricsFor('Unknown', 'Nobody'), isNull);
   });
 
@@ -224,7 +254,9 @@ void main() {
       'https://rhema-extensions.web.app/registry.json',
     );
     expect(
-      ExtensionService.normalizeRegistryUrl('https://rhema-extensions.web.app/'),
+      ExtensionService.normalizeRegistryUrl(
+        'https://rhema-extensions.web.app/',
+      ),
       'https://rhema-extensions.web.app/registry.json',
     );
     const raw =

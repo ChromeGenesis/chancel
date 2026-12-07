@@ -35,8 +35,23 @@ class ExtensionService extends ChangeNotifier {
   bool _isLoaded = false;
   String? _lastError;
 
+  /// The CLI tool can drop `resync.<id>` in the extensions directory after
+  /// an agent edits content. Polling that marker lets a headless tool trigger
+  /// a live reload without driving the UI.
+  Timer? _resyncWatcher;
+  bool _checkingMarkers = false;
+
   bool get isLoaded => _isLoaded;
   String? get lastError => _lastError;
+
+  /// Live content-download state. Settings listens to this directly: do NOT
+  /// forward progress ticks through [notifyListeners], which would rebuild
+  /// the entire song index on every downloaded chunk.
+  ValueListenable<Map<String, ExtensionSyncStatus>> get syncStatuses =>
+      ExtensionCache.instance.statuses;
+
+  ExtensionSyncStatus syncStatus(String id) =>
+      ExtensionCache.instance.statusOf(id);
 
   /// Enabled first, in priority order, then disabled ones.
   List<InstalledExtension> get installed {
@@ -66,14 +81,21 @@ class ExtensionService extends ChangeNotifier {
     return future.whenComplete(() => _initFuture = null);
   }
 
-  Future<void> _doInit() async {
+  /// Re-reads state.json after an external tool changed it. The CLI writes
+  /// the new source/checksum there when an agent adds extension content.
+  Future<void> reloadState() async {
     final dir = await AppStorage.getExtensionsDirectory();
-    final stateFile = File('${dir.path}${Platform.pathSeparator}$_stateFileName');
+    final stateFile = File(
+      '${dir.path}${Platform.pathSeparator}$_stateFileName',
+    );
+    final loaded = <InstalledExtension>[];
+    final loadedRegistries = <String>[];
     try {
       if (stateFile.existsSync()) {
         final decoded = jsonDecode(stateFile.readAsStringSync());
         if (decoded is Map) {
-          for (final value in decoded['installed'] as List<dynamic>? ?? const []) {
+          for (final value
+              in decoded['installed'] as List<dynamic>? ?? const []) {
             if (value is! Map) continue;
             try {
               final item = InstalledExtension.fromJson(
@@ -84,24 +106,35 @@ class ExtensionService extends ChangeNotifier {
                 '${Platform.pathSeparator}${item.id}'
                 '${Platform.pathSeparator}$_packageFileName',
               );
-              if (package.existsSync()) _installed.add(item);
+              if (package.existsSync()) loaded.add(item);
             } catch (e) {
               Logger.warning('Skipping unreadable extension state: $e');
             }
           }
-          for (final value in decoded['registries'] as List<dynamic>? ?? const []) {
+          for (final value
+              in decoded['registries'] as List<dynamic>? ?? const []) {
             final url = value.toString();
-            if (url.isNotEmpty && !_registries.contains(url)) {
-              _registries.add(url);
+            if (url.isNotEmpty && !loadedRegistries.contains(url)) {
+              loadedRegistries.add(url);
             }
           }
         }
       }
     } catch (e) {
-      Logger.error('ExtensionService.init failed: $e');
+      Logger.error('ExtensionService.reloadState failed: $e');
     }
+    _installed
+      ..clear()
+      ..addAll(loaded);
+    _registries
+      ..clear()
+      ..addAll(loadedRegistries);
     _isLoaded = true;
     notifyListeners();
+  }
+
+  Future<void> _doInit() async {
+    await reloadState();
 
     // Warm caches and registry metadata off the startup path. Search itself
     // never waits on a download.
@@ -111,6 +144,40 @@ class ExtensionService extends ChangeNotifier {
     }());
     for (final url in _registries) {
       unawaited(refreshRegistry(url));
+    }
+    _startResyncWatcher();
+  }
+
+  void _startResyncWatcher() {
+    _resyncWatcher?.cancel();
+    _resyncWatcher = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) => unawaited(_checkResyncMarkers()),
+    );
+  }
+
+  Future<void> _checkResyncMarkers() async {
+    if (_checkingMarkers || !_isLoaded) return;
+    _checkingMarkers = true;
+    try {
+      final dir = await AppStorage.getExtensionsDirectory();
+      for (final entity in dir.listSync()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        if (!name.startsWith('resync.')) continue;
+        final id = name.substring('resync.'.length);
+        try {
+          entity.deleteSync();
+        } catch (_) {}
+        if (id.isNotEmpty) {
+          await reloadState();
+          await retrySync(id);
+        }
+      }
+    } catch (e) {
+      Logger.warning('Extension resync marker check failed: $e');
+    } finally {
+      _checkingMarkers = false;
     }
   }
 
@@ -228,6 +295,9 @@ class ExtensionService extends ChangeNotifier {
       }
       await _persist();
       _setError(null);
+      // Show the pending state immediately: the content download is what
+      // makes this extension usable, and it can take seconds on a big pack.
+      ExtensionCache.instance.markPending(next.id);
       unawaited(() async {
         await ExtensionCache.instance.prefetch([next]);
         await refreshTranslationIndex();
@@ -339,9 +409,7 @@ class ExtensionService extends ChangeNotifier {
       for (final value in decoded['entries'] as List<dynamic>) {
         if (value is! Map) continue;
         try {
-          entries.add(
-            RegistryEntry.fromJson(Map<String, dynamic>.from(value)),
-          );
+          entries.add(RegistryEntry.fromJson(Map<String, dynamic>.from(value)));
         } catch (e) {
           Logger.warning('Skipping bad registry entry: $e');
         }
@@ -380,8 +448,8 @@ class ExtensionService extends ChangeNotifier {
     final item = sorted.removeAt(index);
     sorted.insert(target, item);
     for (var i = 0; i < sorted.length; i++) {
-      _installed[_installed.indexWhere((e) => e.id == sorted[i].id)] =
-          sorted[i].copyWith(priority: i);
+      _installed[_installed.indexWhere((e) => e.id == sorted[i].id)] = sorted[i]
+          .copyWith(priority: i);
     }
     await _persist();
     await refreshTranslationIndex();
@@ -413,10 +481,8 @@ class ExtensionService extends ChangeNotifier {
       .toList();
 
   /// Metadata-only rows for the library grid; full lyrics load on selection.
-  Future<List<SongItem>> librarySongs() =>
-      ExtensionCache.instance.songSummaries(
-        _enabled(ExtensionCapability.songProvider),
-      );
+  Future<List<SongItem>> librarySongs() => ExtensionCache.instance
+      .songSummaries(_enabled(ExtensionCapability.songProvider));
 
   /// Searches extension caches. Only matching rows are materialized.
   Future<List<SongItem>> searchSongs(String query, {int limit = 40}) =>
@@ -438,10 +504,8 @@ class ExtensionService extends ChangeNotifier {
 
   /// Translation names for pickers; verse text is loaded on demand via
   /// [versesOf], so this never materializes whole translations.
-  Future<List<ExtensionTranslation>> translations() =>
-      ExtensionCache.instance.translationSummaries(
-        _enabled(ExtensionCapability.scriptureProvider),
-      );
+  Future<List<ExtensionTranslation>> translations() => ExtensionCache.instance
+      .translationSummaries(_enabled(ExtensionCapability.scriptureProvider));
 
   /// Translation codes supplied by extensions, for pickers.
   Future<List<String>> translationCodes() async {
@@ -469,7 +533,7 @@ class ExtensionService extends ChangeNotifier {
 
   /// Verses for a reference, routed to the extension that owns [code].
   Future<List<({int book, int chapter, int verse, String text})>>
-      versesForReference(
+  versesForReference(
     String code, {
     required int book,
     required int chapter,
@@ -501,22 +565,22 @@ class ExtensionService extends ChangeNotifier {
     BibleEngine.clearTranslationCaches();
     final providers = _enabled(ExtensionCapability.scriptureProvider);
     for (final extension in providers) {
-      for (final summary
-          in await ExtensionCache.instance.translationSummaries([extension])) {
+      for (final summary in await ExtensionCache.instance.translationSummaries([
+        extension,
+      ])) {
         final id = summary.id.toUpperCase();
         // Never let an extension hijack a built-in translation code.
         if (BibleEngine.offlineTranslations.contains(id) ||
             BibleEngine.translationNames.containsKey(id) ||
-            BibleEngine.offlineTranslations.contains(summary.name.toUpperCase())) {
+            BibleEngine.offlineTranslations.contains(
+              summary.name.toUpperCase(),
+            )) {
           continue;
         }
         // putIfAbsent keeps the highest-priority provider (first in the list).
         _translationOwners.putIfAbsent(id, () => extension);
         _translationLabels.putIfAbsent(id, () => summary.name);
-        _translationAliases.putIfAbsent(
-          summary.name.toUpperCase(),
-          () => id,
-        );
+        _translationAliases.putIfAbsent(summary.name.toUpperCase(), () => id);
         _translationLabels[summary.name.toUpperCase()] = summary.name;
       }
     }
@@ -542,10 +606,21 @@ class ExtensionService extends ChangeNotifier {
     return const [];
   }
 
-  Future<String?> lyricsFor(String title, String artist) =>
-      ExtensionCache.instance.lyricsFor(
-        _enabled(ExtensionCapability.lyricsProvider),
-        title,
-        artist,
-      );
+  Future<String?> lyricsFor(String title, String artist) => ExtensionCache
+      .instance
+      .lyricsFor(_enabled(ExtensionCapability.lyricsProvider), title, artist);
+
+  /// Re-attempts a failed content download. Returns null on success.
+  Future<String?> retrySync(String id) async {
+    final matches = _installed.where((e) => e.id == id).toList();
+    if (matches.isEmpty) return 'Extension is not installed';
+    final extension = matches.first;
+    try {
+      await ExtensionCache.instance.ensureSynced(extension);
+      await refreshTranslationIndex();
+      return null;
+    } catch (e) {
+      return 'Could not download content: $e';
+    }
+  }
 }

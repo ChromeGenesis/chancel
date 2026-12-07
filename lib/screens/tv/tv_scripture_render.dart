@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
@@ -155,8 +154,7 @@ class TvScriptureRender extends StatelessWidget {
             strongsOf: (w) => w.strongs,
             // The monitor pane is ~0.38× the projector; keep the numbers
             // legible there instead of shrinking them into noise.
-            strongsFontSize:
-                calculatedBodySize * (isPreview ? 0.55 : 0.38),
+            strongsFontSize: calculatedBodySize * (isPreview ? 0.55 : 0.38),
             activeStrongs: activeStrongs,
             textAlign: TextAlign.center,
           )
@@ -249,7 +247,7 @@ class TvScriptureRender extends StatelessWidget {
           Text(
             match.original,
             textAlign: TextAlign.center,
-            style: GoogleFonts.notoSans(
+            style: NotoSansStyle.get(
               fontSize: body * 1.0,
               fontWeight: FontWeight.bold,
               color: accent,

@@ -37,17 +37,10 @@ class MonitorThemeControls extends StatelessWidget {
         Divider(color: colors.border.withAlpha(20), height: 1),
         const SizedBox(height: 6),
 
-        // Theme & Typography Controls Header
-        Text(
-          'OUTPUT STYLING & THEMES',
-          style: OutfitStyle.get(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.8,
-            color: colors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 8),
+        // Shared deck/section caption: same weight, tracking and colour as
+        // the other panels instead of a one-off text style.
+        const SectionLabel('Output Styling & Themes'),
+        const SizedBox(height: 10),
 
         // Preset Theme Color Chips (Vantablack, Midnight Gold, Crimson)
         Wrap(
@@ -61,43 +54,36 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Row 1: Screen Font Scale & Reference Header Size (Side-by-Side)
-        Row(
-          children: [
-            Expanded(
-              child: GlassSelect<DisplayFontScale>(
-                label: 'Screen Font Scale',
-                value: state.theme.fontScaleEnum,
-                items: DisplayFontScale.values
-                    .map((e) => GlassSelectItem(value: e, label: e.label))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    displaySync.updateTheme(
-                      state.theme.copyWith(fontScaleEnum: val),
-                    );
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: GlassSelect<DisplayHeaderSize>(
-                label: 'Reference Header Size',
-                value: state.theme.headerSizeEnum,
-                items: DisplayHeaderSize.values
-                    .map((e) => GlassSelectItem(value: e, label: e.label))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    displaySync.updateTheme(
-                      state.theme.copyWith(headerSizeEnum: val),
-                    );
-                  }
-                },
-              ),
-            ),
-          ],
+        // Full-width selects: a 330px pane cannot fit two labelled dropdowns
+        // side by side without truncating their values. Stacked, each label
+        // and current value stays readable at a glance.
+        GlassSelect<DisplayFontScale>(
+          label: 'Screen Font Scale',
+          value: state.theme.fontScaleEnum,
+          items: DisplayFontScale.values
+              .map((e) => GlassSelectItem(value: e, label: e.label))
+              .toList(),
+          onChanged: (val) {
+            if (val != null) {
+              displaySync.updateTheme(state.theme.copyWith(fontScaleEnum: val));
+            }
+          },
+        ),
+        const SizedBox(height: 10),
+
+        GlassSelect<DisplayHeaderSize>(
+          label: 'Reference Header Size',
+          value: state.theme.headerSizeEnum,
+          items: DisplayHeaderSize.values
+              .map((e) => GlassSelectItem(value: e, label: e.label))
+              .toList(),
+          onChanged: (val) {
+            if (val != null) {
+              displaySync.updateTheme(
+                state.theme.copyWith(headerSizeEnum: val),
+              );
+            }
+          },
         ),
         const SizedBox(height: 10),
 
@@ -110,7 +96,9 @@ class MonitorThemeControls extends StatelessWidget {
               .toList(),
           onChanged: (val) {
             if (val != null) {
-              displaySync.updateTheme(state.theme.copyWith(fontFamilyEnum: val));
+              displaySync.updateTheme(
+                state.theme.copyWith(fontFamilyEnum: val),
+              );
             }
           },
         ),
@@ -127,47 +115,39 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // Slide Transition & Transition Speed (Side-by-Side)
-        Row(
-          children: [
-            Expanded(
-              child: GlassSelect<DisplayTransitionType>(
-                label: 'Slide Transition',
-                value: state.theme.transitionTypeEnum,
-                items: DisplayTransitionType.values
-                    .map((e) => GlassSelectItem(value: e, label: e.label))
-                    .toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    displaySync.updateTheme(
-                      state.theme.copyWith(transitionTypeEnum: val),
-                    );
-                  }
-                },
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: GlassSelect<int>(
-                label: 'Transition Speed',
-                value: state.theme.transitionDurationMs,
-                items: const [
-                  GlassSelectItem(value: 0, label: '0ms (Cut)'),
-                  GlassSelectItem(value: 200, label: '200ms (Fast)'),
-                  GlassSelectItem(value: 400, label: '400ms (Smooth)'),
-                  GlassSelectItem(value: 700, label: '700ms (Cinema)'),
-                  GlassSelectItem(value: 1000, label: '1s (Slow)'),
-                ],
-                onChanged: (val) {
-                  if (val != null) {
-                    displaySync.updateTheme(
-                      state.theme.copyWith(transitionDurationMs: val),
-                    );
-                  }
-                },
-              ),
-            ),
+        GlassSelect<DisplayTransitionType>(
+          label: 'Slide Transition',
+          value: state.theme.transitionTypeEnum,
+          items: DisplayTransitionType.values
+              .map((e) => GlassSelectItem(value: e, label: e.label))
+              .toList(),
+          onChanged: (val) {
+            if (val != null) {
+              displaySync.updateTheme(
+                state.theme.copyWith(transitionTypeEnum: val),
+              );
+            }
+          },
+        ),
+        const SizedBox(height: 10),
+
+        GlassSelect<int>(
+          label: 'Transition Speed',
+          value: state.theme.transitionDurationMs,
+          items: const [
+            GlassSelectItem(value: 0, label: '0ms (Cut)'),
+            GlassSelectItem(value: 200, label: '200ms (Fast)'),
+            GlassSelectItem(value: 400, label: '400ms (Smooth)'),
+            GlassSelectItem(value: 700, label: '700ms (Cinema)'),
+            GlassSelectItem(value: 1000, label: '1s (Slow)'),
           ],
+          onChanged: (val) {
+            if (val != null) {
+              displaySync.updateTheme(
+                state.theme.copyWith(transitionDurationMs: val),
+              );
+            }
+          },
         ),
       ],
     );

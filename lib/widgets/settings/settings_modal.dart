@@ -19,6 +19,7 @@ import 'settings_extensions_section.dart';
 import 'settings_general_section.dart';
 import 'settings_projector_section.dart';
 import 'settings_songs_section.dart';
+import 'settings_support_section.dart';
 import 'settings_speech_section.dart';
 import 'settings_scroll_column.dart';
 
@@ -177,9 +178,9 @@ class _SettingsModalState extends State<SettingsModal> {
   /// a credential without wiring its field is a compile error rather than a
   /// silently unfocusable dialog.
   FocusNode _focusNodeFor(SettingsFocusTarget target) => switch (target) {
-        SettingsFocusTarget.deepgramKey => _deepgramKeyFocusNode,
-        SettingsFocusTarget.correctionKey => _correctionKeyFocusNode,
-      };
+    SettingsFocusTarget.deepgramKey => _deepgramKeyFocusNode,
+    SettingsFocusTarget.correctionKey => _correctionKeyFocusNode,
+  };
 
   /// Enumerates input devices for the picker. Failures are non-fatal: the
   /// picker keeps working with the system-default row.
@@ -324,8 +325,7 @@ class _SettingsModalState extends State<SettingsModal> {
           keyController: _keyController,
           keyFocusNode: _deepgramKeyFocusNode,
           hypothesisThreshold: _hypothesisThreshold,
-          onThresholdChanged: (v) =>
-              setState(() => _hypothesisThreshold = v),
+          onThresholdChanged: (v) => setState(() => _hypothesisThreshold = v),
           micDevices: _micDevices,
           micDeviceId: _micDeviceId,
           micDeviceLabel: _micDeviceLabel,
@@ -387,6 +387,8 @@ class _SettingsModalState extends State<SettingsModal> {
         return SettingsSongsSection(onLibraryChanged: widget.onLibraryChanged);
       case SettingsSectionId.extensions:
         return const SettingsExtensionsSection();
+      case SettingsSectionId.support:
+        return const SettingsSupportSection();
     }
   }
 
@@ -437,10 +439,22 @@ class _SettingsModalState extends State<SettingsModal> {
   /// selected row, so there is exactly one scroll region in the dialog and the
   /// section list can never scroll out of view.
   Widget _buildSectionRail(ChancelColors colors) {
-    return ListView(
-      padding: EdgeInsets.zero,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final section in kSettingsSections) _railRow(colors, section),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 16, 10),
+          child: SectionLabel('Preferences', fontSize: 11, letterSpacing: 1.2),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            children: [
+              for (final section in kSettingsSections)
+                _railRow(colors, section),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -448,23 +462,23 @@ class _SettingsModalState extends State<SettingsModal> {
   Widget _railRow(ChancelColors colors, SettingsSectionInfo section) {
     final isSelected = section.id == _selectedSection;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 4),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => setState(() => _selectedSection = section.id),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: isSelected
-                  ? colors.primary.withAlpha(30)
+                  ? colors.primary.withAlpha(context.isDark ? 32 : 20)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isSelected
-                    ? colors.primary.withAlpha(90)
+                    ? colors.primary.withAlpha(100)
                     : Colors.transparent,
               ),
             ),
@@ -472,24 +486,41 @@ class _SettingsModalState extends State<SettingsModal> {
               children: [
                 Icon(
                   section.icon,
-                  size: 14,
+                  size: 19,
                   color: isSelected ? colors.primary : colors.textSecondary,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    section.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: OutfitStyle.get(
-                      fontSize: 11.5,
-                      fontWeight: isSelected
-                          ? FontWeight.w700
-                          : FontWeight.w600,
-                      color: isSelected
-                          ? colors.foreground
-                          : colors.textSecondary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        section.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          fontSize: 13,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: isSelected
+                              ? colors.textPrimary
+                              : colors.textSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        section.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          fontSize: 10.5,
+                          color: isSelected
+                              ? colors.textSecondary
+                              : colors.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -534,72 +565,216 @@ class _SettingsModalState extends State<SettingsModal> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final screen = MediaQuery.sizeOf(context);
+    // A settings workspace, not a confirmation box: use the screen.
+    final width = (screen.width - 72).clamp(920.0, 1280.0);
+    final height = (screen.height - 64).clamp(560.0, 900.0);
+    final current = kSettingsSections.firstWhere(
+      (s) => s.id == _selectedSection,
+    );
 
     return SettingsArrowNavScope(
       onChanged: () => setState(() {}),
-      child: GlassModalShell(
-        width: 700,
-        maxHeight: 720,
-        icon: Icon(Icons.tune, color: colors.goldPrimary, size: 20),
-        title: 'Sanctuary Settings & AI Config',
-        subtitle:
-            'Speech Recognition, Transcript Correction, Translation & Theme',
-        actions: [
-          GlassButton(
-            label: 'Cancel',
-            onPressed: _cancel,
+      child: Center(
+        child: Material(
+          color: Colors.transparent,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: width,
+            height: height,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: colors.borderGlass),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(140),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _buildTopBar(colors),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 248, child: _buildSectionRail(colors)),
+                      Container(width: 1, color: colors.divider),
+                      Expanded(child: _buildPane(colors, current)),
+                    ],
+                  ),
+                ),
+                _buildFooter(colors),
+              ],
+            ),
           ),
-          const SizedBox(width: 8),
-          GlassButton(
-            label: 'Save Settings',
-            isPrimary: true,
-            icon: const Icon(Icons.check, size: 14),
-            onPressed: _handleSave,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar(ChancelColors colors) {
+    return Container(
+      height: 76,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.divider)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: colors.primary.withAlpha(34),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.primary.withAlpha(80)),
+            ),
+            child: Icon(Icons.tune, color: colors.primary, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  'Sanctuary Settings',
+                  style: OutfitStyle.get(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Speech, scripture, projection, songs and extensions',
+                  style: OutfitStyle.get(
+                    fontSize: 12,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          GlassIconButton(
+            icon: Icons.close,
+            tooltip: 'Close settings',
+            size: 38,
+            iconSize: 18,
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            GlassSearchField(
-              controller: _searchController,
-              hintText:
-                  'Search settings — theme, mic, translation, correction…',
-              fontSize: 12,
-              // The dialog is opened for one setting; let the operator type
-              // their way to it instead of clicking the field first.
-              //
-              // Unless a gate opened the dialog for a specific credential, in
-              // which case the caret belongs in that field — two autofocus
-              // claimants would fight over it and the operator would land in
-              // the search box with the key two panes away.
-              autofocus: widget.initialFocus == null,
-              onChanged: (value) => setState(() => _searchQuery = value),
+      ),
+    );
+  }
+
+  Widget _buildPane(ChancelColors colors, SettingsSectionInfo current) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GlassSearchField(
+            controller: _searchController,
+            hintText: 'Search settings — theme, mic, translation, correction…',
+            fontSize: 13,
+            autofocus: widget.initialFocus == null,
+            onChanged: (value) => setState(() => _searchQuery = value),
+          ),
+          const SizedBox(height: 16),
+          if (_searchQuery.trim().isEmpty) ...[
+            Row(
+              children: [
+                Icon(current.icon, size: 20, color: colors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    current.title,
+                    style: OutfitStyle.get(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Padding(
+              padding: const EdgeInsets.only(left: 30),
+              child: Text(
+                current.subtitle,
+                style: OutfitStyle.get(
+                  fontSize: 12.5,
+                  color: colors.textSecondary,
+                ),
+              ),
             ),
             const SizedBox(height: 14),
-            Expanded(
-              child: _searchQuery.trim().isEmpty
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SizedBox(width: 178, child: _buildSectionRail(colors)),
-                        const SizedBox(width: 14),
-                        Container(width: 1, color: colors.divider),
-                        const SizedBox(width: 14),
-                        // One pane, one scroll column. The old two-column split
-                        // put four panes on the left and one on the right for
-                        // no stated reason, and the operator had to scroll both
-                        // to find out which one held their setting.
-                        Expanded(
-                          child: SettingsScrollColumn(
-                            child: _sectionFor(_selectedSection),
-                          ),
-                        ),
-                      ],
-                    )
-                  : _buildSearchResults(colors),
-            ),
           ],
-        ),
+          Expanded(
+            child: _searchQuery.trim().isEmpty
+                ? SettingsScrollColumn(
+                    // Recreate the scroll view per section so switching panes
+                    // never inherits the previous pane's scroll offset.
+                    key: ValueKey('settings-pane-${current.id.name}'),
+                    // A single readable measure: cards stretching across a
+                    // 1200px pane made one-line labels look lost.
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 860),
+                        child: _sectionFor(_selectedSection),
+                      ),
+                    ),
+                  )
+                : _buildSearchResults(colors),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooter(ChancelColors colors) {
+    return Container(
+      height: 66,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant.withAlpha(context.isDark ? 90 : 150),
+        border: Border(top: BorderSide(color: colors.divider)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.info_outline, size: 15, color: colors.textSecondary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Mic and theme changes apply immediately; the rest apply on Save.',
+              style: OutfitStyle.get(
+                fontSize: 11.5,
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+          SizedBox(
+            height: 38,
+            child: GlassButton(label: 'Cancel', onPressed: _cancel),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            height: 38,
+            child: GlassButton(
+              label: 'Save Settings',
+              isPrimary: true,
+              icon: const Icon(Icons.check, size: 15),
+              onPressed: _handleSave,
+            ),
+          ),
+        ],
       ),
     );
   }

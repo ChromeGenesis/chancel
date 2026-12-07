@@ -144,81 +144,152 @@ class ChurchSplashView extends StatelessWidget {
 
   // ── Template layouts ─────────────────────────────────────────────────────
 
+  /// Editorial lockup: everything hangs off a vertical gold rule on the
+  /// left and reads left-aligned. It is the only template that breaks the
+  /// centred stack, so the five layouts no longer differ only in the small
+  /// ornament between name and tagline.
   Widget _clean(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _name(context),
-        Container(
-          width: nameFontSize * 3.2,
-          height: 2,
-          margin: EdgeInsets.symmetric(vertical: nameFontSize * 0.2),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Colors.transparent,
-                Color(0xFFF59E0B),
-                Colors.transparent,
+    final colors = context.colors;
+    final ruleW = (nameFontSize * 0.1).clamp(3.0, 8.0);
+    return IntrinsicHeight(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            width: ruleW,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: BorderRadius.circular(ruleW / 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.amber.withAlpha(100),
+                  blurRadius: 12,
+                ),
               ],
             ),
-            borderRadius: BorderRadius.circular(1),
           ),
-        ),
-        _tagline(context),
-      ],
+          SizedBox(width: nameFontSize * 0.45),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                logo.name,
+                textAlign: TextAlign.left,
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: nameFontSize,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                  fontFamily: fontFamily,
+                  lineHeight: 1.15,
+                ),
+              ),
+              SizedBox(height: nameFontSize * 0.18),
+              Text(
+                logo.tagline.toUpperCase(),
+                textAlign: TextAlign.left,
+                style: OutfitStyle.get(
+                  fontSize: taglineFontSize,
+                  letterSpacing: taglineFontSize * 0.28,
+                  fontWeight: FontWeight.bold,
+                  color: colors.goldPrimary,
+                  shadows: const [
+                    Shadow(
+                      offset: Offset(0, 2),
+                      blurRadius: 8,
+                      color: Colors.black87,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
+  /// The beam is the hero: the name sits above a full-width horizon line
+  /// with a glowing diamond pip at its centre, like a sun on the horizon,
+  /// and the tagline drops below it. The line is deliberately the widest
+  /// element in the lockup — everything else is centred under it.
   Widget _horizon(BuildContext context) {
-    final barWidth = nameFontSize * 2.2;
+    final beamW = nameFontSize * 5.6;
+    final pip = (nameFontSize * 0.3).clamp(5.0, 20.0);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _name(context),
-        SizedBox(height: nameFontSize * 0.16),
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        SizedBox(height: nameFontSize * 0.34),
+        Stack(
+          alignment: Alignment.center,
           children: [
+            // Glow band behind the beam so the horizon reads as light
+            // spilling along the line, not a 2px rule on black.
             Container(
-              width: barWidth,
-              height: 1.5,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Colors.transparent, Color(0xFFF59E0B)],
+              width: beamW,
+              height: nameFontSize * 0.5,
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  colors: [
+                    const Color(0xFFF59E0B).withAlpha(55),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: nameFontSize * 0.2),
-              child: Transform.rotate(
-                angle: 0.785398,
-                child: Container(
-                  width: (nameFontSize * 0.22).clamp(4.0, 12.0),
-                  height: (nameFontSize * 0.22).clamp(4.0, 12.0),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.amber.withAlpha(120),
-                        blurRadius: 10,
-                      ),
-                    ],
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: beamW / 2,
+                  height: 2.5,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Colors.transparent, Color(0xFFF59E0B)],
+                    ),
                   ),
                 ),
-              ),
-            ),
-            Container(
-              width: barWidth,
-              height: 1.5,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFFF59E0B), Colors.transparent],
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: nameFontSize * 0.14,
+                  ),
+                  child: Transform.rotate(
+                    angle: 0.785398,
+                    child: Container(
+                      width: pip,
+                      height: pip,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFBBF24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.amber.withAlpha(150),
+                            blurRadius: 14,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                Container(
+                  width: beamW / 2,
+                  height: 2.5,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFF59E0B), Colors.transparent],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
-        SizedBox(height: nameFontSize * 0.16),
+        SizedBox(height: nameFontSize * 0.3),
         _tagline(context),
       ],
     );
@@ -291,50 +362,78 @@ class ChurchSplashView extends StatelessWidget {
     );
   }
 
+  /// Double-diamond crest: a bold outer diamond ringed by a fine inner
+  /// one, monogram upright at the centre. The name is set letterspaced
+  /// uppercase — the only template that changes the name's case and
+  /// tracking, which is what separates it from the cross at a glance.
   Widget _crestDiamond(BuildContext context) {
-    final dSize = (emblemSize * 0.65).clamp(28.0, 90.0);
+    final dSize = (emblemSize * 0.7).clamp(30.0, 96.0);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _emblemMotion(
-          Transform.rotate(
-            angle: 0.785398,
-            child: Container(
-              width: dSize,
-              height: dSize,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: const Color(0xFFF59E0B),
-                width: (dSize * 0.05).clamp(1.5, 4.0),
-              ),
-              borderRadius: BorderRadius.circular(dSize * 0.14),
-              color: const Color(0xFF0A0A0A),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withAlpha(70),
-                  blurRadius: 20,
-                ),
-              ],
-            ),
-            child: Transform.rotate(
-              angle: -0.785398,
-              child: Center(
-                child: Text(
-                  logo.monogram,
-                  style: TextStyle(
-                    fontSize: dSize * 0.5,
-                    fontWeight: FontWeight.w900,
-                    color: const Color(0xFFFBBF24),
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              Transform.rotate(
+                angle: 0.785398,
+                child: Container(
+                  width: dSize,
+                  height: dSize,
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: const Color(0xFFF59E0B),
+                      width: (dSize * 0.05).clamp(1.5, 3.5),
+                    ),
+                    borderRadius: BorderRadius.circular(dSize * 0.14),
+                    color: const Color(0xFF0A0A0A),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.amber.withAlpha(70),
+                        blurRadius: 20,
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ),
+              Transform.rotate(
+                angle: 0.785398,
+                child: Container(
+                  width: dSize * 0.7,
+                  height: dSize * 0.7,
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                      color: const Color(0xFFF59E0B).withAlpha(170),
+                      width: 1.2,
+                    ),
+                    borderRadius: BorderRadius.circular(dSize * 0.1),
+                  ),
+                ),
+              ),
+              Text(
+                logo.monogram,
+                style: TextStyle(
+                  fontSize: dSize * 0.42,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFFFBBF24),
+                ),
+              ),
+            ],
           ),
         ),
+        SizedBox(height: nameFontSize * 0.32),
+        Text(
+          logo.name.toUpperCase(),
+          textAlign: TextAlign.center,
+          style: DisplayThemeRenderer.getTextStyle(
+            fontSize: nameFontSize,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+            fontFamily: fontFamily,
+            lineHeight: 1.15,
+          ).copyWith(letterSpacing: nameFontSize * 0.09),
         ),
-        SizedBox(height: nameFontSize * 0.26),
-        _name(context),
-        SizedBox(height: nameFontSize * 0.15),
+        SizedBox(height: nameFontSize * 0.16),
         _tagline(context),
       ],
     );
@@ -429,21 +528,53 @@ class ChurchSplashView extends StatelessWidget {
     );
   }
 
+  /// Marquee: the glowing gold headline is framed top and bottom by
+  /// matched rules — a star centred in the top rule, a diamond pip in the
+  /// bottom one. The name is the whole design; the tagline sits outside
+  /// the frame, the only template that separates the two that way.
   Widget _bold(BuildContext context) {
+    final ruleW = nameFontSize * 2.0;
+
+    Widget leftRule() => Container(
+      width: ruleW,
+      height: 1.5,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.transparent, Color(0xFFF59E0B)],
+        ),
+      ),
+    );
+
+    Widget rightRule() => Container(
+      width: ruleW,
+      height: 1.5,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFFF59E0B), Colors.transparent],
+        ),
+      ),
+    );
+
+    final pip = (nameFontSize * 0.26).clamp(4.0, 16.0);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.star_rate_rounded, color: const Color(0xFFFBBF24), size: nameFontSize * 0.4),
-            SizedBox(width: nameFontSize * 0.15),
-            Icon(Icons.star_rate_rounded, color: const Color(0xFFF59E0B), size: nameFontSize * 0.55),
-            SizedBox(width: nameFontSize * 0.15),
-            Icon(Icons.star_rate_rounded, color: const Color(0xFFFBBF24), size: nameFontSize * 0.4),
+            leftRule(),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: nameFontSize * 0.18),
+              child: Icon(
+                Icons.star_rate_rounded,
+                color: const Color(0xFFFBBF24),
+                size: nameFontSize * 0.42,
+              ),
+            ),
+            rightRule(),
           ],
         ),
-        SizedBox(height: nameFontSize * 0.2),
+        SizedBox(height: nameFontSize * 0.24),
         Text(
           logo.name.toUpperCase(),
           textAlign: TextAlign.center,
@@ -454,7 +585,7 @@ class ChurchSplashView extends StatelessWidget {
             fontFamily: fontFamily,
             lineHeight: 1.15,
           ).copyWith(
-            letterSpacing: 2.0,
+            letterSpacing: nameFontSize * 0.1,
             shadows: [
               Shadow(
                 color: Colors.amber.withAlpha(150),
@@ -463,24 +594,28 @@ class ChurchSplashView extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(height: nameFontSize * 0.2),
-        Container(
-          width: nameFontSize * 4.0,
-          height: 2.5,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFD97706), Color(0xFFFBBF24), Color(0xFFD97706)],
-            ),
-            borderRadius: BorderRadius.circular(1.5),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.amber.withAlpha(120),
-                blurRadius: 10,
+        SizedBox(height: nameFontSize * 0.24),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            leftRule(),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: nameFontSize * 0.18),
+              child: Transform.rotate(
+                angle: 0.785398,
+                child: Container(
+                  width: pip,
+                  height: pip,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFBBF24),
+                  ),
+                ),
               ),
-            ],
-          ),
+            ),
+            rightRule(),
+          ],
         ),
-        SizedBox(height: nameFontSize * 0.18),
+        SizedBox(height: nameFontSize * 0.22),
         _tagline(context),
       ],
     );

@@ -144,12 +144,29 @@ class DisplayThemeRenderer {
     if (media.cssBackground != null && media.cssBackground!.trim().isNotEmpty) {
       return CssGradientParser.parse(media.cssBackground!);
     }
-    return presets['midnight']!.decoration;
+    return presets[kDefaultDisplayPreset]!.decoration;
   }
 
   /// Obtains the decoration directly from a CSS string.
   static BoxDecoration getDecorationFromCss(String css) {
     return CssGradientParser.parse(css);
+  }
+
+  /// The background decoration a theme itself paints — custom CSS first,
+  /// then the preset registry. Split out of [getBackgroundDecoration] so
+  /// preview surfaces (splash template cards, editor previews) can show the
+  /// exact backdrop the projector will use, without inheriting live-state
+  /// gates such as blackout, which must never darken a gallery.
+  static BoxDecoration getThemeDecoration(DisplayThemeConfig theme) {
+    // 1. Custom Background (via Media tab or custom CSS string)
+    if (theme.customBg.isNotEmpty) {
+      return CssGradientParser.parse(theme.customBg);
+    }
+
+    // 2. Preset lookup from registry
+    final presetKey = theme.preset.toLowerCase().trim();
+    final preset = presets[presetKey] ?? presets[kDefaultDisplayPreset]!;
+    return preset.decoration;
   }
 
   /// Obtains the active background decoration for the display state.
@@ -161,17 +178,7 @@ class DisplayThemeRenderer {
       return const BoxDecoration(color: Colors.black);
     }
 
-    final theme = state.theme;
-
-    // 1. Custom Background (via Media tab or custom CSS string)
-    if (theme.customBg.isNotEmpty) {
-      return CssGradientParser.parse(theme.customBg);
-    }
-
-    // 2. Preset lookup from registry
-    final presetKey = theme.preset.toLowerCase().trim();
-    final preset = presets[presetKey] ?? presets['midnight']!;
-    return preset.decoration;
+    return getThemeDecoration(state.theme);
   }
 
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
@@ -218,10 +225,7 @@ class DisplayThemeRenderer {
   /// picked for the reference and never fall below a legibility floor. The
   /// scripture badge used to be headerSize * 0.5 — about 20 px on a 1080 px
   /// screen, i.e. invisible from the pews.
-  static double getSlideLabelSize(
-    double headerSize, {
-    bool isPreview = false,
-  }) {
+  static double getSlideLabelSize(double headerSize, {bool isPreview = false}) {
     final ratio = isPreview ? 0.85 : 0.9;
     final floor = isPreview ? 11.0 : 30.0;
     final ceiling = isPreview ? 34.0 : 96.0;
@@ -255,10 +259,7 @@ class DisplayThemeRenderer {
   /// projector that is roughly 1.4 % of the screen height, so the
   /// congregation had no way to tell which song was up. Scaled off the
   /// lyric body so it shrinks with dense slides instead of vanishing.
-  static double getSongFooterSize(
-    double bodySize, {
-    bool isPreview = false,
-  }) {
+  static double getSongFooterSize(double bodySize, {bool isPreview = false}) {
     final floor = isPreview ? 7.0 : 24.0;
     final ceiling = isPreview ? 26.0 : 68.0;
     return (bodySize * 0.6).clamp(floor, ceiling);
@@ -298,21 +299,27 @@ class DisplayThemeRenderer {
   }
 
   // (#92) Parse lyric lines once per slide payload: getSongScale and the TV
-  // song renderer both need the parsed lines, so share the result via an
-  // identity-keyed memo (new payloads always recompute).
-  static List<String>? _lastParsedLyricsInput;
-  static List<ParsedLyricLine>? _lastParsedLyrics;
+  // song renderer both need the parsed lines. Broadcasts decode a NEW list of
+  // lines for the same slide, so an identity key always missed and re-ran the
+  // regexes on every tap. Key on content instead; the list is a handful of
+  // short strings, so the signature is far cheaper than re-parsing.
+  static final Map<String, List<ParsedLyricLine>> _parsedLyricsByContent = {};
+  static String _lyricSignature(List<String> lines) => lines.join('\u0001');
 
   static List<ParsedLyricLine> parseLyricLines(List<String> lines) {
-    if (!identical(lines, _lastParsedLyricsInput)) {
-      _lastParsedLyricsInput = lines;
-      _lastParsedLyrics = List.generate(
-        lines.length,
-        (i) => ParsedLyricLine.parse(lines[i]),
-        growable: false,
-      );
+    final key = _lyricSignature(lines);
+    final cached = _parsedLyricsByContent[key];
+    if (cached != null) return cached;
+    final parsed = List.generate(
+      lines.length,
+      (i) => ParsedLyricLine.parse(lines[i]),
+      growable: false,
+    );
+    if (_parsedLyricsByContent.length >= 24) {
+      _parsedLyricsByContent.remove(_parsedLyricsByContent.keys.first);
     }
-    return _lastParsedLyrics!;
+    _parsedLyricsByContent[key] = parsed;
+    return parsed;
   }
 
   // The projector and the operator's live-monitor preview render the same
@@ -322,27 +329,34 @@ class DisplayThemeRenderer {
   // identity-keyed collapse+parse keeps them in lockstep and runs the
   // trailing-paren/bracket regexes once per payload instead of once per
   // row per rebuild.
-  static List<String>? _lastRunsInput;
-  static List<({String line, int count, ParsedLyricLine parsed})>? _lastRuns;
+  static final Map<
+    String,
+    List<({String line, int count, ParsedLyricLine parsed})>
+  >
+  _runsByContent = {};
 
   /// Collapses consecutive duplicate lyric lines and parses each survivor
   /// into its primary/translation parts — exactly what a song slide shows.
   static List<({String line, int count, ParsedLyricLine parsed})>
   collapseAndParseLyrics(List<String> lines) {
-    if (!identical(lines, _lastRunsInput)) {
-      final runs = SongSection.collapseRuns(lines);
-      _lastRunsInput = lines;
-      _lastRuns = List.generate(
-        runs.length,
-        (i) => (
-          line: runs[i].line,
-          count: runs[i].count,
-          parsed: ParsedLyricLine.parse(runs[i].line),
-        ),
-        growable: false,
-      );
+    final key = _lyricSignature(lines);
+    final cached = _runsByContent[key];
+    if (cached != null) return cached;
+    final runs = SongSection.collapseRuns(lines);
+    final parsed = List.generate(
+      runs.length,
+      (i) => (
+        line: runs[i].line,
+        count: runs[i].count,
+        parsed: ParsedLyricLine.parse(runs[i].line),
+      ),
+      growable: false,
+    );
+    if (_runsByContent.length >= 24) {
+      _runsByContent.remove(_runsByContent.keys.first);
     }
-    return _lastRuns!;
+    _runsByContent[key] = parsed;
+    return parsed;
   }
 
   /// Auto-shrink multiplier for song slides, based on line count and the

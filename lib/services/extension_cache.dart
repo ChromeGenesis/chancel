@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -26,10 +27,32 @@ class ExtensionCache {
   final Map<String, Database> _connections = {};
   final Map<String, String> _syncedKeys = {};
   final Map<String, Future<void>> _syncing = {};
-  final Map<
-    String,
-    List<({int book, int chapter, int verse, String text})>
-  > _versesCache = {};
+
+  /// Live download/index state per extension. Settings, the song view and the
+  /// scripture view all read this so "installed" never looks like "ready"
+  /// while the content is still in flight.
+  final ValueNotifier<Map<String, ExtensionSyncStatus>> statuses =
+      ValueNotifier(const <String, ExtensionSyncStatus>{});
+
+  ExtensionSyncStatus statusOf(String id) =>
+      statuses.value[id] ?? const ExtensionSyncStatus();
+
+  /// Called the moment a package is installed, before the background fetch
+  /// starts, so the UI never shows an empty "installed" card.
+  void markPending(String id) => _setStatus(
+    id,
+    const ExtensionSyncStatus(state: ExtensionSyncState.pending),
+  );
+
+  void _setStatus(String id, ExtensionSyncStatus status) {
+    statuses.value = <String, ExtensionSyncStatus>{
+      ...statuses.value,
+      id: status,
+    };
+  }
+
+  final Map<String, List<({int book, int chapter, int verse, String text})>>
+  _versesCache = {};
 
   Future<File> _fileFor(String id) async {
     final dir = await AppStorage.getExtensionsDirectory();
@@ -50,6 +73,10 @@ class ExtensionCache {
     _connections.remove(id)?.close();
     _syncedKeys.remove(id);
     _syncing.remove(id);
+    if (statuses.value.containsKey(id)) {
+      statuses.value = <String, ExtensionSyncStatus>{...statuses.value}
+        ..remove(id);
+    }
     _versesCache.removeWhere((key, _) => key.startsWith('$id:'));
     final file = await _fileFor(id);
     try {
@@ -61,6 +88,60 @@ class ExtensionCache {
     } catch (e) {
       Logger.error('Could not delete extension cache for $id: $e');
     }
+  }
+
+  /// Dumps an extension's cache back to the authoring JSON shape. Used by the
+  /// Song Kit so new songs can be appended without losing translations or
+  /// lyrics that came from the original package.
+  Future<Map<String, dynamic>> exportContent(
+    InstalledExtension extension,
+  ) async {
+    await ensureSynced(extension);
+    final db = await _connection(extension.id);
+    final songs = db
+        .select(
+          'SELECT id, title, artist, key, ccli, category, sections_json '
+          'FROM songs ORDER BY id;',
+        )
+        .map(
+          (row) => {
+            'id': row['id'],
+            'title': row['title'],
+            'artist': row['artist'],
+            'key': row['key'],
+            'ccli': row['ccli'],
+            'category': row['category'],
+            'sections': jsonDecode(row['sections_json'] as String),
+          },
+        )
+        .toList();
+    final lyrics = db
+        .select(
+          'SELECT title_norm, artist_norm, text FROM lyrics '
+          'ORDER BY title_norm, artist_norm;',
+        )
+        .map(
+          (row) => {
+            'title': row['title_norm'],
+            'artist': row['artist_norm'],
+            'text': row['text'],
+          },
+        )
+        .toList();
+    final translations = db
+        .select(
+          'SELECT id, name, language, verses_json FROM translations ORDER BY id;',
+        )
+        .map(
+          (row) => {
+            'id': row['id'],
+            'name': row['name'],
+            'language': row['language'],
+            'verses': jsonDecode(row['verses_json'] as String),
+          },
+        )
+        .toList();
+    return {'songs': songs, 'lyrics': lyrics, 'translations': translations};
   }
 
   /// True when the on-disk cache matches the extension's source version.
@@ -96,19 +177,25 @@ class ExtensionCache {
     }
   }
 
-  Future<List<int>> _fetch(InstalledExtension extension) async {
+  Future<List<int>> _fetch(
+    InstalledExtension extension, {
+    void Function(int received, int? total)? onProgress,
+  }) async {
     final source = extension.source;
     if (source.kind == ExtensionSourceKind.asset) {
       final data = await rootBundle.load(source.location);
-      return data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    }
+    if (source.kind == ExtensionSourceKind.file) {
+      // Locally authored content: no network, but the checksum checked below
+      // still has to match what was authored.
+      return File(source.location).readAsBytes();
     }
     return fetchValidatedBytes(
       source.location,
       allowedHosts: extension.manifest.networkHosts,
       maxBytes: 64 * 1024 * 1024,
+      onProgress: onProgress,
     );
   }
 
@@ -116,7 +203,15 @@ class ExtensionCache {
   /// checksum changes. Subsequent calls are no-ops.
   Future<void> ensureSynced(InstalledExtension extension) async {
     final key = '${extension.source.version}:${extension.source.checksum}';
-    if (_syncedKeys[extension.id] == key) return;
+    if (_syncedKeys[extension.id] == key) {
+      if (statuses.value[extension.id]?.state != ExtensionSyncState.ready) {
+        _setStatus(
+          extension.id,
+          const ExtensionSyncStatus(state: ExtensionSyncState.ready),
+        );
+      }
+      return;
+    }
     final inFlight = _syncing[extension.id];
     if (inFlight != null) return inFlight;
 
@@ -146,6 +241,13 @@ class ExtensionCache {
         if (meta['version'] == extension.source.version &&
             meta['checksum'] == extension.source.checksum) {
           _syncedKeys[extension.id] = key;
+          _setStatus(
+            extension.id,
+            ExtensionSyncStatus(
+              state: ExtensionSyncState.ready,
+              detail: _describe(probe),
+            ),
+          );
           return;
         }
       }
@@ -155,42 +257,102 @@ class ExtensionCache {
       probe?.close();
     }
 
-    final bytes = await _fetch(extension);
-    final payload = ExtensionPayload.decode(bytes);
-    if (extension.source.kind != ExtensionSourceKind.asset &&
-        extension.source.checksum.isEmpty) {
-      throw StateError('Extension content has no pinned checksum');
-    }
-    if (extension.source.checksum.isNotEmpty) {
-      final digest = sha256.convert(bytes).toString();
-      if (digest != extension.source.checksum) {
-        throw StateError('Content checksum mismatch for ${extension.id}');
-      }
-    }
-
-    // A source change replaces the file, so any open reader must be released
-    // first — otherwise later queries would keep reading the deleted inode.
-    _connections.remove(extension.id)?.close();
-    if (file.existsSync()) await file.delete();
-    final db = sqlite3.open(file.path);
+    _setStatus(
+      extension.id,
+      const ExtensionSyncStatus(state: ExtensionSyncState.downloading),
+    );
     try {
-      _createSchema(db);
-      _populate(db, payload);
-      db.execute(
-        "INSERT INTO meta(k, v) VALUES ('version', ?), ('checksum', ?);",
-        [extension.source.version, extension.source.checksum],
+      final bytes = await _fetch(
+        extension,
+        onProgress: (received, total) => _setStatus(
+          extension.id,
+          ExtensionSyncStatus(
+            state: ExtensionSyncState.downloading,
+            received: received,
+            total: total,
+          ),
+        ),
+      );
+      final payload = ExtensionPayload.decode(bytes);
+      if (extension.source.kind != ExtensionSourceKind.asset &&
+          extension.source.checksum.isEmpty) {
+        throw StateError('Extension content has no pinned checksum');
+      }
+      if (extension.source.checksum.isNotEmpty) {
+        final digest = sha256.convert(bytes).toString();
+        if (digest != extension.source.checksum) {
+          throw StateError('Content checksum mismatch for ${extension.id}');
+        }
+      }
+
+      _setStatus(
+        extension.id,
+        const ExtensionSyncStatus(state: ExtensionSyncState.indexing),
+      );
+      // A source change replaces the file, so any open reader must be released
+      // first — otherwise later queries would keep reading the deleted inode.
+      _connections.remove(extension.id)?.close();
+      if (file.existsSync()) await file.delete();
+      final db = sqlite3.open(file.path);
+      String? detail;
+      try {
+        _createSchema(db);
+        _populate(db, payload);
+        db.execute(
+          "INSERT INTO meta(k, v) VALUES ('version', ?), ('checksum', ?);",
+          [extension.source.version, extension.source.checksum],
+        );
+        detail = _describe(db);
+      } finally {
+        db.close();
+      }
+      _syncedKeys[extension.id] = key;
+      _setStatus(
+        extension.id,
+        ExtensionSyncStatus(state: ExtensionSyncState.ready, detail: detail),
       );
     } catch (e) {
-      db.close();
+      _setStatus(
+        extension.id,
+        ExtensionSyncStatus(
+          state: ExtensionSyncState.failed,
+          error: e.toString(),
+        ),
+      );
       if (file.existsSync()) {
         try {
           await file.delete();
+          for (final suffix in ['-wal', '-shm']) {
+            final sidecar = File('${file.path}$suffix');
+            if (sidecar.existsSync()) await sidecar.delete();
+          }
         } catch (_) {}
       }
       rethrow;
     }
-    db.close();
-    _syncedKeys[extension.id] = key;
+  }
+
+  /// Short, truthful summary of what the cache now contains. Shown next to
+  /// "Ready" so an operator knows which part of the app to look in.
+  static String _describe(Database db) {
+    int count(String table) {
+      try {
+        return (db.select('SELECT COUNT(*) AS n FROM $table;').first['n']
+                as num)
+            .toInt();
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    final parts = <String>[];
+    final songs = count('songs');
+    final lyrics = count('lyrics');
+    final translations = count('translations');
+    if (songs > 0) parts.add('$songs songs');
+    if (lyrics > 0) parts.add('$lyrics lyric sets');
+    if (translations > 0) parts.add('$translations translations');
+    return parts.join(' · ');
   }
 
   static void _createSchema(Database db) {
@@ -247,12 +409,14 @@ class ExtensionCache {
         if (id.isEmpty || title.isEmpty || !seenSongs.add(id)) continue;
         final sections = (row['sections'] as List<dynamic>? ?? const [])
             .whereType<Map>()
-            .map((s) => {
-                  'name': (s['name'] as String? ?? '').toString(),
-                  'lines': (s['lines'] as List<dynamic>? ?? const [])
-                      .map((line) => line.toString())
-                      .toList(),
-                })
+            .map(
+              (s) => {
+                'name': (s['name'] as String? ?? '').toString(),
+                'lines': (s['lines'] as List<dynamic>? ?? const [])
+                    .map((line) => line.toString())
+                    .toList(),
+              },
+            )
             .toList();
         final sectionsJson = json.encode(sections);
         final artist = (row['artist'] as String? ?? '').toString();
@@ -267,8 +431,7 @@ class ExtensionCache {
         ]);
         final searchableText = sections
             .map(
-              (s) =>
-                  '${s['name']} ${(s['lines'] as List<String>).join(' ')}',
+              (s) => '${s['name']} ${(s['lines'] as List<String>).join(' ')}',
             )
             .join(' ');
         ftsStmt.execute([id, title, artist, searchableText]);
@@ -476,16 +639,14 @@ class ExtensionCache {
   ) async {
     final result = <ExtensionTranslation>[];
     for (final extension in extensions) {
-      if (!extension.manifest.provides(
-        ExtensionCapability.scriptureProvider,
-      )) {
+      if (!extension.manifest.provides(ExtensionCapability.scriptureProvider)) {
         continue;
       }
       try {
         if (!await isSynced(extension)) continue;
-        final rows = (await _connection(extension.id)).select(
-          'SELECT id, name, language FROM translations;',
-        );
+        final rows = (await _connection(
+          extension.id,
+        )).select('SELECT id, name, language FROM translations;');
         for (final row in rows) {
           result.add(
             ExtensionTranslation(
@@ -531,14 +692,12 @@ class ExtensionCache {
           final vChapter = int.tryParse(value['chapter']?.toString() ?? '');
           final vVerse = int.tryParse(value['verse']?.toString() ?? '');
           if (vBook == null || vChapter == null || vVerse == null) continue;
-          all.add(
-            (
-              book: vBook,
-              chapter: vChapter,
-              verse: vVerse,
-              text: value['text']?.toString() ?? '',
-            ),
-          );
+          all.add((
+            book: vBook,
+            chapter: vChapter,
+            verse: vVerse,
+            text: value['text']?.toString() ?? '',
+          ));
         }
         _versesCache[key] = all;
       }

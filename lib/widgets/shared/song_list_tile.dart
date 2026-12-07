@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'schedule_drag_feedback.dart';
 import 'glass_context_menu.dart';
 import 'highlighted_text.dart';
@@ -7,6 +9,8 @@ import 'text_style_cache.dart';
 import '../../models/models.dart';
 import '../../services/artist_directory.dart';
 import '../../services/display_sync.dart';
+import '../../services/extension_service.dart';
+import '../../services/song_engine.dart';
 import '../../services/song_search_ranker.dart';
 import '../../services/theme_service.dart';
 
@@ -70,29 +74,82 @@ class _SongListTileState extends State<SongListTile> {
   int _totalSlides = 0;
   int _splitSections = 0;
 
+  /// The shipped catalogue and extension library rows are metadata-only —
+  /// their sections are filled from the local lyrics cache on first display.
+  /// Counting slides off [widget.song] left every tile at "0" even when the
+  /// right-hand pane had the full lyrics. Keep the resolved copy here so the
+  /// badge matches what the operator sees when they open the song.
+  late SongItem _displaySong;
+
+  @override
+  void initState() {
+    super.initState();
+    _displaySong = widget.song;
+    ExtensionService.instance.addListener(_onExtensionsChanged);
+    _resolveLyrics();
+  }
+
+  @override
+  void dispose() {
+    ExtensionService.instance.removeListener(_onExtensionsChanged);
+    super.dispose();
+  }
+
+  /// Content can finish loading (or be enabled) after the tile first built.
+  /// Retry only while this tile is still showing an empty badge — no work
+  /// once lyrics have arrived.
+  void _onExtensionsChanged() {
+    if (mounted && _displaySong.sections.isEmpty) _resolveLyrics();
+  }
+
+  @override
+  void didUpdateWidget(covariant SongListTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.song.id != widget.song.id) {
+      _displaySong = widget.song;
+      _resolveLyrics();
+    }
+  }
+
+  void _resolveLyrics() {
+    if (_displaySong.sections.isNotEmpty) return;
+    unawaited(() async {
+      try {
+        final resolved = await SongEngine.instance.resolveForDisplay(
+          widget.song,
+        );
+        if (!mounted || resolved.sections.isEmpty) return;
+        setState(() => _displaySong = resolved);
+      } catch (_) {
+        // A tile is a badge, not a gate: leave the count at 0 until the
+        // content is available rather than failing the whole list.
+      }
+    }());
+  }
+
   void _ensureSlideStats() {
     final lines = DisplaySyncService.instance.state.theme.slideLines;
     // O(sections): raw stored line counts per section. Split structure is a
     // pure function of the expanded runs, so any edit that adds, removes or
     // re-times a line changes this sum and busts the cache.
-    var fingerprint = widget.song.sections.length;
-    for (final section in widget.song.sections) {
+    var fingerprint = _displaySong.sections.length;
+    for (final section in _displaySong.sections) {
       fingerprint = fingerprint * 31 + section.lines.length;
     }
-    if (_statsSongId == widget.song.id &&
+    if (_statsSongId == _displaySong.id &&
         _statsLines == lines &&
         _statsFingerprint == fingerprint) {
       return;
     }
     final slides = LiveSongSlidePayload.slidesForSong(
-      widget.song,
+      _displaySong,
       maxLinesPerSlide: lines,
     );
     final split = <int>{};
     for (final slide in slides) {
       if (slide.partCount > 1) split.add(slide.sectionIndex);
     }
-    _statsSongId = widget.song.id;
+    _statsSongId = _displaySong.id;
     _statsLines = lines;
     _statsFingerprint = fingerprint;
     _totalSlides = slides.length;
@@ -162,11 +219,9 @@ class _SongListTileState extends State<SongListTile> {
 
     final bg = widget.isSelected
         ? (isDark
-            ? colors.goldPrimary.withAlpha(40)
-            : colors.goldPrimary.withAlpha(25))
-        : (isDark
-            ? colors.surface.withAlpha(30)
-            : Colors.white.withAlpha(190));
+              ? colors.goldPrimary.withAlpha(40)
+              : colors.goldPrimary.withAlpha(25))
+        : (isDark ? colors.surface.withAlpha(30) : Colors.white.withAlpha(190));
 
     final border = widget.isSelected ? colors.goldPrimary : colors.borderSubtle;
 
@@ -175,7 +230,10 @@ class _SongListTileState extends State<SongListTile> {
     final lyricMatch =
         widget.lyricMatch ??
         ((widget.searchQuery != null && widget.searchQuery!.trim().isNotEmpty)
-            ? SongSearchRanker.findBestLyricMatch(widget.song, widget.searchQuery!)
+            ? SongSearchRanker.findBestLyricMatch(
+                _displaySong,
+                widget.searchQuery!,
+              )
             : null);
 
     final tile = Padding(
@@ -265,10 +323,11 @@ class _SongListTileState extends State<SongListTile> {
                               ),
                               margin: const EdgeInsets.only(right: 5),
                               decoration: BoxDecoration(
-                                color: (widget.isSelected
-                                        ? colors.goldPrimary
-                                        : colors.primary)
-                                    .withAlpha(24),
+                                color:
+                                    (widget.isSelected
+                                            ? colors.goldPrimary
+                                            : colors.primary)
+                                        .withAlpha(24),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -300,8 +359,9 @@ class _SongListTileState extends State<SongListTile> {
                                   color: isDark
                                       ? const Color(0xFFFFD54F)
                                       : const Color(0xFFC67D00),
-                                  backgroundColor: colors.goldPrimary
-                                      .withAlpha(widget.isSelected ? 50 : 35),
+                                  backgroundColor: colors.goldPrimary.withAlpha(
+                                    widget.isSelected ? 50 : 35,
+                                  ),
                                   fontStyle: FontStyle.italic,
                                 ),
                                 maxLines: 1,
@@ -364,7 +424,7 @@ class _SongListTileState extends State<SongListTile> {
                 if (_splitSections > 0) ...[
                   Tooltip(
                     message:
-                        '$_splitSections of ${widget.song.sections.length} sections continue on extra slides — $_totalSlides slides in all',
+                        '$_splitSections of ${_displaySong.sections.length} sections continue on extra slides — $_totalSlides slides in all',
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 6,
@@ -374,7 +434,9 @@ class _SongListTileState extends State<SongListTile> {
                         color: colors.goldPrimary.withAlpha(isDark ? 45 : 35),
                         borderRadius: BorderRadius.circular(6),
                         border: Border.all(
-                          color: colors.goldPrimary.withAlpha(isDark ? 120 : 95),
+                          color: colors.goldPrimary.withAlpha(
+                            isDark ? 120 : 95,
+                          ),
                           width: 0.8,
                         ),
                       ),
@@ -420,9 +482,11 @@ class _SongListTileState extends State<SongListTile> {
                     ),
                   ),
                   child: Text(
-                    '${widget.song.sections.length}',
+                    '${_displaySong.sections.length}',
                     style: OutfitStyle.get(
-                      color: widget.isSelected ? colors.goldPrimary : colors.primary,
+                      color: widget.isSelected
+                          ? colors.goldPrimary
+                          : colors.primary,
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
                     ),

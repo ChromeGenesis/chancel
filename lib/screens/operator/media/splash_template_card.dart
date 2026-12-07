@@ -5,22 +5,31 @@ import '../../../widgets/glass_widgets.dart';
 
 /// One church splash template in the Service Deck's grid.
 ///
-/// The template's own render is the hero — it *is* the preview, name, tagline,
-/// emblem and background included — and a footer strip carries what a wall of
-/// thumbnails cannot: what the template is called and which layout family it
-/// uses. The previous card was a bare preview inside a border, which at grid
-/// scale read as an empty black tile with a few letters in it.
+/// The body is the template's own staged preview ([SplashPreviewStage],
+/// supplied by the caller as [preview]) because the artwork *is* the reason
+/// to pick one splash over another; the footer is a quiet two-line caption
+/// and the shared [PresetCardIconButton] actions, like the sibling preset
+/// cards. Nothing else is painted on the stage — an earlier pass put a
+/// category pill in the top corner of every card and it read as decoration
+/// generated to fill space, duplicating the footer title it sat above.
+///
+/// The footer must not repeat the preview. Every built-in ships with the
+/// same church name and tagline, so a footer titled with the saved name read
+/// "Mcfan Sanctuary" five times under five lockups. [title] is therefore
+/// the layout's name for built-ins and the saved name for customs — the one
+/// field that actually differs between cards that share a style — and
+/// [subtitle] is a short origin line ("Built-in preset", "Clean · Custom")
+/// that fits on one line instead of truncating a catalogue description
+/// with an ellipsis.
 class SplashTemplateCard extends StatelessWidget {
-  /// Template name as saved; the caller falls back to [styleLabel] when empty.
+  /// Footer headline: the style label for built-ins, the saved template
+  /// name for customs (the caller falls back to the style label when a
+  /// custom name is empty).
   final String title;
 
-  /// Layout family ("Cross Clean", "Badge", …) — the only place the operator
-  /// can see which arrangement a saved splash uses.
-  final String styleLabel;
-
-  /// Built-in templates are the shipped presets; user templates can be edited
-  /// and deleted.
-  final bool isBuiltIn;
+  /// Footer sub-line: short origin metadata that fits on one line
+  /// ("Built-in preset", or a custom template's style + origin).
+  final String subtitle;
 
   /// Armed = on the projector's splash switch (gold), live = on screen now
   /// (green). Both are stated in words on the badge, never by colour alone.
@@ -28,6 +37,9 @@ class SplashTemplateCard extends StatelessWidget {
   final bool isLive;
   final bool isFocused;
 
+  /// The staged lockup. Fills the stage area edge to edge; the only thing
+  /// painted over it is the armed/live badge, and only on the one card
+  /// that owns that state.
   final Widget preview;
   final VoidCallback onTap;
   final VoidCallback onEdit;
@@ -36,14 +48,13 @@ class SplashTemplateCard extends StatelessWidget {
   const SplashTemplateCard({
     super.key,
     required this.title,
-    required this.styleLabel,
-    required this.isBuiltIn,
-    required this.isSelected,
-    required this.isLive,
+    required this.subtitle,
     required this.preview,
     required this.onTap,
     required this.onEdit,
     this.onDelete,
+    this.isSelected = false,
+    this.isLive = false,
     this.isFocused = false,
   });
 
@@ -66,188 +77,174 @@ class SplashTemplateCard extends StatelessWidget {
         // hover made "how do I rename this?" a hunt.
         final showActions = isHovered || isFocused || isSelected;
 
-        return GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            decoration: BoxDecoration(
-              color: colors.surface.withAlpha(isDark ? 130 : 190),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color:
-                    accent?.withAlpha(190) ??
-                    colors.border.withAlpha(isDark ? 35 : 22),
-                width: accent != null ? 1.5 : 1.0,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(accent != null ? 150 : 70),
-                  blurRadius: accent != null ? 14 : 6,
-                  offset: const Offset(0, 2),
+        return Semantics(
+          button: true,
+          selected: isSelected,
+          label: isLive
+              ? '$title splash, live on screen'
+              : isSelected
+              ? '$title splash, armed'
+              : 'Broadcast the $title splash',
+          child: GestureDetector(
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              decoration: BoxDecoration(
+                color: colors.surface.withAlpha(isDark ? 130 : 190),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color:
+                      accent?.withAlpha(190) ??
+                      colors.border.withAlpha(
+                        isHovered ? (isDark ? 80 : 55) : (isDark ? 38 : 24),
+                      ),
+                  width: accent != null ? 1.5 : 1.0,
                 ),
-              ],
-            ),
-            child: Column(
-              children: [
-                // ── Preview ──────────────────────────────────────────────────
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(11),
-                    ),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF101827), Color(0xFF030712)],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(accent != null ? 150 : 70),
+                    blurRadius: accent != null ? 14 : 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // ── Stage: the lockup on its projector backdrop ────────
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(11),
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          preview,
+                          // A short top scrim keeps the state badge readable
+                          // over bright presets (Midnight Gold paints an
+                          // amber centre right where the badge sits).
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: 34,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.black.withAlpha(110),
+                                    Colors.transparent,
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: preview,
+                          // Only the armed/live card gets a badge, top
+                          // right, in the dark falloff of the backdrop.
+                          // ArmedBadge, not LiveBadge.armed: the latter
+                          // paints the green live colour under an ARMED
+                          // label.
+                          if (isLive || isSelected)
+                            Positioned(
+                              top: 6,
+                              right: 6,
+                              child: isLive
+                                  ? const LiveBadge.live()
+                                  : const ArmedBadge(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  // ── Footer: identity, and the actions that change it ──
+                  Container(
+                    height: 48,
+                    padding: const EdgeInsets.only(left: 10, right: 6),
+                    decoration: BoxDecoration(
+                      color: colors.surface.withAlpha(isDark ? 90 : 130),
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(11),
+                      ),
+                      border: Border(
+                        top: BorderSide(
+                          color: colors.border.withAlpha(isDark ? 30 : 20),
+                        ),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: OutfitStyle.get(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: accent ?? colors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: OutfitStyle.get(
+                                  fontSize: 10,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Reserved slot, not a floating overlay: the actions
+                        // fade in on hover, and the reserved width is what
+                        // keeps the template name from jumping when they do.
+                        // Two 30px preset-card buttons need 60px; 64 leaves
+                        // the row's own padding breathing room.
+                        SizedBox(
+                          width: 64,
+                          child: AnimatedOpacity(
+                            opacity: showActions ? 1 : 0,
+                            duration: const Duration(milliseconds: 130),
+                            child: IgnorePointer(
+                              ignoring: !showActions,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  if (onDelete != null)
+                                    PresetCardIconButton(
+                                      icon: Icons.delete_outline,
+                                      tooltip: 'Delete template',
+                                      color: colors.roseDanger,
+                                      onTap: onDelete!,
+                                    ),
+                                  PresetCardIconButton(
+                                    icon: Icons.edit_outlined,
+                                    tooltip: 'Edit template',
+                                    onTap: onEdit,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                        // Top-LEFT: the template's own emblem sits centred and
-                        // its name under that, so a top-right badge landed on
-                        // the artwork instead of beside it.
-                        if (isLive || isSelected)
-                          Positioned(
-                            top: 6,
-                            left: 6,
-                            child: isLive
-                                ? const LiveBadge.live()
-                                : const ArmedBadge(),
-                          ),
                       ],
                     ),
                   ),
-                ),
-
-                // ── Footer: identity, and the actions that change it ────────
-                Container(
-                  height: 40,
-                  padding: const EdgeInsets.only(left: 8, right: 4),
-                  decoration: BoxDecoration(
-                    color: colors.surface.withAlpha(isDark ? 90 : 130),
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(11),
-                    ),
-                    border: Border(
-                      top: BorderSide(
-                        color: colors.border.withAlpha(isDark ? 30 : 20),
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: OutfitStyle.get(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
-                                color: accent ?? colors.foreground,
-                              ),
-                            ),
-                            Text(
-                              isBuiltIn
-                                  ? '$styleLabel · Built-in'
-                                  : '$styleLabel · Custom',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: OutfitStyle.get(
-                                fontSize: 9,
-                                color: colors.textMuted,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Reserved slot, not a floating overlay: the actions fade
-                      // in on hover, and the reserved width is what keeps the
-                      // template name from jumping when they do.
-                      SizedBox(
-                        width: 56,
-                        child: AnimatedOpacity(
-                          opacity: showActions ? 1 : 0,
-                          duration: const Duration(milliseconds: 130),
-                          child: IgnorePointer(
-                            ignoring: !showActions,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (onDelete != null)
-                                  _CardAction(
-                                    icon: Icons.delete_outline,
-                                    tooltip: 'Delete template',
-                                    color: colors.roseDanger,
-                                    onTap: onDelete!,
-                                  ),
-                                _CardAction(
-                                  icon: Icons.edit_outlined,
-                                  tooltip: 'Edit template',
-                                  color: colors.goldPrimary,
-                                  onTap: onEdit,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
       },
-    );
-  }
-}
-
-/// Compact footer action button. 26x26 with a 13px glyph — matched to the
-/// footer's 40px height so the row never pushes the card's own layout around.
-class _CardAction extends StatelessWidget {
-  final IconData icon;
-  final String tooltip;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _CardAction({
-    required this.icon,
-    required this.tooltip,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(6),
-        child: Padding(
-          padding: const EdgeInsets.all(5),
-          child: Icon(icon, size: 13, color: color),
-        ),
-      ),
     );
   }
 }

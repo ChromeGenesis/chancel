@@ -245,7 +245,9 @@ class MonitorScreenPreview extends StatelessWidget {
   ///    the content width and only ever shrinks to fit, never grows.
   ///  - sparse content (splash, countdown, media title cards) with
   ///    [fill]: BoxFit.contain — scales UP to fill the stage the same way
-  ///    the projector's Screen Fill does, and still shrinks if oversized.
+  ///    the projector does, and still shrinks if oversized. This only works
+  ///    while [ProjectionContentFit] keeps the stage constraints tight;
+  ///    FittedBox never grows a child under loose constraints.
   /// Either way content can never overflow or clip.
   Widget _fitSurface(Widget child, {bool fill = false}) {
     return FittedBox(
@@ -254,20 +256,18 @@ class MonitorScreenPreview extends StatelessWidget {
       child: SizedBox(
         width: isPreview ? 720 : 1920,
         height: isPreview ? 405 : 1080,
-        child: Center(
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: isPreview ? 16 : 96,
-              vertical: isPreview ? 10 : 56,
-            ),
-            child: FittedBox(
-              fit: fill ? BoxFit.contain : BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: isPreview ? 672 : 1728),
-                child: child,
-              ),
-            ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: isPreview ? 16 : 96,
+            vertical: isPreview ? 10 : 56,
+          ),
+          // No Center between the fixed-size stage and the fit widget:
+          // Center would loosen the tight constraints, and FittedBox would
+          // size itself to the splash instead of scaling it up to the stage.
+          child: ProjectionContentFit(
+            fill: fill,
+            maxWidth: isPreview ? 672 : 1728,
+            child: child,
           ),
         ),
       ),

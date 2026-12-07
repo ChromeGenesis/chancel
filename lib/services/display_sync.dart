@@ -87,18 +87,33 @@ class DisplaySyncService extends ChangeNotifier {
   /// previewing operator nor an arrow-key browse ever leaks to the TV window.
   DisplayState get liveState => _state;
 
+  DisplayState? _derivedState;
+  Object? _derivedBase;
+  Object? _derivedOverlay;
+
   /// The state the UI should render: the local preview when active, else the
   /// live state — with the browse overlay (if any) laid on top.
+  ///
+  /// Every consumer reads this several times per rebuild. While browsing a
+  /// chapter it used to allocate a fresh copyWith on each read, defeating
+  /// identity-keyed caches in the views.
   DisplayState get state {
     final base = _previewMode ? _previewState : _state;
     final local = _localScripturePreview;
     if (local == null) return base;
-    return base.copyWith(
+    if (identical(base, _derivedBase) && identical(local, _derivedOverlay)) {
+      return _derivedState!;
+    }
+    final derived = base.copyWith(
       activeScripture: local.verse,
       interlinearWords: local.words,
       showInterlinear: local.words != null && local.words!.isNotEmpty,
       clearInterlinear: local.words == null,
     );
+    _derivedBase = base;
+    _derivedOverlay = local;
+    _derivedState = derived;
+    return derived;
   }
 
   /// The state the next mutation should write to.
@@ -181,16 +196,49 @@ class DisplaySyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveState() async {
-    final jsonStr = json.encode(_state.toJson());
+  /// The IPC envelope is encoded once per state generation and reused by the
+  /// broadcast AND the main window's `get_display_state` poll. Before this,
+  /// a tap serialized the full state (including interlinear words) up to three
+  /// times on the operator's UI isolate.
+  String? _stateEnvelope;
+  int _envelopeGeneration = -1;
+
+  String get stateEnvelope {
+    if (_stateEnvelope != null && _envelopeGeneration == _stateGeneration) {
+      return _stateEnvelope!;
+    }
+    return _cacheEnvelope(_state.toJson());
+  }
+
+  String _cacheEnvelope(Map<String, dynamic> stateJson) {
+    _stateEnvelope = json.encode({
+      'state': stateJson,
+      'generation': _stateGeneration,
+    });
+    _envelopeGeneration = _stateGeneration;
+    return _stateEnvelope!;
+  }
+
+  void _saveState() {
+    // Build the state map ONCE per commit. The old path called toJson() twice
+    // (disk payload + broadcast envelope), serializing the full interlinear
+    // word list twice inside the tap's frame before the projector even heard
+    // about the slide change.
+    final stateJson = _state.toJson();
+    final envelope = _cacheEnvelope(stateJson);
+    // Start the projector IPC before rebuilding the (much larger) operator
+    // window. The old order made the TV wait for every listener's setState.
+    _broadcastToSubWindows(envelope);
     notifyListeners();
-    _broadcastToSubWindows();
     // Debounce the disk write: rapid mutations (slide changes, countdown
     // tweaks, alert updates) would otherwise serialize + write prefs on every
     // single commit. UI update + projector broadcast above stay immediate;
     // only persistence coalesces. Flushed on window close (flushPendingSave).
     _persistTimer?.cancel();
-    _persistTimer = Timer(_persistDelay, () => _writeStateToDisk(jsonStr));
+    _persistTimer = Timer(
+      _persistDelay,
+      () => _writeStateToDisk(json.encode(stateJson)),
+    );
   }
 
   /// Writes any pending debounced save to disk immediately. Called on app
@@ -210,11 +258,7 @@ class DisplaySyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> _broadcastToSubWindows() async {
-    final envelope = json.encode({
-      'state': _state.toJson(),
-      'generation': _stateGeneration,
-    });
+  Future<void> _broadcastToSubWindows(String envelope) async {
     try {
       // Fire all broadcasts concurrently — one stalled projector window must
       // not add its 1.5s timeout to every other window's delivery.

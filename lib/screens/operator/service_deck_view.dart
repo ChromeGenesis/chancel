@@ -133,11 +133,7 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
         Icons.add_alarm_outlined,
         'Ctrl+N',
       ),
-      ServiceDeckTab.alerts => (
-        'New Alert',
-        Icons.campaign_outlined,
-        'Ctrl+N',
-      ),
+      ServiceDeckTab.alerts => ('New Alert', Icons.campaign_outlined, 'Ctrl+N'),
     };
 
     final (headerIcon, headerText) = switch (_activeTab) {
@@ -173,9 +169,8 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
                       icon: Icons.flare_rounded,
                       label: 'Splash',
                       isActive: _activeTab == ServiceDeckTab.templates,
-                      onTap: () => setState(
-                        () => _activeTab = ServiceDeckTab.templates,
-                      ),
+                      onTap: () =>
+                          setState(() => _activeTab = ServiceDeckTab.templates),
                     ),
                     const SizedBox(width: 4),
                     MediaTabButton(
@@ -191,9 +186,8 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
                       icon: Icons.campaign_outlined,
                       label: 'Alerts',
                       isActive: _activeTab == ServiceDeckTab.alerts,
-                      onTap: () => setState(
-                        () => _activeTab = ServiceDeckTab.alerts,
-                      ),
+                      onTap: () =>
+                          setState(() => _activeTab = ServiceDeckTab.alerts),
                     ),
                   ],
                 ),
@@ -207,7 +201,7 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
                     Text(
                       headerText,
                       style: OutfitStyle.get(
-                        fontSize: 11.5,
+                        fontSize: 12.5,
                         color: colors.textSecondary,
                       ),
                     ),
@@ -223,9 +217,7 @@ class ServiceDeckViewState extends State<ServiceDeckView> {
                     children: [
                       const MediaSplashDeck(),
                       const MediaCountdownsDeck(),
-                      MediaAlertsDeck(
-                        searchFocusNode: widget.searchFocusNode,
-                      ),
+                      MediaAlertsDeck(searchFocusNode: widget.searchFocusNode),
                     ],
                   ),
                 ),

@@ -9,6 +9,7 @@ enum SettingsSectionId {
   projector,
   songs,
   extensions,
+  support,
 }
 
 /// The specific input the settings dialog should open on — the "you need a key
@@ -228,6 +229,23 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'link',
       'url',
       'download',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.support,
+    title: 'Support & Giving',
+    subtitle: 'Donation link, giving display details',
+    icon: Icons.volunteer_activism_outlined,
+    keywords: [
+      'support',
+      'donate',
+      'donation',
+      'giving',
+      'give',
+      'account',
+      'bank',
+      'partner',
+      'contribution',
     ],
   ),
 ];

@@ -11,6 +11,7 @@ import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../services/logger.dart';
+import '../../widgets/glass_widgets.dart';
 import '../../widgets/splash/church_splash_view.dart';
 import 'tv_alert_ticker.dart';
 import 'tv_countdown_render.dart';
@@ -358,6 +359,14 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     final calculatedHeaderSize = (headerFont * multiplier).roundToDouble();
     final calculatedSubSize = ((headerFont * 0.5) * multiplier).roundToDouble();
 
+    // A splash with a photo is already full-bleed above this stack; the
+    // lockup slides are the sparse ones that need the stage's scale-up fit.
+    final isSplashContent =
+        state.contentType == ContentType.splash &&
+        !((state.churchSplash.template == 'photo' ||
+                state.churchSplash.template == 'blank') &&
+            state.churchSplash.hasPhoto);
+
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.f11): _toggleFullscreen,
@@ -513,39 +522,30 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                             horizontal: 56,
                             vertical: 40,
                           ),
-                          child: Center(
-                            child: FittedBox(
-                              fit: theme.fontScaleEnum == DisplayFontScale.max
-                                  ? BoxFit.contain
-                                  : BoxFit.scaleDown,
-                              alignment: Alignment.center,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth:
-                                      theme.fontScaleEnum ==
-                                          DisplayFontScale.max
-                                      ? 1680
-                                      : 1480,
-                                ),
-                                child: AnimatedSwitcher(
-                                  duration:
-                                      DisplayThemeRenderer.getTransitionDuration(
-                                        theme,
-                                      ),
-                                  transitionBuilder: (child, animation) =>
-                                      DisplayThemeRenderer.buildTransition(
-                                        child: child,
-                                        animation: animation,
-                                        transitionType: theme.transitionType,
-                                      ),
-                                  child: _buildActiveContent(
-                                    state: state,
-                                    theme: theme,
-                                    calculatedHeaderSize: calculatedHeaderSize,
-                                    calculatedSubSize: calculatedSubSize,
-                                    calculatedBodySize: calculatedBodySize,
+                          // Tight stage constraints reach the fit widget: a
+                          // Center here would loosen them and a compact
+                          // splash would never scale up to fill the wall.
+                          child: ProjectionContentFit(
+                            fill: isSplashContent,
+                            maxWidth: isSplashContent ? 1680 : 1480,
+                            child: AnimatedSwitcher(
+                              duration:
+                                  DisplayThemeRenderer.getTransitionDuration(
+                                    theme,
                                   ),
-                                ),
+                              transitionBuilder: (child, animation) =>
+                                  DisplayThemeRenderer.buildTransition(
+                                    child: child,
+                                    animation: animation,
+                                    transitionType: theme.transitionType,
+                                  ),
+                              child: _buildActiveContent(
+                                state: state,
+                                theme: theme,
+                                calculatedHeaderSize: calculatedHeaderSize,
+                                calculatedSubSize: calculatedSubSize,
+                                calculatedBodySize: calculatedBodySize,
+                                isSplashContent: isSplashContent,
                               ),
                             ),
                           ),
@@ -611,6 +611,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     required double calculatedHeaderSize,
     required double calculatedSubSize,
     required double calculatedBodySize,
+    required bool isSplashContent,
   }) {
     // 1. Scripture Render
     if (state.contentType == ContentType.scripture &&
@@ -663,10 +664,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
     }
 
     // 5. Church Splash Render
-    if (state.contentType == ContentType.splash &&
-        !((state.churchSplash.template == 'photo' ||
-                state.churchSplash.template == 'blank') &&
-            state.churchSplash.hasPhoto)) {
+    if (isSplashContent) {
       return KeyedSubtree(
         key: ValueKey(
           'splash_${state.churchSplash.id}_${state.churchSplash.template}',
