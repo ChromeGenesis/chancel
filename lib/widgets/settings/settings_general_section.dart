@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/bible_engine.dart';
 import '../glass_widgets.dart';
 import 'settings_arrow_nav_scope.dart';
+import 'settings_content.dart';
 
 class SettingsGeneralSection extends StatelessWidget {
   final String defaultTranslation;
@@ -23,69 +24,56 @@ class SettingsGeneralSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Scripture Search Translation
-        const SectionLabel(
-          'Scripture Search Index',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0,
-          isUppercase: false,
-        ),
-        const SizedBox(height: 6),
-        ArrowNavigableRow(
-          onActivate: () {
-            // ←/→ toggle the search index between Dynamic and KJV.
-            final isKjv = searchTranslation == 'KJV';
-            onSearchTranslationChanged(isKjv ? 'AUTO' : 'KJV');
-          },
-          builder: (context, focused) => GlassSegmentedControl<String>(
-            selectedValue: (searchTranslation == 'KJV') ? 'KJV' : 'AUTO',
-            onValueChanged: (v) => onSearchTranslationChanged(v),
-            children: const {
-              'AUTO': Text('Dynamic (Active)'),
-              'KJV': Text('KJV Index'),
+        SettingsGroup(
+          title: 'Scripture index',
+          description:
+              'Which text the search index is built from. Dynamic search follows the translation you are browsing; KJV is fixed and offline.',
+          child: ArrowNavigableRow(
+            onActivate: () {
+              final isKjv = searchTranslation == 'KJV';
+              onSearchTranslationChanged(isKjv ? 'AUTO' : 'KJV');
             },
+            builder: (context, focused) => GlassSegmentedControl<String>(
+              selectedValue: searchTranslation == 'KJV' ? 'KJV' : 'AUTO',
+              onValueChanged: (v) => onSearchTranslationChanged(v),
+              children: const {
+                'AUTO': Text('Dynamic'),
+                'KJV': Text('KJV fixed'),
+              },
+            ),
           ),
         ),
-        const SizedBox(height: 14),
-
-        // Default Translation
-        const SectionLabel(
-          'Default Bible Translation',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0,
-          isUppercase: false,
-        ),
-        const SizedBox(height: 4),
-        Builder(
-          builder: (context) {
-            return ArrowNavigableRow(
-              onActivateDirectional: (forward) {
-                // ←/→ walk the translation list in the pressed direction,
-                // wrapping; the wrap mirrors the dropdown's own cycling.
-                final idx = translations.indexOf(defaultTranslation);
-                final step = forward ? 1 : -1;
-                final next = translations[(idx + step + translations.length) %
-                    translations.length];
-                onTranslationChanged(next);
-              },
-              builder: (context, focused) => GlassSelect<String>(
-                value: defaultTranslation,
-                items: translations.map((t) {
-                  return GlassSelectItem(
+        const SizedBox(height: 20),
+        SettingsGroup(
+          title: 'Default translation',
+          description:
+              'Used when a verse or passage is opened without a translation chosen.',
+          child: ArrowNavigableRow(
+            onActivateDirectional: (forward) {
+              final idx = translations.indexOf(defaultTranslation);
+              final step = forward ? 1 : -1;
+              final next =
+                  translations[(idx + step + translations.length) %
+                      translations.length];
+              onTranslationChanged(next);
+            },
+            builder: (context, focused) => GlassSelect<String>(
+              label: 'Translation',
+              value: defaultTranslation,
+              items: [
+                for (final t in translations)
+                  GlassSelectItem(
                     value: t,
                     label: '$t (${BibleEngine.translationKind(t)})',
-                  );
-                }).toList(),
-                onChanged: (v) {
-                  if (v != null) onTranslationChanged(v);
-                },
-              ),
-            );
-          },
+                  ),
+              ],
+              onChanged: (v) {
+                if (v != null) onTranslationChanged(v);
+              },
+            ),
+          ),
         ),
       ],
     );

@@ -106,7 +106,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: OutfitStyle.get(
-                      fontSize: 10,
+                      fontSize: 11.5,
                       color: colors.textMuted,
                     ),
                   ),
@@ -146,7 +146,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                       const Expanded(
                         child: SectionLabel(
                           'Provider Preset',
-                          fontSize: 11,
+                          fontSize: 13,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0,
                           isUppercase: false,
@@ -155,7 +155,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                       Text(
                         'Auto-fills optimal model & endpoint',
                         style: OutfitStyle.get(
-                          fontSize: 10,
+                          fontSize: 11.5,
                           color: colors.textMuted,
                         ),
                       ),
@@ -199,7 +199,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                   const SizedBox(height: 10),
                   const SectionLabel(
                     'Model & Endpoint',
-                    fontSize: 11,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0,
                     isUppercase: false,
@@ -280,7 +280,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                         : 'Correction is OFF — only the offline misrecognition '
                               'dictionary runs. Flip the switch to configure.',
                     style: OutfitStyle.get(
-                      fontSize: 10,
+                      fontSize: 11.5,
                       color: colors.textMuted,
                     ),
                   ),

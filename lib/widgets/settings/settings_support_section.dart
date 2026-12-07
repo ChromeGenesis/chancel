@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
+import 'settings_content.dart';
 import 'settings_scroll_column.dart';
 
 /// Support link and giving-display details.
@@ -82,77 +83,73 @@ class _SettingsSupportSectionState extends State<SettingsSupportSection> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return SettingsScrollColumn(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SectionLabel('Support', fontSize: 12),
-          const SizedBox(height: 8),
-          GlassMorphicCard(
+          SettingsGroup(
+            title: 'Support link',
+            description:
+                'Shown on the giving display so the congregation can support the ministry.',
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Help and donation link',
-                  style: OutfitStyle.get(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Shown on the giving display so the congregation can support the ministry.',
-                  style: OutfitStyle.get(
-                    fontSize: 12,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 10),
                 _field(context, _support, 'Support URL', 'https://…/donate'),
-                const SizedBox(height: 10),
+                const SizedBox(height: 14),
                 Row(
                   children: [
-                    GlassButton(
-                      label: 'Save link',
-                      isPrimary: true,
-                      onPressed: () => setState(
-                        () => _settings.supportUrl = _support.text.trim(),
+                    SizedBox(
+                      height: 38,
+                      child: GlassButton(
+                        label: 'Save link',
+                        isPrimary: true,
+                        onPressed: () => setState(
+                          () => _settings.supportUrl = _support.text.trim(),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     if (_settings.supportUrl.isNotEmpty)
-                      GlassButton(
-                        label: 'Open support page',
-                        onPressed: _openSupport,
+                      SizedBox(
+                        height: 38,
+                        child: GlassButton(
+                          label: 'Open support page',
+                          onPressed: _openSupport,
+                        ),
                       ),
                   ],
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
-          const SectionLabel('Giving display', fontSize: 12),
-          const SizedBox(height: 8),
-          GlassMorphicCard(
+          const SizedBox(height: 20),
+          SettingsGroup(
+            title: 'Giving display',
+            description:
+                'Bank details rendered on the giving slide. Nothing is sent or stored online.',
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _field(context, _account, 'Account number', 'Account number'),
-                const SizedBox(height: 10),
-                _field(context, _name, 'Account name', 'Account name'),
-                const SizedBox(height: 10),
-                _field(context, _bank, 'Bank name', 'Bank name'),
                 const SizedBox(height: 12),
-                GlassButton(
-                  label: 'Save giving details',
-                  isPrimary: true,
-                  onPressed: () => setState(() {
-                    _settings.givingAccountNumber = _account.text;
-                    _settings.givingAccountName = _name.text;
-                    _settings.givingBankName = _bank.text;
-                  }),
+                _field(context, _name, 'Account name', 'Account name'),
+                const SizedBox(height: 12),
+                _field(context, _bank, 'Bank name', 'Bank name'),
+                const SizedBox(height: 16),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    height: 38,
+                    child: GlassButton(
+                      label: 'Save giving details',
+                      isPrimary: true,
+                      onPressed: () => setState(() {
+                        _settings.givingAccountNumber = _account.text;
+                        _settings.givingAccountName = _name.text;
+                        _settings.givingBankName = _bank.text;
+                      }),
+                    ),
+                  ),
                 ),
               ],
             ),

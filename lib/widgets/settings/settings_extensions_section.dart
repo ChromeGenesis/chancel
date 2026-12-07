@@ -266,7 +266,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               child: Text(
                 _retrying.contains(extension.id) ? 'Retrying…' : 'Retry',
                 style: OutfitStyle.get(
-                  fontSize: 11,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: colors.goldPrimary,
                 ),
@@ -318,7 +318,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                             child: Text(
                               _label(capability),
                               style: OutfitStyle.get(
-                                fontSize: 10.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: colors.goldPrimary,
                               ),
@@ -327,7 +327,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                         Text(
                           extension.manifest.version,
                           style: OutfitStyle.get(
-                            fontSize: 11,
+                            fontSize: 13,
                             color: colors.textSecondary,
                           ),
                         ),
@@ -375,6 +375,14 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SectionLabel('Install', fontSize: 13),
+              const SizedBox(height: 4),
+              Text(
+                'Add a package by link or file. Content downloads once and is cached.',
+                style: OutfitStyle.get(
+                  fontSize: 12,
+                  color: colors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 10),
               GlassMorphicCard(
                 child: Column(
@@ -423,6 +431,14 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               ),
               const SizedBox(height: 18),
               const SectionLabel('Content tooling', fontSize: 13),
+              const SizedBox(height: 4),
+              Text(
+                'Agent-friendly authoring lives in scripts/extension_songs.py.',
+                style: OutfitStyle.get(
+                  fontSize: 12,
+                  color: colors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 10),
               GlassMorphicCard(
                 child: Column(
@@ -448,6 +464,14 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               ),
               const SizedBox(height: 18),
               const SectionLabel('Installed extensions', fontSize: 13),
+              const SizedBox(height: 4),
+              Text(
+                'Enable, prioritise or remove the packages you have added.',
+                style: OutfitStyle.get(
+                  fontSize: 12,
+                  color: colors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 10),
               // Download progress ticks are frequent. Listen to the cache's
               // own notifier here instead of forwarding them through
@@ -477,6 +501,14 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               ),
               const SizedBox(height: 10),
               const SectionLabel('Registries', fontSize: 13),
+              const SizedBox(height: 4),
+              Text(
+                'Registries list packages you can install. Only add sources you trust.',
+                style: OutfitStyle.get(
+                  fontSize: 12,
+                  color: colors.textSecondary,
+                ),
+              ),
               const SizedBox(height: 10),
               GlassMorphicCard(
                 child: Column(
@@ -516,7 +548,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                                 url,
                                 overflow: TextOverflow.ellipsis,
                                 style: OutfitStyle.get(
-                                  fontSize: 11,
+                                  fontSize: 13,
                                   color: colors.textSecondary,
                                 ),
                               ),
@@ -524,7 +556,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                             Text(
                               '${_service.registryEntries(url).length}',
                               style: OutfitStyle.get(
-                                fontSize: 11,
+                                fontSize: 13,
                                 color: colors.textSecondary,
                               ),
                             ),
@@ -572,7 +604,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                                   horizontal: 9,
                                   vertical: 5,
                                 ),
-                                fontSize: 10.5,
+                                fontSize: 12,
                                 onPressed: _installing
                                     ? null
                                     : () => _installRegistryEntry(entry.url),
@@ -590,7 +622,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                   child: Text(
                     _service.lastError!,
                     style: OutfitStyle.get(
-                      fontSize: 11,
+                      fontSize: 13,
                       color: colors.roseDanger,
                     ),
                   ),

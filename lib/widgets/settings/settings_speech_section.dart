@@ -119,7 +119,7 @@ class SettingsSpeechSection extends StatelessWidget {
       children: [
         const SectionLabel(
           'Deepgram Live Speech API Key',
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: FontWeight.w600,
           letterSpacing: 0,
           isUppercase: false,
@@ -143,17 +143,14 @@ class SettingsSpeechSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-          style: OutfitStyle.get(fontSize: 10.5, color: colors.textSecondary),
+          style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
         ),
         if (!SecureSettings.secureStorageAvailable)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
               'No system keyring available — keys are stored in plaintext preferences.',
-              style: OutfitStyle.get(
-                fontSize: 10.5,
-                color: colors.roseDanger,
-              ),
+              style: OutfitStyle.get(fontSize: 12, color: colors.roseDanger),
             ),
           ),
         const SizedBox(height: 16),
@@ -163,7 +160,7 @@ class SettingsSpeechSection extends StatelessWidget {
           children: [
             const SectionLabel(
               'Auto-Detect Confidence Threshold',
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
               isUppercase: false,
@@ -177,7 +174,7 @@ class SettingsSpeechSection extends StatelessWidget {
                 child: Text(
                   'Reset',
                   style: OutfitStyle.get(
-                    fontSize: 10,
+                    fontSize: 11.5,
                     color: colors.goldPrimary,
                   ),
                 ),
@@ -251,7 +248,7 @@ class SettingsSpeechSection extends StatelessWidget {
           Text(
             '✦ Recommended (85%) — best balance of sensitivity and accuracy.',
             style: OutfitStyle.get(
-              fontSize: 10,
+              fontSize: 11.5,
               color: colors.goldPrimary.withAlpha(200),
             ),
           )
@@ -260,7 +257,7 @@ class SettingsSpeechSection extends StatelessWidget {
             hypothesisThreshold < SettingsService.defaultHypothesisThreshold
                 ? 'Lower threshold → triggers more easily, higher false-positive risk.'
                 : 'Higher threshold → more conservative, may miss fast-spoken references.',
-            style: OutfitStyle.get(fontSize: 10, color: colors.textSecondary),
+            style: OutfitStyle.get(fontSize: 11.5, color: colors.textSecondary),
           ),
         const SizedBox(height: 16),
 
@@ -269,7 +266,7 @@ class SettingsSpeechSection extends StatelessWidget {
           children: [
             const SectionLabel(
               'Capture Microphone',
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
               isUppercase: false,
@@ -281,7 +278,7 @@ class SettingsSpeechSection extends StatelessWidget {
                 child: Text(
                   'Rescan',
                   style: OutfitStyle.get(
-                    fontSize: 10,
+                    fontSize: 11.5,
                     color: colors.goldPrimary,
                   ),
                 ),
@@ -297,7 +294,8 @@ class SettingsSpeechSection extends StatelessWidget {
             if (items.length < 2) return;
             final idx = items.indexWhere((item) => item.value == micDeviceId);
             final step = forward ? 1 : -1;
-            final next = items[(idx + step + items.length) % items.length].value;
+            final next =
+                items[(idx + step + items.length) % items.length].value;
             final match = micDevices.where((device) => device.id == next);
             onMicDeviceChanged(match.isEmpty ? null : match.first);
           },
@@ -323,7 +321,7 @@ class SettingsSpeechSection extends StatelessWidget {
                     'system default.'
               : 'Only the Deepgram live feed uses this. A USB lapel mic on the '
                     'preacher beats the room mic every time.',
-          style: OutfitStyle.get(fontSize: 10.5, color: colors.textSecondary),
+          style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
         ),
         const SizedBox(height: 14),
 
@@ -332,7 +330,7 @@ class SettingsSpeechSection extends StatelessWidget {
           children: [
             const SectionLabel(
               'Input Gain',
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               letterSpacing: 0,
               isUppercase: false,
@@ -340,12 +338,11 @@ class SettingsSpeechSection extends StatelessWidget {
             const Spacer(),
             if (!isDefaultGain)
               GestureDetector(
-                onTap: () =>
-                    onMicGainChanged(SettingsService.defaultMicGain),
+                onTap: () => onMicGainChanged(SettingsService.defaultMicGain),
                 child: Text(
                   'Reset',
                   style: OutfitStyle.get(
-                    fontSize: 10,
+                    fontSize: 11.5,
                     color: colors.goldPrimary,
                   ),
                 ),
@@ -357,7 +354,8 @@ class SettingsSpeechSection extends StatelessWidget {
           onActivateDirectional: (forward) {
             // ←/→ nudge the gain one step (0.1×) in the pressed direction;
             // ←/→ below. Same division count as the slider.
-            final step = (SettingsService.maxMicGain - SettingsService.minMicGain) / 35;
+            final step =
+                (SettingsService.maxMicGain - SettingsService.minMicGain) / 35;
             final next = (micGain + (forward ? step : -step)).clamp(
               SettingsService.minMicGain,
               SettingsService.maxMicGain,
@@ -418,7 +416,7 @@ class SettingsSpeechSection extends StatelessWidget {
                     'but too much lifts room noise and mishears more.'
               : 'Cutting ×${micGain.toStringAsFixed(1)} — tames a hot desk or '
                     'a mic that is clipping.',
-          style: OutfitStyle.get(fontSize: 10, color: colors.textSecondary),
+          style: OutfitStyle.get(fontSize: 11.5, color: colors.textSecondary),
         ),
       ],
     );
