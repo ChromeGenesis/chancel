@@ -6,19 +6,17 @@ import '../glass_widgets.dart';
 import '../shared/giving_qr.dart';
 import 'settings_content.dart';
 
-/// Giving link and a live preview of the giving slide.
+/// The church's giving link and a live preview of the giving slide.
 ///
-/// Chancel is a presentation tool, not a payment processor: the church keeps
-/// using whatever giving page it already has (Flutterwave, Paystack, Stripe,
-/// Tithe.ly, its own website) and the slide turns that link into a QR code.
-/// No bank details or provider logins are collected or stored.
+/// This is the congregation's tithes and offerings page, not a way to donate
+/// to Chancel or its developer. The church keeps using whatever giving page it
+/// already has (Flutterwave, Paystack, Stripe, Tithe.ly, its own website), and
+/// the slide turns that link into a QR code. No bank details or provider
+/// logins are collected or stored.
 class SettingsGivingSection extends StatelessWidget {
   final TextEditingController urlController;
 
-  const SettingsGivingSection({
-    super.key,
-    required this.urlController,
-  });
+  const SettingsGivingSection({super.key, required this.urlController});
 
   Future<void> _openGivingPage(BuildContext context, String raw) async {
     final url = Uri.tryParse(GivingQr.normalize(raw));
@@ -26,7 +24,7 @@ class SettingsGivingSection extends StatelessWidget {
       GlassSnackbar.show(
         context,
         type: SnackType.error,
-        title: 'Check the giving link',
+        title: 'Check the church giving link',
         message: 'Use a full web address, for example https://church.org/give.',
       );
       return;
@@ -39,15 +37,16 @@ class SettingsGivingSection extends StatelessWidget {
     final colors = context.colors;
 
     final linkGroup = SettingsGroup(
-      title: 'Online giving',
+      title: 'Church giving page',
       description:
-          'Paste the giving page your church already uses. The giving slide '
-          'shows it as a QR code people can scan from their seats.',
+          'The page your congregation uses for tithes and offerings. The '
+          'slide turns it into a QR code. This is your church\'s page — not '
+          'a donation link for Chancel or its developer.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SettingsField(
-            label: 'Giving link',
+            label: 'Church giving link',
             description:
                 'Flutterwave, Paystack, Stripe, Tithe.ly, or your church '
                 'website.',
@@ -78,7 +77,7 @@ class SettingsGivingSection extends StatelessWidget {
                   SizedBox(
                     height: 38,
                     child: GlassButton(
-                      label: 'Open giving page',
+                      label: 'Open church page',
                       fontSize: 13,
                       icon: const Icon(Icons.open_in_new, size: 15),
                       onPressed: valid
@@ -104,16 +103,16 @@ class SettingsGivingSection extends StatelessWidget {
             },
           ),
           const SettingsHint(
-            'Only the link is saved. Chancel never asks for bank details, '
-            'account numbers, or payment provider logins.',
+            'Only the link is saved — no bank details or provider logins. '
+            'The slide shows this page to your congregation.',
           ),
         ],
       ),
     );
 
     final preview = SettingsGroup(
-      title: 'Giving slide',
-      description: 'What the congregation sees on screen.',
+      title: 'Church giving slide',
+      description: 'What the congregation sees during the offering.',
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: urlController,
         builder: (context, value, _) {
@@ -191,7 +190,8 @@ class SettingsGivingSection extends StatelessWidget {
                         const SizedBox(height: 14),
                         Text(
                           raw.isEmpty
-                              ? 'Paste a giving link to create the QR code.'
+                              ? 'Add your church giving link to create the QR '
+                                    'code.'
                               : 'This link needs a little more before it can '
                                     'become a QR code.',
                           textAlign: TextAlign.center,

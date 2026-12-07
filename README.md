@@ -11,6 +11,7 @@ and dual-window projector output.
 - **Offline Bible Search** — KJV and ASV ship in the app; other translations come from extensions.
 - **Extensions** — add songs, lyrics and translations from a link, local file or registry. Content is cached locally on first use, then works offline.
 - **AI Live Scripture Detection** — optional Deepgram key required.
+- **Church Giving Slide** — optional QR code for your church's tithes and offerings page. This is congregation-facing, not a developer donation feature.
 
 ## Prerequisites
 
@@ -51,7 +52,12 @@ Every platform icon is rendered from `scripts/app_icon.svg` and
 
 - **Deepgram API key** (Settings → Microphone & Speech) for live scripture detection.
 - Optional transcript-correction endpoint/key.
-- Optional support/donation link (Settings → Support & Giving).
+- Optional **church giving link** (Settings → Church Giving) for your
+  congregation's tithes and offerings page.
+
+The giving link belongs to the church and is shown to the congregation as a
+QR code. It is not a way to donate to Chancel or its developer; Chancel does
+not collect payments or developer donations in the app.
 
 ## Extensions
 

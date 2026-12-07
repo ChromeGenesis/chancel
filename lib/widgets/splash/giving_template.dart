@@ -5,8 +5,9 @@ import '../shared/text_style_cache.dart';
 
 /// Giving slide for tithes and offerings.
 ///
-/// The congregation gets a QR code for the church's own giving page, not the
-/// operator's bank account details. Chancel stores one link and draws the code
+/// The congregation gets a QR code for the church's own tithes and offerings
+/// page — not the operator's bank account details, and not a donation link for
+/// Chancel's developer. Chancel stores one church link and draws the code
 /// locally; no payment provider account is connected to the app.
 class GivingTemplate extends StatelessWidget {
   final double nameFontSize;

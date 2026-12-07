@@ -7,7 +7,7 @@ current Windows/Android/Figma settings guidance (2025–2026) and are enforced i
 ## Shell
 
 - Fill the window but hold a readable measure: ~1150px wide max, ~800px tall,
-  an ~220px navigation rail, and an ~800px content column. Do not stretch
+  a ~250px navigation rail, and an ~800px content column. Do not stretch
   controls across a 1366px display.
 - Rail shows all eight panes at once with title + subtitle; selected pane is
   tinted and outlined. Switching panes resets the scroll position.
@@ -34,5 +34,12 @@ current Windows/Android/Figma settings guidance (2025–2026) and are enforced i
 
 - Immediate, reversible preferences (theme, mic, lines per slide) apply on
   change and say so in the footer.
-- Interdependent fields (API provider/key, giving details) use the explicit
-  Save button and the unsaved state stays visible until saved.
+- Interdependent fields (API provider/key, church giving link) use the
+  explicit Save button and the unsaved state stays visible until saved.
+
+## Terminology
+
+- **Church Giving** is the congregation's tithes and offerings page. It is
+  never a developer donation link, and its search keywords must not use
+  “support” or “donation”. A future developer-support surface, if one is
+  ever added, gets its own pane and its own explicit wording.

@@ -273,12 +273,12 @@ class _SettingsModalState extends State<SettingsModal> {
     final rawGivingUrl = _givingUrlController.text.trim();
     if (rawGivingUrl.isNotEmpty && !GivingQr.canEncode(rawGivingUrl)) {
       // Keep the modal open on the field that needs attention instead of
-      // saving a link the giving slide would silently ignore.
+      // saving a church link the giving slide would silently ignore.
       _openSection(SettingsSectionId.giving);
       GlassSnackbar.show(
         context,
         type: SnackType.error,
-        title: 'Check the giving link',
+        title: 'Check the church giving link',
         message:
             'Use a full web address, for example '
             'https://your-church.org/give.',
@@ -320,7 +320,7 @@ class _SettingsModalState extends State<SettingsModal> {
       changes.add('AI Model & Key');
     }
     if (settings.givingUrl != givingUrl) {
-      changes.add('Giving Link');
+      changes.add('Church Giving Link');
     }
 
     await settings.saveAll(

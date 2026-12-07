@@ -26,8 +26,10 @@ class SettingsService extends ChangeNotifier {
   static const String _keyMicGain = 'chancel_mic_gain';
   static const String _keyGivingUrl = 'chancel_giving_url';
 
-  // Retired keys. They are read once for migration, then deleted: the old
-  // giving form collected bank account details that the app no longer needs.
+  // Retired keys, purged on startup. The old giving form collected bank
+  // details, and the old support URL was ambiguous: it may have pointed at
+  // the developer rather than the church. Neither is carried into church
+  // giving, so an old support link can never be shown to a congregation.
   static const String _keyLegacySupportUrl = 'chancel_support_url';
   static const String _keyLegacyGivingAccountNumber =
       'chancel_giving_account_number';
@@ -126,11 +128,8 @@ class SettingsService extends ChangeNotifier {
       _micGain = normalizeMicGain(
         prefs.getDouble(_keyMicGain) ?? defaultMicGain,
       );
-      _givingUrl =
-          prefs.getString(_keyGivingUrl) ??
-          prefs.getString(_keyLegacySupportUrl) ??
-          '';
-      // Purge the retired bank fields from disk. They were stored in plain
+      _givingUrl = prefs.getString(_keyGivingUrl) ?? '';
+      // Purge every retired field from disk. They were stored in plain
       // preferences and are no longer used anywhere in the app.
       await Future.wait([
         prefs.remove(_keyLegacySupportUrl),

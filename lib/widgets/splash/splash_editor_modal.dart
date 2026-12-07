@@ -158,7 +158,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
       icon: Icon(Icons.flare_rounded, color: colors.goldPrimary, size: 20),
       title: widget.title,
       subtitle: _template == 'giving'
-          ? 'Shows the giving link from Chancel Settings → Giving'
+          ? 'Shows your church giving link from Chancel Settings → Church Giving'
           : 'Customize title, subtitle, monogram & visual layout',
       actions: [
         GlassButton(
@@ -238,9 +238,12 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'This layout shows the link from Chancel '
-                                'Settings → Giving as a QR code. Title, '
-                                'subtitle and monogram are not used here.',
+                                'This layout shows your church giving link '
+                                'from Chancel Settings → Church Giving as a '
+                                'QR code. It is for the congregation\'s '
+                                'tithes and offerings, not a developer '
+                                'donation. Title, subtitle and monogram are '
+                                'not used here.',
                                 style: OutfitStyle.get(
                                   fontSize: 12.5,
                                   height: 1.45,
