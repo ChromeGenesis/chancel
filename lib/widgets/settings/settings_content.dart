@@ -25,26 +25,74 @@ class SettingsGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           title,
           style: OutfitStyle.get(
-            fontSize: 15,
+            fontSize: 16,
             fontWeight: FontWeight.w800,
             color: colors.textPrimary,
           ),
         ),
         if (description != null && description!.isNotEmpty) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             description!,
-            style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
+            style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
           ),
         ],
-        const SizedBox(height: 10),
-        GlassMorphicCard(padding: const EdgeInsets.all(18), child: child),
+        const SizedBox(height: 8),
+        Container(width: 40, height: 2, color: colors.primary.withAlpha(140)),
+        const SizedBox(height: 14),
+        child,
       ],
+    );
+  }
+}
+
+/// A field with the label ABOVE the control. Settings labels are often long;
+/// a left column forces truncation, and a placeholder is not a durable label.
+class SettingsField extends StatelessWidget {
+  final String label;
+  final String? description;
+  final Widget child;
+
+  const SettingsField({
+    super.key,
+    required this.label,
+    this.description,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: OutfitStyle.get(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              color: colors.textPrimary,
+            ),
+          ),
+          if (description != null && description!.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              description!,
+              style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
+            ),
+            const SizedBox(height: 8),
+          ] else
+            const SizedBox(height: 7),
+          child,
+        ],
+      ),
     );
   }
 }

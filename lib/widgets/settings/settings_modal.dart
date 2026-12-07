@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:record/record.dart';
 
 import '../../services/bible_engine.dart';
@@ -21,7 +22,6 @@ import 'settings_projector_section.dart';
 import 'settings_songs_section.dart';
 import 'settings_support_section.dart';
 import 'settings_speech_section.dart';
-import 'settings_scroll_column.dart';
 
 class SettingsModal extends StatefulWidget {
   final ValueChanged<List<String>>? onSaved;
@@ -68,6 +68,10 @@ class _SettingsModalState extends State<SettingsModal> {
   /// leaves the dialog.
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+
+  /// Owned by the modal so keyboard/page scrolling and "reset on section
+  /// change" work on desktop — a hidden scrollbar gave no affordance.
+  final ScrollController _paneController = ScrollController();
 
   /// Which pane the right-hand side is showing. A rail + one pane replaced a
   /// two-column layout whose split (four panes left, one right) told the
@@ -230,6 +234,7 @@ class _SettingsModalState extends State<SettingsModal> {
 
   @override
   void dispose() {
+    _paneController.dispose();
     _searchController.dispose();
     _keyController.dispose();
     _correctionKeyController.dispose();
@@ -408,30 +413,37 @@ class _SettingsModalState extends State<SettingsModal> {
       );
     }
 
-    return SettingsScrollColumn(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${matches.length} of ${kSettingsSections.length} sections match '
-            '"${_searchQuery.trim()}"',
-            style: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${matches.length} of ${kSettingsSections.length} sections match '
+          '"${_searchQuery.trim()}"',
+          style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        for (final section in matches) ...[
+          Row(
+            children: [
+              Icon(section.icon, size: 17, color: colors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  section.title,
+                  style: OutfitStyle.get(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          for (final section in matches) ...[
-            Row(
-              children: [
-                Icon(section.icon, size: 13, color: colors.primary),
-                const SizedBox(width: 6),
-                Expanded(child: SectionLabel(section.title)),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _sectionFor(section.id),
-            const SizedBox(height: 18),
-          ],
+          const SizedBox(height: 10),
+          _sectionFor(section.id),
+          const SizedBox(height: 24),
         ],
-      ),
+      ],
     );
   }
 
@@ -466,7 +478,10 @@ class _SettingsModalState extends State<SettingsModal> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => setState(() => _selectedSection = section.id),
+          onTap: () {
+            setState(() => _selectedSection = section.id);
+            if (_paneController.hasClients) _paneController.jumpTo(0);
+          },
           borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
@@ -570,7 +585,7 @@ class _SettingsModalState extends State<SettingsModal> {
     // Windows/Figma guidance: fill the window but hold a readable measure
     // (~1100px) instead of stretching controls across the whole display.
     final width = (screen.width - 128).clamp(900.0, 1150.0);
-    final height = (screen.height - 136).clamp(500.0, 780.0);
+    final height = (screen.height - 64).clamp(560.0, 900.0);
     final current = kSettingsSections.firstWhere(
       (s) => s.id == _selectedSection,
     );
@@ -686,7 +701,10 @@ class _SettingsModalState extends State<SettingsModal> {
             hintText: 'Search settings — theme, mic, translation, correction…',
             fontSize: 13,
             autofocus: widget.initialFocus == null,
-            onChanged: (value) => setState(() => _searchQuery = value),
+            onChanged: (value) {
+              setState(() => _searchQuery = value);
+              if (_paneController.hasClients) _paneController.jumpTo(0);
+            },
           ),
           const SizedBox(height: 16),
           if (_searchQuery.trim().isEmpty) ...[
@@ -720,26 +738,68 @@ class _SettingsModalState extends State<SettingsModal> {
             const SizedBox(height: 14),
           ],
           Expanded(
-            child: _searchQuery.trim().isEmpty
-                ? SettingsScrollColumn(
-                    // Recreate the scroll view per section so switching panes
-                    // never inherits the previous pane's scroll offset.
-                    key: ValueKey('settings-pane-${current.id.name}'),
-                    // A single readable measure: cards stretching across a
-                    // 1200px pane made one-line labels look lost.
-                    child: Align(
+            child: _scrollablePane(
+              _searchQuery.trim().isEmpty
+                  ? Align(
                       alignment: Alignment.topLeft,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 800),
                         child: _sectionFor(_selectedSection),
                       ),
-                    ),
-                  )
-                : _buildSearchResults(colors),
+                    )
+                  : _buildSearchResults(colors),
+            ),
           ),
         ],
       ),
     );
+  }
+
+  /// A visible scrollbar plus keyboard paging. The old hidden-scrollbar glass
+  /// column looked static and could not be navigated without a mouse wheel.
+  Widget _scrollablePane(Widget child) {
+    return Scrollbar(
+      controller: _paneController,
+      thumbVisibility: true,
+      thickness: 8,
+      radius: const Radius.circular(4),
+      child: Focus(
+        onKeyEvent: _handlePaneKey,
+        child: SingleChildScrollView(
+          controller: _paneController,
+          padding: const EdgeInsets.only(bottom: 24),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  KeyEventResult _handlePaneKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    double? step = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowDown => 96,
+      LogicalKeyboardKey.arrowUp => -96,
+      LogicalKeyboardKey.pageDown => 360,
+      LogicalKeyboardKey.pageUp => -360,
+      LogicalKeyboardKey.home => double.negativeInfinity,
+      LogicalKeyboardKey.end => double.infinity,
+      _ => null,
+    };
+    if (step == null || !_paneController.hasClients) {
+      return KeyEventResult.ignored;
+    }
+    final max = _paneController.position.maxScrollExtent;
+    final target = step.isInfinite
+        ? (step < 0 ? 0.0 : max)
+        : (_paneController.offset + step).clamp(0.0, max);
+    _paneController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOut,
+    );
+    return KeyEventResult.handled;
   }
 
   Widget _buildFooter(ChancelColors colors) {

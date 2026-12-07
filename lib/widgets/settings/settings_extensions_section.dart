@@ -5,7 +5,7 @@ import '../../models/extension_models.dart';
 import '../../services/extension_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
-import 'settings_scroll_column.dart';
+import 'settings_content.dart';
 
 /// Install and manage user-supplied extension packages and registries.
 ///
@@ -277,63 +277,23 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     }
   }
 
-  Widget _installedCard(BuildContext context, InstalledExtension extension) {
+  Widget _installedRow(BuildContext context, InstalledExtension extension) {
     final colors = context.colors;
-    return GlassMorphicCard(
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      extension.manifest.name,
-                      style: OutfitStyle.get(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Wrap(
-                      spacing: 6,
-                      children: [
-                        for (final capability
-                            in extension.manifest.capabilities)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.goldPrimary.withAlpha(28),
-                              borderRadius: BorderRadius.circular(5),
-                              border: Border.all(
-                                color: colors.goldPrimary.withAlpha(70),
-                              ),
-                            ),
-                            child: Text(
-                              _label(capability),
-                              style: OutfitStyle.get(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: colors.goldPrimary,
-                              ),
-                            ),
-                          ),
-                        Text(
-                          extension.manifest.version,
-                          style: OutfitStyle.get(
-                            fontSize: 13,
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: Text(
+                  extension.manifest.name,
+                  style: OutfitStyle.get(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: colors.textPrimary,
+                  ),
                 ),
               ),
               IconButton(
@@ -357,6 +317,38 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final capability in extension.manifest.capabilities)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.primary.withAlpha(26),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    _label(capability),
+                    style: OutfitStyle.get(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+              Text(
+                extension.manifest.version,
+                style: OutfitStyle.get(
+                  fontSize: 11.5,
+                  color: colors.textSecondary,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 8),
           _status(context, extension),
         ],
@@ -370,205 +362,99 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     return AnimatedBuilder(
       animation: _service,
       builder: (context, _) {
-        return SettingsScrollColumn(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SectionLabel(
-                'Install',
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                isUppercase: false,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Add a package by link or file. Content downloads once and is cached.',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GlassMorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Add a package, then wait for “Ready to use” on its card. '
-                      'Content is downloaded once and cached — songs, lyrics '
-                      'and translations appear after that.',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _linkController,
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textPrimary,
-                      ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'https://…/extension.json',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        GlassButton(
-                          label: _installing
-                              ? 'Installing…'
-                              : 'Install from link',
-                          isPrimary: true,
-                          onPressed: _installing ? null : _installFromLink,
-                        ),
-                        const SizedBox(width: 8),
-                        GlassButton(
-                          label: 'Choose file',
-                          onPressed: _installing ? null : _installFromFile,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              const SectionLabel(
-                'Content tooling',
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                isUppercase: false,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Agent-friendly authoring lives in scripts/extension_songs.py.',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GlassMorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Add songs to an extension’s content with '
-                      'scripts/extension_songs.py (agent-friendly CLI). '
-                      'Repo is the default; --local, --both and --sync are '
-                      'available. A --sync marker reloads content live.',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    GlassButton(
-                      label: _syncingAll ? 'Syncing…' : 'Sync all content',
-                      onPressed: _syncingAll ? null : _syncAll,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              const SectionLabel(
-                'Installed extensions',
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                isUppercase: false,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Enable, prioritise or remove the packages you have added.',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              // Download progress ticks are frequent. Listen to the cache's
-              // own notifier here instead of forwarding them through
-              // ExtensionService (which would rebuild the song index).
-              ValueListenableBuilder<Map<String, ExtensionSyncStatus>>(
-                valueListenable: _service.syncStatuses,
-                builder: (context, statuses, _) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_service.installed.isEmpty)
-                      GlassMorphicCard(
-                        child: Text(
-                          'No extensions installed yet. Add one above to extend '
-                          'the song library, lyrics or translations.',
+        final installed = _service.installed;
+        return ValueListenableBuilder<Map<String, ExtensionSyncStatus>>(
+          valueListenable: _service.syncStatuses,
+          builder: (context, statuses, _) {
+            final sources = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SettingsGroup(
+                  title: 'Install a package',
+                  description:
+                      'Add a package by link or file. Content downloads once, then stays offline.',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SettingsField(
+                        label: 'Package URL',
+                        description: 'A direct link to extension.json.',
+                        child: TextField(
+                          controller: _linkController,
                           style: OutfitStyle.get(
-                            fontSize: 11.5,
-                            color: colors.textSecondary,
+                            fontSize: 14,
+                            color: colors.textPrimary,
+                          ),
+                          decoration: glassInputDecoration(
+                            context: context,
+                            hintText: 'https://…/extension.json',
                           ),
                         ),
                       ),
-                    for (final extension in _service.installed) ...[
-                      _installedCard(context, extension),
-                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          SizedBox(
+                            height: 38,
+                            child: GlassButton(
+                              label: _installing
+                                  ? 'Installing…'
+                                  : 'Install from link',
+                              isPrimary: true,
+                              onPressed: _installing ? null : _installFromLink,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          SizedBox(
+                            height: 38,
+                            child: GlassButton(
+                              label: 'Choose file',
+                              onPressed: _installing ? null : _installFromFile,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              const SectionLabel(
-                'Registries',
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-                isUppercase: false,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Registries list packages you can install. Only add sources you trust.',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  color: colors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GlassMorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Registries list packages you can install. Only add sources you trust.',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textSecondary,
+                const SizedBox(height: 26),
+                SettingsGroup(
+                  title: 'Registries',
+                  description:
+                      'A registry lists packages you can install. Only add sources you trust.',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SettingsField(
+                        label: 'Registry URL',
+                        child: TextField(
+                          controller: _registryController,
+                          style: OutfitStyle.get(
+                            fontSize: 14,
+                            color: colors.textPrimary,
+                          ),
+                          decoration: glassInputDecoration(
+                            context: context,
+                            hintText: 'https://github.com/owner/repo',
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _registryController,
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textPrimary,
+                      SizedBox(
+                        height: 38,
+                        child: GlassButton(
+                          label: _addingRegistry ? 'Adding…' : 'Add registry',
+                          onPressed: _addingRegistry ? null : _addRegistry,
+                        ),
                       ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'https://github.com/owner/repo',
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    GlassButton(
-                      label: _addingRegistry ? 'Adding…' : 'Add registry',
-                      onPressed: _addingRegistry ? null : _addRegistry,
-                    ),
-                    for (final url in _service.registries) ...[
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Row(
+                      const SizedBox(height: 12),
+                      for (final url in _service.registries) ...[
+                        Row(
                           children: [
                             Expanded(
                               child: Text(
                                 url,
                                 overflow: TextOverflow.ellipsis,
                                 style: OutfitStyle.get(
-                                  fontSize: 13,
+                                  fontSize: 12,
                                   color: colors.textSecondary,
                                 ),
                               ),
@@ -576,7 +462,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                             Text(
                               '${_service.registryEntries(url).length}',
                               style: OutfitStyle.get(
-                                fontSize: 13,
+                                fontSize: 12,
                                 color: colors.textSecondary,
                               ),
                             ),
@@ -603,52 +489,135 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                             ),
                           ],
                         ),
-                      ),
-                      for (final entry in _service.registryEntries(url))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6, left: 8),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  entry.manifest.name,
-                                  style: OutfitStyle.get(
-                                    fontSize: 11.5,
-                                    color: colors.textPrimary,
+                        for (final entry in _service.registryEntries(url))
+                          Padding(
+                            padding: const EdgeInsets.only(left: 10, top: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    entry.manifest.name,
+                                    style: OutfitStyle.get(
+                                      fontSize: 12.5,
+                                      color: colors.textPrimary,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              GlassButton(
-                                label: 'Install',
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 5,
+                                TextButton(
+                                  onPressed: _installing
+                                      ? null
+                                      : () => _installRegistryEntry(entry.url),
+                                  child: Text(
+                                    'Install',
+                                    style: OutfitStyle.get(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: colors.primary,
+                                    ),
+                                  ),
                                 ),
-                                fontSize: 12,
-                                onPressed: _installing
-                                    ? null
-                                    : () => _installRegistryEntry(entry.url),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
+                      ],
                     ],
-                  ],
-                ),
-              ),
-              if (_service.lastError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    _service.lastError!,
-                    style: OutfitStyle.get(
-                      fontSize: 13,
-                      color: colors.roseDanger,
-                    ),
                   ),
                 ),
-            ],
-          ),
+              ],
+            );
+
+            final packages = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.inventory_2_outlined,
+                      size: 18,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Installed packages',
+                      style: OutfitStyle.get(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${installed.length}',
+                      style: OutfitStyle.get(
+                        fontSize: 12,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _syncingAll ? null : _syncAll,
+                      child: Text(
+                        _syncingAll ? 'Syncing…' : 'Sync all',
+                        style: OutfitStyle.get(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  width: 40,
+                  height: 2,
+                  color: colors.primary.withAlpha(140),
+                ),
+                const SizedBox(height: 10),
+                if (installed.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      'No packages yet. Add one from a link or registry.',
+                      style: OutfitStyle.get(
+                        fontSize: 12.5,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ),
+                for (final extension in installed) ...[
+                  _installedRow(context, extension),
+                  Divider(height: 1, color: colors.divider),
+                ],
+                const SizedBox(height: 24),
+                SettingsGroup(
+                  title: 'Content tooling',
+                  description:
+                      'Agents add songs with scripts/extension_songs.py. Repo is the default; --local and --both are available.',
+                  child: const SizedBox.shrink(),
+                ),
+              ],
+            );
+
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < 700) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [sources, const SizedBox(height: 26), packages],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: sources),
+                    const SizedBox(width: 32),
+                    Expanded(child: packages),
+                  ],
+                );
+              },
+            );
+          },
         );
       },
     );
