@@ -443,7 +443,7 @@ class _SettingsModalState extends State<SettingsModal> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 16, 10),
+          padding: const EdgeInsets.fromLTRB(20, 16, 16, 6),
           child: SectionLabel('Preferences', fontSize: 11, letterSpacing: 1.2),
         ),
         Expanded(
@@ -462,7 +462,7 @@ class _SettingsModalState extends State<SettingsModal> {
   Widget _railRow(ChancelColors colors, SettingsSectionInfo section) {
     final isSelected = section.id == _selectedSection;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -470,7 +470,7 @@ class _SettingsModalState extends State<SettingsModal> {
           borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
               color: isSelected
                   ? colors.primary.withAlpha(context.isDark ? 32 : 20)
@@ -725,7 +725,8 @@ class _SettingsModalState extends State<SettingsModal> {
                     key: ValueKey('settings-pane-${current.id.name}'),
                     // A single readable measure: cards stretching across a
                     // 1200px pane made one-line labels look lost.
-                    child: Center(
+                    child: Align(
+                      alignment: Alignment.topLeft,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 860),
                         child: _sectionFor(_selectedSection),
