@@ -374,7 +374,12 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SectionLabel('Install', fontSize: 13),
+              const SectionLabel(
+                'Install',
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                isUppercase: false,
+              ),
               const SizedBox(height: 4),
               Text(
                 'Add a package by link or file. Content downloads once and is cached.',
@@ -430,7 +435,12 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 ),
               ),
               const SizedBox(height: 18),
-              const SectionLabel('Content tooling', fontSize: 13),
+              const SectionLabel(
+                'Content tooling',
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                isUppercase: false,
+              ),
               const SizedBox(height: 4),
               Text(
                 'Agent-friendly authoring lives in scripts/extension_songs.py.',
@@ -463,7 +473,12 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 ),
               ),
               const SizedBox(height: 18),
-              const SectionLabel('Installed extensions', fontSize: 13),
+              const SectionLabel(
+                'Installed extensions',
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                isUppercase: false,
+              ),
               const SizedBox(height: 4),
               Text(
                 'Enable, prioritise or remove the packages you have added.',
@@ -500,7 +515,12 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 ),
               ),
               const SizedBox(height: 10),
-              const SectionLabel('Registries', fontSize: 13),
+              const SectionLabel(
+                'Registries',
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                isUppercase: false,
+              ),
               const SizedBox(height: 4),
               Text(
                 'Registries list packages you can install. Only add sources you trust.',

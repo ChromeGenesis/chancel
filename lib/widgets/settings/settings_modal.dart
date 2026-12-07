@@ -443,7 +443,7 @@ class _SettingsModalState extends State<SettingsModal> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 16, 6),
+          padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
           child: SectionLabel('Preferences', fontSize: 11, letterSpacing: 1.2),
         ),
         Expanded(
@@ -462,7 +462,7 @@ class _SettingsModalState extends State<SettingsModal> {
   Widget _railRow(ChancelColors colors, SettingsSectionInfo section) {
     final isSelected = section.id == _selectedSection;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.only(bottom: 1),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -470,7 +470,7 @@ class _SettingsModalState extends State<SettingsModal> {
           borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
             decoration: BoxDecoration(
               color: isSelected
                   ? colors.primary.withAlpha(context.isDark ? 32 : 20)
@@ -486,7 +486,7 @@ class _SettingsModalState extends State<SettingsModal> {
               children: [
                 Icon(
                   section.icon,
-                  size: 19,
+                  size: 18,
                   color: isSelected ? colors.primary : colors.textSecondary,
                 ),
                 const SizedBox(width: 12),
@@ -499,7 +499,7 @@ class _SettingsModalState extends State<SettingsModal> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: OutfitStyle.get(
-                          fontSize: 13,
+                          fontSize: 12.5,
                           fontWeight: isSelected
                               ? FontWeight.w800
                               : FontWeight.w600,
@@ -514,7 +514,7 @@ class _SettingsModalState extends State<SettingsModal> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: OutfitStyle.get(
-                          fontSize: 10.5,
+                          fontSize: 10,
                           color: isSelected
                               ? colors.textSecondary
                               : colors.textMuted,
@@ -567,8 +567,10 @@ class _SettingsModalState extends State<SettingsModal> {
     final colors = context.colors;
     final screen = MediaQuery.sizeOf(context);
     // A settings workspace, not a confirmation box: use the screen.
-    final width = (screen.width - 72).clamp(920.0, 1280.0);
-    final height = (screen.height - 64).clamp(560.0, 900.0);
+    // Windows/Figma guidance: fill the window but hold a readable measure
+    // (~1100px) instead of stretching controls across the whole display.
+    final width = (screen.width - 128).clamp(900.0, 1150.0);
+    final height = (screen.height - 136).clamp(500.0, 780.0);
     final current = kSettingsSections.firstWhere(
       (s) => s.id == _selectedSection,
     );
@@ -602,7 +604,7 @@ class _SettingsModalState extends State<SettingsModal> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(width: 248, child: _buildSectionRail(colors)),
+                      SizedBox(width: 220, child: _buildSectionRail(colors)),
                       Container(width: 1, color: colors.divider),
                       Expanded(child: _buildPane(colors, current)),
                     ],
@@ -728,7 +730,7 @@ class _SettingsModalState extends State<SettingsModal> {
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 860),
+                        constraints: const BoxConstraints(maxWidth: 800),
                         child: _sectionFor(_selectedSection),
                       ),
                     ),

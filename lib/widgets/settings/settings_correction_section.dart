@@ -95,8 +95,8 @@ class CorrectionSettingsSection extends StatelessWidget {
                   Text(
                     'AI Citation Correction & Polish',
                     style: OutfitStyle.get(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
                       color: colors.textPrimary,
                     ),
                   ),
@@ -106,8 +106,8 @@ class CorrectionSettingsSection extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: OutfitStyle.get(
-                      fontSize: 11.5,
-                      color: colors.textMuted,
+                      fontSize: 12.5,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],
@@ -125,10 +125,30 @@ class CorrectionSettingsSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        if (!correctionEnabled)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colors.surfaceVariant,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: colors.borderSubtle),
+              ),
+              child: Text(
+                'Correction is off. Only the offline misrecognition dictionary '
+                'runs. Turn the switch on to edit provider, model and key.',
+                style: OutfitStyle.get(
+                  fontSize: 12.5,
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
         AnimatedOpacity(
           duration: const Duration(milliseconds: 200),
-          opacity: correctionEnabled ? 1.0 : 0.35,
+          opacity: 1.0,
           child: IgnorePointer(
             ignoring: !correctionEnabled,
             child: Container(
@@ -145,9 +165,9 @@ class CorrectionSettingsSection extends StatelessWidget {
                     children: [
                       const Expanded(
                         child: SectionLabel(
-                          'Provider Preset',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
+                          'Provider preset',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
                           letterSpacing: 0,
                           isUppercase: false,
                         ),
@@ -198,9 +218,9 @@ class CorrectionSettingsSection extends StatelessWidget {
                     ),
                   const SizedBox(height: 10),
                   const SectionLabel(
-                    'Model & Endpoint',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    'Model and endpoint',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
                     letterSpacing: 0,
                     isUppercase: false,
                   ),
@@ -209,7 +229,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     controller: modelController,
                     enabled: correctionEnabled,
                     style: FiraCodeStyle.get(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: colors.textPrimary,
                     ),
                     decoration: glassInputDecoration(
@@ -230,8 +250,8 @@ class CorrectionSettingsSection extends StatelessWidget {
                         : 'Presets fill model + base URL · switching provider '
                               'clears the API key',
                     style: OutfitStyle.get(
-                      fontSize: 9,
-                      color: colors.textMuted,
+                      fontSize: 12,
+                      color: colors.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -239,7 +259,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     controller: baseUrlController,
                     enabled: correctionEnabled,
                     style: FiraCodeStyle.get(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: colors.textPrimary,
                     ),
                     decoration: glassInputDecoration(
@@ -259,7 +279,7 @@ class CorrectionSettingsSection extends StatelessWidget {
                     obscureText: true,
                     enabled: correctionEnabled,
                     style: FiraCodeStyle.get(
-                      fontSize: 12,
+                      fontSize: 14,
                       color: colors.textPrimary,
                     ),
                     decoration: glassInputDecoration(
@@ -280,8 +300,8 @@ class CorrectionSettingsSection extends StatelessWidget {
                         : 'Correction is OFF — only the offline misrecognition '
                               'dictionary runs. Flip the switch to configure.',
                     style: OutfitStyle.get(
-                      fontSize: 11.5,
-                      color: colors.textMuted,
+                      fontSize: 12.5,
+                      color: colors.textSecondary,
                     ),
                   ),
                 ],

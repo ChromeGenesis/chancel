@@ -118,9 +118,9 @@ class SettingsSpeechSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SectionLabel(
-          'Deepgram Live Speech API Key',
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
+          'Deepgram live speech API key',
+          fontSize: 15,
+          fontWeight: FontWeight.w800,
           letterSpacing: 0,
           isUppercase: false,
         ),
@@ -132,7 +132,7 @@ class SettingsSpeechSection extends StatelessWidget {
             controller: keyController,
             focusNode: keyFocusNode,
             obscureText: true,
-            style: OutfitStyle.get(fontSize: 12, color: colors.textPrimary),
+            style: OutfitStyle.get(fontSize: 14, color: colors.textPrimary),
             decoration: glassInputDecoration(
               context: context,
               hintText: 'Paste Deepgram API Key (nova-3 model)',
@@ -159,9 +159,9 @@ class SettingsSpeechSection extends StatelessWidget {
         Row(
           children: [
             const SectionLabel(
-              'Auto-Detect Confidence Threshold',
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              'Auto-detect confidence threshold',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
               letterSpacing: 0,
               isUppercase: false,
             ),
@@ -174,7 +174,7 @@ class SettingsSpeechSection extends StatelessWidget {
                 child: Text(
                   'Reset',
                   style: OutfitStyle.get(
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     color: colors.goldPrimary,
                   ),
                 ),
@@ -257,7 +257,7 @@ class SettingsSpeechSection extends StatelessWidget {
             hypothesisThreshold < SettingsService.defaultHypothesisThreshold
                 ? 'Lower threshold → triggers more easily, higher false-positive risk.'
                 : 'Higher threshold → more conservative, may miss fast-spoken references.',
-            style: OutfitStyle.get(fontSize: 11.5, color: colors.textSecondary),
+            style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
           ),
         const SizedBox(height: 16),
 
@@ -265,9 +265,9 @@ class SettingsSpeechSection extends StatelessWidget {
         Row(
           children: [
             const SectionLabel(
-              'Capture Microphone',
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              'Capture microphone',
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
               letterSpacing: 0,
               isUppercase: false,
             ),
@@ -278,7 +278,7 @@ class SettingsSpeechSection extends StatelessWidget {
                 child: Text(
                   'Rescan',
                   style: OutfitStyle.get(
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     color: colors.goldPrimary,
                   ),
                 ),
@@ -330,8 +330,8 @@ class SettingsSpeechSection extends StatelessWidget {
           children: [
             const SectionLabel(
               'Input Gain',
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
               letterSpacing: 0,
               isUppercase: false,
             ),
@@ -342,7 +342,7 @@ class SettingsSpeechSection extends StatelessWidget {
                 child: Text(
                   'Reset',
                   style: OutfitStyle.get(
-                    fontSize: 11.5,
+                    fontSize: 12.5,
                     color: colors.goldPrimary,
                   ),
                 ),
@@ -416,7 +416,7 @@ class SettingsSpeechSection extends StatelessWidget {
                     'but too much lifts room noise and mishears more.'
               : 'Cutting ×${micGain.toStringAsFixed(1)} — tames a hot desk or '
                     'a mic that is clipping.',
-          style: OutfitStyle.get(fontSize: 11.5, color: colors.textSecondary),
+          style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
         ),
       ],
     );
