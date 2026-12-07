@@ -122,7 +122,7 @@ package URL, its sha256, and the manifest:
 Users add a GitHub repo URL or a hosting root URL in Settings → Extensions —
 Chancel resolves `registry.json` automatically. The ready-made registry is:
 
-`https://rhema-extensions.web.app`
+`https://chancel-extensions.web.app`
 
 These all work:
 - `https://github.com/owner/repo` (resolves `main/registry.json`)

@@ -57,3 +57,5 @@ app.*.map.json
 /assets/data/model_quantized.onnx
 /assets/data/bible_vectors.bin
 /assets/data/strongs_interlinear/interlinear.json.gz
+
+__pycache__/

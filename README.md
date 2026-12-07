@@ -58,7 +58,7 @@ Every platform icon is rendered from `scripts/app_icon.svg` and
 Chancel ships a metadata-only song catalog (titles and artists, no lyrics) and
 public-domain KJV/ASV. Everything else comes from extensions.
 
-- Ready-made registry: `https://rhema-extensions.web.app`
+- Ready-made registry: `https://chancel-extensions.web.app`
 - Author guide: [`docs/EXTENSIONS.md`](docs/EXTENSIONS.md)
 - Example packages: [`examples/`](examples/)
 
