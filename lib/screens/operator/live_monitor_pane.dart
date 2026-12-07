@@ -334,21 +334,43 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                           const SizedBox(width: 6),
                           Tooltip(
                             message: 'Fullscreen TV Preview\nShows exactly what the projector/TV displays',
-                            child: GestureDetector(
-                              onTap: _openFullscreenPreview,
-                              child: Container(
-                                padding: const EdgeInsets.all(5),
-                                decoration: BoxDecoration(
-                                  color: colors.surfaceVariant.withAlpha(200),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: colors.border.withAlpha(80),
+                            child: Semantics(
+                              button: true,
+                              label: 'Expand fullscreen preview',
+                              child: MouseRegion(
+                                cursor: SystemMouseCursors.click,
+                                child: GestureDetector(
+                                  onTap: _openFullscreenPreview,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      // A white chip over the dark preview: the
+                                      // old slate-on-slate disc read as disabled
+                                      // in light mode even though the whole
+                                      // preview is a tap target.
+                                      color: Colors.white.withAlpha(
+                                        context.isDark ? 228 : 246,
+                                      ),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.black.withAlpha(
+                                          context.isDark ? 40 : 30,
+                                        ),
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withAlpha(45),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.open_in_full_rounded,
+                                      size: 14,
+                                      color: Color(0xFF0F172A),
+                                    ),
                                   ),
-                                ),
-                                child: Icon(
-                                  Icons.open_in_full_rounded,
-                                  size: 13,
-                                  color: colors.textMuted,
                                 ),
                               ),
                             ),

@@ -137,7 +137,7 @@ class ChurchSplashView extends StatelessWidget {
         return GivingTemplate(
           nameFontSize: nameFontSize,
           taglineFontSize: taglineFontSize,
-          givingUrl: DisplaySyncService.instance.state.givingUrl,
+          giving: DisplaySyncService.instance.state.giving,
         );
       default:
         return _clean(context);
@@ -145,6 +145,27 @@ class ChurchSplashView extends StatelessWidget {
   }
 
   // ── Template layouts ─────────────────────────────────────────────────────
+
+  /// Natural wrap width for splash text, in the stage's own logical pixels.
+  ///
+  /// A long tagline laid out on one line used to be wider than the screen, so
+  /// the fit box scaled the whole lockup DOWN until the name was tiny. Wrapping
+  /// the text against the stage lets the name scale UP to the height instead.
+  /// 52% leaves room for the editorial rules and emblem beside the words.
+  double? get _textWrapWidth {
+    final stage = stageSize;
+    if (stage == null || stage.width <= 0) return null;
+    return stage.width * 0.52;
+  }
+
+  Widget _wrapText(Widget child) {
+    final width = _textWrapWidth;
+    if (width == null) return child;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: width),
+      child: child,
+    );
+  }
 
   /// Editorial lockup: everything hangs off a vertical gold rule on the
   /// left and reads left-aligned. It is the only template that breaks the
@@ -177,33 +198,37 @@ class ChurchSplashView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                logo.name,
-                textAlign: TextAlign.left,
-                style: DisplayThemeRenderer.getTextStyle(
-                  fontSize: nameFontSize,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontFamily: fontFamily,
-                  lineHeight: 1.15,
+              _wrapText(
+                Text(
+                  logo.name,
+                  textAlign: TextAlign.left,
+                  style: DisplayThemeRenderer.getTextStyle(
+                    fontSize: nameFontSize,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    fontFamily: fontFamily,
+                    lineHeight: 1.15,
+                  ),
                 ),
               ),
               SizedBox(height: nameFontSize * 0.18),
-              Text(
-                logo.tagline.toUpperCase(),
-                textAlign: TextAlign.left,
-                style: OutfitStyle.get(
-                  fontSize: taglineFontSize,
-                  letterSpacing: taglineFontSize * 0.28,
-                  fontWeight: FontWeight.bold,
-                  color: colors.goldPrimary,
-                  shadows: const [
-                    Shadow(
-                      offset: Offset(0, 2),
-                      blurRadius: 8,
-                      color: Colors.black87,
-                    ),
-                  ],
+              _wrapText(
+                Text(
+                  logo.tagline.toUpperCase(),
+                  textAlign: TextAlign.left,
+                  style: OutfitStyle.get(
+                    fontSize: taglineFontSize,
+                    letterSpacing: taglineFontSize * 0.28,
+                    fontWeight: FontWeight.bold,
+                    color: colors.goldPrimary,
+                    shadows: const [
+                      Shadow(
+                        offset: Offset(0, 2),
+                        blurRadius: 8,
+                        color: Colors.black87,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -295,7 +320,10 @@ class ChurchSplashView extends StatelessWidget {
   }
 
   Widget _crossClean(BuildContext context) {
-    final crossH = (emblemSize * 0.55).clamp(24.0, 80.0);
+    // The cross is the template's identity, not a speck above the name.
+    // Size it against the emblem and let the stage fit scale it up with the
+    // title, so it still reads in the template thumbnails and from the back.
+    final crossH = (emblemSize * 0.72).clamp(26.0, 110.0);
     final crossW = crossH * 0.68;
     final barT = (crossH * 0.12).clamp(2.5, 9.0);
     return Column(
@@ -425,16 +453,18 @@ class ChurchSplashView extends StatelessWidget {
           ),
         ),
         SizedBox(height: nameFontSize * 0.32),
-        Text(
-          logo.name.toUpperCase(),
-          textAlign: TextAlign.center,
-          style: DisplayThemeRenderer.getTextStyle(
-            fontSize: nameFontSize,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            fontFamily: fontFamily,
-            lineHeight: 1.15,
-          ).copyWith(letterSpacing: nameFontSize * 0.09),
+        _wrapText(
+          Text(
+            logo.name.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: DisplayThemeRenderer.getTextStyle(
+              fontSize: nameFontSize,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+              fontFamily: fontFamily,
+              lineHeight: 1.15,
+            ).copyWith(letterSpacing: nameFontSize * 0.09),
+          ),
         ),
         SizedBox(height: nameFontSize * 0.16),
         _tagline(context),
@@ -593,22 +623,24 @@ class ChurchSplashView extends StatelessWidget {
           ],
         ),
         SizedBox(height: nameFontSize * 0.24),
-        Text(
-          logo.name.toUpperCase(),
-          textAlign: TextAlign.center,
-          style:
-              DisplayThemeRenderer.getTextStyle(
-                fontSize: nameFontSize * 1.1,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFFFBBF24),
-                fontFamily: fontFamily,
-                lineHeight: 1.15,
-              ).copyWith(
-                letterSpacing: nameFontSize * 0.1,
-                shadows: [
-                  Shadow(color: Colors.amber.withAlpha(150), blurRadius: 18),
-                ],
-              ),
+        _wrapText(
+          Text(
+            logo.name.toUpperCase(),
+            textAlign: TextAlign.center,
+            style:
+                DisplayThemeRenderer.getTextStyle(
+                  fontSize: nameFontSize * 1.1,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFFFBBF24),
+                  fontFamily: fontFamily,
+                  lineHeight: 1.15,
+                ).copyWith(
+                  letterSpacing: nameFontSize * 0.1,
+                  shadows: [
+                    Shadow(color: Colors.amber.withAlpha(150), blurRadius: 18),
+                  ],
+                ),
+          ),
         ),
         SizedBox(height: nameFontSize * 0.24),
         Row(
@@ -660,24 +692,28 @@ class ChurchSplashView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                logo.name,
-                style: DisplayThemeRenderer.getTextStyle(
-                  fontSize: nameFontSize,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  fontFamily: fontFamily,
-                  lineHeight: 1.15,
+              _wrapText(
+                Text(
+                  logo.name,
+                  style: DisplayThemeRenderer.getTextStyle(
+                    fontSize: nameFontSize,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                    fontFamily: fontFamily,
+                    lineHeight: 1.15,
+                  ),
                 ),
               ),
               SizedBox(height: nameFontSize * 0.15),
-              Text(
-                logo.tagline.toUpperCase(),
-                style: OutfitStyle.get(
-                  fontSize: taglineFontSize * 0.9,
-                  letterSpacing: taglineFontSize * 0.22,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFFF59E0B),
+              _wrapText(
+                Text(
+                  logo.tagline.toUpperCase(),
+                  style: OutfitStyle.get(
+                    fontSize: taglineFontSize * 0.9,
+                    letterSpacing: taglineFontSize * 0.22,
+                    fontWeight: FontWeight.bold,
+                    color: const Color(0xFFF59E0B),
+                  ),
                 ),
               ),
             ],
@@ -837,32 +873,36 @@ class ChurchSplashView extends StatelessWidget {
   // ── Shared pieces ────────────────────────────────────────────────────────
 
   Widget _name(BuildContext context) {
-    return Text(
-      logo.name,
-      textAlign: TextAlign.center,
-      style: DisplayThemeRenderer.getTextStyle(
-        fontSize: nameFontSize,
-        fontWeight: FontWeight.bold,
-        color: Colors.white,
-        fontFamily: fontFamily,
-        lineHeight: 1.15,
+    return _wrapText(
+      Text(
+        logo.name,
+        textAlign: TextAlign.center,
+        style: DisplayThemeRenderer.getTextStyle(
+          fontSize: nameFontSize,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+          fontFamily: fontFamily,
+          lineHeight: 1.15,
+        ),
       ),
     );
   }
 
   Widget _tagline(BuildContext context) {
     final colors = context.colors;
-    return Text(
-      logo.tagline.toUpperCase(),
-      textAlign: TextAlign.center,
-      style: OutfitStyle.get(
-        fontSize: taglineFontSize,
-        letterSpacing: taglineFontSize * 0.28,
-        fontWeight: FontWeight.bold,
-        color: colors.goldPrimary,
-        shadows: const [
-          Shadow(offset: Offset(0, 2), blurRadius: 8, color: Colors.black87),
-        ],
+    return _wrapText(
+      Text(
+        logo.tagline.toUpperCase(),
+        textAlign: TextAlign.center,
+        style: OutfitStyle.get(
+          fontSize: taglineFontSize,
+          letterSpacing: taglineFontSize * 0.28,
+          fontWeight: FontWeight.bold,
+          color: colors.goldPrimary,
+          shadows: const [
+            Shadow(offset: Offset(0, 2), blurRadius: 8, color: Colors.black87),
+          ],
+        ),
       ),
     );
   }

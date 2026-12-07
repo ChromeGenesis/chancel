@@ -5,6 +5,7 @@ import 'alert_models.dart';
 import 'app_enums.dart';
 import 'bible_models.dart';
 import 'countdown_models.dart';
+import 'giving_models.dart';
 import 'media_models.dart';
 import 'song_models.dart';
 
@@ -337,10 +338,10 @@ class DisplayState {
   /// the operator console). Only affects photo rendering.
   final double imageZoom;
 
-  /// The church's giving page, shown on the giving splash. Kept on the
+  /// The church's giving details, shown on the giving splash. Kept on the
   /// display state so a projector engine (which cannot read SharedPreferences)
-  /// receives the link with the rest of the state.
-  final String givingUrl;
+  /// receives the full bank, link or crypto card with the rest of the state.
+  final GivingDetails giving;
 
   /// Absolute path to the currently-displayed photo (ContentType.photo).
   final String activePhotoPath;
@@ -391,7 +392,7 @@ class DisplayState {
     this.overlayTimer,
     this.activeAlert,
     this.imageZoom = 1.0,
-    this.givingUrl = '',
+    this.giving = const GivingDetails(),
     this.activePhotoPath = '',
     this.activeVideoPath = '',
     this.isVideoPlaying = true,
@@ -423,7 +424,7 @@ class DisplayState {
     AlertItem? activeAlert,
     bool clearAlert = false,
     double? imageZoom,
-    String? givingUrl,
+    GivingDetails? giving,
     String? activePhotoPath,
     String? activeVideoPath,
     bool? isVideoPlaying,
@@ -455,7 +456,7 @@ class DisplayState {
           : (overlayTimer ?? this.overlayTimer),
       activeAlert: clearAlert ? null : (activeAlert ?? this.activeAlert),
       imageZoom: imageZoom ?? this.imageZoom,
-      givingUrl: givingUrl ?? this.givingUrl,
+      giving: giving ?? this.giving,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
       activeVideoPath: activeVideoPath ?? this.activeVideoPath,
       isVideoPlaying: isVideoPlaying ?? this.isVideoPlaying,
@@ -508,7 +509,10 @@ class DisplayState {
       'overlayTimer': overlayTimer?.toJson(),
       'activeAlert': activeAlert?.toJson(),
       'imageZoom': imageZoom,
-      'givingUrl': givingUrl,
+      'giving': giving.toJson(),
+      // Kept for one release so a display payload written by an older build
+      // still lands on the church's giving link after an upgrade.
+      'givingUrl': giving.link,
       'activePhotoPath': activePhotoPath,
       'activeVideoPath': activeVideoPath,
       'isVideoPlaying': isVideoPlaying,
@@ -555,7 +559,16 @@ class DisplayState {
         ? AlertItem.fromJson(json['activeAlert'] as Map<String, dynamic>)
         : null,
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
-    givingUrl: json['givingUrl'] ?? '',
+    giving: json['giving'] is Map
+        ? GivingDetails.fromJson(
+            Map<String, dynamic>.from(json['giving'] as Map),
+          )
+        : (json['givingUrl'] as String? ?? '').trim().isEmpty
+        ? const GivingDetails()
+        : GivingDetails(
+            method: GivingMethod.link,
+            link: json['givingUrl'] as String,
+          ),
     activePhotoPath: json['activePhotoPath'] ?? '',
     activeVideoPath: json['activeVideoPath'] ?? '',
     isVideoPlaying: json['isVideoPlaying'] ?? true,

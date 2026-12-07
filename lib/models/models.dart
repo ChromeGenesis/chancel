@@ -13,4 +13,5 @@ export 'extension_models.dart';
 export 'media_models.dart';
 export 'alert_models.dart';
 export 'countdown_models.dart';
+export 'giving_models.dart';
 export 'display_models.dart';

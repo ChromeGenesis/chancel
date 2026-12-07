@@ -12,7 +12,6 @@ import '../../services/idle_return_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
-import '../shared/giving_qr.dart';
 import 'settings_arrow_nav_scope.dart';
 import 'settings_search_index.dart';
 import 'settings_appearance_section.dart';
@@ -75,8 +74,11 @@ class _SettingsModalState extends State<SettingsModal> {
   /// same on every pane.
   final ScrollController _paneController = ScrollController();
 
-  /// Which pane the right-hand side is showing.
+  /// Which pane the right-hand side is showing, and which tab of the speech
+  /// pane is open. The two are separate so a search hit or a key gate can land
+  /// directly on AI Correction without duplicating the pane in the rail.
   late SettingsSectionId _selectedSection;
+  late SettingsSpeechTab _speechTab;
 
   /// Caret targets for the two API key inputs. Owned here so the dialog can
   /// drive focus without a GlobalKey.
@@ -87,7 +89,18 @@ class _SettingsModalState extends State<SettingsModal> {
   late final TextEditingController _correctionKeyController;
   late final TextEditingController _correctionBaseUrlController;
   late final TextEditingController _correctionModelController;
+  late final TextEditingController _givingBankNameController;
+  late final TextEditingController _givingAccountNameController;
+  late final TextEditingController _givingAccountNumberController;
+  late final TextEditingController _givingRoutingNumberController;
+  late final TextEditingController _givingIbanController;
+  late final TextEditingController _givingSwiftController;
   late final TextEditingController _givingUrlController;
+  late final TextEditingController _givingCryptoAddressController;
+  late GivingMethod _givingMethod;
+  late BankRegion _givingBankRegion;
+  late String _givingCryptoAsset;
+  late String _givingCryptoNetwork;
   late bool _correctionEnabled;
   late bool _idleReturnEnabled;
   late int _idleMinutes;
@@ -128,8 +141,29 @@ class _SettingsModalState extends State<SettingsModal> {
     final settings = SettingsService.instance;
     _selectedSection =
         widget.initialFocus?.section ?? SettingsSectionId.appearance;
+    _speechTab = widget.initialFocus?.speechTab ?? SettingsSpeechTab.microphone;
     _keyController = TextEditingController(text: settings.deepgramApiKey);
-    _givingUrlController = TextEditingController(text: settings.givingUrl);
+    final giving = settings.giving;
+    _givingMethod = giving.method;
+    _givingBankRegion = giving.bankRegion;
+    _givingCryptoAsset = giving.cryptoAsset;
+    _givingCryptoNetwork = giving.cryptoNetwork;
+    _givingBankNameController = TextEditingController(text: giving.bankName);
+    _givingAccountNameController = TextEditingController(
+      text: giving.accountName,
+    );
+    _givingAccountNumberController = TextEditingController(
+      text: giving.accountNumber,
+    );
+    _givingRoutingNumberController = TextEditingController(
+      text: giving.routingNumber,
+    );
+    _givingIbanController = TextEditingController(text: giving.iban);
+    _givingSwiftController = TextEditingController(text: giving.swiftCode);
+    _givingUrlController = TextEditingController(text: giving.link);
+    _givingCryptoAddressController = TextEditingController(
+      text: giving.cryptoAddress,
+    );
     _defaultTranslation = settings.defaultTranslation;
     _searchTranslation = settings.searchTranslation;
     _originalThemeMode = AppThemeService.instance.themeMode;
@@ -255,7 +289,14 @@ class _SettingsModalState extends State<SettingsModal> {
     _correctionKeyController.dispose();
     _correctionBaseUrlController.dispose();
     _correctionModelController.dispose();
+    _givingBankNameController.dispose();
+    _givingAccountNameController.dispose();
+    _givingAccountNumberController.dispose();
+    _givingRoutingNumberController.dispose();
+    _givingIbanController.dispose();
+    _givingSwiftController.dispose();
     _givingUrlController.dispose();
+    _givingCryptoAddressController.dispose();
     _deepgramKeyFocusNode.dispose();
     _correctionKeyFocusNode.dispose();
     ExtensionService.instance.removeListener(_reloadTranslations);
@@ -270,22 +311,33 @@ class _SettingsModalState extends State<SettingsModal> {
     final correctionKey = _correctionKeyController.text.trim();
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
-    final rawGivingUrl = _givingUrlController.text.trim();
-    if (rawGivingUrl.isNotEmpty && !GivingQr.canEncode(rawGivingUrl)) {
+    final giving = GivingDetails(
+      method: _givingMethod,
+      bankRegion: _givingBankRegion,
+      bankName: _givingBankNameController.text,
+      accountName: _givingAccountNameController.text,
+      accountNumber: _givingAccountNumberController.text,
+      routingNumber: _givingRoutingNumberController.text,
+      iban: _givingIbanController.text,
+      swiftCode: _givingSwiftController.text,
+      link: _givingUrlController.text,
+      cryptoAsset: _givingCryptoAsset,
+      cryptoNetwork: _givingCryptoNetwork,
+      cryptoAddress: _givingCryptoAddressController.text,
+    ).normalized();
+    final givingError = giving.validationError;
+    if (givingError != null) {
       // Keep the modal open on the field that needs attention instead of
-      // saving a church link the giving slide would silently ignore.
+      // saving giving details the slide would silently ignore.
       _openSection(SettingsSectionId.giving);
       GlassSnackbar.show(
         context,
         type: SnackType.error,
-        title: 'Check the church giving link',
-        message:
-            'Use a full web address, for example '
-            'https://your-church.org/give.',
+        title: 'Check the church giving details',
+        message: givingError,
       );
       return;
     }
-    final givingUrl = GivingQr.normalize(rawGivingUrl);
 
     final List<String> changes = [..._immediateChanges];
 
@@ -319,8 +371,8 @@ class _SettingsModalState extends State<SettingsModal> {
         settings.correctionModel != correctionModel) {
       changes.add('AI Model & Key');
     }
-    if (settings.givingUrl != givingUrl) {
-      changes.add('Church Giving Link');
+    if (settings.giving != giving) {
+      changes.add('Church Giving Details');
     }
 
     await settings.saveAll(
@@ -338,8 +390,8 @@ class _SettingsModalState extends State<SettingsModal> {
     await themeService.setThemeMode(_selectedThemeMode);
     await themeService.setAccent(_selectedAccent);
 
-    settings.givingUrl = givingUrl;
-    DisplaySyncService.instance.setGivingUrl(givingUrl);
+    settings.giving = giving;
+    DisplaySyncService.instance.setGiving(giving);
 
     widget.onSaved?.call(changes);
     if (mounted) Navigator.of(context).pop();
@@ -363,6 +415,19 @@ class _SettingsModalState extends State<SettingsModal> {
           },
         );
       case SettingsSectionId.speech:
+        if (_speechTab == SettingsSpeechTab.correction) {
+          return CorrectionSettingsSection(
+            correctionEnabled: _correctionEnabled,
+            onCorrectionEnabledChanged: (v) =>
+                setState(() => _correctionEnabled = v),
+            keyController: _correctionKeyController,
+            keyFocusNode: _correctionKeyFocusNode,
+            provider: _correctionProvider,
+            onProviderChanged: _onProviderChanged,
+            modelController: _correctionModelController,
+            baseUrlController: _correctionBaseUrlController,
+          );
+        }
         return SettingsSpeechSection(
           keyController: _keyController,
           keyFocusNode: _deepgramKeyFocusNode,
@@ -413,24 +478,34 @@ class _SettingsModalState extends State<SettingsModal> {
             IdleReturnService.instance.setMinutes(v);
           },
         );
-      case SettingsSectionId.correction:
-        return CorrectionSettingsSection(
-          correctionEnabled: _correctionEnabled,
-          onCorrectionEnabledChanged: (v) =>
-              setState(() => _correctionEnabled = v),
-          keyController: _correctionKeyController,
-          keyFocusNode: _correctionKeyFocusNode,
-          provider: _correctionProvider,
-          onProviderChanged: _onProviderChanged,
-          modelController: _correctionModelController,
-          baseUrlController: _correctionBaseUrlController,
-        );
       case SettingsSectionId.songs:
         return SettingsSongsSection(onLibraryChanged: widget.onLibraryChanged);
       case SettingsSectionId.extensions:
         return const SettingsExtensionsSection();
       case SettingsSectionId.giving:
-        return SettingsGivingSection(urlController: _givingUrlController);
+        return SettingsGivingSection(
+          method: _givingMethod,
+          bankRegion: _givingBankRegion,
+          bankNameController: _givingBankNameController,
+          accountNameController: _givingAccountNameController,
+          accountNumberController: _givingAccountNumberController,
+          routingNumberController: _givingRoutingNumberController,
+          ibanController: _givingIbanController,
+          swiftController: _givingSwiftController,
+          urlController: _givingUrlController,
+          cryptoAddressController: _givingCryptoAddressController,
+          cryptoAsset: _givingCryptoAsset,
+          cryptoNetwork: _givingCryptoNetwork,
+          onMethodChanged: (value) => setState(() => _givingMethod = value),
+          onBankRegionChanged: (value) =>
+              setState(() => _givingBankRegion = value),
+          onCryptoAssetChanged: (value) => setState(() {
+            _givingCryptoAsset = value;
+            _givingCryptoNetwork = GivingDetails.defaultCryptoNetwork(value);
+          }),
+          onCryptoNetworkChanged: (value) =>
+              setState(() => _givingCryptoNetwork = value),
+        );
     }
   }
 
@@ -439,9 +514,16 @@ class _SettingsModalState extends State<SettingsModal> {
     if (_paneController.hasClients) _paneController.jumpTo(0);
   }
 
-  void _openSection(SettingsSectionId id) {
+  void _openSection(SettingsSectionId id, {SettingsSpeechTab? speechTab}) {
     setState(() {
       _selectedSection = id;
+      // A rail click on the speech pane keeps the open tab; search hits and
+      // key gates pass the tab they need explicitly.
+      _speechTab =
+          speechTab ??
+          (id == SettingsSectionId.speech
+              ? _speechTab
+              : SettingsSpeechTab.microphone);
       _searchQuery = '';
       _searchController.clear();
     });
@@ -450,7 +532,9 @@ class _SettingsModalState extends State<SettingsModal> {
 
   void _openFirstMatch() {
     final matches = matchSettingsSections(_searchQuery);
-    if (matches.isNotEmpty) _openSection(matches.first.id);
+    if (matches.isNotEmpty) {
+      _openSection(matches.first.id, speechTab: matches.first.speechTab);
+    }
   }
 
   @override
@@ -639,7 +723,7 @@ class _SettingsModalState extends State<SettingsModal> {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () => _openSection(section.id),
+          onTap: () => _openSection(section.id, speechTab: section.speechTab),
           borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
@@ -738,9 +822,13 @@ class _SettingsModalState extends State<SettingsModal> {
         children: [
           if (searching)
             _buildSearchHeader(colors)
-          else
+          else if (_selectedSection != SettingsSectionId.speech)
             _buildPaneHeader(colors, current),
-          const SizedBox(height: 18),
+          if (!searching && _selectedSection == SettingsSectionId.speech) ...[
+            _buildSpeechTabs(colors),
+            const SizedBox(height: 20),
+          ] else
+            const SizedBox(height: 18),
           Expanded(
             child: _scrollablePane(
               searching
@@ -749,6 +837,158 @@ class _SettingsModalState extends State<SettingsModal> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// Two tabs inside the speech pane. They are the first thing in the pane —
+  /// no title above them — because the mic and the correction pass are one
+  /// pipeline, and this control is the pane's identity. Each half carries a
+  /// one-line description so the operator knows what lives behind it before
+  /// clicking.
+  Widget _buildSpeechTabs(ChancelColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant.withAlpha(context.isDark ? 60 : 90),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _speechTabTile(
+              colors,
+              tab: SettingsSpeechTab.microphone,
+              icon: Icons.mic_none_rounded,
+              label: 'Microphone & Speech',
+              caption: 'Deepgram key · mic · detection',
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _speechTabTile(
+              colors,
+              tab: SettingsSpeechTab.correction,
+              icon: Icons.auto_fix_high_outlined,
+              label: 'AI Correction',
+              caption: 'Provider · model · clean transcript',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _speechTabTile(
+    ChancelColors colors, {
+    required SettingsSpeechTab tab,
+    required IconData icon,
+    required String label,
+    required String caption,
+  }) {
+    final selected = _speechTab == tab;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          if (_speechTab == tab) return;
+          setState(() => _speechTab = tab);
+          if (_paneController.hasClients) _paneController.jumpTo(0);
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOut,
+          height: 62,
+          padding: const EdgeInsets.symmetric(horizontal: 13),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? LinearGradient(
+                    colors: [
+                      colors.goldPrimary.withAlpha(context.isDark ? 32 : 20),
+                      colors.goldPrimary.withAlpha(context.isDark ? 10 : 6),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected
+                  ? colors.goldPrimary.withAlpha(120)
+                  : Colors.transparent,
+            ),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: colors.goldPrimary.withAlpha(22),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? colors.goldPrimary.withAlpha(context.isDark ? 36 : 24)
+                      : colors.surfaceGlass.withAlpha(context.isDark ? 28 : 60),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(
+                    color: selected
+                        ? colors.goldPrimary.withAlpha(100)
+                        : colors.borderSubtle,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 17,
+                  color: selected ? colors.goldPrimary : colors.textSecondary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OutfitStyle.get(
+                        fontSize: 13.5,
+                        fontWeight: selected
+                            ? FontWeight.w800
+                            : FontWeight.w600,
+                        color: selected
+                            ? colors.textPrimary
+                            : colors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      caption,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OutfitStyle.get(
+                        fontSize: 11.5,
+                        color: selected
+                            ? colors.textSecondary
+                            : colors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -851,7 +1091,7 @@ class _SettingsModalState extends State<SettingsModal> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => _openSection(section.id),
+        onTap: () => _openSection(section.id, speechTab: section.speechTab),
         hoverColor: colors.primary.withAlpha(context.isDark ? 18 : 10),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -940,8 +1180,8 @@ class _SettingsModalState extends State<SettingsModal> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Theme, mic and projector changes preview immediately; the rest '
-              'save with Save Settings.',
+              'Theme, mic and projector changes apply instantly. Others save '
+              'with Save Settings.',
               style: OutfitStyle.get(
                 fontSize: 12.5,
                 color: colors.textSecondary,

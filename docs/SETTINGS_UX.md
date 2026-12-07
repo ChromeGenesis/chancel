@@ -34,12 +34,19 @@ current Windows/Android/Figma settings guidance (2025–2026) and are enforced i
 
 - Immediate, reversible preferences (theme, mic, lines per slide) apply on
   change and say so in the footer.
-- Interdependent fields (API provider/key, church giving link) use the
+- Interdependent fields (API provider/key, church giving details) use the
   explicit Save button and the unsaved state stays visible until saved.
+- Microphone and AI correction share one pane with two tabs, because the
+  mic feeds Deepgram and the correction pass cleans its transcript. Search
+  and key gates open the tab they name, not always the first one.
+- Extensions lead with one install surface: a link field, a file picker and
+  live download state. Registries are a catalog, not a second install form.
 
 ## Terminology
 
-- **Church Giving** is the congregation's tithes and offerings page. It is
-  never a developer donation link, and its search keywords must not use
-  “support” or “donation”. A future developer-support surface, if one is
-  ever added, gets its own pane and its own explicit wording.
+- **Church Giving** is the congregation's tithes and offerings: a bank
+  transfer (default; Nigerian NUBAN, US ACH or international IBAN), a
+  giving-page QR code, or a crypto wallet. It is never a developer donation
+  link, and its search keywords must not use “support” or “donation”. A
+  future developer-support surface, if one is ever added, gets its own pane
+  and its own explicit wording.

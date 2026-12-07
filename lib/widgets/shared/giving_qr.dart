@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../models/giving_models.dart';
+
 /// Colours shared by the giving slide and its settings preview, so the small
 /// preview actually looks like what the congregation will see.
 abstract final class GivingPalette {
@@ -36,24 +38,11 @@ class GivingQr extends StatelessWidget {
 
   /// Accepts the way people actually paste a link: `church.org/give` becomes
   /// `https://church.org/give`, while a full URL is left untouched.
-  static String normalize(String value) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) return '';
-    final uri = Uri.tryParse(trimmed);
-    if (uri != null && uri.hasScheme) return trimmed;
-    return 'https://$trimmed';
-  }
+  static String normalize(String value) => GivingDetails.normalizeLink(value);
 
   /// A giving link is worth encoding only when it is a real web address. This
   /// also keeps invalid or half-typed text out of the QR painter.
-  static bool canEncode(String value) {
-    final normalized = normalize(value);
-    if (normalized.isEmpty || normalized.length > 1200) return false;
-    final uri = Uri.tryParse(normalized);
-    return uri != null &&
-        uri.host.isNotEmpty &&
-        (uri.isScheme('http') || uri.isScheme('https'));
-  }
+  static bool canEncode(String value) => GivingDetails.canEncodeLink(value);
 
   @override
   Widget build(BuildContext context) {

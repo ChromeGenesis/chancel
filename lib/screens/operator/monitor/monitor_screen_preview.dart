@@ -444,7 +444,10 @@ class MonitorScreenPreview extends StatelessWidget {
             fontFamily: theme.fontFamily,
             nameFontSize: tvHeaderFont,
             taglineFontSize: tvHeaderFont * 0.5,
-            emblemSize: 44,
+            // Match the projector's default emblem (100) so the cross and
+            // crest read at the same weight in the preview. 44 was tuned for
+            // the old preview-small glyphs and left the cross a speck.
+            emblemSize: 100,
             fullscreenPhoto: true,
             zoom: state.imageZoom,
             animate: true,

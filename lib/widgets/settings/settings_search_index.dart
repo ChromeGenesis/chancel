@@ -5,12 +5,16 @@ enum SettingsSectionId {
   appearance,
   speech,
   general,
-  correction,
   projector,
   songs,
   extensions,
   giving,
 }
+
+/// The two halves of the speech pane. Microphone and AI correction belong
+/// together because they work as one pipeline: the mic feeds Deepgram, and the
+/// correction pass cleans the transcript Deepgram produces.
+enum SettingsSpeechTab { microphone, correction }
 
 /// The specific input the settings dialog should open on — the "you need a key
 /// for X" jump.
@@ -22,15 +26,24 @@ enum SettingsSectionId {
 /// on Appearance, with the key buried two panes away.
 enum SettingsFocusTarget {
   /// Live-speech key — the mic gate in the operator console.
-  deepgramKey(section: SettingsSectionId.speech),
+  deepgramKey(
+    section: SettingsSectionId.speech,
+    speechTab: SettingsSpeechTab.microphone,
+  ),
 
   /// AI citation-correction provider key.
-  correctionKey(section: SettingsSectionId.correction);
+  correctionKey(
+    section: SettingsSectionId.speech,
+    speechTab: SettingsSpeechTab.correction,
+  );
 
-  const SettingsFocusTarget({required this.section});
+  const SettingsFocusTarget({required this.section, required this.speechTab});
 
   /// The pane that owns this credential.
   final SettingsSectionId section;
+
+  /// Which tab of the speech pane must be open before focusing the input.
+  final SettingsSpeechTab speechTab;
 }
 
 /// One indexed settings pane: how to find it, and what to call it in the
@@ -46,6 +59,10 @@ class SettingsSectionInfo {
   final String subtitle;
   final IconData icon;
 
+  /// Which tab to open when this entry is a search-only view of a larger
+  /// pane. Null for entries that open a pane directly.
+  final SettingsSpeechTab? speechTab;
+
   /// Words an operator would plausibly type to reach this pane — including
   /// the vendor names, both spellings of "colour", and the synonyms that do
   /// not appear in the UI ("mic", "night", "verse").
@@ -57,7 +74,18 @@ class SettingsSectionInfo {
     required this.subtitle,
     required this.icon,
     required this.keywords,
+    this.speechTab,
   });
+
+  SettingsSectionInfo copyWith({SettingsSpeechTab? speechTab}) =>
+      SettingsSectionInfo(
+        id: id,
+        title: title,
+        subtitle: subtitle,
+        icon: icon,
+        keywords: keywords,
+        speechTab: speechTab ?? this.speechTab,
+      );
 
   /// Every word of the query must land somewhere in the title or keywords, so
   /// "groq key" does not match a pane that only says Groq.
@@ -95,8 +123,8 @@ const List<SettingsSectionInfo> kSettingsSections = [
   ),
   SettingsSectionInfo(
     id: SettingsSectionId.speech,
-    title: 'Microphone & Speech',
-    subtitle: 'Deepgram key, microphone, threshold',
+    title: 'Speech & AI Correction',
+    subtitle: 'Microphone, Deepgram, transcript correction',
     icon: Icons.mic_none_rounded,
     keywords: [
       'deepgram',
@@ -113,6 +141,22 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'auto push',
       'nova',
       'transcribe',
+      'transcript',
+      'correction',
+      'correct',
+      'polish',
+      'grammar',
+      'provider',
+      'model',
+      'endpoint',
+      'base url',
+      'groq',
+      'gemini',
+      'deepseek',
+      'openrouter',
+      'openai',
+      'llm',
+      'ai',
     ],
   ),
   SettingsSectionInfo(
@@ -170,32 +214,6 @@ const List<SettingsSectionInfo> kSettingsSections = [
     ],
   ),
   SettingsSectionInfo(
-    id: SettingsSectionId.correction,
-    title: 'AI Correction',
-    subtitle: 'Provider, model, endpoint, key',
-    icon: Icons.auto_fix_high_outlined,
-    keywords: [
-      'correction',
-      'correct',
-      'polish',
-      'clean',
-      'provider',
-      'model',
-      'endpoint',
-      'base url',
-      'api key',
-      'groq',
-      'gemini',
-      'deepseek',
-      'openrouter',
-      'openai',
-      'llm',
-      'ai',
-      'transcript',
-      'grammar',
-    ],
-  ),
-  SettingsSectionInfo(
     id: SettingsSectionId.songs,
     title: 'Songs & Lyrics',
     subtitle: 'Library totals, duplicate review',
@@ -228,13 +246,15 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'install',
       'link',
       'url',
+      'file',
+      'chancelext',
       'download',
     ],
   ),
   SettingsSectionInfo(
     id: SettingsSectionId.giving,
     title: 'Church Giving',
-    subtitle: 'Tithes & offerings QR for your congregation',
+    subtitle: 'Bank transfer, QR code, crypto',
     icon: Icons.qr_code_2_rounded,
     keywords: [
       'church',
@@ -247,6 +267,30 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'offering',
       'offerings',
       'online giving',
+      'bank',
+      'bank transfer',
+      'account',
+      'account number',
+      'nuban',
+      'iban',
+      'swift',
+      'bic',
+      'routing',
+      'routing number',
+      'ach',
+      'usd',
+      'international',
+      'crypto',
+      'cryptocurrency',
+      'wallet',
+      'wallet address',
+      'usdt',
+      'btc',
+      'bitcoin',
+      'ethereum',
+      'trc20',
+      'erc20',
+      'bep20',
       'qr',
       'qr code',
       'flutterwave',
@@ -258,6 +302,46 @@ const List<SettingsSectionInfo> kSettingsSections = [
   ),
 ];
 
+/// Words that point at the transcript-correction half of the speech pane.
+/// Search stays one row per pane, but the row opens the tab that matches what
+/// the operator typed instead of always landing on the microphone tab.
+const Set<String> _correctionSearchWords = {
+  'correction',
+  'correct',
+  'corrected',
+  'polish',
+  'provider',
+  'model',
+  'endpoint',
+  'base url',
+  'groq',
+  'gemini',
+  'deepseek',
+  'openrouter',
+  'openai',
+  'llm',
+  'ai',
+  'transcript',
+  'grammar',
+};
+
 /// Panes matching [query], in the order they are indexed above.
-List<SettingsSectionInfo> matchSettingsSections(String query) =>
-    kSettingsSections.where((s) => s.matches(query)).toList();
+List<SettingsSectionInfo> matchSettingsSections(String query) {
+  final normalized = query.toLowerCase().trim();
+  final wantsCorrection = _correctionSearchWords.any(
+    (word) => normalized.contains(word),
+  );
+  return kSettingsSections.where((s) => s.matches(query)).map((section) {
+    if (wantsCorrection && section.id == SettingsSectionId.speech) {
+      return SettingsSectionInfo(
+        id: SettingsSectionId.speech,
+        speechTab: SettingsSpeechTab.correction,
+        title: 'AI Correction',
+        subtitle: 'Provider, model, endpoint, key',
+        icon: Icons.auto_fix_high_outlined,
+        keywords: section.keywords,
+      );
+    }
+    return section;
+  }).toList();
+}

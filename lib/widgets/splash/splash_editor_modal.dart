@@ -50,7 +50,6 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
   late final TextEditingController _nameController;
   late final TextEditingController _taglineController;
   late final TextEditingController _monogramController;
-  late final ScrollController _galleryScrollController;
   late String _template;
   late String _imagePath;
 
@@ -64,7 +63,6 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     _monogramController = TextEditingController(
       text: widget.initialSplash.monogram,
     );
-    _galleryScrollController = ScrollController();
     _template = widget.initialSplash.template;
     _imagePath = widget.initialSplash.imagePath;
   }
@@ -74,7 +72,6 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     _nameController.dispose();
     _taglineController.dispose();
     _monogramController.dispose();
-    _galleryScrollController.dispose();
     super.dispose();
   }
 
@@ -122,24 +119,13 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     );
   }
 
-  void _scrollGallery(double delta) {
-    _galleryScrollController.animateTo(
-      (_galleryScrollController.offset + delta).clamp(
-        0.0,
-        _galleryScrollController.position.maxScrollExtent,
-      ),
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOutCubic,
-    );
-  }
-
   void _handleSave() {
     widget.onSave(_draft);
     GlassSnackbar.show(
       context,
       type: SnackType.success,
-      title: 'Splash Screen Saved',
-      message: 'Template configuration updated.',
+      title: 'Splash saved',
+      message: 'Your changes are ready.',
     );
     Navigator.of(context).pop();
   }
@@ -158,8 +144,8 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
       icon: Icon(Icons.flare_rounded, color: colors.goldPrimary, size: 20),
       title: widget.title,
       subtitle: _template == 'giving'
-          ? 'Shows your church giving link from Chancel Settings → Church Giving'
-          : 'Customize title, subtitle, monogram & visual layout',
+          ? 'Set in Settings → Church Giving'
+          : 'Edit the words and layout',
       actions: [
         GlassButton(
           label: 'Cancel',
@@ -184,7 +170,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
               _draftTextScope(
                 (draft) => Container(
                   width: 280,
-                  height: 180,
+                  height: 170,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
@@ -204,11 +190,11 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                     child: SplashPreviewStage(
                       logo: draft,
                       fontFamily: 'segoe',
-                      nameFontSize: 22,
-                      taglineFontSize: 8.5,
-                      emblemSize: 44,
+                      nameFontSize: 28,
+                      taglineFontSize: 10.5,
+                      emblemSize: 56,
                       decoration: stageDecoration,
-                      padding: 16,
+                      padding: 14,
                     ),
                   ),
                 ),
@@ -231,22 +217,18 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(
-                              Icons.qr_code_2_rounded,
+                              Icons.volunteer_activism_outlined,
                               size: 20,
                               color: colors.goldPrimary,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'This layout shows your church giving link '
-                                'from Chancel Settings → Church Giving as a '
-                                'QR code. It is for the congregation\'s '
-                                'tithes and offerings, not a developer '
-                                'donation. Title, subtitle and monogram are '
-                                'not used here.',
+                                'Uses your Church Giving details.\n'
+                                'Title and subtitle are hidden here.',
                                 style: OutfitStyle.get(
                                   fontSize: 12.5,
-                                  height: 1.45,
+                                  height: 1.5,
                                   color: colors.textSecondary,
                                 ),
                               ),
@@ -266,7 +248,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                             ),
                             decoration: glassInputDecoration(
                               context: context,
-                              hintText: 'Title / Church Name (e.g. The Word)',
+                              hintText: 'Title (e.g. The Word)',
                               prefixIcon: Icon(
                                 Icons.badge_outlined,
                                 size: 16,
@@ -283,8 +265,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                             ),
                             decoration: glassInputDecoration(
                               context: context,
-                              hintText:
-                                  'Subtitle / Tagline (e.g. MCFAN OUTREACH)',
+                              hintText: 'Subtitle (e.g. Sunday Service)',
                               prefixIcon: Icon(
                                 Icons.format_quote_rounded,
                                 size: 16,
@@ -303,7 +284,7 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                             ),
                             decoration: glassInputDecoration(
                               context: context,
-                              hintText: 'Monogram Emblem letter (e.g. M)',
+                              hintText: 'Monogram (one letter)',
                               prefixIcon: Icon(
                                 Icons.text_fields_rounded,
                                 size: 16,
@@ -316,153 +297,117 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
-          // Visual Style Gallery Header
+          // Layout picker. Six built-ins fit in two rows: every choice is
+          // visible at once, so there is no hidden strip and no scrollbar.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.palette_outlined,
-                    size: 14,
-                    color: colors.goldPrimary,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'VISUAL DESIGN TEMPLATE',
-                    style: OutfitStyle.get(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  GlassIconButton(
-                    icon: Icons.chevron_left,
-                    size: 24,
-                    iconSize: 16,
-                    tooltip: 'Scroll Left',
-                    onPressed: () => _scrollGallery(-280),
-                  ),
-                  const SizedBox(width: 6),
-                  GlassIconButton(
-                    icon: Icons.chevron_right,
-                    size: 24,
-                    iconSize: 16,
-                    tooltip: 'Scroll Right',
-                    onPressed: () => _scrollGallery(280),
-                  ),
-                ],
+              Icon(Icons.palette_outlined, size: 15, color: colors.goldPrimary),
+              const SizedBox(width: 7),
+              Text(
+                'Choose a layout',
+                style: OutfitStyle.get(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: colors.textPrimary,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
 
-          // Visual Style Gallery (Live Miniature Preview Cards, text-scoped)
+          // Layout gallery. Six built-ins in a 3x2 grid: every choice is
+          // visible, with room for a readable miniature.
           _draftTextScope(
-            (draft) => SizedBox(
-              height: 116,
-              child: Scrollbar(
-                controller: _galleryScrollController,
-                thumbVisibility: true,
-                child: ListView.separated(
-                  controller: _galleryScrollController,
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.only(bottom: 6),
-                  itemCount: kSplashTemplates.length,
-                  separatorBuilder: (_, index) => const SizedBox(width: 10),
-                  itemBuilder: (context, idx) {
-                    final t = kSplashTemplates[idx];
-                    final isSelected = _template == t.id;
-                    final previewLogo = draft.copyWith(template: t.id);
+            (draft) => GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: kSplashTemplates.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 10,
+                mainAxisSpacing: 10,
+                childAspectRatio: 1.9,
+              ),
+              itemBuilder: (context, idx) {
+                final t = kSplashTemplates[idx];
+                final isSelected = _template == t.id;
+                final previewLogo = draft.copyWith(template: t.id);
 
-                    return HoverBuilder(
-                      builder: (context, isHovered) {
-                        final borderColor = isSelected
-                            ? colors.goldPrimary
-                            : isHovered
-                            ? colors.border.withAlpha(100)
-                            : colors.border.withAlpha(35);
+                return HoverBuilder(
+                  builder: (context, isHovered) {
+                    final borderColor = isSelected
+                        ? colors.goldPrimary
+                        : isHovered
+                        ? colors.border.withAlpha(100)
+                        : colors.border.withAlpha(35);
 
-                        return GestureDetector(
-                          onTap: () => setState(() => _template = t.id),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 160),
-                            width: 135,
-                            decoration: BoxDecoration(
-                              color: colors.surface.withAlpha(
-                                context.isDark ? 140 : 190,
-                              ),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: borderColor,
-                                width: isSelected ? 1.6 : 1.0,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withAlpha(
-                                    isSelected ? 110 : 50,
-                                  ),
-                                  blurRadius: isSelected ? 8 : 4,
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              children: [
-                                // Mini visual preview
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(7),
-                                      child: SplashPreviewStage(
-                                        logo: previewLogo,
-                                        fontFamily: 'segoe',
-                                        nameFontSize: 13,
-                                        taglineFontSize: 5.5,
-                                        emblemSize: 26,
-                                        decoration: stageDecoration,
-                                        padding: 6,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                // Template Name Label
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 4,
-                                  ),
-                                  child: Text(
-                                    t.label,
-                                    style: OutfitStyle.get(
-                                      fontSize: 10,
-                                      fontWeight: isSelected
-                                          ? FontWeight.bold
-                                          : FontWeight.w500,
-                                      color: isSelected
-                                          ? colors.goldPrimary
-                                          : colors.textPrimary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
+                    return GestureDetector(
+                      onTap: () => setState(() => _template = t.id),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        decoration: BoxDecoration(
+                          color: colors.surface.withAlpha(
+                            context.isDark ? 140 : 190,
                           ),
-                        );
-                      },
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: borderColor,
+                            width: isSelected ? 1.6 : 1.0,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(
+                                isSelected ? 110 : 50,
+                              ),
+                              blurRadius: isSelected ? 8 : 4,
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(5),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(7),
+                                  child: SplashPreviewStage(
+                                    logo: previewLogo,
+                                    fontFamily: 'segoe',
+                                    nameFontSize: 20,
+                                    taglineFontSize: 8,
+                                    emblemSize: 40,
+                                    decoration: stageDecoration,
+                                    padding: 6,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 7),
+                              child: Text(
+                                t.label,
+                                style: OutfitStyle.get(
+                                  fontSize: 11,
+                                  fontWeight: isSelected
+                                      ? FontWeight.bold
+                                      : FontWeight.w500,
+                                  color: isSelected
+                                      ? colors.goldPrimary
+                                      : colors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     );
                   },
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],

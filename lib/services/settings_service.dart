@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/giving_models.dart';
 import 'logger.dart';
 import 'secure_settings.dart';
 import 'transcript_corrector.dart';
@@ -24,12 +27,13 @@ class SettingsService extends ChangeNotifier {
   static const String _keyMicDeviceId = 'chancel_mic_device_id';
   static const String _keyMicDeviceLabel = 'chancel_mic_device_label';
   static const String _keyMicGain = 'chancel_mic_gain';
-  static const String _keyGivingUrl = 'chancel_giving_url';
+  static const String _keyGivingDetails = 'chancel_giving_details';
 
-  // Retired keys, purged on startup. The old giving form collected bank
-  // details, and the old support URL was ambiguous: it may have pointed at
-  // the developer rather than the church. Neither is carried into church
-  // giving, so an old support link can never be shown to a congregation.
+  // Retired / migrated keys. Church giving now stores one JSON object so bank,
+  // QR-link and crypto choices move together. The old giving URL and the old
+  // bank fields are read once for migration; the developer support URL is
+  // never carried into church giving and is deleted.
+  static const String _keyLegacyGivingUrl = 'chancel_giving_url';
   static const String _keyLegacySupportUrl = 'chancel_support_url';
   static const String _keyLegacyGivingAccountNumber =
       'chancel_giving_account_number';
@@ -64,7 +68,7 @@ class SettingsService extends ChangeNotifier {
   String _micDeviceId = '';
   String _micDeviceLabel = '';
   double _micGain = defaultMicGain;
-  String _givingUrl = '';
+  GivingDetails _giving = const GivingDetails();
 
   SettingsService._();
 
@@ -92,9 +96,10 @@ class SettingsService extends ChangeNotifier {
   /// Software input gain, clamped to [minMicGain]–[maxMicGain].
   double get micGain => _micGain;
 
-  /// The church's own giving page. The giving slide renders it as a QR
-  /// code; Chancel never handles a payment or stores bank details.
-  String get givingUrl => _givingUrl;
+  /// The church's giving details: bank transfer, giving page QR, or crypto.
+  /// The giving slide renders whichever method is selected; Chancel never
+  /// handles a payment and never sends these details anywhere.
+  GivingDetails get giving => _giving;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -128,16 +133,7 @@ class SettingsService extends ChangeNotifier {
       _micGain = normalizeMicGain(
         prefs.getDouble(_keyMicGain) ?? defaultMicGain,
       );
-      _givingUrl = prefs.getString(_keyGivingUrl) ?? '';
-      // Purge every retired field from disk. They were stored in plain
-      // preferences and are no longer used anywhere in the app.
-      await Future.wait([
-        prefs.remove(_keyLegacySupportUrl),
-        prefs.remove(_keyLegacyGivingAccountNumber),
-        prefs.remove(_keyLegacyGivingAccountName),
-        prefs.remove(_keyLegacyGivingBankName),
-      ]);
-
+      _giving = await _loadGiving(prefs);
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
       _isLoaded = true;
@@ -145,6 +141,77 @@ class SettingsService extends ChangeNotifier {
     } catch (e) {
       Logger.error('SettingsService init error: $e');
     }
+  }
+
+  Future<GivingDetails> _loadGiving(SharedPreferences prefs) async {
+    final stored = prefs.getString(_keyGivingDetails);
+    if (stored != null && stored.trim().isNotEmpty) {
+      try {
+        final decoded = jsonDecode(stored);
+        if (decoded is Map) {
+          final details = GivingDetails.fromJson(
+            Map<String, dynamic>.from(decoded),
+          );
+          await _purgeRetiredGivingKeys(prefs);
+          return details;
+        }
+      } catch (e) {
+        Logger.warning('Could not read church giving details: $e');
+      }
+    }
+
+    // One-time migration from the two earlier shapes: the brief bank form,
+    // and the link-only form. Bank data wins because it is the more complete
+    // record; a link alongside it is preserved for switching methods later.
+    final legacyBank = prefs.getString(_keyLegacyGivingBankName)?.trim() ?? '';
+    final legacyName =
+        prefs.getString(_keyLegacyGivingAccountName)?.trim() ?? '';
+    final legacyNumber =
+        prefs.getString(_keyLegacyGivingAccountNumber)?.trim() ?? '';
+    final legacyUrl = prefs.getString(_keyLegacyGivingUrl)?.trim() ?? '';
+
+    GivingDetails migrated = const GivingDetails();
+    if (legacyBank.isNotEmpty ||
+        legacyName.isNotEmpty ||
+        legacyNumber.isNotEmpty) {
+      migrated = GivingDetails(
+        method: GivingMethod.bank,
+        bankName: legacyBank,
+        accountName: legacyName,
+        accountNumber: legacyNumber,
+        link: legacyUrl,
+      );
+    } else if (legacyUrl.isNotEmpty) {
+      migrated = GivingDetails(method: GivingMethod.link, link: legacyUrl);
+    }
+
+    if (migrated != const GivingDetails()) {
+      try {
+        final saved = await prefs.setString(
+          _keyGivingDetails,
+          jsonEncode(migrated.toJson()),
+        );
+        if (saved) await _purgeRetiredGivingKeys(prefs);
+      } catch (e) {
+        // Keep the old keys so the details survive another launch rather than
+        // being dropped because one write failed.
+        Logger.error('Could not migrate church giving details: $e');
+        await prefs.remove(_keyLegacySupportUrl);
+      }
+    } else {
+      await _purgeRetiredGivingKeys(prefs);
+    }
+    return migrated;
+  }
+
+  Future<void> _purgeRetiredGivingKeys(SharedPreferences prefs) async {
+    await Future.wait([
+      prefs.remove(_keyLegacySupportUrl),
+      prefs.remove(_keyLegacyGivingAccountNumber),
+      prefs.remove(_keyLegacyGivingAccountName),
+      prefs.remove(_keyLegacyGivingBankName),
+      prefs.remove(_keyLegacyGivingUrl),
+    ]);
   }
 
   void _syncTranscriptCorrector() {
@@ -200,14 +267,15 @@ class SettingsService extends ChangeNotifier {
     unawaited(_saveDouble(_keyMicGain, clamped));
   }
 
-  /// Sets the church's giving page. Empty means the giving slide has no QR
-  /// code and falls back to a simple thank-you.
-  set givingUrl(String value) {
-    final trimmed = value.trim();
-    if (_givingUrl == trimmed) return;
-    _givingUrl = trimmed;
+  /// Saves the church's giving details. Empty details are allowed: the giving
+  /// slide falls back to a simple thank-you rather than showing a half-filled
+  /// bank card.
+  set giving(GivingDetails value) {
+    final normalized = value.normalized();
+    if (_giving == normalized) return;
+    _giving = normalized;
     notifyListeners();
-    unawaited(_saveString(_keyGivingUrl, trimmed));
+    unawaited(_saveString(_keyGivingDetails, jsonEncode(normalized.toJson())));
   }
 
   /// Updates Transcript Correction enabled status and persists immediately.

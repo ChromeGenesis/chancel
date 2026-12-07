@@ -59,8 +59,8 @@ const List<SplashTemplate> kSplashTemplates = [
   SplashTemplate(
     id: 'giving',
     label: 'Church Giving',
-    description: 'Tithes and offerings QR for your congregation',
-    icon: Icons.qr_code_2_rounded,
+    description: 'Bank, QR or crypto giving for your congregation',
+    icon: Icons.volunteer_activism_outlined,
   ),
 ];
 

@@ -190,9 +190,7 @@ class DisplaySyncService extends ChangeNotifier {
         // a projector opened after startup gets the current value even when
         // the persisted display payload predates it.
         if (SettingsService.instance.isLoaded) {
-          _state = _state.copyWith(
-            givingUrl: SettingsService.instance.givingUrl,
-          );
+          _state = _state.copyWith(giving: SettingsService.instance.giving);
         }
         // A projector opened after startup must see the restored state; without
         // bumping the generation its first poll can cache 0 and early-return
@@ -906,12 +904,11 @@ class DisplaySyncService extends ChangeNotifier {
     _commit(_target.copyWith(theme: newTheme));
   }
 
-  /// Pushes a changed giving link to the projector immediately; the giving
-  /// splash reads it from the display state, not from its own prefs.
-  void setGivingUrl(String url) {
-    final trimmed = url.trim();
-    if (_target.givingUrl == trimmed) return;
-    _commit(_target.copyWith(givingUrl: trimmed));
+  /// Pushes changed giving details to the projector immediately; the giving
+  /// splash reads them from the display state, not from its own prefs.
+  void setGiving(GivingDetails giving) {
+    if (_target.giving == giving) return;
+    _commit(_target.copyWith(giving: giving));
   }
 
   /// Zooms the projected image by [delta] (Ctrl+/Ctrl− on the operator
