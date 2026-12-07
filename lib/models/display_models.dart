@@ -337,6 +337,11 @@ class DisplayState {
   /// the operator console). Only affects photo rendering.
   final double imageZoom;
 
+  /// The church's giving page, shown on the giving splash. Kept on the
+  /// display state so a projector engine (which cannot read SharedPreferences)
+  /// receives the link with the rest of the state.
+  final String givingUrl;
+
   /// Absolute path to the currently-displayed photo (ContentType.photo).
   final String activePhotoPath;
 
@@ -386,6 +391,7 @@ class DisplayState {
     this.overlayTimer,
     this.activeAlert,
     this.imageZoom = 1.0,
+    this.givingUrl = '',
     this.activePhotoPath = '',
     this.activeVideoPath = '',
     this.isVideoPlaying = true,
@@ -417,6 +423,7 @@ class DisplayState {
     AlertItem? activeAlert,
     bool clearAlert = false,
     double? imageZoom,
+    String? givingUrl,
     String? activePhotoPath,
     String? activeVideoPath,
     bool? isVideoPlaying,
@@ -448,6 +455,7 @@ class DisplayState {
           : (overlayTimer ?? this.overlayTimer),
       activeAlert: clearAlert ? null : (activeAlert ?? this.activeAlert),
       imageZoom: imageZoom ?? this.imageZoom,
+      givingUrl: givingUrl ?? this.givingUrl,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
       activeVideoPath: activeVideoPath ?? this.activeVideoPath,
       isVideoPlaying: isVideoPlaying ?? this.isVideoPlaying,
@@ -500,6 +508,7 @@ class DisplayState {
       'overlayTimer': overlayTimer?.toJson(),
       'activeAlert': activeAlert?.toJson(),
       'imageZoom': imageZoom,
+      'givingUrl': givingUrl,
       'activePhotoPath': activePhotoPath,
       'activeVideoPath': activeVideoPath,
       'isVideoPlaying': isVideoPlaying,
@@ -540,14 +549,13 @@ class DisplayState {
           )
         : null,
     overlayTimer: json['overlayTimer'] != null
-        ? OverlayTimer.fromJson(
-            json['overlayTimer'] as Map<String, dynamic>,
-          )
+        ? OverlayTimer.fromJson(json['overlayTimer'] as Map<String, dynamic>)
         : null,
     activeAlert: json['activeAlert'] != null
         ? AlertItem.fromJson(json['activeAlert'] as Map<String, dynamic>)
         : null,
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
+    givingUrl: json['givingUrl'] ?? '',
     activePhotoPath: json['activePhotoPath'] ?? '',
     activeVideoPath: json['activeVideoPath'] ?? '',
     isVideoPlaying: json['isVideoPlaying'] ?? true,

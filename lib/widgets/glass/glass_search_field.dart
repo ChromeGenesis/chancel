@@ -48,6 +48,11 @@ class GlassSearchField extends StatefulWidget {
   /// operator can type their way to a setting without touching the mouse.
   final bool autofocus;
 
+  /// Shown in the suffix slot while the query is empty. A visible shortcut
+  /// keycap here teaches the keyboard path without a popup: the hint sits
+  /// exactly where the clear button will appear once the operator types.
+  final Widget? suffixHint;
+
   const GlassSearchField({
     super.key,
     required this.controller,
@@ -59,6 +64,7 @@ class GlassSearchField extends StatefulWidget {
     this.fontSize = 13.0,
     this.selectAllOnFocus = true,
     this.autofocus = false,
+    this.suffixHint,
   });
 
   @override
@@ -67,7 +73,8 @@ class GlassSearchField extends StatefulWidget {
 
 class _GlassSearchFieldState extends State<GlassSearchField> {
   FocusNode? _internalFocusNode;
-  FocusNode get _effectiveFocusNode => widget.focusNode ?? (_internalFocusNode ??= FocusNode());
+  FocusNode get _effectiveFocusNode =>
+      widget.focusNode ?? (_internalFocusNode ??= FocusNode());
 
   @override
   void initState() {
@@ -79,7 +86,9 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
   void didUpdateWidget(GlassSearchField oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.focusNode != widget.focusNode) {
-      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(_handleFocusChange);
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(
+        _handleFocusChange,
+      );
       _effectiveFocusNode.addListener(_handleFocusChange);
     }
   }
@@ -118,7 +127,10 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
         child: SizedBox(
           width: 14,
           height: 14,
-          child: CircularProgressIndicator(strokeWidth: 2, color: colors.primary),
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: colors.primary,
+          ),
         ),
       );
     } else if (widget.controller.text.isNotEmpty) {
@@ -131,6 +143,8 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
           widget.onChanged?.call('');
         },
       );
+    } else {
+      suffix = widget.suffixHint;
     }
 
     return TextField(
@@ -138,13 +152,23 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
       focusNode: _effectiveFocusNode,
       autofocus: widget.autofocus,
       onChanged: widget.onChanged,
-      onSubmitted: widget.onSubmitted != null ? (_) => widget.onSubmitted!() : null,
-      style: OutfitStyle.get(fontSize: widget.fontSize, color: colors.foreground),
+      onSubmitted: widget.onSubmitted != null
+          ? (_) => widget.onSubmitted!()
+          : null,
+      style: OutfitStyle.get(
+        fontSize: widget.fontSize,
+        color: colors.foreground,
+      ),
       decoration: glassInputDecoration(
         context: context,
         hintText: widget.hintText,
         prefixIcon: Icon(Icons.search, size: 17, color: colors.primary),
         suffixIcon: suffix,
+        // A shortcut keycap should read as a key, not as a full-height end
+        // cap on the field.
+        suffixIconConstraints: suffix == widget.suffixHint
+            ? const BoxConstraints(minWidth: 0, minHeight: 0)
+            : null,
       ),
     );
   }

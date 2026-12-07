@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../services/splash_motion_preferences.dart';
+import '../../services/display_sync.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../shared/text_style_cache.dart';
@@ -63,8 +64,8 @@ class ChurchSplashView extends StatelessWidget {
   /// styles fall back to Breathe when the active template has no emblem.
   SplashMotionStyle get _motionStyle {
     final s = SplashMotionStyle.fromId(logo.animation);
-    final emblemTargeted = s == SplashMotionStyle.emblemPulse ||
-        s == SplashMotionStyle.heartbeat;
+    final emblemTargeted =
+        s == SplashMotionStyle.emblemPulse || s == SplashMotionStyle.heartbeat;
     if (emblemTargeted && !_emblemTemplates.contains(logo.template)) {
       return SplashMotionStyle.breathe;
     }
@@ -136,6 +137,7 @@ class ChurchSplashView extends StatelessWidget {
         return GivingTemplate(
           nameFontSize: nameFontSize,
           taglineFontSize: taglineFontSize,
+          givingUrl: DisplaySyncService.instance.state.givingUrl,
         );
       default:
         return _clean(context);
@@ -166,10 +168,7 @@ class ChurchSplashView extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(ruleW / 2),
               boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withAlpha(100),
-                  blurRadius: 12,
-                ),
+                BoxShadow(color: Colors.amber.withAlpha(100), blurRadius: 12),
               ],
             ),
           ),
@@ -307,42 +306,42 @@ class ChurchSplashView extends StatelessWidget {
             width: crossW,
             height: crossH,
             child: Stack(
-            alignment: Alignment.topCenter,
-            children: [
-              Container(
-                width: barT,
-                height: crossH,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  borderRadius: BorderRadius.circular(barT / 2),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.amber.withAlpha(90),
-                      blurRadius: 14,
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                top: crossH * 0.26,
-                child: Container(
-                  width: crossW,
-                  height: barT,
+              alignment: Alignment.topCenter,
+              children: [
+                Container(
+                  width: barT,
+                  height: crossH,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
                     ),
                     borderRadius: BorderRadius.circular(barT / 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.amber.withAlpha(90),
+                        blurRadius: 14,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Positioned(
+                  top: crossH * 0.26,
+                  child: Container(
+                    width: crossW,
+                    height: barT,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
+                      ),
+                      borderRadius: BorderRadius.circular(barT / 2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
         ),
         SizedBox(height: nameFontSize * 0.22),
         _name(context),
@@ -352,7 +351,11 @@ class ChurchSplashView extends StatelessWidget {
           margin: EdgeInsets.symmetric(vertical: nameFontSize * 0.18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Colors.transparent, Color(0xFFF59E0B), Colors.transparent],
+              colors: [
+                Colors.transparent,
+                Color(0xFFF59E0B),
+                Colors.transparent,
+              ],
             ),
             borderRadius: BorderRadius.circular(1),
           ),
@@ -470,7 +473,11 @@ class ChurchSplashView extends StatelessWidget {
             margin: EdgeInsets.symmetric(vertical: nameFontSize * 0.18),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Colors.transparent, Color(0xFFF59E0B), Colors.transparent],
+                colors: [
+                  Colors.transparent,
+                  Color(0xFFF59E0B),
+                  Colors.transparent,
+                ],
               ),
             ),
           ),
@@ -506,7 +513,11 @@ class ChurchSplashView extends StatelessWidget {
               margin: EdgeInsets.only(bottom: nameFontSize * 0.16),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Colors.transparent, Color(0xFFFBBF24), Colors.transparent],
+                  colors: [
+                    Colors.transparent,
+                    Color(0xFFFBBF24),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
@@ -514,10 +525,17 @@ class ChurchSplashView extends StatelessWidget {
             Container(
               width: nameFontSize * 3.4,
               height: 1.5,
-              margin: EdgeInsets.only(top: nameFontSize * 0.16, bottom: nameFontSize * 0.16),
+              margin: EdgeInsets.only(
+                top: nameFontSize * 0.16,
+                bottom: nameFontSize * 0.16,
+              ),
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Colors.transparent, Color(0xFFFBBF24), Colors.transparent],
+                  colors: [
+                    Colors.transparent,
+                    Color(0xFFFBBF24),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
@@ -578,21 +596,19 @@ class ChurchSplashView extends StatelessWidget {
         Text(
           logo.name.toUpperCase(),
           textAlign: TextAlign.center,
-          style: DisplayThemeRenderer.getTextStyle(
-            fontSize: nameFontSize * 1.1,
-            fontWeight: FontWeight.w900,
-            color: const Color(0xFFFBBF24),
-            fontFamily: fontFamily,
-            lineHeight: 1.15,
-          ).copyWith(
-            letterSpacing: nameFontSize * 0.1,
-            shadows: [
-              Shadow(
-                color: Colors.amber.withAlpha(150),
-                blurRadius: 18,
+          style:
+              DisplayThemeRenderer.getTextStyle(
+                fontSize: nameFontSize * 1.1,
+                fontWeight: FontWeight.w900,
+                color: const Color(0xFFFBBF24),
+                fontFamily: fontFamily,
+                lineHeight: 1.15,
+              ).copyWith(
+                letterSpacing: nameFontSize * 0.1,
+                shadows: [
+                  Shadow(color: Colors.amber.withAlpha(150), blurRadius: 18),
+                ],
               ),
-            ],
-          ),
         ),
         SizedBox(height: nameFontSize * 0.24),
         Row(
@@ -606,9 +622,7 @@ class ChurchSplashView extends StatelessWidget {
                 child: Container(
                   width: pip,
                   height: pip,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFBBF24),
-                  ),
+                  decoration: const BoxDecoration(color: Color(0xFFFBBF24)),
                 ),
               ),
             ),
@@ -637,10 +651,7 @@ class ChurchSplashView extends StatelessWidget {
               ),
               borderRadius: BorderRadius.circular(3),
               boxShadow: [
-                BoxShadow(
-                  color: Colors.amber.withAlpha(100),
-                  blurRadius: 12,
-                ),
+                BoxShadow(color: Colors.amber.withAlpha(100), blurRadius: 12),
               ],
             ),
           ),
@@ -690,26 +701,26 @@ class ChurchSplashView extends StatelessWidget {
                 begin: Alignment.bottomLeft,
                 end: Alignment.topRight,
               ),
-            borderRadius: BorderRadius.circular(emblemSize * 0.28),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.amber.withAlpha(89),
-                blurRadius: 32,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
-          child: Center(
-            child: Text(
-              logo.monogram,
-              style: TextStyle(
-                fontSize: emblemSize * 0.54,
-                fontWeight: FontWeight.w900,
-                color: const Color(0xFF0A0A0A),
+              borderRadius: BorderRadius.circular(emblemSize * 0.28),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.amber.withAlpha(89),
+                  blurRadius: 32,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                logo.monogram,
+                style: TextStyle(
+                  fontSize: emblemSize * 0.54,
+                  fontWeight: FontWeight.w900,
+                  color: const Color(0xFF0A0A0A),
+                ),
               ),
             ),
           ),
-        ),
         ),
         SizedBox(height: emblemSize * 0.24),
         _name(context),
@@ -730,36 +741,40 @@ class ChurchSplashView extends StatelessWidget {
             padding: EdgeInsets.all(emblemSize * 0.045),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-            gradient: const LinearGradient(
-              colors: [Color(0xFFB45309), Color(0xFFFBBF24), Color(0xFFF59E0B)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.amber.withAlpha(76),
-                blurRadius: 30,
-                offset: const Offset(0, 10),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFB45309),
+                  Color(0xFFFBBF24),
+                  Color(0xFFF59E0B),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0xFF0A0A0A),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.amber.withAlpha(76),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-            child: Center(
-              child: Text(
-                logo.monogram,
-                style: TextStyle(
-                  fontSize: emblemSize * 0.46,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFFFBBF24),
+            child: Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color(0xFF0A0A0A),
+              ),
+              child: Center(
+                child: Text(
+                  logo.monogram,
+                  style: TextStyle(
+                    fontSize: emblemSize * 0.46,
+                    fontWeight: FontWeight.w900,
+                    color: const Color(0xFFFBBF24),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         ),
         SizedBox(height: emblemSize * 0.24),
         _name(context),

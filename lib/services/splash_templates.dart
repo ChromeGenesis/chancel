@@ -56,6 +56,12 @@ const List<SplashTemplate> kSplashTemplates = [
     description: 'Marquee rules framing a glowing gold headline',
     icon: Icons.workspace_premium_outlined,
   ),
+  SplashTemplate(
+    id: 'giving',
+    label: 'Giving',
+    description: 'QR code for your church giving page',
+    icon: Icons.qr_code_2_rounded,
+  ),
 ];
 
 const List<SplashTemplate> kLogoTemplates = kSplashTemplates;

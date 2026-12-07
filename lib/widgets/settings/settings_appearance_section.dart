@@ -23,13 +23,13 @@ class SettingsAppearanceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsGroup(
-          title: 'Theme mode',
-          description: 'Choose how Chancel follows your system appearance.',
-          child: ArrowNavigableRow(
+    final themeMode = SettingsGroup(
+      title: 'Theme mode',
+      description: 'Choose how Chancel follows your system appearance.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ArrowNavigableRow(
             onActivate: () {
               const order = [ThemeMode.dark, ThemeMode.light, ThemeMode.system];
               final idx = order.indexOf(selectedThemeMode);
@@ -63,75 +63,94 @@ class SettingsAppearanceSection extends StatelessWidget {
               onValueChanged: onThemeModeChanged,
             ),
           ),
-        ),
-        const SizedBox(height: 20),
-        SettingsGroup(
-          title: 'Accent colour',
-          description: 'Used for selection, buttons and focus highlights.',
-          child: ArrowNavigableRow(
-            onActivate: () {
-              final presets = AccentPreset.all;
-              final idx = presets.indexOf(selectedAccent);
-              onAccentChanged(presets[(idx + 1) % presets.length]);
-            },
-            builder: (context, focused) => Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: AccentPreset.all.map((preset) {
-                final selected = preset.id == selectedAccent.id;
-                return GestureDetector(
-                  onTap: () => onAccentChanged(preset),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 140),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? colors.primary.withAlpha(context.isDark ? 36 : 22)
-                          : colors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: selected ? colors.primary : colors.borderSubtle,
-                        width: selected ? 1.5 : 1,
+          const SettingsHint(
+            'System follows the desktop setting. Changing the mode previews '
+            'immediately.',
+          ),
+        ],
+      ),
+    );
+
+    final accent = SettingsGroup(
+      title: 'Accent colour',
+      description: 'Used for selection, buttons and focus highlights.',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final itemWidth = (constraints.maxWidth - 10) / 2;
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: AccentPreset.all.map((preset) {
+              final selected = preset.id == selectedAccent.id;
+              return SizedBox(
+                width: itemWidth.clamp(120.0, 240.0),
+                height: 42,
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: () => onAccentChanged(preset),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? colors.primary.withAlpha(context.isDark ? 30 : 18)
+                            : colors.surfaceVariant,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(
+                          color: selected
+                              ? colors.primary
+                              : colors.borderSubtle,
+                          width: selected ? 1.5 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: context.isDark
+                                  ? preset.darkPrimary
+                                  : preset.lightPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 9),
+                          Expanded(
+                            child: Text(
+                              preset.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: OutfitStyle.get(
+                                fontSize: 13.5,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                                color: selected
+                                    ? colors.textPrimary
+                                    : colors.textSecondary,
+                              ),
+                            ),
+                          ),
+                          if (selected)
+                            Icon(
+                              Icons.check_rounded,
+                              size: 15,
+                              color: colors.primary,
+                            ),
+                        ],
                       ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: context.isDark
-                                ? preset.darkPrimary
-                                : preset.lightPrimary,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          preset.label,
-                          style: OutfitStyle.get(
-                            fontSize: 12.5,
-                            fontWeight: selected
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: selected
-                                ? colors.textPrimary
-                                : colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
-                );
-              }).toList(),
-            ),
-          ),
-        ),
-      ],
+                ),
+              );
+            }).toList(),
+          );
+        },
+      ),
     );
+
+    return SettingsColumns(left: themeMode, right: accent);
   }
 }

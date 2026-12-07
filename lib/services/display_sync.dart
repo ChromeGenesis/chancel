@@ -7,6 +7,7 @@ import 'bible_engine_interlinear.dart';
 import 'logger.dart';
 import 'media_engine.dart';
 import 'display_service.dart';
+import 'settings_service.dart';
 import 'song_engine.dart';
 import 'splash_motion_preferences.dart';
 import 'splash_templates.dart';
@@ -185,6 +186,14 @@ class DisplaySyncService extends ChangeNotifier {
       final saved = prefs.getString(_storageKey);
       if (saved != null) {
         _state = DisplayState.fromJson(json.decode(saved));
+        // Settings owns the giving link. Stamp it onto the restored state so
+        // a projector opened after startup gets the current value even when
+        // the persisted display payload predates it.
+        if (SettingsService.instance.isLoaded) {
+          _state = _state.copyWith(
+            givingUrl: SettingsService.instance.givingUrl,
+          );
+        }
         // A projector opened after startup must see the restored state; without
         // bumping the generation its first poll can cache 0 and early-return
         // forever.
@@ -895,6 +904,14 @@ class DisplaySyncService extends ChangeNotifier {
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _commit(_target.copyWith(theme: newTheme));
+  }
+
+  /// Pushes a changed giving link to the projector immediately; the giving
+  /// splash reads it from the display state, not from its own prefs.
+  void setGivingUrl(String url) {
+    final trimmed = url.trim();
+    if (_target.givingUrl == trimmed) return;
+    _commit(_target.copyWith(givingUrl: trimmed));
   }
 
   /// Zooms the projected image by [delta] (Ctrl+/Ctrl− on the operator

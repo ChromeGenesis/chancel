@@ -56,7 +56,7 @@ class GlassButton extends StatelessWidget {
             if (icon != null) ...[
               IconTheme(
                 data: IconThemeData(
-                  color: colors.textMuted.withAlpha(140),
+                  color: colors.textSecondary.withAlpha(170),
                   size: fontSize + 2,
                 ),
                 child: icon!,
@@ -66,7 +66,7 @@ class GlassButton extends StatelessWidget {
             Text(
               label,
               style: OutfitStyle.get(
-                color: colors.textMuted.withAlpha(140),
+                color: colors.textSecondary.withAlpha(170),
                 fontSize: fontSize,
                 fontWeight: FontWeight.bold,
               ),
@@ -103,12 +103,8 @@ class GlassButton extends StatelessWidget {
           border = colors.emeraldLive;
           text = Colors.white;
         } else {
-          bg =
-              color ??
-              colors.surfaceGlass.withAlpha(isHovered ? 50 : 20);
-          border = isHovered
-              ? colors.borderGlass
-              : colors.borderSubtle;
+          bg = color ?? colors.surfaceGlass.withAlpha(isHovered ? 50 : 20);
+          border = isHovered ? colors.borderGlass : colors.borderSubtle;
           text = textColor ?? colors.textPrimary;
         }
 
@@ -195,7 +191,10 @@ class GlassIconButton extends StatelessWidget {
     this.iconSize = 16.0,
     this.isActive = false,
     this.activeColor,
-  }) : assert(icon != null || iconWidget != null, 'Either icon or iconWidget must be provided');
+  }) : assert(
+         icon != null || iconWidget != null,
+         'Either icon or iconWidget must be provided',
+       );
 
   @override
   Widget build(BuildContext context) {
@@ -208,14 +207,11 @@ class GlassIconButton extends StatelessWidget {
       builder: (context, isHovered) {
         final bg = isActive
             ? (activeColor ?? colors.goldPrimary)
-            : (color ??
-                  colors.surfaceGlass.withAlpha(isHovered ? 50 : 20));
+            : (color ?? colors.surfaceGlass.withAlpha(isHovered ? 50 : 20));
 
         final border = isActive
             ? (activeColor ?? colors.goldPrimary)
-            : (isHovered
-                  ? colors.borderGlass
-                  : colors.borderSubtle);
+            : (isHovered ? colors.borderGlass : colors.borderSubtle);
 
         final iconCol = isActive
             ? const Color(0xFF0A0A0A)
@@ -237,8 +233,7 @@ class GlassIconButton extends StatelessWidget {
                 border: Border.all(color: border, width: 1.0),
               ),
               child: Center(
-                child: iconWidget ??
-                    Icon(icon, size: iconSize, color: iconCol),
+                child: iconWidget ?? Icon(icon, size: iconSize, color: iconCol),
               ),
             ),
           ),

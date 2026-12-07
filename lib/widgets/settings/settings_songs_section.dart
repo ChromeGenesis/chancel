@@ -9,11 +9,7 @@ import 'settings_content.dart';
 /// Library upkeep for the song workspace.
 ///
 /// Duplicate review lives here rather than in the Song Lyrics toolbar because
-/// it is a maintenance task on the library, not an action on any song: sitting
-/// between the search box and "Add Custom Song" it read as one more per-song
-/// control, and it pushed the browse filters along. It is also reachable from
-/// the Song Lyrics workspace itself (Ctrl+D), so moving it costs the operator
-/// nothing during a service.
+/// it is a maintenance task on the library, not an action on any song.
 class SettingsSongsSection extends StatelessWidget {
   /// Invoked after a merge so a caller with a live song view behind it can
   /// refresh. Null when there is nothing behind the dialog to refresh — the
@@ -22,48 +18,64 @@ class SettingsSongsSection extends StatelessWidget {
 
   const SettingsSongsSection({super.key, this.onLibraryChanged});
 
+  static String _count(int value) => value.toString().replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+    (match) => '${match[1]},',
+  );
+
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final songCount = SongEngine.instance.songs.length;
     final customCount = SongEngine.instance.customSongs.length;
 
-    return SettingsGroup(
-      title: 'Library upkeep',
-      description:
-          '$songCount songs in the catalogue · $customCount added by hand.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Duplicate review',
-            style: OutfitStyle.get(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: context.colors.textPrimary,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsGroup(
+          title: 'Library',
+          description:
+              'Everything available in the Song Lyrics workspace, including '
+              'songs added by enabled extensions.',
+          child: Row(
+            children: [
+              SettingsStat(
+                value: _count(songCount),
+                label: 'songs in catalogue',
+              ),
+              const SizedBox(width: 48),
+              SettingsStat(value: _count(customCount), label: 'added by hand'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 30),
+        SettingsGroup(
+          title: 'Duplicate review',
+          description:
+              'Hand-typed songs accumulate copies over time. A library that '
+              'lists one hymn three times is a coin flip at service time over '
+              'which card to fire. Reviewing groups them and keeps one.',
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              height: 38,
+              child: GlassButton(
+                label: 'Review duplicate songs',
+                fontSize: 13,
+                icon: Icon(
+                  Icons.filter_none,
+                  size: 15,
+                  color: colors.textPrimary,
+                ),
+                onPressed: () => SongDuplicatesModal.show(
+                  context,
+                  onMerged: onLibraryChanged,
+                ),
+              ),
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            'Hand-typed songs accumulate copies over time. A library that lists '
-            'one hymn three times is a coin flip at service time over which '
-            'card to fire. Reviewing groups them and keeps one.',
-            style: OutfitStyle.get(
-              fontSize: 12,
-              color: context.colors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 38,
-            child: GlassButton(
-              label: 'Review duplicate songs',
-              icon: const Icon(Icons.filter_none, size: 15),
-              onPressed: () =>
-                  SongDuplicatesModal.show(context, onMerged: onLibraryChanged),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

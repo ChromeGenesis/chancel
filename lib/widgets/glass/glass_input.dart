@@ -10,6 +10,7 @@ InputDecoration glassInputDecoration({
   TextStyle? hintStyle,
   Widget? prefixIcon,
   Widget? suffixIcon,
+  BoxConstraints? suffixIconConstraints,
   EdgeInsetsGeometry? contentPadding,
 }) {
   final colors = context.colors;
@@ -19,11 +20,12 @@ InputDecoration glassInputDecoration({
     hintStyle:
         hintStyle ??
         OutfitStyle.get(
-          color: colors.textSecondary.withAlpha(180),
-          fontSize: 12,
+          color: colors.textSecondary.withAlpha(205),
+          fontSize: 13,
         ),
     prefixIcon: prefixIcon,
     suffixIcon: suffixIcon,
+    suffixIconConstraints: suffixIconConstraints,
     filled: true,
     fillColor: colors.inputBackground,
     contentPadding:
@@ -91,10 +93,7 @@ class GlassInput extends StatelessWidget {
           maxLines: maxLines,
           keyboardType: keyboardType,
           onChanged: onChanged,
-          style: OutfitStyle.get(
-            fontSize: 12.5,
-            color: colors.textPrimary,
-          ),
+          style: OutfitStyle.get(fontSize: 12.5, color: colors.textPrimary),
           decoration: glassInputDecoration(
             context: context,
             hintText: placeholder,

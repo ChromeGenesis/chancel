@@ -253,7 +253,7 @@ class _OperatorHeaderState extends State<OperatorHeader> {
               // Settings Dialog
               GlassIconButton(
                 icon: Icons.settings,
-                tooltip: 'Sanctuary Settings & AI Config',
+                tooltip: 'Chancel Settings',
                 onPressed: widget.onOpenSettings,
               ),
             ],

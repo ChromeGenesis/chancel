@@ -45,6 +45,7 @@ dependencies:
   # video/photo slide fails at playback with no usable error.
   media_kit_libs_macos_video: ^1.1.4
   url_launcher: ^6.3.3
+  qr_flutter: ^4.1.0
 
 dependency_overrides:
   # Vendored copy of media_kit 1.2.6 (from pub cache) with the upstream

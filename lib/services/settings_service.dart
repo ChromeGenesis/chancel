@@ -24,10 +24,16 @@ class SettingsService extends ChangeNotifier {
   static const String _keyMicDeviceId = 'chancel_mic_device_id';
   static const String _keyMicDeviceLabel = 'chancel_mic_device_label';
   static const String _keyMicGain = 'chancel_mic_gain';
-  static const String _keySupportUrl = 'chancel_support_url';
-  static const String _keyGivingAccountNumber = 'chancel_giving_account_number';
-  static const String _keyGivingAccountName = 'chancel_giving_account_name';
-  static const String _keyGivingBankName = 'chancel_giving_bank_name';
+  static const String _keyGivingUrl = 'chancel_giving_url';
+
+  // Retired keys. They are read once for migration, then deleted: the old
+  // giving form collected bank account details that the app no longer needs.
+  static const String _keyLegacySupportUrl = 'chancel_support_url';
+  static const String _keyLegacyGivingAccountNumber =
+      'chancel_giving_account_number';
+  static const String _keyLegacyGivingAccountName =
+      'chancel_giving_account_name';
+  static const String _keyLegacyGivingBankName = 'chancel_giving_bank_name';
 
   /// Recommended default — balances sensitivity vs. false-positive rate.
   static const double defaultHypothesisThreshold = 0.85;
@@ -56,10 +62,7 @@ class SettingsService extends ChangeNotifier {
   String _micDeviceId = '';
   String _micDeviceLabel = '';
   double _micGain = defaultMicGain;
-  String _supportUrl = '';
-  String _givingAccountNumber = '';
-  String _givingAccountName = '';
-  String _givingBankName = '';
+  String _givingUrl = '';
 
   SettingsService._();
 
@@ -87,11 +90,9 @@ class SettingsService extends ChangeNotifier {
   /// Software input gain, clamped to [minMicGain]–[maxMicGain].
   double get micGain => _micGain;
 
-  /// Optional donation/support link shown in Settings → Extensions.
-  String get supportUrl => _supportUrl;
-  String get givingAccountNumber => _givingAccountNumber;
-  String get givingAccountName => _givingAccountName;
-  String get givingBankName => _givingBankName;
+  /// The church's own giving page. The giving slide renders it as a QR
+  /// code; Chancel never handles a payment or stores bank details.
+  String get givingUrl => _givingUrl;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -125,10 +126,18 @@ class SettingsService extends ChangeNotifier {
       _micGain = normalizeMicGain(
         prefs.getDouble(_keyMicGain) ?? defaultMicGain,
       );
-      _supportUrl = prefs.getString(_keySupportUrl) ?? '';
-      _givingAccountNumber = prefs.getString(_keyGivingAccountNumber) ?? '';
-      _givingAccountName = prefs.getString(_keyGivingAccountName) ?? '';
-      _givingBankName = prefs.getString(_keyGivingBankName) ?? '';
+      _givingUrl =
+          prefs.getString(_keyGivingUrl) ??
+          prefs.getString(_keyLegacySupportUrl) ??
+          '';
+      // Purge the retired bank fields from disk. They were stored in plain
+      // preferences and are no longer used anywhere in the app.
+      await Future.wait([
+        prefs.remove(_keyLegacySupportUrl),
+        prefs.remove(_keyLegacyGivingAccountNumber),
+        prefs.remove(_keyLegacyGivingAccountName),
+        prefs.remove(_keyLegacyGivingBankName),
+      ]);
 
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
@@ -192,28 +201,14 @@ class SettingsService extends ChangeNotifier {
     unawaited(_saveDouble(_keyMicGain, clamped));
   }
 
-  /// Sets the optional support link. Empty hides the Support button.
-  set supportUrl(String value) {
+  /// Sets the church's giving page. Empty means the giving slide has no QR
+  /// code and falls back to a simple thank-you.
+  set givingUrl(String value) {
     final trimmed = value.trim();
-    if (_supportUrl == trimmed) return;
-    _supportUrl = trimmed;
+    if (_givingUrl == trimmed) return;
+    _givingUrl = trimmed;
     notifyListeners();
-    unawaited(_saveString(_keySupportUrl, trimmed));
-  }
-
-  set givingAccountNumber(String value) {
-    _givingAccountNumber = value.trim();
-    unawaited(_saveString(_keyGivingAccountNumber, _givingAccountNumber));
-  }
-
-  set givingAccountName(String value) {
-    _givingAccountName = value.trim();
-    unawaited(_saveString(_keyGivingAccountName, _givingAccountName));
-  }
-
-  set givingBankName(String value) {
-    _givingBankName = value.trim();
-    unawaited(_saveString(_keyGivingBankName, _givingBankName));
+    unawaited(_saveString(_keyGivingUrl, trimmed));
   }
 
   /// Updates Transcript Correction enabled status and persists immediately.

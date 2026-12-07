@@ -7,10 +7,12 @@ import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 import 'settings_content.dart';
 
+enum _PackageAction { raise, lower, uninstall }
+
 /// Install and manage user-supplied extension packages and registries.
 ///
 /// Installing a package only stores a pointer to its content. The download
-/// that follows is surfaced on the installed card (progress, "Ready to use",
+/// that follows is surfaced on the installed row (progress, "Ready to use",
 /// or a Retry action) so an operator never sits on a dead-looking install.
 class SettingsExtensionsSection extends StatefulWidget {
   const SettingsExtensionsSection({super.key});
@@ -55,7 +57,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
         context,
         type: SnackType.success,
         title: 'Extension added',
-        message: 'Downloading its content — watch the status on its card.',
+        message: 'Downloading its content — watch the status on its row.',
       );
     } else {
       GlassSnackbar.show(
@@ -188,7 +190,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
             const SizedBox(width: 8),
             Text(
               'Preparing content…',
-              style: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+              style: OutfitStyle.get(fontSize: 13, color: colors.textSecondary),
             ),
           ],
         );
@@ -204,7 +206,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               total == null
                   ? 'Downloading content · ${_size(status.received)}'
                   : 'Downloading content · ${_size(status.received)} / ${_size(total)}',
-              style: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+              style: OutfitStyle.get(fontSize: 13, color: colors.textSecondary),
             ),
             const SizedBox(height: 5),
             LinearProgressIndicator(
@@ -229,7 +231,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
             const SizedBox(width: 8),
             Text(
               'Indexing content…',
-              style: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+              style: OutfitStyle.get(fontSize: 13, color: colors.textSecondary),
             ),
           ],
         );
@@ -243,7 +245,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 status.detail != null && status.detail!.isNotEmpty
                     ? 'Ready to use · ${status.detail}'
                     : 'Ready to use',
-                style: OutfitStyle.get(fontSize: 11, color: colors.live),
+                style: OutfitStyle.get(fontSize: 13, color: colors.live),
               ),
             ),
           ],
@@ -256,7 +258,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
             Expanded(
               child: Text(
                 'Download failed. Content is not available yet.',
-                style: OutfitStyle.get(fontSize: 11, color: colors.roseDanger),
+                style: OutfitStyle.get(fontSize: 13, color: colors.roseDanger),
               ),
             ),
             TextButton(
@@ -279,78 +281,181 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
 
   Widget _installedRow(BuildContext context, InstalledExtension extension) {
     final colors = context.colors;
+    final capabilities = extension.manifest.capabilities
+        .map(_label)
+        .join(' · ');
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 13),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(
-                  extension.manifest.name,
-                  style: OutfitStyle.get(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textPrimary,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      extension.manifest.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: OutfitStyle.get(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'v${extension.manifest.version}'
+                      '${capabilities.isEmpty ? '' : ' · $capabilities'}',
+                      style: OutfitStyle.get(
+                        fontSize: 13,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.arrow_upward, size: 16),
-                tooltip: 'Higher priority',
-                onPressed: () => _service.movePriority(extension.id, -1),
-              ),
-              IconButton(
-                icon: const Icon(Icons.arrow_downward, size: 16),
-                tooltip: 'Lower priority',
-                onPressed: () => _service.movePriority(extension.id, 1),
-              ),
+              const SizedBox(width: 10),
               Switch(
                 value: extension.enabled,
+                activeThumbColor: colors.goldPrimary,
                 onChanged: (value) => _service.setEnabled(extension.id, value),
               ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline, size: 16),
-                tooltip: 'Uninstall',
-                onPressed: () => _service.uninstall(extension.id),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final capability in extension.manifest.capabilities)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withAlpha(26),
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    _label(capability),
-                    style: OutfitStyle.get(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: colors.primary,
-                    ),
-                  ),
-                ),
-              Text(
-                extension.manifest.version,
-                style: OutfitStyle.get(
-                  fontSize: 11.5,
+              PopupMenuButton<_PackageAction>(
+                tooltip: 'Package actions',
+                icon: Icon(
+                  Icons.more_horiz,
+                  size: 18,
                   color: colors.textSecondary,
                 ),
+                onSelected: (action) {
+                  switch (action) {
+                    case _PackageAction.raise:
+                      _service.movePriority(extension.id, -1);
+                    case _PackageAction.lower:
+                      _service.movePriority(extension.id, 1);
+                    case _PackageAction.uninstall:
+                      _service.uninstall(extension.id);
+                  }
+                },
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: _PackageAction.raise,
+                    child: Text('Move up'),
+                  ),
+                  PopupMenuItem(
+                    value: _PackageAction.lower,
+                    child: Text('Move down'),
+                  ),
+                  PopupMenuItem(
+                    value: _PackageAction.uninstall,
+                    child: Text('Uninstall'),
+                  ),
+                ],
               ),
             ],
           ),
           const SizedBox(height: 8),
           _status(context, extension),
+        ],
+      ),
+    );
+  }
+
+  Widget _registryBlock(BuildContext context, String url) {
+    final colors = context.colors;
+    final entries = _service.registryEntries(url);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.public, size: 14, color: colors.textSecondary),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  url,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: OutfitStyle.get(
+                    fontSize: 13,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh, size: 16),
+                tooltip: 'Refresh',
+                visualDensity: VisualDensity.compact,
+                onPressed: () async {
+                  final error = await _service.refreshRegistry(url);
+                  if (!context.mounted || error == null) return;
+                  GlassSnackbar.show(
+                    context,
+                    type: SnackType.error,
+                    title: 'Registry refresh failed',
+                    message: error,
+                  );
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.close, size: 16),
+                tooltip: 'Remove',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _service.removeRegistry(url),
+              ),
+            ],
+          ),
+          if (entries.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 21, top: 2),
+              child: Text(
+                'No packages listed.',
+                style: OutfitStyle.get(fontSize: 13, color: colors.textMuted),
+              ),
+            )
+          else
+            for (final entry in entries)
+              Container(
+                margin: const EdgeInsets.only(left: 21, top: 5),
+                padding: const EdgeInsets.only(left: 9),
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: colors.divider, width: 1),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        entry.manifest.name,
+                        style: OutfitStyle.get(
+                          fontSize: 13,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _installing
+                          ? null
+                          : () => _installRegistryEntry(entry.url),
+                      child: Text(
+                        'Install',
+                        style: OutfitStyle.get(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
         ],
       ),
     );
@@ -372,13 +477,15 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 SettingsGroup(
                   title: 'Install a package',
                   description:
-                      'Add a package by link or file. Content downloads once, then stays offline.',
+                      'Add a package by link or file. Content downloads once, '
+                      'then stays offline.',
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SettingsField(
                         label: 'Package URL',
                         description: 'A direct link to extension.json.',
+                        maxWidth: double.infinity,
                         child: TextField(
                           controller: _linkController,
                           style: OutfitStyle.get(
@@ -399,15 +506,17 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                               label: _installing
                                   ? 'Installing…'
                                   : 'Install from link',
+                              fontSize: 13,
                               isPrimary: true,
                               onPressed: _installing ? null : _installFromLink,
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           SizedBox(
                             height: 38,
                             child: GlassButton(
                               label: 'Choose file',
+                              fontSize: 13,
                               onPressed: _installing ? null : _installFromFile,
                             ),
                           ),
@@ -416,16 +525,18 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 30),
                 SettingsGroup(
                   title: 'Registries',
                   description:
-                      'A registry lists packages you can install. Only add sources you trust.',
+                      'A registry lists packages you can install. Only add '
+                      'sources you trust.',
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       SettingsField(
                         label: 'Registry URL',
+                        maxWidth: double.infinity,
                         child: TextField(
                           controller: _registryController,
                           style: OutfitStyle.get(
@@ -438,87 +549,27 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                           ),
                         ),
                       ),
-                      SizedBox(
-                        height: 38,
-                        child: GlassButton(
-                          label: _addingRegistry ? 'Adding…' : 'Add registry',
-                          onPressed: _addingRegistry ? null : _addRegistry,
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          height: 38,
+                          child: GlassButton(
+                            label: _addingRegistry ? 'Adding…' : 'Add registry',
+                            onPressed: _addingRegistry ? null : _addRegistry,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      for (final url in _service.registries) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                url,
-                                overflow: TextOverflow.ellipsis,
-                                style: OutfitStyle.get(
-                                  fontSize: 12,
-                                  color: colors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${_service.registryEntries(url).length}',
-                              style: OutfitStyle.get(
-                                fontSize: 12,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.refresh, size: 16),
-                              tooltip: 'Refresh',
-                              onPressed: () async {
-                                final error = await _service.refreshRegistry(
-                                  url,
-                                );
-                                if (!context.mounted || error == null) return;
-                                GlassSnackbar.show(
-                                  context,
-                                  type: SnackType.error,
-                                  title: 'Registry refresh failed',
-                                  message: error,
-                                );
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.close, size: 16),
-                              tooltip: 'Remove',
-                              onPressed: () => _service.removeRegistry(url),
-                            ),
-                          ],
-                        ),
-                        for (final entry in _service.registryEntries(url))
-                          Padding(
-                            padding: const EdgeInsets.only(left: 10, top: 4),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    entry.manifest.name,
-                                    style: OutfitStyle.get(
-                                      fontSize: 12.5,
-                                      color: colors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: _installing
-                                      ? null
-                                      : () => _installRegistryEntry(entry.url),
-                                  child: Text(
-                                    'Install',
-                                    style: OutfitStyle.get(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: colors.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                      if (_service.registries.isEmpty)
+                        const SettingsHint(
+                          'No registries yet. Add a registry URL above to browse '
+                          'packages.',
+                        )
+                      else ...[
+                        const SizedBox(height: 6),
+                        for (final url in _service.registries) ...[
+                          Divider(height: 1, color: colors.divider),
+                          _registryBlock(context, url),
+                        ],
                       ],
                     ],
                   ),
@@ -529,94 +580,59 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
             final packages = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      size: 18,
-                      color: colors.primary,
+                SettingsGroup(
+                  title: 'Installed packages',
+                  description: installed.isEmpty
+                      ? 'Nothing installed yet.'
+                      : '${installed.length} package'
+                            '${installed.length == 1 ? '' : 's'} · '
+                            'priority runs top to bottom.',
+                  trailing: TextButton(
+                    onPressed: _syncingAll ? null : _syncAll,
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 28),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Installed packages',
-                      style: OutfitStyle.get(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${installed.length}',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: _syncingAll ? null : _syncAll,
-                      child: Text(
-                        _syncingAll ? 'Syncing…' : 'Sync all',
-                        style: OutfitStyle.get(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: colors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Container(
-                  width: 40,
-                  height: 2,
-                  color: colors.primary.withAlpha(140),
-                ),
-                const SizedBox(height: 10),
-                if (installed.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
                     child: Text(
-                      'No packages yet. Add one from a link or registry.',
+                      _syncingAll ? 'Syncing…' : 'Sync all',
                       style: OutfitStyle.get(
-                        fontSize: 12.5,
-                        color: colors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: colors.primary,
                       ),
                     ),
                   ),
-                for (final extension in installed) ...[
-                  _installedRow(context, extension),
-                  Divider(height: 1, color: colors.divider),
-                ],
-                const SizedBox(height: 24),
-                SettingsGroup(
-                  title: 'Content tooling',
-                  description:
-                      'Agents add songs with scripts/extension_songs.py. Repo is the default; --local and --both are available.',
-                  child: const SizedBox.shrink(),
+                  child: installed.isEmpty
+                      ? Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            'Install a package from a link, file or registry '
+                            'to add songs, scripture or lyrics.',
+                            style: OutfitStyle.get(
+                              fontSize: 13,
+                              height: 1.35,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        )
+                      : SettingsRows(
+                          children: [
+                            for (final extension in installed)
+                              _installedRow(context, extension),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 18),
+                const SettingsHint(
+                  'Agents add songs with scripts/extension_songs.py. The repo '
+                  'is the default; --local and --both write to this install.',
+                  icon: Icons.terminal,
                 ),
               ],
             );
 
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth < 700) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [sources, const SizedBox(height: 26), packages],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: sources),
-                    const SizedBox(width: 32),
-                    Expanded(child: packages),
-                  ],
-                );
-              },
-            );
+            return SettingsColumns(left: sources, right: packages);
           },
         );
       },

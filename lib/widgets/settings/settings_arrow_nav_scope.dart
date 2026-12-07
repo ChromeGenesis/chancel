@@ -192,9 +192,7 @@ class _SettingsArrowNavScopeState extends State<SettingsArrowNavScope> {
     if (!identical(_focusedRow, row)) return;
     // Step the highlight to the neighbor that took this row's place so
     // removing a row never leaves a dangling focus or a dead highlight.
-    _focusedRow = _rows.isEmpty
-        ? null
-        : _rows[idx.clamp(0, _rows.length - 1)];
+    _focusedRow = _rows.isEmpty ? null : _rows[idx.clamp(0, _rows.length - 1)];
     final next = _focusedRow;
     if (next == null) return;
     // Deferred on purpose: unregister runs from dispose(), i.e. while the

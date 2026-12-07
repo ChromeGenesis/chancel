@@ -9,7 +9,7 @@ enum SettingsSectionId {
   projector,
   songs,
   extensions,
-  support,
+  giving,
 }
 
 /// The specific input the settings dialog should open on — the "you need a key
@@ -96,7 +96,7 @@ const List<SettingsSectionInfo> kSettingsSections = [
   SettingsSectionInfo(
     id: SettingsSectionId.speech,
     title: 'Microphone & Speech',
-    subtitle: 'Deepgram key, confidence threshold',
+    subtitle: 'Deepgram key, microphone, threshold',
     icon: Icons.mic_none_rounded,
     keywords: [
       'deepgram',
@@ -146,7 +146,7 @@ const List<SettingsSectionInfo> kSettingsSections = [
   SettingsSectionInfo(
     id: SettingsSectionId.projector,
     title: 'Projector & Screens',
-    subtitle: 'Idle return to splash, lines per slide',
+    subtitle: 'Lines per slide, idle return',
     icon: Icons.tv_outlined,
     keywords: [
       'projector',
@@ -171,7 +171,7 @@ const List<SettingsSectionInfo> kSettingsSections = [
   ),
   SettingsSectionInfo(
     id: SettingsSectionId.correction,
-    title: 'AI Citation Correction',
+    title: 'AI Correction',
     subtitle: 'Provider, model, endpoint, key',
     icon: Icons.auto_fix_high_outlined,
     keywords: [
@@ -198,7 +198,7 @@ const List<SettingsSectionInfo> kSettingsSections = [
   SettingsSectionInfo(
     id: SettingsSectionId.songs,
     title: 'Songs & Lyrics',
-    subtitle: 'Duplicate review, song library upkeep',
+    subtitle: 'Library totals, duplicate review',
     icon: Icons.library_music_outlined,
     keywords: [
       'song',
@@ -218,7 +218,7 @@ const List<SettingsSectionInfo> kSettingsSections = [
   SettingsSectionInfo(
     id: SettingsSectionId.extensions,
     title: 'Extensions',
-    subtitle: 'Install packages and registries',
+    subtitle: 'Install packages, registries, priorities',
     icon: Icons.extension_outlined,
     keywords: [
       'extension',
@@ -232,19 +232,25 @@ const List<SettingsSectionInfo> kSettingsSections = [
     ],
   ),
   SettingsSectionInfo(
-    id: SettingsSectionId.support,
-    title: 'Support & Giving',
-    subtitle: 'Donation link, giving display details',
-    icon: Icons.volunteer_activism_outlined,
+    id: SettingsSectionId.giving,
+    title: 'Giving',
+    subtitle: 'Giving link, QR code',
+    icon: Icons.qr_code_2_rounded,
     keywords: [
       'support',
+      'give',
+      'giving',
+      'giving link',
       'donate',
       'donation',
-      'giving',
-      'give',
-      'account',
-      'bank',
-      'partner',
+      'tithe',
+      'offering',
+      'qr',
+      'qr code',
+      'flutterwave',
+      'paystack',
+      'stripe',
+      'tithe.ly',
       'contribution',
     ],
   ),

@@ -157,7 +157,9 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
       width: 720,
       icon: Icon(Icons.flare_rounded, color: colors.goldPrimary, size: 20),
       title: widget.title,
-      subtitle: 'Customize title, subtitle, monogram & visual layout',
+      subtitle: _template == 'giving'
+          ? 'Shows the giving link from Chancel Settings → Giving'
+          : 'Customize title, subtitle, monogram & visual layout',
       actions: [
         GlassButton(
           label: 'Cancel',
@@ -215,64 +217,99 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
 
               // Fields Column
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextField(
-                      controller: _nameController,
-                      style: OutfitStyle.get(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: colors.textPrimary,
-                      ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'Title / Church Name (e.g. The Word)',
-                        prefixIcon: Icon(
-                          Icons.badge_outlined,
-                          size: 16,
-                          color: colors.goldPrimary,
+                child: _template == 'giving'
+                    ? Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: colors.goldPrimary.withAlpha(16),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: colors.goldPrimary.withAlpha(55),
+                          ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _taglineController,
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textPrimary,
-                      ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'Subtitle / Tagline (e.g. MCFAN OUTREACH)',
-                        prefixIcon: Icon(
-                          Icons.format_quote_rounded,
-                          size: 16,
-                          color: colors.goldPrimary,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.qr_code_2_rounded,
+                              size: 20,
+                              color: colors.goldPrimary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'This layout shows the link from Chancel '
+                                'Settings → Giving as a QR code. Title, '
+                                'subtitle and monogram are not used here.',
+                                style: OutfitStyle.get(
+                                  fontSize: 12.5,
+                                  height: 1.45,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          TextField(
+                            controller: _nameController,
+                            style: OutfitStyle.get(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: colors.textPrimary,
+                            ),
+                            decoration: glassInputDecoration(
+                              context: context,
+                              hintText: 'Title / Church Name (e.g. The Word)',
+                              prefixIcon: Icon(
+                                Icons.badge_outlined,
+                                size: 16,
+                                color: colors.goldPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _taglineController,
+                            style: OutfitStyle.get(
+                              fontSize: 12,
+                              color: colors.textPrimary,
+                            ),
+                            decoration: glassInputDecoration(
+                              context: context,
+                              hintText:
+                                  'Subtitle / Tagline (e.g. MCFAN OUTREACH)',
+                              prefixIcon: Icon(
+                                Icons.format_quote_rounded,
+                                size: 16,
+                                color: colors.goldPrimary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _monogramController,
+                            maxLength: 1,
+                            style: OutfitStyle.get(
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              color: colors.textPrimary,
+                            ),
+                            decoration: glassInputDecoration(
+                              context: context,
+                              hintText: 'Monogram Emblem letter (e.g. M)',
+                              prefixIcon: Icon(
+                                Icons.text_fields_rounded,
+                                size: 16,
+                                color: colors.goldPrimary,
+                              ),
+                            ).copyWith(counterText: ''),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: _monogramController,
-                      maxLength: 1,
-                      style: OutfitStyle.get(
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        color: colors.textPrimary,
-                      ),
-                      decoration: glassInputDecoration(
-                        context: context,
-                        hintText: 'Monogram Emblem letter (e.g. M)',
-                        prefixIcon: Icon(
-                          Icons.text_fields_rounded,
-                          size: 16,
-                          color: colors.goldPrimary,
-                        ),
-                      ).copyWith(counterText: ''),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),

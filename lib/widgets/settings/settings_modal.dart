@@ -12,15 +12,16 @@ import '../../services/idle_return_service.dart';
 import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
+import '../shared/giving_qr.dart';
 import 'settings_arrow_nav_scope.dart';
 import 'settings_search_index.dart';
 import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
 import 'settings_extensions_section.dart';
 import 'settings_general_section.dart';
+import 'settings_giving_section.dart';
 import 'settings_projector_section.dart';
 import 'settings_songs_section.dart';
-import 'settings_support_section.dart';
 import 'settings_speech_section.dart';
 
 class SettingsModal extends StatefulWidget {
@@ -28,7 +29,7 @@ class SettingsModal extends StatefulWidget {
 
   /// Opens the dialog on the pane holding this credential and puts the caret
   /// in the field itself, for the "you need a key for X" gates. Null (the
-  /// header cog, Ctrl+S) opens on Appearance with the search box focused.
+  /// header cog, Ctrl+S) opens on Appearance.
   final SettingsFocusTarget? initialFocus;
 
   /// Notified after the song library is merged from the Songs pane, so a
@@ -64,26 +65,21 @@ class SettingsModal extends StatefulWidget {
 }
 
 class _SettingsModalState extends State<SettingsModal> {
-  /// Pane search. Local filtering over [kSettingsSections] — the query never
-  /// leaves the dialog.
+  /// One search field, in the modal header. Panes never own their own search.
   final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocusNode = FocusNode();
   String _searchQuery = '';
 
-  /// Owned by the modal so keyboard/page scrolling and "reset on section
-  /// change" work on desktop — a hidden scrollbar gave no affordance.
+  /// The single scroll region for the content side. Keeping this at the modal
+  /// level is what makes mouse wheel, trackpad and keyboard paging behave the
+  /// same on every pane.
   final ScrollController _paneController = ScrollController();
 
-  /// Which pane the right-hand side is showing. A rail + one pane replaced a
-  /// two-column layout whose split (four panes left, one right) told the
-  /// operator nothing and made "is this setting somewhere else?" a scroll.
-  ///
-  /// Seeded from [SettingsModal.initialFocus] so a gate that opened the dialog
-  /// for one credential lands on the pane that owns it rather than on
-  /// Appearance with the key two panes away.
+  /// Which pane the right-hand side is showing.
   late SettingsSectionId _selectedSection;
 
-  /// Caret targets for the two API key inputs. Owned here (not by the panes,
-  /// which are stateless) so the dialog can drive focus without a GlobalKey.
+  /// Caret targets for the two API key inputs. Owned here so the dialog can
+  /// drive focus without a GlobalKey.
   final FocusNode _deepgramKeyFocusNode = FocusNode();
   final FocusNode _correctionKeyFocusNode = FocusNode();
 
@@ -91,6 +87,7 @@ class _SettingsModalState extends State<SettingsModal> {
   late final TextEditingController _correctionKeyController;
   late final TextEditingController _correctionBaseUrlController;
   late final TextEditingController _correctionModelController;
+  late final TextEditingController _givingUrlController;
   late bool _correctionEnabled;
   late bool _idleReturnEnabled;
   late int _idleMinutes;
@@ -124,10 +121,15 @@ class _SettingsModalState extends State<SettingsModal> {
   @override
   void initState() {
     super.initState();
+    // Ctrl+F must work even after focus has been dropped by clicking a
+    // non-focusable row. A route-level key handler does not depend on where
+    // focus happens to sit.
+    HardwareKeyboard.instance.addHandler(_handleShortcutKey);
     final settings = SettingsService.instance;
     _selectedSection =
         widget.initialFocus?.section ?? SettingsSectionId.appearance;
     _keyController = TextEditingController(text: settings.deepgramApiKey);
+    _givingUrlController = TextEditingController(text: settings.givingUrl);
     _defaultTranslation = settings.defaultTranslation;
     _searchTranslation = settings.searchTranslation;
     _originalThemeMode = AppThemeService.instance.themeMode;
@@ -232,14 +234,28 @@ class _SettingsModalState extends State<SettingsModal> {
     });
   }
 
+  bool _handleShortcutKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final keyboard = HardwareKeyboard.instance;
+    final isFind =
+        event.logicalKey == LogicalKeyboardKey.keyF &&
+        (keyboard.isControlPressed || keyboard.isMetaPressed);
+    if (!isFind) return false;
+    _searchFocusNode.requestFocus();
+    return true;
+  }
+
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleShortcutKey);
     _paneController.dispose();
     _searchController.dispose();
+    _searchFocusNode.dispose();
     _keyController.dispose();
     _correctionKeyController.dispose();
     _correctionBaseUrlController.dispose();
     _correctionModelController.dispose();
+    _givingUrlController.dispose();
     _deepgramKeyFocusNode.dispose();
     _correctionKeyFocusNode.dispose();
     ExtensionService.instance.removeListener(_reloadTranslations);
@@ -254,6 +270,22 @@ class _SettingsModalState extends State<SettingsModal> {
     final correctionKey = _correctionKeyController.text.trim();
     final correctionBaseUrl = _correctionBaseUrlController.text.trim();
     final correctionModel = _correctionModelController.text.trim();
+    final rawGivingUrl = _givingUrlController.text.trim();
+    if (rawGivingUrl.isNotEmpty && !GivingQr.canEncode(rawGivingUrl)) {
+      // Keep the modal open on the field that needs attention instead of
+      // saving a link the giving slide would silently ignore.
+      _openSection(SettingsSectionId.giving);
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'Check the giving link',
+        message:
+            'Use a full web address, for example '
+            'https://your-church.org/give.',
+      );
+      return;
+    }
+    final givingUrl = GivingQr.normalize(rawGivingUrl);
 
     final List<String> changes = [..._immediateChanges];
 
@@ -287,6 +319,9 @@ class _SettingsModalState extends State<SettingsModal> {
         settings.correctionModel != correctionModel) {
       changes.add('AI Model & Key');
     }
+    if (settings.givingUrl != givingUrl) {
+      changes.add('Giving Link');
+    }
 
     await settings.saveAll(
       deepgramKey: key,
@@ -303,13 +338,15 @@ class _SettingsModalState extends State<SettingsModal> {
     await themeService.setThemeMode(_selectedThemeMode);
     await themeService.setAccent(_selectedAccent);
 
+    settings.givingUrl = givingUrl;
+    DisplaySyncService.instance.setGivingUrl(givingUrl);
+
     widget.onSaved?.call(changes);
     if (mounted) Navigator.of(context).pop();
   }
 
   /// Builds one settings pane by id. The panes are stateless and read their
-  /// state from this modal, so a pane can be rendered in the two-column
-  /// layout and in the search results without any state duplication.
+  /// state from this modal.
   Widget _sectionFor(SettingsSectionId id) {
     switch (id) {
       case SettingsSectionId.appearance:
@@ -392,150 +429,265 @@ class _SettingsModalState extends State<SettingsModal> {
         return SettingsSongsSection(onLibraryChanged: widget.onLibraryChanged);
       case SettingsSectionId.extensions:
         return const SettingsExtensionsSection();
-      case SettingsSectionId.support:
-        return const SettingsSupportSection();
+      case SettingsSectionId.giving:
+        return SettingsGivingSection(urlController: _givingUrlController);
     }
   }
 
-  /// Search results: the matching panes, whole, in one column. The two-column
-  /// split is a scanning aid, not a way to hide an answer — a hit in the right
-  /// column must not look like a miss because the operator searched on the
-  /// left.
-  Widget _buildSearchResults(ChancelColors colors) {
-    final matches = matchSettingsSections(_searchQuery);
-    if (matches.isEmpty) {
-      return const Center(
-        child: MediaEmptyState(
-          icon: Icons.search_off_rounded,
-          title: 'No Settings Match',
-          subtitle: 'Try "theme", "mic", "translation", or "correction"',
-        ),
-      );
-    }
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    if (_paneController.hasClients) _paneController.jumpTo(0);
+  }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '${matches.length} of ${kSettingsSections.length} sections match '
-          '"${_searchQuery.trim()}"',
-          style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
-        ),
-        const SizedBox(height: 12),
-        for (final section in matches) ...[
-          Row(
-            children: [
-              Icon(section.icon, size: 17, color: colors.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  section.title,
-                  style: OutfitStyle.get(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textPrimary,
+  void _openSection(SettingsSectionId id) {
+    setState(() {
+      _selectedSection = id;
+      _searchQuery = '';
+      _searchController.clear();
+    });
+    if (_paneController.hasClients) _paneController.jumpTo(0);
+  }
+
+  void _openFirstMatch() {
+    final matches = matchSettingsSections(_searchQuery);
+    if (matches.isNotEmpty) _openSection(matches.first.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final screen = MediaQuery.sizeOf(context);
+    // A workspace, not a confirmation box: close to the old height, but the
+    // width is deliberately narrower so rows stop reading as stretched bands.
+    final width = (screen.width - 96).clamp(920.0, 1150.0);
+    final height = (screen.height - 64).clamp(600.0, 900.0);
+    final current = kSettingsSections.firstWhere(
+      (s) => s.id == _selectedSection,
+    );
+
+    return SettingsArrowNavScope(
+      onChanged: () => setState(() {}),
+      child: Center(
+        child: Material(
+          color: Colors.transparent,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            width: width,
+            height: height,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: colors.borderGlass),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(140),
+                  blurRadius: 40,
+                  offset: const Offset(0, 16),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _buildTopBar(colors),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(width: 252, child: _buildSectionRail(colors)),
+                      Container(width: 1, color: colors.divider),
+                      Expanded(child: _buildPane(colors, current)),
+                    ],
                   ),
+                ),
+                _buildFooter(colors),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Title and the one settings search, together at the top of the window.
+  Widget _buildTopBar(ChancelColors colors) {
+    return Container(
+      height: 84,
+      padding: const EdgeInsets.symmetric(horizontal: 26),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.divider)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: colors.primary.withAlpha(30),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.primary.withAlpha(70)),
+            ),
+            child: Icon(Icons.tune, color: colors.primary, size: 19),
+          ),
+          const SizedBox(width: 13),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Chancel Settings',
+                style: OutfitStyle.get(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: colors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                'Sound, scripture and screen',
+                style: OutfitStyle.get(
+                  fontSize: 13,
+                  color: colors.textSecondary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          _sectionFor(section.id),
-          const SizedBox(height: 24),
+          const SizedBox(width: 28),
+          // Search sits beside the title, where the eye already is, rather
+          // than pinned to the far corner. The keycap inside the field makes
+          // the Ctrl+F path visible before anyone hovers for a tooltip.
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: SizedBox(
+                  height: 42,
+                  child: Tooltip(
+                    message:
+                        'Search settings  ·  '
+                        '${Theme.of(context).platform == TargetPlatform.macOS ? '⌘' : 'Ctrl+'}F',
+                    waitDuration: const Duration(milliseconds: 450),
+                    child: GlassSearchField(
+                      controller: _searchController,
+                      focusNode: _searchFocusNode,
+                      hintText: 'Search settings or a section',
+                      fontSize: 13.5,
+                      onChanged: _onSearchChanged,
+                      onSubmitted: _openFirstMatch,
+                      suffixHint: _searchShortcutHint(colors),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          GlassIconButton(
+            icon: Icons.close,
+            tooltip: 'Close settings',
+            size: 38,
+            iconSize: 18,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         ],
-      ],
+      ),
     );
   }
 
-  /// Left rail: one row per pane. The pane is rendered beside it only for the
-  /// selected row, so there is exactly one scroll region in the dialog and the
-  /// section list can never scroll out of view.
-  Widget _buildSectionRail(ChancelColors colors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
-          child: SectionLabel('Preferences', fontSize: 11, letterSpacing: 1.2),
+  Widget _searchShortcutHint(ChancelColors colors) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: colors.surfaceVariant,
+          border: Border.all(color: colors.borderSubtle),
+          borderRadius: BorderRadius.circular(5),
         ),
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            children: [
-              for (final section in kSettingsSections)
-                _railRow(colors, section),
-            ],
+        child: Text(
+          '${Theme.of(context).platform == TargetPlatform.macOS ? '⌘' : 'Ctrl'} F',
+          style: OutfitStyle.get(
+            fontSize: 10.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.3,
+            color: colors.textSecondary,
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  /// Left rail: one row per pane, no labels competing with the pane title.
+  Widget _buildSectionRail(ChancelColors colors) {
+    return Container(
+      color: colors.surfaceVariant.withAlpha(context.isDark ? 50 : 80),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+      child: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          for (final section in kSettingsSections) _railRow(colors, section),
+        ],
+      ),
     );
   }
 
   Widget _railRow(ChancelColors colors, SettingsSectionInfo section) {
     final isSelected = section.id == _selectedSection;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 1),
+      padding: const EdgeInsets.only(bottom: 2),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: () {
-            setState(() => _selectedSection = section.id);
-            if (_paneController.hasClients) _paneController.jumpTo(0);
-          },
+          onTap: () => _openSection(section.id),
           borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 140),
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             decoration: BoxDecoration(
               color: isSelected
-                  ? colors.primary.withAlpha(context.isDark ? 32 : 20)
+                  ? colors.primary.withAlpha(context.isDark ? 30 : 18)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isSelected
-                    ? colors.primary.withAlpha(100)
+                    ? colors.primary.withAlpha(90)
                     : Colors.transparent,
               ),
             ),
             child: Row(
               children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  width: 3,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: isSelected ? colors.primary : Colors.transparent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 Icon(
                   section.icon,
-                  size: 18,
+                  size: 17,
                   color: isSelected ? colors.primary : colors.textSecondary,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 11),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        section.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: OutfitStyle.get(
-                          fontSize: 12.5,
-                          fontWeight: isSelected
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          color: isSelected
-                              ? colors.textPrimary
-                              : colors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        section.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: OutfitStyle.get(
-                          fontSize: 10,
-                          color: isSelected
-                              ? colors.textSecondary
-                              : colors.textMuted,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    section.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OutfitStyle.get(
+                      fontSize: 13.5,
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? colors.textPrimary
+                          : colors.textSecondary,
+                    ),
                   ),
                 ),
               ],
@@ -577,237 +729,209 @@ class _SettingsModalState extends State<SettingsModal> {
     Navigator.of(context).pop();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final screen = MediaQuery.sizeOf(context);
-    // A settings workspace, not a confirmation box: use the screen.
-    // Windows/Figma guidance: fill the window but hold a readable measure
-    // (~1100px) instead of stretching controls across the whole display.
-    final width = (screen.width - 128).clamp(900.0, 1150.0);
-    final height = (screen.height - 64).clamp(560.0, 900.0);
-    final current = kSettingsSections.firstWhere(
-      (s) => s.id == _selectedSection,
+  Widget _buildPane(ChancelColors colors, SettingsSectionInfo current) {
+    final searching = _searchQuery.trim().isNotEmpty;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(28, 22, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (searching)
+            _buildSearchHeader(colors)
+          else
+            _buildPaneHeader(colors, current),
+          const SizedBox(height: 18),
+          Expanded(
+            child: _scrollablePane(
+              searching
+                  ? _buildSearchResults(colors)
+                  : _sectionFor(_selectedSection),
+            ),
+          ),
+        ],
+      ),
     );
+  }
 
-    return SettingsArrowNavScope(
-      onChanged: () => setState(() {}),
-      child: Center(
-        child: Material(
-          color: Colors.transparent,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            width: width,
-            height: height,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: colors.borderGlass),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withAlpha(140),
-                  blurRadius: 40,
-                  offset: const Offset(0, 16),
+  Widget _buildPaneHeader(ChancelColors colors, SettingsSectionInfo current) {
+    return Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: colors.primary.withAlpha(context.isDark ? 28 : 16),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(current.icon, size: 18, color: colors.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                current.title,
+                style: OutfitStyle.get(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: colors.textPrimary,
                 ),
-              ],
-            ),
-            child: Column(
-              children: [
-                _buildTopBar(colors),
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(width: 220, child: _buildSectionRail(colors)),
-                      Container(width: 1, color: colors.divider),
-                      Expanded(child: _buildPane(colors, current)),
-                    ],
-                  ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                current.subtitle,
+                style: OutfitStyle.get(
+                  fontSize: 13.5,
+                  color: colors.textSecondary,
                 ),
-                _buildFooter(colors),
-              ],
-            ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSearchHeader(ChancelColors colors) {
+    final count = matchSettingsSections(_searchQuery).length;
+    return Row(
+      children: [
+        Icon(Icons.search, size: 20, color: colors.primary),
+        const SizedBox(width: 10),
+        Text(
+          'Search results',
+          style: OutfitStyle.get(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            color: colors.textPrimary,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            count == 1 ? '1 section' : '$count sections',
+            style: OutfitStyle.get(fontSize: 13, color: colors.textSecondary),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Search returns sections, not a dump of every pane. Clicking a result
+  /// opens that pane with the query cleared.
+  Widget _buildSearchResults(ChancelColors colors) {
+    final matches = matchSettingsSections(_searchQuery);
+    if (matches.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 48),
+        child: MediaEmptyState(
+          icon: Icons.search_off_rounded,
+          title: 'No Settings Match',
+          subtitle: 'Try "theme", "mic", "translation", or "correction"',
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          '${matches.length} of ${kSettingsSections.length} sections match '
+          '"${_searchQuery.trim()}"',
+          style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
+        ),
+        const SizedBox(height: 14),
+        for (final section in matches) _searchResultRow(colors, section),
+      ],
+    );
+  }
+
+  Widget _searchResultRow(ChancelColors colors, SettingsSectionInfo section) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openSection(section.id),
+        hoverColor: colors.primary.withAlpha(context.isDark ? 18 : 10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: colors.divider)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: colors.primary.withAlpha(context.isDark ? 26 : 16),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(section.icon, size: 17, color: colors.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      section.title,
+                      style: OutfitStyle.get(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      section.subtitle,
+                      style: OutfitStyle.get(
+                        fontSize: 13,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(
+                Icons.arrow_forward_rounded,
+                size: 16,
+                color: colors.textSecondary,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildTopBar(ChancelColors colors) {
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.divider)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: colors.primary.withAlpha(34),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: colors.primary.withAlpha(80)),
-            ),
-            child: Icon(Icons.tune, color: colors.primary, size: 22),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  'Sanctuary Settings',
-                  style: OutfitStyle.get(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Speech, scripture, projection, songs and extensions',
-                  style: OutfitStyle.get(
-                    fontSize: 12,
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GlassIconButton(
-            icon: Icons.close,
-            tooltip: 'Close settings',
-            size: 38,
-            iconSize: 18,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPane(ChancelColors colors, SettingsSectionInfo current) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 18, 24, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GlassSearchField(
-            controller: _searchController,
-            hintText: 'Search settings — theme, mic, translation, correction…',
-            fontSize: 13,
-            autofocus: widget.initialFocus == null,
-            onChanged: (value) {
-              setState(() => _searchQuery = value);
-              if (_paneController.hasClients) _paneController.jumpTo(0);
-            },
-          ),
-          const SizedBox(height: 16),
-          if (_searchQuery.trim().isEmpty) ...[
-            Row(
-              children: [
-                Icon(current.icon, size: 20, color: colors.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    current.title,
-                    style: OutfitStyle.get(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Padding(
-              padding: const EdgeInsets.only(left: 30),
-              child: Text(
-                current.subtitle,
-                style: OutfitStyle.get(
-                  fontSize: 12.5,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
-          Expanded(
-            child: _scrollablePane(
-              _searchQuery.trim().isEmpty
-                  ? Align(
-                      alignment: Alignment.topLeft,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 800),
-                        child: _sectionFor(_selectedSection),
-                      ),
-                    )
-                  : _buildSearchResults(colors),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// A visible scrollbar plus keyboard paging. The old hidden-scrollbar glass
-  /// column looked static and could not be navigated without a mouse wheel.
+  /// One scroll region for every pane. The ScrollConfiguration turns off
+  /// Flutter's automatic desktop scrollbar so the visible Scrollbar below is
+  /// the only one, driven by the same controller.
   Widget _scrollablePane(Widget child) {
     return Scrollbar(
       controller: _paneController,
       thumbVisibility: true,
-      thickness: 8,
+      thickness: 7,
       radius: const Radius.circular(4),
-      child: Focus(
-        onKeyEvent: _handlePaneKey,
+      child: ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
         child: SingleChildScrollView(
           controller: _paneController,
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: const EdgeInsets.only(right: 14, bottom: 28),
           child: child,
         ),
       ),
     );
   }
 
-  KeyEventResult _handlePaneKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
-      return KeyEventResult.ignored;
-    }
-    double? step = switch (event.logicalKey) {
-      LogicalKeyboardKey.arrowDown => 96,
-      LogicalKeyboardKey.arrowUp => -96,
-      LogicalKeyboardKey.pageDown => 360,
-      LogicalKeyboardKey.pageUp => -360,
-      LogicalKeyboardKey.home => double.negativeInfinity,
-      LogicalKeyboardKey.end => double.infinity,
-      _ => null,
-    };
-    if (step == null || !_paneController.hasClients) {
-      return KeyEventResult.ignored;
-    }
-    final max = _paneController.position.maxScrollExtent;
-    final target = step.isInfinite
-        ? (step < 0 ? 0.0 : max)
-        : (_paneController.offset + step).clamp(0.0, max);
-    _paneController.animateTo(
-      target,
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOut,
-    );
-    return KeyEventResult.handled;
-  }
-
   Widget _buildFooter(ChancelColors colors) {
     return Container(
-      height: 66,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 26),
       decoration: BoxDecoration(
-        color: colors.surfaceVariant.withAlpha(context.isDark ? 90 : 150),
+        color: colors.surfaceVariant.withAlpha(context.isDark ? 80 : 130),
         border: Border(top: BorderSide(color: colors.divider)),
       ),
       child: Row(
@@ -816,16 +940,21 @@ class _SettingsModalState extends State<SettingsModal> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Mic and theme changes apply immediately; the rest apply on Save.',
+              'Theme, mic and projector changes preview immediately; the rest '
+              'save with Save Settings.',
               style: OutfitStyle.get(
-                fontSize: 11.5,
+                fontSize: 12.5,
                 color: colors.textSecondary,
               ),
             ),
           ),
           SizedBox(
             height: 38,
-            child: GlassButton(label: 'Cancel', onPressed: _cancel),
+            child: GlassButton(
+              label: 'Cancel',
+              fontSize: 13,
+              onPressed: _cancel,
+            ),
           ),
           const SizedBox(width: 10),
           SizedBox(
@@ -833,6 +962,7 @@ class _SettingsModalState extends State<SettingsModal> {
             child: GlassButton(
               label: 'Save Settings',
               isPrimary: true,
+              fontSize: 13,
               icon: const Icon(Icons.check, size: 15),
               onPressed: _handleSave,
             ),

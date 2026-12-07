@@ -8,6 +8,7 @@ import '../../services/settings_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 import 'settings_arrow_nav_scope.dart';
+import 'settings_content.dart';
 
 class SettingsSpeechSection extends StatelessWidget {
   final TextEditingController keyController;
@@ -104,6 +105,87 @@ class SettingsSpeechSection extends StatelessWidget {
     return '$sign$rounded dB';
   }
 
+  Widget _inlineAction(
+    BuildContext context,
+    String label,
+    VoidCallback? onPressed,
+  ) {
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        padding: EdgeInsets.zero,
+        minimumSize: const Size(0, 26),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(
+        label,
+        style: OutfitStyle.get(
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+          color: context.colors.goldPrimary,
+        ),
+      ),
+    );
+  }
+
+  Widget _slider(
+    BuildContext context, {
+    required double value,
+    required double min,
+    required double max,
+    required int divisions,
+    required String valueLabel,
+    required ValueChanged<double> onChanged,
+    required void Function(bool forward) onStep,
+    required double valueWidth,
+  }) {
+    final colors = context.colors;
+    return ArrowNavigableRow(
+      onActivateDirectional: onStep,
+      builder: (context, focused) => Row(
+        children: [
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: colors.goldPrimary,
+                inactiveTrackColor: colors.borderSubtle,
+                thumbColor: colors.goldPrimary,
+                overlayColor: colors.goldPrimary.withAlpha(30),
+                trackHeight: 2.5,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
+              ),
+              child: Focus(
+                // The slider's own focus node would eat arrow keys natively
+                // and double-adjust the value while the scope also moves.
+                canRequestFocus: false,
+                child: Slider(
+                  value: value,
+                  min: min,
+                  max: max,
+                  divisions: divisions,
+                  onChanged: onChanged,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: valueWidth,
+            child: Text(
+              valueLabel,
+              textAlign: TextAlign.right,
+              style: OutfitStyle.get(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: colors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -114,310 +196,217 @@ class SettingsSpeechSection extends StatelessWidget {
     final isDefaultGain =
         (micGain - SettingsService.defaultMicGain).abs() < 0.005;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SectionLabel(
-          'Deepgram live speech API key',
-          fontSize: 15,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 0,
-          isUppercase: false,
-        ),
-        const SizedBox(height: 4),
-        ArrowNavigableRow(
-          // ←/→ intentionally do nothing here: editing an API key with
-          // arrows must behave like a normal text field.
-          builder: (context, focused) => TextField(
-            controller: keyController,
-            focusNode: keyFocusNode,
-            obscureText: true,
-            style: OutfitStyle.get(fontSize: 14, color: colors.textPrimary),
-            decoration: glassInputDecoration(
-              context: context,
-              hintText: 'Paste Deepgram API Key (nova-3 model)',
-              prefixIcon: Icon(Icons.key, size: 16, color: colors.goldPrimary),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Processes preacher audio in real-time in ~200ms with near-zero latency.',
-          style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
-        ),
-        if (!SecureSettings.secureStorageAvailable)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'No system keyring available — keys are stored in plaintext preferences.',
-              style: OutfitStyle.get(fontSize: 12, color: colors.roseDanger),
-            ),
-          ),
-        const SizedBox(height: 16),
-
-        // ── Hypothesis threshold slider ───────────────────────────────────
-        Row(
-          children: [
-            const SectionLabel(
-              'Auto-detect confidence threshold',
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0,
-              isUppercase: false,
-            ),
-            const Spacer(),
-            if (!isRecommended)
-              GestureDetector(
-                onTap: () => onThresholdChanged(
-                  SettingsService.defaultHypothesisThreshold,
-                ),
-                child: Text(
-                  'Reset',
-                  style: OutfitStyle.get(
-                    fontSize: 12.5,
+    final keyGroup = SettingsGroup(
+      title: 'Deepgram live speech',
+      description:
+          'Processes preacher audio in real time with near-zero latency. '
+          'The key stays on this computer.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SettingsField(
+            label: 'API key',
+            description: 'Paste the Deepgram key for the nova-3 model.',
+            maxWidth: 620,
+            child: ArrowNavigableRow(
+              // ←/→ intentionally do nothing here: editing an API key with
+              // arrows must behave like a normal text field.
+              builder: (context, focused) => TextField(
+                controller: keyController,
+                focusNode: keyFocusNode,
+                obscureText: true,
+                style: OutfitStyle.get(fontSize: 14, color: colors.textPrimary),
+                decoration: glassInputDecoration(
+                  context: context,
+                  hintText: 'Paste Deepgram API key',
+                  prefixIcon: Icon(
+                    Icons.key,
+                    size: 16,
                     color: colors.goldPrimary,
                   ),
                 ),
               ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ArrowNavigableRow(
-          onActivateDirectional: (forward) {
-            // ←/→ nudge the threshold one division (0.01) in the pressed
-            // direction. The slider itself stays clickable/draggable for
-            // exact positioning. ↑/↓ never reach this row's value: the
-            // Material slider's own focus node (which would otherwise eat
-            // ↑/↓ AND ←/→ natively, double-adjusting while the scope also
-            // moved focus) is disabled via canRequestFocus: false below.
-            final step = (1.00 - 0.50) / 50;
-            final next = (hypothesisThreshold + (forward ? step : -step)).clamp(
-              0.50,
-              1.00,
-            );
-            onThresholdChanged(next);
-          },
-          builder: (context, focused) => Row(
-            children: [
-              Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: colors.goldPrimary,
-                    inactiveTrackColor: colors.borderSubtle,
-                    thumbColor: colors.goldPrimary,
-                    overlayColor: colors.goldPrimary.withAlpha(30),
-                    trackHeight: 2.5,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 6,
-                    ),
-                  ),
-                  child: Focus(
-                    // The slider's internal focus node consumes arrow keys
-                    // natively — with it enabled, → both nudged the value
-                    // (scope activation) and shifted focus toward the next
-                    // control. Killing the node makes the scope's ←/→ the
-                    // single source of truth for this row's value.
-                    canRequestFocus: false,
-                    child: Slider(
-                      value: hypothesisThreshold,
-                      min: 0.50,
-                      max: 1.00,
-                      divisions: 50,
-                      onChanged: onThresholdChanged,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 38,
-                child: Text(
-                  '${(hypothesisThreshold * 100).round()}%',
-                  style: OutfitStyle.get(
-                    fontSize: 12,
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.right,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-        if (isRecommended)
+          if (!SecureSettings.secureStorageAvailable)
+            SettingsNotice(
+              'No system keyring available — keys are stored in plaintext '
+              'preferences on this machine.',
+              color: colors.roseDanger,
+            )
+          else
+            const SettingsHint(
+              'Audio is sent to Deepgram only while live listening is on.',
+            ),
+        ],
+      ),
+    );
+
+    final recognition = SettingsGroup(
+      title: 'Recognition',
+      description: 'How eagerly a spoken reference becomes a citation.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsField(
+            label: 'Auto-detect confidence',
+            trailing: isRecommended
+                ? null
+                : _inlineAction(
+                    context,
+                    'Reset',
+                    () => onThresholdChanged(
+                      SettingsService.defaultHypothesisThreshold,
+                    ),
+                  ),
+            maxWidth: double.infinity,
+            child: _slider(
+              context,
+              value: hypothesisThreshold,
+              min: 0.50,
+              max: 1.00,
+              divisions: 50,
+              valueLabel: '${(hypothesisThreshold * 100).round()}%',
+              valueWidth: 42,
+              onChanged: onThresholdChanged,
+              onStep: (forward) {
+                const step = (1.00 - 0.50) / 50;
+                final next = (hypothesisThreshold + (forward ? step : -step))
+                    .clamp(0.50, 1.00);
+                onThresholdChanged(next);
+              },
+            ),
+          ),
           Text(
-            '✦ Recommended (85%) — best balance of sensitivity and accuracy.',
+            isRecommended
+                ? '85% is the recommended balance of sensitivity and accuracy.'
+                : hypothesisThreshold <
+                      SettingsService.defaultHypothesisThreshold
+                ? 'Lower threshold triggers more easily, with more false '
+                      'positives.'
+                : 'Higher threshold is more conservative and may miss '
+                      'fast-spoken references.',
             style: OutfitStyle.get(
-              fontSize: 11.5,
-              color: colors.goldPrimary.withAlpha(200),
+              fontSize: 13,
+              height: 1.4,
+              color: isRecommended ? colors.goldPrimary : colors.textSecondary,
             ),
-          )
-        else
+          ),
+        ],
+      ),
+    );
+
+    final audio = SettingsGroup(
+      title: 'Audio input',
+      description: 'Only the live speech feed uses this, not the projector.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsField(
+            label: 'Microphone',
+            trailing: onRefreshMics == null
+                ? null
+                : _inlineAction(context, 'Rescan', onRefreshMics),
+            maxWidth: double.infinity,
+            child: ArrowNavigableRow(
+              onActivateDirectional: (forward) {
+                // Walk the device rows in the pressed direction, wrapping.
+                final items = _deviceItems;
+                if (items.length < 2) return;
+                final idx = items.indexWhere(
+                  (item) => item.value == micDeviceId,
+                );
+                final step = forward ? 1 : -1;
+                final next =
+                    items[(idx + step + items.length) % items.length].value;
+                final match = micDevices.where((device) => device.id == next);
+                onMicDeviceChanged(match.isEmpty ? null : match.first);
+              },
+              builder: (context, focused) => GlassSelect<String>(
+                value: micDeviceId,
+                prefixIcon: Icon(
+                  Icons.mic_none_rounded,
+                  size: 15,
+                  color: colors.goldPrimary,
+                ),
+                items: _deviceItems,
+                onChanged: (id) {
+                  if (id == null) return;
+                  final match = micDevices.where((device) => device.id == id);
+                  onMicDeviceChanged(match.isEmpty ? null : match.first);
+                },
+              ),
+            ),
+          ),
           Text(
-            hypothesisThreshold < SettingsService.defaultHypothesisThreshold
-                ? 'Lower threshold → triggers more easily, higher false-positive risk.'
-                : 'Higher threshold → more conservative, may miss fast-spoken references.',
-            style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
+            micDevices.isEmpty
+                ? 'No microphones listed yet — hit Rescan, or leave it on the '
+                      'system default.'
+                : 'A USB lapel mic on the preacher beats the room mic every '
+                      'time.',
+            style: OutfitStyle.get(
+              fontSize: 13,
+              height: 1.4,
+              color: colors.textSecondary,
+            ),
           ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          SettingsField(
+            label: 'Input gain',
+            trailing: isDefaultGain
+                ? null
+                : _inlineAction(
+                    context,
+                    'Reset',
+                    () => onMicGainChanged(SettingsService.defaultMicGain),
+                  ),
+            maxWidth: double.infinity,
+            child: _slider(
+              context,
+              value: micGain,
+              min: SettingsService.minMicGain,
+              max: SettingsService.maxMicGain,
+              divisions: 35,
+              valueLabel: gainLabel(micGain),
+              valueWidth: 60,
+              onChanged: onMicGainChanged,
+              onStep: (forward) {
+                final step =
+                    (SettingsService.maxMicGain - SettingsService.minMicGain) /
+                    35;
+                final next = (micGain + (forward ? step : -step)).clamp(
+                  SettingsService.minMicGain,
+                  SettingsService.maxMicGain,
+                );
+                onMicGainChanged(next);
+              },
+            ),
+          ),
+          Text(
+            isDefaultGain
+                ? 'Unity (×1.0) — gain is applied to the audio sent to '
+                      'Deepgram, not the projector feed.'
+                : micGain > SettingsService.defaultMicGain
+                ? 'Boosting ×${micGain.toStringAsFixed(1)} helps a quiet mic, '
+                      'but too much lifts room noise and mishears more.'
+                : 'Cutting ×${micGain.toStringAsFixed(1)} tames a hot desk or '
+                      'a mic that is clipping.',
+            style: OutfitStyle.get(
+              fontSize: 13,
+              height: 1.4,
+              color: colors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
 
-        // ── Capture input: which mic, and how hard it is driven ────────────
-        Row(
-          children: [
-            const SectionLabel(
-              'Capture microphone',
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0,
-              isUppercase: false,
-            ),
-            const Spacer(),
-            if (onRefreshMics != null)
-              GestureDetector(
-                onTap: onRefreshMics,
-                child: Text(
-                  'Rescan',
-                  style: OutfitStyle.get(
-                    fontSize: 12.5,
-                    color: colors.goldPrimary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ArrowNavigableRow(
-          onActivateDirectional: (forward) {
-            // ←/→ walk the device rows in the pressed direction, wrapping,
-            // mirroring the dropdown's own cycling.
-            final items = _deviceItems;
-            if (items.length < 2) return;
-            final idx = items.indexWhere((item) => item.value == micDeviceId);
-            final step = forward ? 1 : -1;
-            final next =
-                items[(idx + step + items.length) % items.length].value;
-            final match = micDevices.where((device) => device.id == next);
-            onMicDeviceChanged(match.isEmpty ? null : match.first);
-          },
-          builder: (context, focused) => GlassSelect<String>(
-            value: micDeviceId,
-            prefixIcon: Icon(
-              Icons.mic_none_rounded,
-              size: 13,
-              color: colors.goldPrimary,
-            ),
-            items: _deviceItems,
-            onChanged: (id) {
-              if (id == null) return;
-              final match = micDevices.where((device) => device.id == id);
-              onMicDeviceChanged(match.isEmpty ? null : match.first);
-            },
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          micDevices.isEmpty
-              ? 'No microphones listed yet — hit Rescan, or leave it on the '
-                    'system default.'
-              : 'Only the Deepgram live feed uses this. A USB lapel mic on the '
-                    'preacher beats the room mic every time.',
-          style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
-        ),
-        const SizedBox(height: 14),
-
-        // ── Input gain ────────────────────────────────────────────────────
-        Row(
-          children: [
-            const SectionLabel(
-              'Input Gain',
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0,
-              isUppercase: false,
-            ),
-            const Spacer(),
-            if (!isDefaultGain)
-              GestureDetector(
-                onTap: () => onMicGainChanged(SettingsService.defaultMicGain),
-                child: Text(
-                  'Reset',
-                  style: OutfitStyle.get(
-                    fontSize: 12.5,
-                    color: colors.goldPrimary,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        ArrowNavigableRow(
-          onActivateDirectional: (forward) {
-            // ←/→ nudge the gain one step (0.1×) in the pressed direction;
-            // ←/→ below. Same division count as the slider.
-            final step =
-                (SettingsService.maxMicGain - SettingsService.minMicGain) / 35;
-            final next = (micGain + (forward ? step : -step)).clamp(
-              SettingsService.minMicGain,
-              SettingsService.maxMicGain,
-            );
-            onMicGainChanged(next);
-          },
-          builder: (context, focused) => Row(
-            children: [
-              Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: colors.goldPrimary,
-                    inactiveTrackColor: colors.borderSubtle,
-                    thumbColor: colors.goldPrimary,
-                    overlayColor: colors.goldPrimary.withAlpha(30),
-                    trackHeight: 2.5,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 6,
-                    ),
-                  ),
-                  child: Focus(
-                    // Same reason as the threshold slider: the Material focus
-                    // node would eat ←/→ natively and double-adjust the value
-                    // while the scope also moved focus.
-                    canRequestFocus: false,
-                    child: Slider(
-                      value: micGain,
-                      min: SettingsService.minMicGain,
-                      max: SettingsService.maxMicGain,
-                      divisions: 35,
-                      onChanged: onMicGainChanged,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 58,
-                child: Text(
-                  gainLabel(micGain),
-                  style: OutfitStyle.get(
-                    fontSize: 12,
-                    color: colors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  textAlign: TextAlign.right,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Text(
-          isDefaultGain
-              ? 'Unity (×1.0) — gain is applied to the audio sent to Deepgram, '
-                    'not to the projector feed.'
-              : micGain > SettingsService.defaultMicGain
-              ? 'Boosting ×${micGain.toStringAsFixed(1)} — helps a quiet mic, '
-                    'but too much lifts room noise and mishears more.'
-              : 'Cutting ×${micGain.toStringAsFixed(1)} — tames a hot desk or '
-                    'a mic that is clipping.',
-          style: OutfitStyle.get(fontSize: 12.5, color: colors.textSecondary),
-        ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        keyGroup,
+        const SizedBox(height: 30),
+        SettingsColumns(left: recognition, right: audio),
       ],
     );
   }

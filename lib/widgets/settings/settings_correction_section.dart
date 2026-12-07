@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 import 'settings_arrow_nav_scope.dart';
+import 'settings_content.dart';
 
 /// Known OpenAI-compatible provider presets for the transcript-correction
 /// LLM pass.
@@ -44,11 +45,10 @@ String detectCorrectionProvider(String baseUrl, String model) {
   return 'Custom';
 }
 
-/// The optional LLM transcript-correction section of the settings modal:
-/// the enable switch plus provider preset, model, and base URL fields.
+/// The optional LLM transcript-correction section of the settings modal.
 ///
-/// Controllers are owned by the caller so the Save action can read the
-/// final values directly.
+/// Controllers are owned by the caller so the Save action can read the final
+/// values directly.
 class CorrectionSettingsSection extends StatelessWidget {
   final bool correctionEnabled;
   final ValueChanged<bool> onCorrectionEnabledChanged;
@@ -83,232 +83,157 @@ class CorrectionSettingsSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'AI Citation Correction & Polish',
-                    style: OutfitStyle.get(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: colors.textPrimary,
-                    ),
+    final providerGroup = SettingsGroup(
+      title: 'Provider',
+      description:
+          'Presets fill the model and endpoint. Switching providers clears '
+          'the API key.',
+      child: Opacity(
+        opacity: correctionEnabled ? 1 : 0.72,
+        child: IgnorePointer(
+          ignoring: !correctionEnabled,
+          child: correctionEnabled
+              ? ArrowNavigableRow(
+                  onActivateDirectional: (forward) {
+                    // ←/→ cycle providers in the pressed direction:
+                    // Groq → Gemini → OpenRouter → DeepSeek → Custom.
+                    final names = kCorrectionProviderPresets.keys.toList(
+                      growable: false,
+                    );
+                    final idx = names.indexOf(provider);
+                    final step = forward ? 1 : -1;
+                    onProviderChanged(
+                      names[(idx + step + names.length) % names.length],
+                    );
+                  },
+                  builder: (context, focused) => Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      ...kCorrectionProviderPresets.keys.map((name) {
+                        final selected = provider == name;
+                        return GlassChip(
+                          label: name,
+                          isSelected: selected,
+                          onTap: () => onProviderChanged(name),
+                        );
+                      }),
+                    ],
                   ),
-                  Text(
-                    'Fixes misheard words & grammar before scripture search. '
-                    'OpenAI-compatible — works with Groq, Gemini, DeepSeek, OpenRouter.',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: OutfitStyle.get(
-                      fontSize: 12.5,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            ArrowNavigableRow(
-              // ←/→ flip the switch — mirrors the segmented-control cycle.
-              onActivate: () => onCorrectionEnabledChanged(!correctionEnabled),
-              builder: (context, focused) => Switch(
-                value: correctionEnabled,
-                activeThumbColor: colors.goldPrimary,
-                onChanged: onCorrectionEnabledChanged,
-              ),
-            ),
-          ],
+                )
+              : Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final name in kCorrectionProviderPresets.keys)
+                      GlassChip(
+                        label: name,
+                        isSelected: provider == name,
+                        onTap: () {},
+                      ),
+                  ],
+                ),
         ),
-        if (!correctionEnabled)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colors.surfaceVariant,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: colors.borderSubtle),
-              ),
-              child: Text(
-                'Correction is off. Only the offline misrecognition dictionary '
-                'runs. Turn the switch on to edit provider, model and key.',
-                style: OutfitStyle.get(
-                  fontSize: 12.5,
-                  color: colors.textPrimary,
+      ),
+    );
+
+    final connection = SettingsGroup(
+      title: 'Connection',
+      description:
+          'Any OpenAI-compatible endpoint works. The key is stored on this '
+          'computer.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsField(
+            label: 'Model',
+            maxWidth: double.infinity,
+            child: TextField(
+              controller: modelController,
+              enabled: correctionEnabled,
+              style: FiraCodeStyle.get(fontSize: 14, color: colors.textPrimary),
+              decoration: glassInputDecoration(
+                context: context,
+                hintText: 'e.g. llama-3.3-70b-versatile',
+                prefixIcon: Icon(
+                  Icons.memory,
+                  size: 16,
+                  color: colors.goldPrimary,
                 ),
               ),
             ),
           ),
-        const SizedBox(height: 10),
-        AnimatedOpacity(
-          duration: const Duration(milliseconds: 200),
-          opacity: 1.0,
-          child: IgnorePointer(
-            ignoring: !correctionEnabled,
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: colors.surfaceVariant,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.borderGlass, width: 1.0),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: SectionLabel(
-                          'Provider preset',
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0,
-                          isUppercase: false,
-                        ),
-                      ),
-                      Text(
-                        'Auto-fills optimal model & endpoint',
-                        style: OutfitStyle.get(
-                          fontSize: 11.5,
-                          color: colors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  // Registered for arrow traversal ONLY while the feature
-                  // is enabled — with the toggle off the row is inert
-                  // (IgnorePointer above), and arrowing onto a dead row
-                  // made keyboard navigation look broken ("stuck" on an
-                  // unresponsive highlight).
-                  if (correctionEnabled)
-                    ArrowNavigableRow(
-                      onActivateDirectional: (forward) {
-                        // ←/→ cycle providers in the pressed direction:
-                        // Groq → Gemini → OpenRouter → DeepSeek → Custom.
-                        final names = kCorrectionProviderPresets.keys.toList(
-                          growable: false,
-                        );
-                        final idx = names.indexOf(provider);
-                        final step = forward ? 1 : -1;
-                        onProviderChanged(
-                          names[(idx + step + names.length) % names.length],
-                        );
-                      },
-                      builder: (context, focused) => Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          ...kCorrectionProviderPresets.keys.map((name) {
-                            final selected = provider == name;
-                            return GlassChip(
-                              label: name,
-                              isSelected: selected,
-                              onTap: () => onProviderChanged(name),
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  const SectionLabel(
-                    'Model and endpoint',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0,
-                    isUppercase: false,
-                  ),
-                  const SizedBox(height: 4),
-                  TextField(
-                    controller: modelController,
-                    enabled: correctionEnabled,
-                    style: FiraCodeStyle.get(
-                      fontSize: 14,
-                      color: colors.textPrimary,
-                    ),
-                    decoration: glassInputDecoration(
-                      context: context,
-                      hintText: 'Model ID (e.g. llama-3.3-70b-versatile)',
-                      prefixIcon: Icon(
-                        Icons.memory,
-                        size: 16,
-                        color: colors.goldPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    provider == 'Gemini'
-                        ? 'Key from aistudio.google.com · presets fill the '
-                              'model + base URL'
-                        : 'Presets fill model + base URL · switching provider '
-                              'clears the API key',
-                    style: OutfitStyle.get(
-                      fontSize: 12,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: baseUrlController,
-                    enabled: correctionEnabled,
-                    style: FiraCodeStyle.get(
-                      fontSize: 14,
-                      color: colors.textPrimary,
-                    ),
-                    decoration: glassInputDecoration(
-                      context: context,
-                      hintText: 'Base URL (api.groq.com/openai/v1)',
-                      prefixIcon: Icon(
-                        Icons.link,
-                        size: 16,
-                        color: colors.goldPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: keyController,
-                    focusNode: keyFocusNode,
-                    obscureText: true,
-                    enabled: correctionEnabled,
-                    style: FiraCodeStyle.get(
-                      fontSize: 14,
-                      color: colors.textPrimary,
-                    ),
-                    decoration: glassInputDecoration(
-                      context: context,
-                      hintText: 'API Key (e.g. Groq gsk_...)',
-                      prefixIcon: Icon(
-                        Icons.auto_fix_high,
-                        size: 16,
-                        color: colors.goldPrimary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    correctionEnabled
-                        ? 'Corrects batches of ~6 lines in a few hundred ms for '
-                              'fractions of a cent.'
-                        : 'Correction is OFF — only the offline misrecognition '
-                              'dictionary runs. Flip the switch to configure.',
-                    style: OutfitStyle.get(
-                      fontSize: 12.5,
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
+          SettingsField(
+            label: 'Base URL',
+            maxWidth: double.infinity,
+            child: TextField(
+              controller: baseUrlController,
+              enabled: correctionEnabled,
+              style: FiraCodeStyle.get(fontSize: 14, color: colors.textPrimary),
+              decoration: glassInputDecoration(
+                context: context,
+                hintText: 'https://api.groq.com/openai/v1',
+                prefixIcon: Icon(
+                  Icons.link,
+                  size: 16,
+                  color: colors.goldPrimary,
+                ),
               ),
             ),
           ),
+          SettingsField(
+            label: 'API key',
+            maxWidth: double.infinity,
+            child: TextField(
+              controller: keyController,
+              focusNode: keyFocusNode,
+              obscureText: true,
+              enabled: correctionEnabled,
+              style: FiraCodeStyle.get(fontSize: 14, color: colors.textPrimary),
+              decoration: glassInputDecoration(
+                context: context,
+                hintText: 'Paste provider API key',
+                prefixIcon: Icon(
+                  Icons.auto_fix_high,
+                  size: 16,
+                  color: colors.goldPrimary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingsGroup(
+          title: 'AI citation correction',
+          description:
+              'Fixes misheard words and grammar before scripture search. '
+              'Optional — the offline dictionary always runs.',
+          trailing: ArrowNavigableRow(
+            onActivate: () => onCorrectionEnabledChanged(!correctionEnabled),
+            builder: (context, focused) => Switch(
+              value: correctionEnabled,
+              activeThumbColor: colors.goldPrimary,
+              onChanged: onCorrectionEnabledChanged,
+            ),
+          ),
+          child: correctionEnabled
+              ? const SettingsHint(
+                  'Only transcript text is sent to the provider you choose. '
+                  'Audio never leaves this computer.',
+                )
+              : SettingsNotice(
+                  'Correction is off. Only the offline misrecognition '
+                  'dictionary runs. Turn the switch on to edit provider, '
+                  'model and key.',
+                ),
         ),
+        const SizedBox(height: 28),
+        SettingsColumns(left: providerGroup, right: connection),
       ],
     );
   }

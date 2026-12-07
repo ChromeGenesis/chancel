@@ -1,46 +1,47 @@
 import 'package:flutter/material.dart';
 
-import '../../services/settings_service.dart';
+import '../shared/giving_qr.dart';
 import '../shared/text_style_cache.dart';
 
-/// Giving slide for tithes and offerings, built entirely from the operator's
-/// own settings. No third-party logo or bank branding is bundled with the app.
+/// Giving slide for tithes and offerings.
+///
+/// The congregation gets a QR code for the church's own giving page, not the
+/// operator's bank account details. Chancel stores one link and draws the code
+/// locally; no payment provider account is connected to the app.
 class GivingTemplate extends StatelessWidget {
   final double nameFontSize;
   final double taglineFontSize;
+
+  /// Supplied by the display state: a projector engine reads the link over
+  /// IPC, since it cannot open SharedPreferences itself.
+  final String givingUrl;
 
   const GivingTemplate({
     super.key,
     required this.nameFontSize,
     required this.taglineFontSize,
+    this.givingUrl = '',
   });
 
   @override
   Widget build(BuildContext context) {
-    const goldPrimary = Color(0xFFF59E0B);
-    const goldLight = Color(0xFFFDE68A);
-    const navyDeep = Color(0xFF040E1C);
-    const navyCard = Color(0xFF0C1B33);
-    final settings = SettingsService.instance;
-    final accountNumber = settings.givingAccountNumber.isEmpty
-        ? '—'
-        : settings.givingAccountNumber;
-    final accountName = settings.givingAccountName.isEmpty
-        ? '—'
-        : settings.givingAccountName;
-    final bankName = settings.givingBankName.isEmpty
-        ? '—'
-        : settings.givingBankName;
+    final link = givingUrl.trim();
+    final hasLink = GivingQr.canEncode(link);
 
-    // Responsive scaling based on nameFontSize, dramatically enlarged for full-screen impact
+    // Responsive scaling based on nameFontSize, enlarged for full-screen
+    // impact.
     final titleSize = (nameFontSize * 1.25).clamp(30.0, 76.0);
     final badgeTextSize = (taglineFontSize * 1.1).clamp(12.0, 22.0);
-    final cardPaddingH = (nameFontSize * 1.6).clamp(44.0, 140.0);
-    final cardPaddingV = (nameFontSize * 0.95).clamp(32.0, 80.0);
-    final accDigitSize = (nameFontSize * 2.35).clamp(52.0, 145.0);
+    final cardPaddingH = (nameFontSize * 1.7).clamp(44.0, 140.0);
+    final cardPaddingV = (nameFontSize * 1.0).clamp(32.0, 84.0);
+    final qrSize = (nameFontSize * 6.2).clamp(230.0, 400.0);
     final labelSize = (nameFontSize * 0.58).clamp(14.0, 28.0);
-    final detailValueSize = (nameFontSize * 0.95).clamp(22.0, 50.0);
+    final linkSize = (nameFontSize * 0.9).clamp(22.0, 46.0);
     final quoteSize = (taglineFontSize * 0.9).clamp(11.0, 19.0);
+    const gold = GivingPalette.gold;
+    const goldLight = GivingPalette.goldLight;
+    const navyDeep = GivingPalette.navyDeep;
+    const navyCard = GivingPalette.navyCard;
 
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -51,7 +52,7 @@ class GivingTemplate extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // ── 1. Top Header: Title & Subtitle Badge ────────────────────────
+            // ── 1. Top Header: Title & Subtitle Badge ──────────────────────
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -60,7 +61,7 @@ class GivingTemplate extends StatelessWidget {
                   height: 3,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [Colors.transparent, goldPrimary.withAlpha(220)],
+                      colors: [Colors.transparent, gold.withAlpha(220)],
                     ),
                   ),
                 ),
@@ -76,7 +77,7 @@ class GivingTemplate extends StatelessWidget {
                       color: Colors.white,
                       shadows: [
                         Shadow(
-                          color: goldPrimary.withAlpha(140),
+                          color: gold.withAlpha(140),
                           blurRadius: 36,
                           offset: const Offset(0, 2),
                         ),
@@ -94,7 +95,7 @@ class GivingTemplate extends StatelessWidget {
                   height: 3,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [goldPrimary.withAlpha(220), Colors.transparent],
+                      colors: [gold.withAlpha(220), Colors.transparent],
                     ),
                   ),
                 ),
@@ -107,24 +108,23 @@ class GivingTemplate extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 7),
               decoration: BoxDecoration(
-                color: goldPrimary.withAlpha(35),
+                color: gold.withAlpha(35),
                 borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: goldPrimary.withAlpha(100),
-                  width: 1.4,
-                ),
+                border: Border.all(color: gold.withAlpha(100), width: 1.4),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    Icons.account_balance_wallet_outlined,
+                    hasLink
+                        ? Icons.qr_code_2_rounded
+                        : Icons.volunteer_activism_outlined,
                     size: badgeTextSize * 1.25,
                     color: goldLight,
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'ONLINE & DIRECT BANK TRANSFER',
+                    hasLink ? 'SCAN TO GIVE' : 'GIVING',
                     style: OutfitStyle.get(
                       fontSize: badgeTextSize,
                       fontWeight: FontWeight.w700,
@@ -138,10 +138,10 @@ class GivingTemplate extends StatelessWidget {
 
             SizedBox(height: nameFontSize * 0.45),
 
-            // ── 2. Master Glassmorphic Info Card (Dominant Stage Presence) ───
+            // ── 2. QR card ─────────────────────────────────────────────────
             Container(
               constraints: BoxConstraints(
-                minWidth: (nameFontSize * 22.0).clamp(520.0, 1300.0),
+                minWidth: (nameFontSize * 16.0).clamp(520.0, 960.0),
               ),
               padding: EdgeInsets.symmetric(
                 horizontal: cardPaddingH,
@@ -154,10 +154,7 @@ class GivingTemplate extends StatelessWidget {
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(nameFontSize * 0.45),
-                border: Border.all(
-                  color: goldPrimary.withAlpha(180),
-                  width: 2.2,
-                ),
+                border: Border.all(color: gold.withAlpha(180), width: 2.2),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withAlpha(240),
@@ -165,136 +162,80 @@ class GivingTemplate extends StatelessWidget {
                     offset: const Offset(0, 20),
                   ),
                   BoxShadow(
-                    color: goldPrimary.withAlpha(55),
+                    color: gold.withAlpha(55),
                     blurRadius: 60,
                     spreadRadius: 4,
                     offset: const Offset(0, 8),
                   ),
                 ],
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Logo + Bank Badge Header inside card
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: nameFontSize * 0.55,
-                      vertical: nameFontSize * 0.18,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(nameFontSize * 0.22),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withAlpha(160),
-                          blurRadius: 20,
-                          offset: const Offset(0, 6),
+              child: hasLink
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GivingQr(
+                          data: link,
+                          size: qrSize,
+                          padding: qrSize * 0.045,
+                          borderRadius: nameFontSize * 0.3,
+                        ),
+                        SizedBox(height: nameFontSize * 0.38),
+                        Text(
+                          givingLinkLabel(link),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: OutfitStyle.get(
+                            fontSize: linkSize,
+                            fontWeight: FontWeight.w800,
+                            color: goldLight,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Scan the code with your phone camera',
+                          textAlign: TextAlign.center,
+                          style: OutfitStyle.get(
+                            fontSize: labelSize * 0.82,
+                            fontWeight: FontWeight.w600,
+                            color: GivingPalette.slate,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(nameFontSize * 0.42),
+                          decoration: BoxDecoration(
+                            color: gold.withAlpha(28),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: gold.withAlpha(90)),
+                          ),
+                          child: Icon(
+                            Icons.volunteer_activism_rounded,
+                            size: nameFontSize * 1.7,
+                            color: goldLight,
+                          ),
+                        ),
+                        SizedBox(height: nameFontSize * 0.45),
+                        Text(
+                          'Thank you for your generosity',
+                          textAlign: TextAlign.center,
+                          style: OutfitStyle.get(
+                            fontSize: linkSize,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
                         ),
                       ],
                     ),
-                    child: Text(
-                      bankName.isEmpty ? 'GIVING' : bankName.toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: OutfitStyle.get(
-                        fontWeight: FontWeight.w900,
-                        fontSize: titleSize * 0.55,
-                        color: const Color(0xFF0C1B33),
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: nameFontSize * 0.4),
-
-                  // Divider with inner subtle glow
-                  Container(
-                    height: 2,
-                    width: double.infinity,
-                    constraints: BoxConstraints(maxWidth: nameFontSize * 18),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.transparent,
-                          Colors.white.withAlpha(70),
-                          goldPrimary.withAlpha(160),
-                          Colors.white.withAlpha(70),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  SizedBox(height: nameFontSize * 0.35),
-
-                  // Account Number Label
-                  Text(
-                    'ACCOUNT NUMBER',
-                    style: OutfitStyle.get(
-                      fontSize: labelSize,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 4.5,
-                      color: const Color(0xFF94A3B8),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  // Configured in Settings; nothing is hardcoded.
-                  SelectableText(
-                    accountNumber,
-                    textAlign: TextAlign.center,
-                    style: OutfitStyle.get(
-                      fontSize: accDigitSize,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: (accDigitSize * 0.08).clamp(5.0, 12.0),
-                      color: const Color(0xFFFFD159),
-                      shadows: [
-                        Shadow(
-                          color: goldPrimary.withAlpha(220),
-                          blurRadius: 36,
-                          offset: const Offset(0, 2),
-                        ),
-                        Shadow(
-                          color: Colors.black.withAlpha(220),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  SizedBox(height: nameFontSize * 0.4),
-
-                  // Dual detail cards: Bank Name & Account Name (High Prominence)
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: nameFontSize * 0.45,
-                    runSpacing: nameFontSize * 0.25,
-                    children: [
-                      _buildDetailCard(
-                        label: 'BANK NAME',
-                        value: bankName,
-                        icon: Icons.account_balance_rounded,
-                        valueColor: Colors.white,
-                        labelSize: labelSize * 0.9,
-                        valueSize: detailValueSize,
-                        accentColor: const Color(0xFF38BDF8),
-                      ),
-                      _buildDetailCard(
-                        label: 'ACCOUNT NAME',
-                        value: accountName,
-                        icon: Icons.verified_user_rounded,
-                        valueColor: goldLight,
-                        labelSize: labelSize * 0.9,
-                        valueSize: detailValueSize,
-                        accentColor: goldPrimary,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
             ),
 
             SizedBox(height: nameFontSize * 0.4),
 
-            // ── 3. Scripture Benediction Footer ──────────────────────────────
+            // ── 3. Scripture Benediction Footer ────────────────────────────
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
               decoration: BoxDecoration(
@@ -338,79 +279,6 @@ class GivingTemplate extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildDetailCard({
-    required String label,
-    required String value,
-    required IconData icon,
-    required Color valueColor,
-    required double labelSize,
-    required double valueSize,
-    required Color accentColor,
-  }) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: valueSize * 0.85,
-        vertical: valueSize * 0.48,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xFF071428).withAlpha(240),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: accentColor.withAlpha(85), width: 1.6),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(160),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          ),
-          BoxShadow(
-            color: accentColor.withAlpha(25),
-            blurRadius: 20,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: EdgeInsets.all(valueSize * 0.34),
-            decoration: BoxDecoration(
-              color: accentColor.withAlpha(38),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: valueSize * 0.9, color: accentColor),
-          ),
-          SizedBox(width: valueSize * 0.5),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: OutfitStyle.get(
-                  fontSize: labelSize,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.2,
-                  color: const Color(0xFF94A3B8),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                value,
-                style: OutfitStyle.get(
-                  fontSize: valueSize,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 0.5,
-                  color: valueColor,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

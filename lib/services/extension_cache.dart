@@ -334,6 +334,11 @@ class ExtensionCache {
 
   /// Short, truthful summary of what the cache now contains. Shown next to
   /// "Ready" so an operator knows which part of the app to look in.
+  static String _countLabel(int value) => value.toString().replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+    (match) => '${match[1]},',
+  );
+
   static String _describe(Database db) {
     int count(String table) {
       try {
@@ -349,9 +354,15 @@ class ExtensionCache {
     final songs = count('songs');
     final lyrics = count('lyrics');
     final translations = count('translations');
-    if (songs > 0) parts.add('$songs songs');
-    if (lyrics > 0) parts.add('$lyrics lyric sets');
-    if (translations > 0) parts.add('$translations translations');
+    if (songs > 0) {
+      parts.add('${_countLabel(songs)} songs');
+    }
+    if (lyrics > 0) {
+      parts.add('${_countLabel(lyrics)} lyric sets');
+    }
+    if (translations > 0) {
+      parts.add('${_countLabel(translations)} translations');
+    }
     return parts.join(' · ');
   }
 

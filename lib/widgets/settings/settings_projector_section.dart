@@ -33,40 +33,66 @@ class SettingsProjectorSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SettingsGroup(
-          title: 'Lines per slide',
-          description:
-              'Long verses and choruses paginate past this many rows. Fewer rows means bigger text from the back rows; more rows means fewer advances mid-song.',
-          child: ArrowNavigableRow(
-            onActivateDirectional: (forward) {
-              final choices = LinesPerSlideSelect.choices;
-              final idx = choices.indexOf(slideLines);
-              if (idx == -1) return;
-              final step = forward ? 1 : -1;
-              onSlideLinesChanged(
-                choices[(idx + step + choices.length) % choices.length],
-              );
-            },
-            builder: (context, focused) => LinesPerSlideSelect(
-              value: slideLines,
-              onChanged: onSlideLinesChanged,
-            ),
+    final slideLayout = SettingsGroup(
+      title: 'Slide layout',
+      description:
+          'Long verses and choruses paginate past this many rows. Fewer rows '
+          'means bigger text from the back; more rows means fewer advances '
+          'mid-song.',
+      child: SettingsField(
+        label: 'Lines per slide',
+        maxWidth: 260,
+        child: ArrowNavigableRow(
+          onActivateDirectional: (forward) {
+            final choices = LinesPerSlideSelect.choices;
+            final idx = choices.indexOf(slideLines);
+            if (idx == -1) return;
+            final step = forward ? 1 : -1;
+            onSlideLinesChanged(
+              choices[(idx + step + choices.length) % choices.length],
+            );
+          },
+          builder: (context, focused) => LinesPerSlideSelect(
+            value: slideLines,
+            onChanged: onSlideLinesChanged,
           ),
         ),
-        const SizedBox(height: 20),
-        SettingsGroup(
-          title: 'Screen protection',
-          description: 'What the projector does when nobody is driving it.',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+      ),
+    );
+
+    final idleSelect = GlassSelect<int>(
+      value: idleMinutes,
+      prefixIcon: Icon(
+        Icons.timer_outlined,
+        size: 15,
+        color: colors.goldPrimary,
+      ),
+      items: [
+        for (final minutes in IdleReturnService.minuteChoices)
+          GlassSelectItem(
+            value: minutes,
+            label: minutes == 60 ? '1 hour' : '$minutes min',
+          ),
+      ],
+      onChanged: (v) {
+        if (v != null) onIdleMinutesChanged(v);
+      },
+    );
+
+    final screenProtection = SettingsGroup(
+      title: 'Screen protection',
+      description: 'What the projector does when nobody is driving it.',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SettingsRows(
             children: [
               SettingsRow(
                 label: 'Return to splash when idle',
                 description:
-                    'Puts the church splash back after the time below with nothing new fired.',
+                    'Puts the church splash back after the time below with '
+                    'nothing new fired.',
+                controlMaxWidth: 80,
                 control: ArrowNavigableRow(
                   onActivate: () => onIdleReturnChanged(!idleReturnEnabled),
                   builder: (context, focused) => Switch(
@@ -76,59 +102,38 @@ class SettingsProjectorSection extends StatelessWidget {
                   ),
                 ),
               ),
-              const Divider(height: 20),
               SettingsRow(
                 label: 'Idle time before return',
                 description: idleReturnEnabled
                     ? 'How long the screen waits before returning to the splash.'
-                    : 'Enable the switch above to use this setting.',
-                control: SizedBox(
-                  width: 150,
-                  child: GlassSelect<int>(
-                    value: idleMinutes,
-                    prefixIcon: Icon(
-                      Icons.timer_outlined,
-                      size: 15,
-                      color: colors.goldPrimary,
-                    ),
-                    items: [
-                      for (final minutes in IdleReturnService.minuteChoices)
-                        GlassSelectItem(
-                          value: minutes,
-                          label: minutes == 60 ? '1 hour' : '$minutes min',
-                        ),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) onIdleMinutesChanged(v);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 15,
-                    color: colors.textSecondary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Playing video, a running countdown, an on-air alert and a blackout all pause the timer.',
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ],
+                    : 'Turn on Return to splash to use this timing.',
+                controlMaxWidth: 160,
+                control: idleReturnEnabled
+                    ? ArrowNavigableRow(
+                        onActivateDirectional: (forward) {
+                          final choices = IdleReturnService.minuteChoices;
+                          final idx = choices.indexOf(idleMinutes);
+                          if (idx == -1) return;
+                          final step = forward ? 1 : -1;
+                          onIdleMinutesChanged(
+                            choices[(idx + step + choices.length) %
+                                choices.length],
+                          );
+                        },
+                        builder: (context, focused) => idleSelect,
+                      )
+                    : Opacity(opacity: 0.7, child: idleSelect),
               ),
             ],
           ),
-        ),
-      ],
+          const SettingsHint(
+            'Playing video, a running countdown, an on-air alert and a blackout '
+            'all pause the timer.',
+          ),
+        ],
+      ),
     );
+
+    return SettingsColumns(left: slideLayout, right: screenProtection);
   }
 }
