@@ -319,7 +319,6 @@ class TvScriptureRender extends StatelessWidget {
               ),
             ),
           ],
-          Container(width: body * 3.2, height: 2, color: accent.withAlpha(90)),
           SizedBox(height: body * 0.16),
           Text(
             match.english.isEmpty ? '—' : match.english,
