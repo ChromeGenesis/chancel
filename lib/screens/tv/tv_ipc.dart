@@ -87,9 +87,7 @@ class TvIpcClient {
       if (responseJson != null && responseJson.isNotEmpty) {
         final response = json.decode(responseJson) as Map<String, dynamic>;
         final fullGeneration =
-            response['generation'] as int? ??
-            generation ??
-            lastKnownGeneration;
+            response['generation'] as int? ?? generation ?? lastKnownGeneration;
         if (fullGeneration != lastKnownGeneration) {
           lastKnownGeneration = fullGeneration;
         }

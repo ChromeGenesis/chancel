@@ -187,7 +187,8 @@ void showStrongsSheet(
                       const SizedBox(height: 12),
 
                       // ── KJV renderings ──
-                      if (entry.kjvDef.isNotEmpty) ...[                        Text(
+                      if (entry.kjvDef.isNotEmpty) ...[
+                        Text(
                           'KJV Renderings',
                           style: OutfitStyle.get(
                             fontWeight: FontWeight.bold,

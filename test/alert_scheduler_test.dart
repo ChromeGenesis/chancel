@@ -27,7 +27,10 @@ void main() {
 
     test('a bare hour means the top of that hour', () {
       expect(parseAlertClockTime('8', now: now), DateTime(2026, 10, 13, 8, 0));
-      expect(parseAlertClockTime('830', now: now), DateTime(2026, 10, 13, 8, 30));
+      expect(
+        parseAlertClockTime('830', now: now),
+        DateTime(2026, 10, 13, 8, 30),
+      );
     });
 
     test('impossible times are rejected, not guessed', () {

@@ -130,13 +130,17 @@ class SongSectionsPane extends StatelessWidget {
                 return ListView.separated(
                   itemCount: song.sections.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (ctx, idx) =>
-                      _sectionTile(context, displaySync, colors, allSlides, idx),
+                  itemBuilder: (ctx, idx) => _sectionTile(
+                    context,
+                    displaySync,
+                    colors,
+                    allSlides,
+                    idx,
+                  ),
                 );
               },
             ),
           ),
-
         ],
       ),
     );
@@ -183,102 +187,98 @@ class SongSectionsPane extends StatelessWidget {
               : parts.first,
         );
       },
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                section.name.toUpperCase(),
+                style: OutfitStyle.get(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              if (partCount > 1) ...[
+                const SizedBox(width: 6),
+                InfoPill(
+                  label: '$partCount slides',
+                  icon: Icons.view_carousel_outlined,
+                  color: colors.primary,
+                  fontSize: 10,
+                ),
+              ],
+            ],
+          ),
+          if (partCount > 1) ...[
+            const SizedBox(height: 7),
+            SongSlidePartNav(
+              partCount: partCount,
+              activePartIndex: livePartIndex,
+              sectionLabel: section.name,
+              onSelectPart: (part) {
+                final slide = parts.firstWhere(
+                  (s) => s.partIndex == part,
+                  orElse: () => parts.first,
+                );
+                displaySync.setLiveSongSlide(slide);
+              },
+            ),
+          ],
+          const SizedBox(height: 6),
+          ...SongSection.collapseRuns(section.renderedLines).map((run) {
+            final parsed = ParsedLyricLine.parse(run.line);
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2.5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        children: [
-                          Text(
-                            section.name.toUpperCase(),
-                            style: OutfitStyle.get(
-                              color: colors.primary,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              letterSpacing: 0.5,
-                            ),
+                      Expanded(
+                        child: Text(
+                          parsed.hasTranslation ? parsed.primary : run.line,
+                          style: OutfitStyle.get(
+                            color: colors.foreground,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            height: 1.35,
                           ),
-                          if (partCount > 1) ...[
-                            const SizedBox(width: 6),
-                            InfoPill(
-                              label: '$partCount slides',
-                              icon: Icons.view_carousel_outlined,
-                              color: colors.primary,
-                              fontSize: 10,
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
-                      if (partCount > 1) ...[
-                        const SizedBox(height: 7),
-                        SongSlidePartNav(
-                          partCount: partCount,
-                          activePartIndex: livePartIndex,
-                          sectionLabel: section.name,
-                          onSelectPart: (part) {
-                            final slide = parts.firstWhere(
-                              (s) => s.partIndex == part,
-                              orElse: () => parts.first,
-                            );
-                            displaySync.setLiveSongSlide(slide);
-                          },
+                      if (run.count > 1) ...[
+                        const SizedBox(width: 5),
+                        InfoPill(
+                          label: '×${run.count}',
+                          icon: Icons.repeat,
+                          color: colors.goldPrimary,
+                          fontSize: 10.5,
                         ),
                       ],
-                      const SizedBox(height: 6),
-                      ...SongSection.collapseRuns(section.renderedLines).map((
-                        run,
-                      ) {
-                        final parsed = ParsedLyricLine.parse(run.line);
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2.5),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      parsed.hasTranslation
-                                          ? parsed.primary
-                                          : run.line,
-                                      style: OutfitStyle.get(
-                                        color: colors.foreground,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        height: 1.35,
-                                      ),
-                                    ),
-                                  ),
-                                  if (run.count > 1) ...[
-                                    const SizedBox(width: 5),
-                                    InfoPill(
-                                      label: '×${run.count}',
-                                      icon: Icons.repeat,
-                                      color: colors.goldPrimary,
-                                      fontSize: 10.5,
-                                    ),
-                                  ],
-                                ],
-                              ),
-                              if (parsed.hasTranslation)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2.0),
-                                  child: Text(
-                                    parsed.translation!,
-                                    style: OutfitStyle.get(
-                                      color: colors.primary.withAlpha(220),
-                                      fontSize: 11.5,
-                                      fontStyle: FontStyle.italic,
-                                      height: 1.3,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        );
-                      }),
                     ],
                   ),
-                );
+                  if (parsed.hasTranslation)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2.0),
+                      child: Text(
+                        parsed.translation!,
+                        style: OutfitStyle.get(
+                          color: colors.primary.withAlpha(220),
+                          fontSize: 11.5,
+                          fontStyle: FontStyle.italic,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ),
+    );
   }
 }

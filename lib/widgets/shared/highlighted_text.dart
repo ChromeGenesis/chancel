@@ -152,7 +152,9 @@ class HighlightedText extends StatelessWidget {
         final startClamped = normToSrc[index].clamp(0, srcLen);
         int endClamped = normToSrc[rawEnd].clamp(0, srcLen);
         while (endClamped < srcLen &&
-            SongSearchRanker.isCombiningDiacritic(source.codeUnitAt(endClamped))) {
+            SongSearchRanker.isCombiningDiacritic(
+              source.codeUnitAt(endClamped),
+            )) {
           endClamped++;
         }
 
@@ -163,13 +165,17 @@ class HighlightedText extends StatelessWidget {
       }
 
       // 2. Contraction match (e.g. query "to" matching source "t'o")
-      if (!lowerSource.contains(term) && !term.contains("'") && term.length >= 2) {
+      if (!lowerSource.contains(term) &&
+          !term.contains("'") &&
+          term.length >= 2) {
         final pattern = RegExp(r'\b' + term.split('').join(r"'?") + r'\b');
         for (final m in pattern.allMatches(lowerSource)) {
           final startClamped = normToSrc[m.start].clamp(0, srcLen);
           int endClamped = normToSrc[m.end].clamp(0, srcLen);
           while (endClamped < srcLen &&
-              SongSearchRanker.isCombiningDiacritic(source.codeUnitAt(endClamped))) {
+              SongSearchRanker.isCombiningDiacritic(
+                source.codeUnitAt(endClamped),
+              )) {
             endClamped++;
           }
           if (endClamped > startClamped) {

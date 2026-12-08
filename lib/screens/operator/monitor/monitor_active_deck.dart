@@ -91,10 +91,7 @@ class MonitorActiveDeck extends StatelessWidget {
     // 2. Video Active
     if (state.contentType == ContentType.video &&
         state.activeVideoPath.isNotEmpty) {
-      return MonitorVideoDeck(
-        displaySync: displaySync,
-        state: state,
-      );
+      return MonitorVideoDeck(displaySync: displaySync, state: state);
     }
 
     // 3. Scripture Active
@@ -110,27 +107,18 @@ class MonitorActiveDeck extends StatelessWidget {
     // 4. Song Active
     if (state.contentType == ContentType.song &&
         state.activeSongSlide != null) {
-      return MonitorSongDeck(
-        displaySync: displaySync,
-        state: state,
-      );
+      return MonitorSongDeck(displaySync: displaySync, state: state);
     }
 
     // 5. Countdown Active
     if (state.contentType == ContentType.countdown &&
         state.activeCountdown != null) {
-      return MonitorCountdownDeck(
-        displaySync: displaySync,
-        state: state,
-      );
+      return MonitorCountdownDeck(displaySync: displaySync, state: state);
     }
 
     // 6. Splash Active
     if (state.contentType == ContentType.splash) {
-      return MonitorSplashDeck(
-        displaySync: displaySync,
-        state: state,
-      );
+      return MonitorSplashDeck(displaySync: displaySync, state: state);
     }
 
     // 7. Standby / Photo / Idle

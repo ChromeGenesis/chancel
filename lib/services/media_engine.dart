@@ -63,9 +63,8 @@ class MediaEngine extends ChangeNotifier {
 
   /// Every tag in use, sorted — the tag filter row and the editor's
   /// suggestions both read this.
-  List<String> get allTags => normalizeMediaTags(
-    _meta.values.expand((m) => m.tags),
-  );
+  List<String> get allTags =>
+      normalizeMediaTags(_meta.values.expand((m) => m.tags));
 
   List<String> get favouritePaths => [
     for (final entry in _meta.entries)

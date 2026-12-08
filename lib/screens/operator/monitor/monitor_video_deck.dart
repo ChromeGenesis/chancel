@@ -76,7 +76,8 @@ class _MonitorVideoDeckState extends State<MonitorVideoDeck> {
           valueListenable: displaySync.videoProgress,
           builder: (context, vp, _) {
             final durMs = vp.durationMs;
-            final progress = _dragValue ??
+            final progress =
+                _dragValue ??
                 (durMs > 0 ? (vp.positionMs / durMs).clamp(0.0, 1.0) : 0.0);
             return SliderTheme(
               data: SliderThemeData(

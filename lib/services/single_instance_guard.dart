@@ -19,9 +19,7 @@ class SingleInstanceGuard {
     try {
       final docDir = await getApplicationSupportDirectory();
       await docDir.create(recursive: true);
-      final lock = File(
-        '${docDir.path}${Platform.pathSeparator}$_lockName',
-      );
+      final lock = File('${docDir.path}${Platform.pathSeparator}$_lockName');
       // Atomic claim: exactly one process can create exclusively.
       try {
         await lock.create(exclusive: true);
@@ -75,9 +73,7 @@ class SingleInstanceGuard {
     _lockHandle = null;
     try {
       final docDir = await getApplicationSupportDirectory();
-      final lock = File(
-        '${docDir.path}${Platform.pathSeparator}$_lockName',
-      );
+      final lock = File('${docDir.path}${Platform.pathSeparator}$_lockName');
       final content = await lock.readAsString();
       if (int.tryParse(content.trim()) == pid) {
         await lock.delete();
@@ -124,7 +120,9 @@ class SingleInstanceGuard {
       // comm is capped by the kernel, so compare against it truncated.
       final comm = File('/proc/$owner/comm');
       if (!await comm.exists()) return false;
-      final capped = me.length < _commMaxLen ? me : me.substring(0, _commMaxLen);
+      final capped = me.length < _commMaxLen
+          ? me
+          : me.substring(0, _commMaxLen);
       return (await comm.readAsString()).trim().toLowerCase() == capped;
     } catch (_) {
       // Unknown: fail closed (assume alive) — data safety over convenience.

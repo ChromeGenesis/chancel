@@ -35,7 +35,10 @@ class CssGradientParser {
     return parsed;
   }
 
-  static BoxDecoration _parseInternal(String trimmed, {BoxDecoration? fallback}) {
+  static BoxDecoration _parseInternal(
+    String trimmed, {
+    BoxDecoration? fallback,
+  }) {
     // 1. Direct solid color (hex, rgb, rgba)
     final solidColor = tryParseColor(trimmed);
     if (solidColor != null) {

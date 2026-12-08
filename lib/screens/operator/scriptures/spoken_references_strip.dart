@@ -65,7 +65,8 @@ class SpokenReferencesStrip extends StatelessWidget {
                           onSelectVerse(
                             VerseItem(
                               reference: item.reference,
-                              book: parsed?.book ??
+                              book:
+                                  parsed?.book ??
                                   item.reference.split(' ').first,
                               chapter: parsed?.chapter ?? 1,
                               verse: parsed?.verseStart ?? 1,

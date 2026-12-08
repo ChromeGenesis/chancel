@@ -39,7 +39,10 @@ class AppIconRegistry {
   };
 
   /// Resolves an icon name to its corresponding [IconData], with optional fallback.
-  static IconData resolve(String? name, {IconData fallback = Icons.category_outlined}) {
+  static IconData resolve(
+    String? name, {
+    IconData fallback = Icons.category_outlined,
+  }) {
     if (name == null || name.isEmpty) return fallback;
     return _registry[name] ?? fallback;
   }

@@ -166,17 +166,15 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
                       icon: Icons.photo_library_outlined,
                       label: 'Photos',
                       isActive: _activeTab == _MediaLibraryTab.photos,
-                      onTap: () => setState(
-                        () => _selectTab(_MediaLibraryTab.photos),
-                      ),
+                      onTap: () =>
+                          setState(() => _selectTab(_MediaLibraryTab.photos)),
                     ),
                     MediaTabButton(
                       icon: Icons.videocam_outlined,
                       label: 'Videos',
                       isActive: _activeTab == _MediaLibraryTab.videos,
-                      onTap: () => setState(
-                        () => _selectTab(_MediaLibraryTab.videos),
-                      ),
+                      onTap: () =>
+                          setState(() => _selectTab(_MediaLibraryTab.videos)),
                     ),
                   ],
                 ),

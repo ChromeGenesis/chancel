@@ -102,14 +102,8 @@ class SongLyricsEditorPane extends StatelessWidget {
               color: colors.roseDanger,
               onTap: onInsertTag,
             ),
-            _buildTranslationChip(
-              context: context,
-              onTap: onInsertTranslation,
-            ),
-            _buildFetchChip(
-              context: context,
-              onTap: onFetchLyrics,
-            ),
+            _buildTranslationChip(context: context, onTap: onInsertTranslation),
+            _buildFetchChip(context: context, onTap: onFetchLyrics),
           ],
         ),
         const SizedBox(height: 8),
@@ -131,9 +125,7 @@ class SongLyricsEditorPane extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                bilingualLineCount > 0
-                    ? Icons.auto_awesome
-                    : Icons.translate,
+                bilingualLineCount > 0 ? Icons.auto_awesome : Icons.translate,
                 size: 14,
                 color: colors.goldPrimary,
               ),
@@ -212,9 +204,7 @@ class SongLyricsEditorPane extends StatelessWidget {
                   : color.withAlpha(isDark ? 20 : 30),
               borderRadius: BorderRadius.circular(7),
               border: Border.all(
-                color: isHovered
-                    ? color
-                    : color.withAlpha(isDark ? 70 : 50),
+                color: isHovered ? color : color.withAlpha(isDark ? 70 : 50),
                 width: 1.0,
               ),
             ),
@@ -268,8 +258,11 @@ class SongLyricsEditorPane extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.download_outlined,
-                    size: 12, color: colors.emeraldLive),
+                Icon(
+                  Icons.download_outlined,
+                  size: 12,
+                  color: colors.emeraldLive,
+                ),
                 const SizedBox(width: 4),
                 Text(
                   'Fetch from extensions',

@@ -39,9 +39,7 @@ class SongSection {
   /// compact display (detail cards, previews, projector badges). Storage
   /// and projection sing-order keep the expanded lines; only the view
   /// folds repeats, so a 6x vamp renders as one row with a ×6 badge.
-  static List<({String line, int count})> collapseRuns(
-    List<String> lines,
-  ) {
+  static List<({String line, int count})> collapseRuns(List<String> lines) {
     final runs = <({String line, int count})>[];
     for (final line in lines) {
       if (runs.isNotEmpty && runs.last.line == line) {
@@ -79,10 +77,8 @@ class ParsedLyricLine {
 
   // Compiled once — parse() runs per lyric line in search tiles, preview
   // grids, and the editor (hundreds of times per frame).
-  static final RegExp _trailingParen =
-      RegExp(r'^(.*?)\s*\(([^)]+)\)\s*$');
-  static final RegExp _trailingBracket =
-      RegExp(r'^(.*?)\s*\[([^\]]+)\]\s*$');
+  static final RegExp _trailingParen = RegExp(r'^(.*?)\s*\(([^)]+)\)\s*$');
+  static final RegExp _trailingBracket = RegExp(r'^(.*?)\s*\[([^\]]+)\]\s*$');
 
   static ParsedLyricLine parse(String line) {
     final trimmed = line.trim();
@@ -210,7 +206,9 @@ class SongItem {
                 .map((e) => SongSection.fromJson(e as Map<String, dynamic>))
                 .toList()
           : ((json['sections'] as List<dynamic>?)
-                    ?.map((e) => SongSection.fromJson(e as Map<String, dynamic>))
+                    ?.map(
+                      (e) => SongSection.fromJson(e as Map<String, dynamic>),
+                    )
                     .toList() ??
                 const []),
     );
@@ -365,9 +363,10 @@ class LiveSongSlidePayload {
     SongItem song,
     int sectionIndex, {
     required int maxLinesPerSlide,
-  }) => slidesForSong(song, maxLinesPerSlide: maxLinesPerSlide)
-      .where((s) => s.sectionIndex == sectionIndex)
-      .toList();
+  }) => slidesForSong(
+    song,
+    maxLinesPerSlide: maxLinesPerSlide,
+  ).where((s) => s.sectionIndex == sectionIndex).toList();
 
   /// Builds the payload for the FIRST slide of one section of [song].
   /// SSOT entry point for every site that projects a song section

@@ -112,7 +112,9 @@ class ServiceOrderService extends ChangeNotifier {
         bool boundaryMatch(String prefix, String full) {
           if (!full.startsWith(prefix)) return false;
           return full.length == prefix.length ||
-              !RegExp(r'[0-9A-Za-z]').hasMatch(full.substring(prefix.length, prefix.length + 1));
+              !RegExp(
+                r'[0-9A-Za-z]',
+              ).hasMatch(full.substring(prefix.length, prefix.length + 1));
         }
         return boundaryMatch(ref, activeRef) || boundaryMatch(activeRef, ref);
 
@@ -164,7 +166,8 @@ class ServiceOrderService extends ChangeNotifier {
         // 2. Name / Title match
         final cueTitle = cue.title.trim().toLowerCase();
         final splashName = splash.name.trim().toLowerCase();
-        final nameMatches = cueTitle.isNotEmpty &&
+        final nameMatches =
+            cueTitle.isNotEmpty &&
             splashName.isNotEmpty &&
             (cueTitle == splashName ||
                 cueTitle.contains(splashName) ||
@@ -172,7 +175,8 @@ class ServiceOrderService extends ChangeNotifier {
 
         // 3. Template style match
         final tplId = cue.logoTemplateId;
-        final templateMatches = tplId == null ||
+        final templateMatches =
+            tplId == null ||
             tplId.isEmpty ||
             splash.template == tplId ||
             splash.id.contains(tplId) ||
@@ -623,7 +627,9 @@ class ServiceOrderService extends ChangeNotifier {
 
       case ServiceCueType.splash:
         final splashInfo = SplashTemplateStore.instance.resolveTemplate(
-          cue.splashId?.isNotEmpty == true ? cue.splashId : cue.splashTemplateId,
+          cue.splashId?.isNotEmpty == true
+              ? cue.splashId
+              : cue.splashTemplateId,
           fallbackTitle: cue.title,
           fallbackSubtitle: cue.subtitle,
         );

@@ -15,11 +15,7 @@ class NewSongModal extends StatefulWidget {
   final SongItem? existingSong;
   final VoidCallback onSongAdded;
 
-  const NewSongModal({
-    super.key,
-    this.existingSong,
-    required this.onSongAdded,
-  });
+  const NewSongModal({super.key, this.existingSong, required this.onSongAdded});
 
   static Future<void> show(
     BuildContext context, {
@@ -29,10 +25,8 @@ class NewSongModal extends StatefulWidget {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(180),
-      builder: (ctx) => NewSongModal(
-        existingSong: existingSong,
-        onSongAdded: onSongAdded,
-      ),
+      builder: (ctx) =>
+          NewSongModal(existingSong: existingSong, onSongAdded: onSongAdded),
     );
   }
 
@@ -126,10 +120,16 @@ class _NewSongModalState extends State<NewSongModal> {
     final text = _lyricsController.text;
     final selection = _lyricsController.selection;
 
-    if (selection.isValid && selection.start >= 0 && selection.end > selection.start) {
+    if (selection.isValid &&
+        selection.start >= 0 &&
+        selection.end > selection.start) {
       final selectedText = text.substring(selection.start, selection.end);
       final wrapped = '($selectedText)';
-      final newText = text.replaceRange(selection.start, selection.end, wrapped);
+      final newText = text.replaceRange(
+        selection.start,
+        selection.end,
+        wrapped,
+      );
       _lyricsController.value = TextEditingValue(
         text: newText,
         selection: TextSelection(
@@ -139,7 +139,9 @@ class _NewSongModalState extends State<NewSongModal> {
       );
     } else {
       const insertStr = ' (Translation)';
-      final insertPos = selection.isValid && selection.start >= 0 ? selection.start : text.length;
+      final insertPos = selection.isValid && selection.start >= 0
+          ? selection.start
+          : text.length;
       final newText = text.replaceRange(insertPos, insertPos, insertStr);
       _lyricsController.value = TextEditingValue(
         text: newText,
@@ -160,7 +162,11 @@ class _NewSongModalState extends State<NewSongModal> {
         : '\n\n$tag\n';
 
     if (selection.isValid && selection.start >= 0) {
-      final newText = text.replaceRange(selection.start, selection.end, tagText);
+      final newText = text.replaceRange(
+        selection.start,
+        selection.end,
+        tagText,
+      );
       final newCursorPos = selection.start + tagText.length;
       _lyricsController.value = TextEditingValue(
         text: newText,
@@ -259,7 +265,8 @@ class _NewSongModalState extends State<NewSongModal> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final sections = _parsedSections;    final slideCount = sections.where((s) => s.lines.isNotEmpty).length;
+    final sections = _parsedSections;
+    final slideCount = sections.where((s) => s.lines.isNotEmpty).length;
     final isEditing = widget.existingSong != null;
 
     return GlassModalShell(

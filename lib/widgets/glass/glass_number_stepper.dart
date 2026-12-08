@@ -35,28 +35,21 @@ class GlassNumberStepper extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface.withAlpha(isDark ? 140 : 180),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: colors.border.withAlpha(isDark ? 30 : 20),
-        ),
+        border: Border.all(color: colors.border.withAlpha(isDark ? 30 : 20)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
             label,
-            style: OutfitStyle.get(
-              fontSize: 12,
-              color: colors.textSecondary,
-            ),
+            style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
           ),
           Row(
             children: [
               IconButton(
                 icon: const Icon(Icons.remove, size: 16),
                 visualDensity: VisualDensity.compact,
-                onPressed: value > min
-                    ? () => onChanged(value - step)
-                    : null,
+                onPressed: value > min ? () => onChanged(value - step) : null,
               ),
               Text(
                 value.toString().padLeft(2, '0'),
@@ -69,9 +62,7 @@ class GlassNumberStepper extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.add, size: 16),
                 visualDensity: VisualDensity.compact,
-                onPressed: value < max
-                    ? () => onChanged(value + step)
-                    : null,
+                onPressed: value < max ? () => onChanged(value + step) : null,
               ),
             ],
           ),

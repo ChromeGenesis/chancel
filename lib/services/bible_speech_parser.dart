@@ -172,15 +172,16 @@ class BibleSpeechParser {
     final clean = nameOrAlias.trim().toLowerCase();
     final prefixMatches = <BibleBookMeta>{};
     for (final book in kBibleBooks) {
-      final names = [book.name, book.abbrev, ...book.aliases]
-          .map((n) => n.toLowerCase())
-          .toList();
+      final names = [
+        book.name,
+        book.abbrev,
+        ...book.aliases,
+      ].map((n) => n.toLowerCase()).toList();
       if (names.contains(clean)) return book;
       // A half-typed name ("psal" while reaching for "psalm") is still the
       // book when exactly one book matches the prefix. Ambiguous prefixes
       // ("jo") stay unresolved rather than guessing.
-      if (clean.length >= 2 &&
-          names.any((n) => n.startsWith(clean))) {
+      if (clean.length >= 2 && names.any((n) => n.startsWith(clean))) {
         prefixMatches.add(book);
       }
     }
@@ -190,7 +191,11 @@ class BibleSpeechParser {
 
   /// A bare book alias ("John") must not fire when the text actually names a
   /// numbered book ("1 John"): both books carry the "john" alias.
-  static bool _isNumberedBookLeak(String text, int matchStart, BibleBookMeta book) {
+  static bool _isNumberedBookLeak(
+    String text,
+    int matchStart,
+    BibleBookMeta book,
+  ) {
     final before = text.substring(0, matchStart).toLowerCase();
     final number = RegExp(r'(?:\d|\b(?:one|two|three))\s+$').firstMatch(before);
     if (number == null) return false;
@@ -410,21 +415,21 @@ class BibleSpeechParser {
             verseStart <= maxVerse &&
             (verseEnd == null ||
                 (verseEnd >= verseStart && verseEnd <= maxVerse))) {
-            final ref = hasExplicitVerse
-                ? (verseEnd != null
-                      ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
-                      : '${bookMeta.name} $chapter:$verseStart')
-                : '${bookMeta.name} $chapter:$verseStart';
+          final ref = hasExplicitVerse
+              ? (verseEnd != null
+                    ? '${bookMeta.name} $chapter:$verseStart-$verseEnd'
+                    : '${bookMeta.name} $chapter:$verseStart')
+              : '${bookMeta.name} $chapter:$verseStart';
 
-            return ParsedReference(
-              book: bookMeta.name,
-              bookMeta: bookMeta,
-              chapter: chapter,
-              verseStart: verseStart,
-              verseEnd: verseEnd,
-              hasExplicitVerse: hasExplicitVerse,
-              reference: ref,
-            );
+          return ParsedReference(
+            book: bookMeta.name,
+            bookMeta: bookMeta,
+            chapter: chapter,
+            verseStart: verseStart,
+            verseEnd: verseEnd,
+            hasExplicitVerse: hasExplicitVerse,
+            reference: ref,
+          );
         }
       }
     }

@@ -367,8 +367,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
           if (!_isTypingInField) _nudgeSelectedCue(1);
         },
         const SingleActivator(LogicalKeyboardKey.delete): _deleteSelectedCue,
-        const SingleActivator(LogicalKeyboardKey.backspace):
-            _deleteSelectedCue,
+        const SingleActivator(LogicalKeyboardKey.backspace): _deleteSelectedCue,
       },
       child: Focus(
         autofocus: widget.isActive,
@@ -468,8 +467,7 @@ class _OrderOfServiceViewState extends State<OrderOfServiceView> {
                           totalMinutes: totalMinutes,
                           completedCount: completedCount,
                           totalCount: totalCount,
-                          remainingMinutes:
-                              plan?.remainingDurationMinutes ?? 0,
+                          remainingMinutes: plan?.remainingDurationMinutes ?? 0,
                           onAddItem: _openAddCueModal,
                         ),
                       ),
@@ -688,9 +686,7 @@ class _HeaderBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface.withAlpha(isDark ? 110 : 150),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: colors.border.withAlpha(isDark ? 30 : 20),
-        ),
+        border: Border.all(color: colors.border.withAlpha(isDark ? 30 : 20)),
       ),
       child: child,
     );
@@ -785,4 +781,3 @@ class _RunSheetHeaderCluster extends StatelessWidget {
     );
   }
 }
-

@@ -31,8 +31,9 @@ class MonitorSplashDeck extends StatelessWidget {
     // Current index in template store
     int currentIndex = templates.indexWhere((t) => t.id == currentSplash.id);
     if (currentIndex == -1) {
-      currentIndex =
-          templates.indexWhere((t) => t.template == currentSplash.template);
+      currentIndex = templates.indexWhere(
+        (t) => t.template == currentSplash.template,
+      );
     }
     final int displayIdx = currentIndex != -1 ? currentIndex + 1 : 1;
     final int totalCount = templates.isNotEmpty ? templates.length : 1;
@@ -49,7 +50,11 @@ class MonitorSplashDeck extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.flare_rounded, size: 13, color: colors.goldPrimary),
+                  Icon(
+                    Icons.flare_rounded,
+                    size: 13,
+                    color: colors.goldPrimary,
+                  ),
                   const SizedBox(width: 5),
                   const SectionLabel(
                     'CHURCH SPLASH',
@@ -76,7 +81,8 @@ class MonitorSplashDeck extends StatelessWidget {
                   message: 'Edit Splash Screen',
                   child: InkWell(
                     onTap: () {
-                      final active = store.byId(currentSplash.id) ??
+                      final active =
+                          store.byId(currentSplash.id) ??
                           (store.templates.isNotEmpty
                               ? store.templates.first
                               : currentSplash);
@@ -144,7 +150,9 @@ class MonitorSplashDeck extends StatelessWidget {
 
         // Subtitle snippet (Church name or tagline)
         Text(
-          currentSplash.name.isNotEmpty ? currentSplash.name : 'Mcfan Sanctuary',
+          currentSplash.name.isNotEmpty
+              ? currentSplash.name
+              : 'Mcfan Sanctuary',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: OutfitStyle.get(
@@ -224,18 +232,18 @@ class MonitorSplashDeck extends StatelessWidget {
                   size: 32,
                   iconSize: 15,
                   tooltip: 'Previous template',
-                      onPressed: () {
-                        if (templates.isEmpty) return;
-                        final prevIdx =
-                            (currentIndex - 1 + templates.length) %
-                            templates.length;
-                        // Template switching changes the look; the motion style +
-                        // amount are global operator choices that
-                        // SplashMotionPreferences re-stamps on the way in,
-                        // so stepping never resets them.
-                        displaySync.updateChurchSplash(templates[prevIdx]);
-                        displaySync.showSplash();
-                      },
+                  onPressed: () {
+                    if (templates.isEmpty) return;
+                    final prevIdx =
+                        (currentIndex - 1 + templates.length) %
+                        templates.length;
+                    // Template switching changes the look; the motion style +
+                    // amount are global operator choices that
+                    // SplashMotionPreferences re-stamps on the way in,
+                    // so stepping never resets them.
+                    displaySync.updateChurchSplash(templates[prevIdx]);
+                    displaySync.showSplash();
+                  },
                 ),
                 const SizedBox(width: 6),
                 GlassIconButton(
@@ -244,12 +252,12 @@ class MonitorSplashDeck extends StatelessWidget {
                   iconSize: 15,
                   isActive: true,
                   tooltip: 'Next template',
-                      onPressed: () {
-                        if (templates.isEmpty) return;
-                        final nextIdx = (currentIndex + 1) % templates.length;
-                        displaySync.updateChurchSplash(templates[nextIdx]);
-                        displaySync.showSplash();
-                      },
+                  onPressed: () {
+                    if (templates.isEmpty) return;
+                    final nextIdx = (currentIndex + 1) % templates.length;
+                    displaySync.updateChurchSplash(templates[nextIdx]);
+                    displaySync.showSplash();
+                  },
                 ),
               ],
             );

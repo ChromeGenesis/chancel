@@ -76,10 +76,7 @@ Future<T?> showGlassContextMenu<T>({
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF18181B) : Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: colors.borderSubtle,
-                        width: 1,
-                      ),
+                      border: Border.all(color: colors.borderSubtle, width: 1),
                       boxShadow: [
                         BoxShadow(
                           color: Colors.black.withAlpha(isDark ? 160 : 40),
@@ -92,10 +89,16 @@ Future<T?> showGlassContextMenu<T>({
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: items.map((item) {
-                        final effectiveIconColor = item.iconColor ??
-                            (item.isDanger ? colors.roseDanger : colors.goldPrimary);
-                        final effectiveTextColor = item.textColor ??
-                            (item.isDanger ? colors.roseDanger : colors.foreground);
+                        final effectiveIconColor =
+                            item.iconColor ??
+                            (item.isDanger
+                                ? colors.roseDanger
+                                : colors.goldPrimary);
+                        final effectiveTextColor =
+                            item.textColor ??
+                            (item.isDanger
+                                ? colors.roseDanger
+                                : colors.foreground);
 
                         return InkWell(
                           onTap: () => Navigator.of(ctx).pop(item.value),
@@ -106,7 +109,11 @@ Future<T?> showGlassContextMenu<T>({
                             ),
                             child: Row(
                               children: [
-                                Icon(item.icon, size: 14, color: effectiveIconColor),
+                                Icon(
+                                  item.icon,
+                                  size: 14,
+                                  color: effectiveIconColor,
+                                ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(

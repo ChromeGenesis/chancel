@@ -60,10 +60,7 @@ void main() {
         _song([
           SongSection(
             name: 'Chorus',
-            lines: [
-              ...List.generate(4, (i) => 'line ${i + 1}'),
-              'line 4 x2',
-            ],
+            lines: [...List.generate(4, (i) => 'line ${i + 1}'), 'line 4 x2'],
           ),
         ]),
         5,

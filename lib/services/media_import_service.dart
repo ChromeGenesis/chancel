@@ -125,10 +125,7 @@ class MediaImportService extends ChangeNotifier {
   }
 
   /// True when [path]'s content already exists among [existing].
-  Future<bool> _isContentDuplicate(
-    String path,
-    List<String> existing,
-  ) async {
+  Future<bool> _isContentDuplicate(String path, List<String> existing) async {
     final file = File(path);
     final length = await file.length();
     if (length <= 0) return false;
@@ -214,5 +211,4 @@ class MediaImportService extends ChangeNotifier {
     }
     return hash;
   }
-
 }

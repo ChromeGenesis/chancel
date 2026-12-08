@@ -45,8 +45,11 @@ class StrongsResultsList extends StatelessWidget {
             ? const Color(0xFF4FC3F7)
             : const Color(0xFFEF5350);
         return GlassMorphicCard(
-          onTap: () =>
-              showStrongsSheet(ctx, entry.id, onSelectReference: onSelectReference),
+          onTap: () => showStrongsSheet(
+            ctx,
+            entry.id,
+            onSelectReference: onSelectReference,
+          ),
           padding: const EdgeInsets.all(12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

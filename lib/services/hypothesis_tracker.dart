@@ -99,14 +99,15 @@ class HypothesisTracker {
       final ref = match.verseRef ?? match.bookName;
       if (ref == null) continue;
 
-      final existing =
-          _hypotheses.where((h) => h.reference == ref).firstOrNull;
+      final existing = _hypotheses.where((h) => h.reference == ref).firstOrNull;
 
       if (existing != null) {
         // Compound: score → score + newEvidence × (1 − score)
         existing.evidenceScore =
             (existing.evidenceScore +
-                    match.score * _compoundFactor * (1 - existing.evidenceScore))
+                    match.score *
+                        _compoundFactor *
+                        (1 - existing.evidenceScore))
                 .clamp(0.0, 1.0);
         existing.hitCount++;
         existing.lastSeen = DateTime.now();

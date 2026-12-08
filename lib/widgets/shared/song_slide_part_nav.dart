@@ -113,9 +113,7 @@ class SongSlidePartNav extends StatelessWidget {
               style: OutfitStyle.get(
                 fontSize: fontSize,
                 fontWeight: FontWeight.w800,
-                color: isActive
-                    ? colors.liveBadgeText
-                    : colors.textSecondary,
+                color: isActive ? colors.liveBadgeText : colors.textSecondary,
               ),
             ),
           ),

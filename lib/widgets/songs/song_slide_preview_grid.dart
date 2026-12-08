@@ -35,7 +35,11 @@ class SongSlidePreviewGrid extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.visibility_outlined, size: 14, color: colors.primary),
+                Icon(
+                  Icons.visibility_outlined,
+                  size: 14,
+                  color: colors.primary,
+                ),
                 const SizedBox(width: 6),
                 const SectionLabel(
                   'Live Slide Preview',
@@ -51,7 +55,10 @@ class SongSlidePreviewGrid extends StatelessWidget {
               children: [
                 if (bilingualLineCount > 0) ...[
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: colors.goldPrimary.withAlpha(isDark ? 35 : 45),
                       borderRadius: BorderRadius.circular(6),
@@ -63,7 +70,11 @@ class SongSlidePreviewGrid extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.translate, size: 9, color: colors.goldPrimary),
+                        Icon(
+                          Icons.translate,
+                          size: 9,
+                          color: colors.goldPrimary,
+                        ),
                         const SizedBox(width: 3),
                         Text(
                           'BILINGUAL',
@@ -80,7 +91,10 @@ class SongSlidePreviewGrid extends StatelessWidget {
                   const SizedBox(width: 6),
                 ],
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: colors.surfaceVariant,
                     borderRadius: BorderRadius.circular(6),
@@ -124,9 +138,7 @@ class SongSlidePreviewGrid extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface.withAlpha(isDark ? 50 : 80),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: colors.border.withAlpha(isDark ? 30 : 20),
-        ),
+        border: Border.all(color: colors.border.withAlpha(isDark ? 30 : 20)),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -205,7 +217,10 @@ class SongSlidePreviewGrid extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: accent.withAlpha(isDark ? 45 : 55),
                       borderRadius: BorderRadius.circular(4),

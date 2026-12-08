@@ -48,7 +48,11 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Navigation',
                 [
-                  _shortcut(colors, 'Ctrl + F', 'Focus search in active workspace'),
+                  _shortcut(
+                    colors,
+                    'Ctrl + F',
+                    'Focus search in active workspace',
+                  ),
                   _shortcut(colors, 'Ctrl + Tab', 'Switch to next workspace'),
                   _shortcut(
                     colors,
@@ -73,7 +77,11 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Scriptures',
                 [
-                  _shortcut(colors, 'Enter', 'Fire first verse (when no verse live)'),
+                  _shortcut(
+                    colors,
+                    'Enter',
+                    'Fire first verse (when no verse live)',
+                  ),
                   _shortcut(colors, '\u2190 / Page Up', 'Previous verse'),
                   _shortcut(colors, '\u2192 / Page Down', 'Next verse'),
                   _shortcut(
@@ -81,13 +89,21 @@ class KeyboardShortcutGuide extends StatelessWidget {
                     '\u2191 / \u2193',
                     'Preview translation (local only — projector unchanged)',
                   ),
-                  _shortcut(colors, 'Enter', 'Commit previewed translation to projector'),
+                  _shortcut(
+                    colors,
+                    'Enter',
+                    'Commit previewed translation to projector',
+                  ),
                   _shortcut(
                     colors,
                     'Ctrl + Z',
                     'Undo translation preview, else back to search results',
                   ),
-                  _shortcut(colors, 'Ctrl + \u2190 / Ctrl + \u2192', 'Cycle Strong\'s \u2192 All/OT/NT \u2192 translation'),
+                  _shortcut(
+                    colors,
+                    'Ctrl + \u2190 / Ctrl + \u2192',
+                    'Cycle Strong\'s \u2192 All/OT/NT \u2192 translation',
+                  ),
                 ],
                 colors,
                 isDark,
@@ -111,9 +127,21 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Schedule',
                 [
-                  _shortcut(colors, 'Click a cue', 'Goes live — never leaves the current workspace'),
-                  _shortcut(colors, 'Ctrl + click', 'Open the live item in its own workspace (same as F7)'),
-                  _shortcut(colors, 'Live cue icon', 'Open the live item in its workspace'),
+                  _shortcut(
+                    colors,
+                    'Click a cue',
+                    'Goes live — never leaves the current workspace',
+                  ),
+                  _shortcut(
+                    colors,
+                    'Ctrl + click',
+                    'Open the live item in its own workspace (same as F7)',
+                  ),
+                  _shortcut(
+                    colors,
+                    'Live cue icon',
+                    'Open the live item in its workspace',
+                  ),
                 ],
                 colors,
                 isDark,
@@ -122,12 +150,28 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Order of Service',
                 [
-                  _shortcut(colors, 'Enter / Space', 'Broadcast the selected cue'),
-                  _shortcut(colors, 'Page Up / Page Down', 'Select previous / next cue'),
+                  _shortcut(
+                    colors,
+                    'Enter / Space',
+                    'Broadcast the selected cue',
+                  ),
+                  _shortcut(
+                    colors,
+                    'Page Up / Page Down',
+                    'Select previous / next cue',
+                  ),
                   _shortcut(colors, 'Ctrl + N', 'Add a cue'),
                   _shortcut(colors, 'Ctrl + D', 'Duplicate the selected cue'),
-                  _shortcut(colors, 'Alt + \u2191 / Alt + \u2193', 'Move the selected cue one slot'),
-                  _shortcut(colors, 'Delete', 'Remove the selected cue (asks first)'),
+                  _shortcut(
+                    colors,
+                    'Alt + \u2191 / Alt + \u2193',
+                    'Move the selected cue one slot',
+                  ),
+                  _shortcut(
+                    colors,
+                    'Delete',
+                    'Remove the selected cue (asks first)',
+                  ),
                 ],
                 colors,
                 isDark,
@@ -137,13 +181,25 @@ class KeyboardShortcutGuide extends StatelessWidget {
                 'Display',
                 [
                   _shortcut(colors, 'F4', 'Toggle splash screen'),
-                  _shortcut(colors, 'Ctrl + C', 'Standby / back On Air (all tabs)'),
+                  _shortcut(
+                    colors,
+                    'Ctrl + C',
+                    'Standby / back On Air (all tabs)',
+                  ),
                   _shortcut(colors, 'F5', 'Launch / focus projector window'),
                   _shortcut(colors, 'F6', 'Toggle live monitor preview'),
-                  _shortcut(colors, 'F7', 'Jump to the workspace of the live item'),
+                  _shortcut(
+                    colors,
+                    'F7',
+                    'Jump to the workspace of the live item',
+                  ),
                   // U+23FB (⏻ power symbol) previously sat here where a
                   // plus belonged — it rendered as a strange glyph.
-                  _shortcut(colors, 'Ctrl + + / Ctrl + -', 'Zoom image in / out'),
+                  _shortcut(
+                    colors,
+                    'Ctrl + + / Ctrl + -',
+                    'Zoom image in / out',
+                  ),
                   _shortcut(colors, 'Ctrl + 0', 'Reset image zoom'),
                 ],
                 colors,
@@ -211,11 +267,7 @@ class KeyboardShortcutGuide extends StatelessWidget {
     );
   }
 
-  Widget _shortcut(
-    ChancelColors colors,
-    String keys,
-    String description,
-  ) {
+  Widget _shortcut(ChancelColors colors, String keys, String description) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -225,7 +277,10 @@ class KeyboardShortcutGuide extends StatelessWidget {
             decoration: BoxDecoration(
               color: colors.surfaceVariant,
               borderRadius: BorderRadius.circular(5),
-              border: Border.all(color: colors.border.withAlpha(110), width: 0.8),
+              border: Border.all(
+                color: colors.border.withAlpha(110),
+                width: 0.8,
+              ),
             ),
             child: Text(
               keys,

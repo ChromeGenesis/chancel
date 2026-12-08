@@ -82,11 +82,9 @@ class LiveBadge extends StatelessWidget {
 
     return Container(
       margin: margin,
-      padding: padding ??
-          EdgeInsets.symmetric(
-            horizontal: showDot ? 5.0 : 5.0,
-            vertical: 1.5,
-          ),
+      padding:
+          padding ??
+          EdgeInsets.symmetric(horizontal: showDot ? 5.0 : 5.0, vertical: 1.5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(borderRadius),
@@ -133,7 +131,10 @@ class ArmedBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.goldPrimary.withAlpha(50),
         borderRadius: BorderRadius.circular(3),
-        border: Border.all(color: colors.goldPrimary.withAlpha(160), width: 0.8),
+        border: Border.all(
+          color: colors.goldPrimary.withAlpha(160),
+          width: 0.8,
+        ),
       ),
       child: Text(
         'ARMED',

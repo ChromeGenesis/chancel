@@ -575,7 +575,9 @@ class CuePreviewPane extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      section.lines.isNotEmpty ? section.renderedLines.first : '',
+                      section.lines.isNotEmpty
+                          ? section.renderedLines.first
+                          : '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: OutfitStyle.get(

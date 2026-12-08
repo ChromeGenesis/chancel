@@ -109,7 +109,8 @@ class MediaGridToolbar extends StatelessWidget {
         ),
         // Filter chips: a Wrap so a library with many tags folds onto a second
         // row instead of clipping the last ones away.
-        if (onFilterChanged != null && (chips.length > 1 || filter != MediaGridFilter.all)) ...[
+        if (onFilterChanged != null &&
+            (chips.length > 1 || filter != MediaGridFilter.all)) ...[
           const SizedBox(height: 8),
           Wrap(spacing: 6, runSpacing: 6, children: chips),
         ],

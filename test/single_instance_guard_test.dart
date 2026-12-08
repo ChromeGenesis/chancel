@@ -73,21 +73,23 @@ void main() {
     }
   });
 
-  test('a recycled PID owned by an unrelated process does NOT block launch',
-      () async {
-    // The exact field failure: a stale lock whose PID was reissued to a live
-    // non-Chancel process. Under the old PID-only check this returned false and
-    // the operator got the "already running" screen, forever.
-    final live = await foreignPid();
-    File(lockPath).writeAsStringSync('$live');
+  test(
+    'a recycled PID owned by an unrelated process does NOT block launch',
+    () async {
+      // The exact field failure: a stale lock whose PID was reissued to a live
+      // non-Chancel process. Under the old PID-only check this returned false and
+      // the operator got the "already running" screen, forever.
+      final live = await foreignPid();
+      File(lockPath).writeAsStringSync('$live');
 
-    expect(
-      await SingleInstanceGuard.acquire(),
-      isTrue,
-      reason: 'PID $live is alive but is not Chancel, so the lock is stale',
-    );
-    expect(readLock(), '$pid', reason: 'the lock must be reclaimed');
-  });
+      expect(
+        await SingleInstanceGuard.acquire(),
+        isTrue,
+        reason: 'PID $live is alive but is not Chancel, so the lock is stale',
+      );
+      expect(readLock(), '$pid', reason: 'the lock must be reclaimed');
+    },
+  );
 
   test('release() removes our lock so the next launch is clean', () async {
     expect(await SingleInstanceGuard.acquire(), isTrue);
@@ -98,7 +100,8 @@ void main() {
     expect(
       File(lockPath).existsSync(),
       isFalse,
-      reason: 'a clean quit must not strand the lock — that is what created '
+      reason:
+          'a clean quit must not strand the lock — that is what created '
           'the recycled-PID trap in the first place',
     );
   });
@@ -114,7 +117,8 @@ void main() {
     expect(
       File(lockPath).existsSync(),
       isTrue,
-      reason: 'deleting a live rival\'s lock would let two instances share '
+      reason:
+          'deleting a live rival\'s lock would let two instances share '
           'worship_songs.db, which is the whole reason the guard exists',
     );
   });

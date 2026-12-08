@@ -246,10 +246,10 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: displaySync.previewMode
-                            ? colors.roseDanger.withAlpha(context.isDark ? 160 : 190)
-                            : colors.border.withAlpha(
-                                context.isDark ? 35 : 25,
-                              ),
+                            ? colors.roseDanger.withAlpha(
+                                context.isDark ? 160 : 190,
+                              )
+                            : colors.border.withAlpha(context.isDark ? 35 : 25),
                         width: displaySync.previewMode ? 1.5 : 1.0,
                       ),
                     ),
@@ -264,12 +264,18 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                               (state.contentType == ContentType.photo ||
                                   (state.contentType == ContentType.splash &&
                                       (state.churchSplash.template == 'photo' ||
-                                          state.churchSplash.template == 'blank') &&
+                                          state.churchSplash.template ==
+                                              'blank') &&
                                       state.churchSplash.hasPhoto) ||
                                   state.contentType == ContentType.video)
                               ? EdgeInsets.zero
-                              : const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          child: Center(child: MonitorScreenPreview(state: state)),
+                              : const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                          child: Center(
+                            child: MonitorScreenPreview(state: state),
+                          ),
                         ),
                       ),
                     ),
@@ -307,7 +313,8 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                         children: [
                           if (displaySync.previewMode)
                             Tooltip(
-                              message: 'Preview Mode Active (Projector untouched)\nClick to exit preview',
+                              message:
+                                  'Preview Mode Active (Projector untouched)\nClick to exit preview',
                               child: GestureDetector(
                                 onTap: () => displaySync.setPreviewMode(false),
                                 child: Container(
@@ -333,7 +340,8 @@ class _LiveMonitorPaneState extends State<LiveMonitorPane> {
                             ),
                           const SizedBox(width: 6),
                           Tooltip(
-                            message: 'Fullscreen TV Preview\nShows exactly what the projector/TV displays',
+                            message:
+                                'Fullscreen TV Preview\nShows exactly what the projector/TV displays',
                             child: Semantics(
                               button: true,
                               label: 'Expand fullscreen preview',

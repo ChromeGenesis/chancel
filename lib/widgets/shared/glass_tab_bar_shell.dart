@@ -8,10 +8,7 @@ import '../../services/theme_service.dart';
 class GlassTabBarShell extends StatelessWidget {
   final List<Widget> children;
 
-  const GlassTabBarShell({
-    super.key,
-    required this.children,
-  });
+  const GlassTabBarShell({super.key, required this.children});
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +20,9 @@ class GlassTabBarShell extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface.withAlpha(isDark ? 80 : 120),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: colors.border.withAlpha(isDark ? 30 : 20),
-        ),
+        border: Border.all(color: colors.border.withAlpha(isDark ? 30 : 20)),
       ),
-      child: Row(
-        children: children,
-      ),
+      child: Row(children: children),
     );
   }
 }

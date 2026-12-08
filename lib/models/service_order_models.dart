@@ -114,7 +114,8 @@ class ServiceCueItem {
   int? get countdownSeconds => payload['countdownSeconds'] as int?;
   String? get alertText => payload['alertText'] as String?;
   String? get splashId => (payload['splashId'] ?? payload['logoId']) as String?;
-  String? get splashTemplateId => (payload['splashTemplateId'] ?? payload['logoTemplateId']) as String?;
+  String? get splashTemplateId =>
+      (payload['splashTemplateId'] ?? payload['logoTemplateId']) as String?;
   String? get logoTemplateId => splashTemplateId;
 
   ServiceCueItem copyWith({
@@ -290,14 +291,15 @@ class PresetTemplateItem {
     'sortOrder': sortOrder,
   };
 
-  factory PresetTemplateItem.fromJson(Map<String, dynamic> json) => PresetTemplateItem(
-    id: json['id'] ?? '',
-    type: ServiceCueType.fromString(json['type']),
-    title: json['title'] ?? '',
-    subtitle: json['subtitle'] ?? '',
-    durationMinutes: json['durationMinutes'] ?? 5,
-    iconName: json['iconName'] ?? '',
-    payload: (json['payload'] as Map<String, dynamic>?) ?? {},
-    sortOrder: json['sortOrder'] ?? 0,
-  );
+  factory PresetTemplateItem.fromJson(Map<String, dynamic> json) =>
+      PresetTemplateItem(
+        id: json['id'] ?? '',
+        type: ServiceCueType.fromString(json['type']),
+        title: json['title'] ?? '',
+        subtitle: json['subtitle'] ?? '',
+        durationMinutes: json['durationMinutes'] ?? 5,
+        iconName: json['iconName'] ?? '',
+        payload: (json['payload'] as Map<String, dynamic>?) ?? {},
+        sortOrder: json['sortOrder'] ?? 0,
+      );
 }

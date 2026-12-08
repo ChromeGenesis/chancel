@@ -64,8 +64,8 @@ class SidebarDisplaySelector extends StatelessWidget {
                 color: displayService.isProjectorActive
                     ? colors.emeraldLive.withAlpha(120)
                     : (isMultiScreen
-                        ? colors.primary.withAlpha(80)
-                        : colors.border.withAlpha(context.isDark ? 20 : 15)),
+                          ? colors.primary.withAlpha(80)
+                          : colors.border.withAlpha(context.isDark ? 20 : 15)),
               ),
             ),
             child: Column(
@@ -86,8 +86,8 @@ class SidebarDisplaySelector extends StatelessWidget {
                         displayService.isProjectorActive
                             ? 'Projector On-Air'
                             : (isMultiScreen
-                                ? '${availableDisplays.length} Screens Active'
-                                : 'Single Monitor'),
+                                  ? '${availableDisplays.length} Screens Active'
+                                  : 'Single Monitor'),
                         style: OutfitStyle.get(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -113,8 +113,8 @@ class SidebarDisplaySelector extends StatelessWidget {
                     color: displayService.isProjectorActive
                         ? colors.emeraldLive
                         : (isMultiScreen
-                            ? colors.primary
-                            : colors.textSecondary),
+                              ? colors.primary
+                              : colors.textSecondary),
                   ),
                 ),
               ],
@@ -135,7 +135,11 @@ class SidebarDisplaySelector extends StatelessWidget {
         height: 34,
         child: Row(
           children: [
-            Icon(Icons.display_settings_rounded, size: 14, color: colors.goldPrimary),
+            Icon(
+              Icons.display_settings_rounded,
+              size: 14,
+              color: colors.goldPrimary,
+            ),
             const SizedBox(width: 8),
             Text(
               'Choose Screen (Layout)...',
@@ -157,17 +161,15 @@ class SidebarDisplaySelector extends StatelessWidget {
           enabled: false,
           child: Text(
             '1 Screen Detected',
-            style: OutfitStyle.get(
-              fontSize: 11,
-              color: colors.textSecondary,
-            ),
+            style: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
           ),
         ),
       );
     } else {
       for (int i = 0; i < availableDisplays.length; i++) {
         final d = availableDisplays[i];
-        final isSelected = selectedDisplay != null &&
+        final isSelected =
+            selectedDisplay != null &&
             displayIdentity(selectedDisplay!) == displayIdentity(d);
         final isSecondary = i > 0;
         final label = i == 0

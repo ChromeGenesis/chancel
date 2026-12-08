@@ -111,8 +111,7 @@ class VerseStepperBar extends StatelessWidget {
                     onPointerSignal: (pointerSignal) {
                       if (pointerSignal is PointerScrollEvent &&
                           stepperController.hasClients) {
-                        final delta =
-                            pointerSignal.scrollDelta.dy != 0
+                        final delta = pointerSignal.scrollDelta.dy != 0
                             ? pointerSignal.scrollDelta.dy
                             : pointerSignal.scrollDelta.dx;
                         if (delta != 0) {

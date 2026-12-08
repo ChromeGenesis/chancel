@@ -10,7 +10,8 @@ class AlertItem {
   final String iconName;
   final String style;
   final String speed;
-  final int loopCount; // 0 = continuous / infinite, 1 = 1x, 2 = 2x, 3 = 3x, 5 = 5x
+  final int
+  loopCount; // 0 = continuous / infinite, 1 = 1x, 2 = 2x, 3 = 3x, 5 = 5x
   final bool isLive;
   final int createdAtEpochMs;
 
@@ -133,9 +134,21 @@ class AlertItem {
   static const List<AlertCategoryOption> defaultCategories = [
     AlertCategoryOption(name: 'Notice', icon: 'campaign', style: 'amber'),
     AlertCategoryOption(name: 'Nursery', icon: 'child_care', style: 'amber'),
-    AlertCategoryOption(name: 'Vehicle', icon: 'directions_car', style: 'crimson'),
-    AlertCategoryOption(name: 'Urgent', icon: 'notifications_active', style: 'crimson'),
-    AlertCategoryOption(name: 'Giving', icon: 'volunteer_activism', style: 'emerald'),
+    AlertCategoryOption(
+      name: 'Vehicle',
+      icon: 'directions_car',
+      style: 'crimson',
+    ),
+    AlertCategoryOption(
+      name: 'Urgent',
+      icon: 'notifications_active',
+      style: 'crimson',
+    ),
+    AlertCategoryOption(
+      name: 'Giving',
+      icon: 'volunteer_activism',
+      style: 'emerald',
+    ),
     AlertCategoryOption(name: 'Welcome', icon: 'favorite', style: 'purple'),
     AlertCategoryOption(name: 'General', icon: 'info', style: 'amber'),
   ];
@@ -143,10 +156,26 @@ class AlertItem {
   /// Standard preset color themes available for alerts.
   static const List<AlertStyleOption> defaultStyles = [
     AlertStyleOption(id: 'amber', name: 'Amber Gold', color: Color(0xFFF59E0B)),
-    AlertStyleOption(id: 'crimson', name: 'Crimson Red', color: Color(0xFFEF4444)),
-    AlertStyleOption(id: 'emerald', name: 'Emerald Green', color: Color(0xFF10B981)),
-    AlertStyleOption(id: 'midnight', name: 'Midnight Cyan', color: Color(0xFF38BDF8)),
-    AlertStyleOption(id: 'purple', name: 'Royal Purple', color: Color(0xFFA855F7)),
+    AlertStyleOption(
+      id: 'crimson',
+      name: 'Crimson Red',
+      color: Color(0xFFEF4444),
+    ),
+    AlertStyleOption(
+      id: 'emerald',
+      name: 'Emerald Green',
+      color: Color(0xFF10B981),
+    ),
+    AlertStyleOption(
+      id: 'midnight',
+      name: 'Midnight Cyan',
+      color: Color(0xFF38BDF8),
+    ),
+    AlertStyleOption(
+      id: 'purple',
+      name: 'Royal Purple',
+      color: Color(0xFFA855F7),
+    ),
   ];
 }
 

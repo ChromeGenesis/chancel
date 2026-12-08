@@ -58,9 +58,7 @@ class _SongDuplicatesModalState extends State<SongDuplicatesModal> {
     _keepers
       ..clear()
       ..addEntries(
-        _groups.map(
-          (g) => MapEntry(g.titleKey, g.suggestedKeeper.id),
-        ),
+        _groups.map((g) => MapEntry(g.titleKey, g.suggestedKeeper.id)),
       );
   }
 
@@ -122,7 +120,10 @@ class _SongDuplicatesModalState extends State<SongDuplicatesModal> {
             padding: const EdgeInsets.only(right: 8),
             child: Text(
               '$_mergedCount duplicate${_mergedCount == 1 ? '' : 's'} removed',
-              style: OutfitStyle.get(fontSize: 11.5, color: colors.textSecondary),
+              style: OutfitStyle.get(
+                fontSize: 11.5,
+                color: colors.textSecondary,
+              ),
             ),
           ),
         GlassButton(

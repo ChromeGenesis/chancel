@@ -17,8 +17,12 @@ class AlertCuePicker extends StatelessWidget {
   });
 
   List<String> _getAlerts() {
-    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.alert);
-    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultAlertPresets;
+    final dbPresets = AppDatabase.instance.getPresets(
+      type: ServiceCueType.alert,
+    );
+    final items = dbPresets.isNotEmpty
+        ? dbPresets
+        : DatabaseSeeder.defaultAlertPresets;
     return items.map((p) => p.title).toList();
   }
 

@@ -132,11 +132,7 @@ class BibleEngine {
 
   /// Only public-domain translations ship in the app. The others are supplied
   /// by installed scripture extensions.
-  static const List<String> offlineTranslations = [
-    'KJV',
-    'KJV S',
-    'ASV',
-  ];
+  static const List<String> offlineTranslations = ['KJV', 'KJV S', 'ASV'];
 
   /// Display names for built-in codes. This is the single source for labels;
   /// extension translations supply their own name in the manifest.
@@ -169,7 +165,8 @@ class BibleEngine {
 
   /// Called when installed translations change so stale projected text cannot
   /// survive an uninstall or replacement.
-  static void clearTranslationCaches() => _BibleDataset.clearTranslationCaches();
+  static void clearTranslationCaches() =>
+      _BibleDataset.clearTranslationCaches();
 
   // ── Speech & reference parsing (delegated to BibleSpeechParser) ────────
 

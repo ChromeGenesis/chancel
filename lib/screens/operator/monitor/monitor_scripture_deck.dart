@@ -49,7 +49,10 @@ class MonitorScriptureDeck extends StatelessWidget {
             const SizedBox(width: 8),
             Flexible(
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
                 decoration: BoxDecoration(
                   color: colors.primary.withAlpha(25),
                   borderRadius: BorderRadius.circular(6),

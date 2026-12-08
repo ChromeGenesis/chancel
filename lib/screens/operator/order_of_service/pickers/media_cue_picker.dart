@@ -38,7 +38,10 @@ class MediaCuePicker extends StatelessWidget {
               ? Center(
                   child: Text(
                     'No media items stored. You can type a title below.',
-                    style: OutfitStyle.get(fontSize: 12, color: colors.textSecondary),
+                    style: OutfitStyle.get(
+                      fontSize: 12,
+                      color: colors.textSecondary,
+                    ),
                   ),
                 )
               : ListView.builder(
@@ -52,16 +55,21 @@ class MediaCuePicker extends StatelessWidget {
                           onTap: () => onMediaSelected(media),
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: isChosen
                                   ? colors.primary.withAlpha(isDark ? 45 : 35)
                                   : isHovered
-                                      ? colors.surface.withAlpha(isDark ? 140 : 180)
-                                      : Colors.transparent,
+                                  ? colors.surface.withAlpha(isDark ? 140 : 180)
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
-                                color: isChosen ? colors.primary : Colors.transparent,
+                                color: isChosen
+                                    ? colors.primary
+                                    : Colors.transparent,
                               ),
                             ),
                             child: Row(
@@ -69,7 +77,9 @@ class MediaCuePicker extends StatelessWidget {
                                 Icon(
                                   Icons.perm_media_outlined,
                                   size: 14,
-                                  color: isChosen ? colors.primary : colors.textSecondary,
+                                  color: isChosen
+                                      ? colors.primary
+                                      : colors.textSecondary,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
@@ -77,8 +87,12 @@ class MediaCuePicker extends StatelessWidget {
                                     media.title,
                                     style: OutfitStyle.get(
                                       fontSize: 12,
-                                      fontWeight: isChosen ? FontWeight.bold : FontWeight.w500,
-                                      color: isChosen ? colors.primary : colors.foreground,
+                                      fontWeight: isChosen
+                                          ? FontWeight.bold
+                                          : FontWeight.w500,
+                                      color: isChosen
+                                          ? colors.primary
+                                          : colors.foreground,
                                     ),
                                   ),
                                 ),

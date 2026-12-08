@@ -4,18 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:chancel/models/extension_models.dart';
 
 Map<String, dynamic> manifestFor(String id, List<String> capabilities) => {
-      'id': id,
-      'name': 'Test Extension',
-      'version': '1.0.0',
-      'capabilities': capabilities,
-    };
+  'id': id,
+  'name': 'Test Extension',
+  'version': '1.0.0',
+  'capabilities': capabilities,
+};
 
 void main() {
   group('ExtensionManifest', () {
     test('parses capabilities and network permissions', () {
       final manifest = ExtensionManifest.fromJson({
         ...manifestFor('my-ext', ['song_provider', 'lyrics_provider']),
-        'permissions': {'network': ['example.com']},
+        'permissions': {
+          'network': ['example.com'],
+        },
       });
       expect(manifest.id, 'my-ext');
       expect(manifest.capabilities, [
@@ -29,7 +31,9 @@ void main() {
 
     test('rejects invalid ids and unknown capabilities', () {
       expect(
-        () => ExtensionManifest.fromJson(manifestFor('Bad ID', ['song_provider'])),
+        () => ExtensionManifest.fromJson(
+          manifestFor('Bad ID', ['song_provider']),
+        ),
         throwsFormatException,
       );
       expect(
@@ -41,13 +45,15 @@ void main() {
 
   group('ExtensionPayload', () {
     test('decodes package bytes and exposes typed lists', () {
-      final bytes = utf8.encode(json.encode({
-        'manifest': manifestFor('p', ['song_provider']),
-        'songs': [
-          {'id': 's1', 'title': 'Song'},
-          'not a map',
-        ],
-      }));
+      final bytes = utf8.encode(
+        json.encode({
+          'manifest': manifestFor('p', ['song_provider']),
+          'songs': [
+            {'id': 's1', 'title': 'Song'},
+            'not a map',
+          ],
+        }),
+      );
       final payload = ExtensionPayload.decode(bytes);
       expect(payload.list('songs').length, 1);
       expect(payload.list('missing'), isEmpty);
@@ -56,14 +62,18 @@ void main() {
 
   group('ExtensionSource', () {
     test('reads the pointer to remote content', () {
-      final payload = ExtensionPayload.decode(utf8.encode(json.encode({
-        'source': {
-          'kind': 'url',
-          'url': 'https://example.com/data.json',
-          'version': '2',
-          'checksum': 'ABC123',
-        },
-      })));
+      final payload = ExtensionPayload.decode(
+        utf8.encode(
+          json.encode({
+            'source': {
+              'kind': 'url',
+              'url': 'https://example.com/data.json',
+              'version': '2',
+              'checksum': 'ABC123',
+            },
+          }),
+        ),
+      );
       expect(payload.source.kind, ExtensionSourceKind.url);
       expect(payload.source.location, 'https://example.com/data.json');
       expect(payload.source.version, '2');

@@ -3,9 +3,8 @@ import 'package:chancel/services/bible_engine.dart';
 
 /// Spoken detection feeds auto-push, so a phantom citation can reach the
 /// projector. These cases pin the parser and detector to the same refs.
-List<String> refs(String text) => BibleEngine.detectBibleReferences(text)
-    .map((d) => d.reference)
-    .toList();
+List<String> refs(String text) =>
+    BibleEngine.detectBibleReferences(text).map((d) => d.reference).toList();
 
 void main() {
   test('two-digit chapters do not fabricate a 2:3 phantom', () {
@@ -32,10 +31,7 @@ void main() {
   });
 
   test('hundreds phrasing keeps word boundaries', () {
-    expect(
-      BibleEngine.normalizeSpokenWords('one hundred years'),
-      '100 years',
-    );
+    expect(BibleEngine.normalizeSpokenWords('one hundred years'), '100 years');
   });
 
   test('unusual common spellings resolve', () {

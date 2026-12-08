@@ -36,9 +36,7 @@ class MediaFavouriteStar extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           child: Icon(
-            isFavourite
-                ? Icons.star_rounded
-                : Icons.star_border_rounded,
+            isFavourite ? Icons.star_rounded : Icons.star_border_rounded,
             size: size * 0.6,
             color: isFavourite ? colors.goldPrimary : Colors.white70,
           ),
@@ -102,7 +100,10 @@ class _MediaTagsDialogState extends State<_MediaTagsDialog> {
       title: 'Tags',
       subtitle: mediaFileName(widget.path),
       actions: [
-        GlassButton(label: 'Cancel', onPressed: () => Navigator.of(context).pop()),
+        GlassButton(
+          label: 'Cancel',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         const SizedBox(width: 8),
         GlassButton(
           label: 'Save Tags',
@@ -246,8 +247,7 @@ class MediaMissingFileOverlay extends StatelessWidget {
                   horizontal: 10,
                   vertical: 5,
                 ),
-                onPressed: () =>
-                    MediaEngine.instance.forgetMissing(path),
+                onPressed: () => MediaEngine.instance.forgetMissing(path),
               ),
             ],
           ),

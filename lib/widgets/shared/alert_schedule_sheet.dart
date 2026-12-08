@@ -231,8 +231,7 @@ class _ScheduledAlertsStripState extends State<ScheduledAlertsStrip> {
             ],
           ),
           const SizedBox(height: 6),
-          for (final scheduled in pending)
-            _buildRow(context, scheduled),
+          for (final scheduled in pending) _buildRow(context, scheduled),
         ],
       ),
     );
@@ -264,10 +263,7 @@ class _ScheduledAlertsStripState extends State<ScheduledAlertsStrip> {
               scheduled.alert.text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: OutfitStyle.get(
-                fontSize: 11,
-                color: colors.textPrimary,
-              ),
+              style: OutfitStyle.get(fontSize: 11, color: colors.textPrimary),
             ),
           ),
           const SizedBox(width: 8),

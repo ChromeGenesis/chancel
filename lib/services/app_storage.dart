@@ -42,9 +42,7 @@ class AppStorage {
   static Future<Directory> getExtensionsDirectory() async {
     if (_extensionsDir != null) return _extensionsDir!;
     final base = await getSupportDirectory();
-    final dir = Directory(
-      '${base.path}${Platform.pathSeparator}extensions',
-    );
+    final dir = Directory('${base.path}${Platform.pathSeparator}extensions');
     if (!dir.existsSync()) await dir.create(recursive: true);
     _extensionsDir = dir;
     return dir;

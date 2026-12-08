@@ -89,7 +89,8 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
     // If targetTime string is present, parse it, otherwise default to next round hour
     if (widget.initialItem.targetTime != null) {
       _mode = CountdownMode.targetTime;
-      _targetTime = _parseTimeOfDay(widget.initialItem.targetTime!) ??
+      _targetTime =
+          _parseTimeOfDay(widget.initialItem.targetTime!) ??
           TimeOfDay(hour: (now.hour + 1) % 24, minute: 0);
     } else {
       _mode = CountdownMode.duration;
@@ -185,9 +186,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                 child: Icon(
                   icon,
                   size: 15,
-                  color: isSelected
-                      ? colors.primary
-                      : colors.textSecondary,
+                  color: isSelected ? colors.primary : colors.textSecondary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -288,7 +287,9 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
           data: Theme.of(context).copyWith(
             timePickerTheme: TimePickerThemeData(
               backgroundColor: context.colors.surface,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
           ),
           child: child ?? const SizedBox.shrink(),
@@ -352,10 +353,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
             const SizedBox(height: 5),
             TextField(
               controller: _titleController,
-              style: OutfitStyle.get(
-                fontSize: 13,
-                color: colors.textPrimary,
-              ),
+              style: OutfitStyle.get(fontSize: 13, color: colors.textPrimary),
               decoration: glassInputDecoration(
                 context: context,
                 hintText: 'e.g. Pre-Service Welcome',
@@ -374,10 +372,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
             const SizedBox(height: 5),
             TextField(
               controller: _subtitleController,
-              style: OutfitStyle.get(
-                fontSize: 13,
-                color: colors.textPrimary,
-              ),
+              style: OutfitStyle.get(fontSize: 13, color: colors.textPrimary),
               decoration: glassInputDecoration(
                 context: context,
                 hintText: 'e.g. Service Begins In',
@@ -399,24 +394,36 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
               onValueChanged: (val) => setState(() => _mode = val),
               children: {
                 CountdownMode.duration: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.timelapse_rounded, size: 14),
                       const SizedBox(width: 6),
-                      Text('Fixed Duration', style: OutfitStyle.get(fontSize: 11.5)),
+                      Text(
+                        'Fixed Duration',
+                        style: OutfitStyle.get(fontSize: 11.5),
+                      ),
                     ],
                   ),
                 ),
                 CountdownMode.targetTime: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.alarm_rounded, size: 14),
                       const SizedBox(width: 6),
-                      Text('Target Clock Time', style: OutfitStyle.get(fontSize: 11.5)),
+                      Text(
+                        'Target Clock Time',
+                        style: OutfitStyle.get(fontSize: 11.5),
+                      ),
                     ],
                   ),
                 ),
@@ -486,7 +493,11 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.schedule_rounded, size: 20, color: colors.goldPrimary),
+                            Icon(
+                              Icons.schedule_rounded,
+                              size: 20,
+                              color: colors.goldPrimary,
+                            ),
                             const SizedBox(width: 8),
                             Text(
                               _formatTimeOfDay(_targetTime),
@@ -500,7 +511,10 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                         ),
                         GlassButton(
                           label: 'Change Time',
-                          icon: const Icon(Icons.edit_calendar_outlined, size: 14),
+                          icon: const Icon(
+                            Icons.edit_calendar_outlined,
+                            size: 14,
+                          ),
                           onPressed: _selectTargetTime,
                         ),
                       ],
@@ -521,7 +535,8 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                         ])
                           GlassChip(
                             label: _formatTimeOfDay(time),
-                            isSelected: _targetTime.hour == time.hour &&
+                            isSelected:
+                                _targetTime.hour == time.hour &&
                                 _targetTime.minute == time.minute,
                             onTap: () => setState(() => _targetTime = time),
                           ),
@@ -529,14 +544,21 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
                     ),
                     const SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: colors.goldPrimary.withAlpha(isDark ? 25 : 15),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.info_outline, size: 14, color: colors.goldPrimary),
+                          Icon(
+                            Icons.info_outline,
+                            size: 14,
+                            color: colors.goldPrimary,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -594,10 +616,7 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
             const SizedBox(height: 5),
             TextField(
               controller: _endMsgController,
-              style: OutfitStyle.get(
-                fontSize: 13,
-                color: colors.textPrimary,
-              ),
+              style: OutfitStyle.get(fontSize: 13, color: colors.textPrimary),
               decoration: glassInputDecoration(
                 context: context,
                 hintText: 'e.g. Welcome to Sanctuary',
@@ -628,4 +647,3 @@ class _CountdownEditorModalState extends State<CountdownEditorModal> {
     );
   }
 }
-

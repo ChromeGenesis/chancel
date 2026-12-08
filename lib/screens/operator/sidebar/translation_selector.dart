@@ -56,15 +56,19 @@ class SidebarTranslationSelector extends StatelessWidget {
             child: MouseRegion(
               cursor: SystemMouseCursors.click,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
-                  color: context.colors.scaffoldBackground
-                      .withAlpha(context.isDark ? 100 : 20),
+                  color: context.colors.scaffoldBackground.withAlpha(
+                    context.isDark ? 100 : 20,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: context.colors.primary
-                        .withAlpha(context.isDark ? 70 : 110),
+                    color: context.colors.primary.withAlpha(
+                      context.isDark ? 70 : 110,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -81,8 +85,11 @@ class SidebarTranslationSelector extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(Icons.unfold_more,
-                        size: 13, color: context.colors.textMuted),
+                    Icon(
+                      Icons.unfold_more,
+                      size: 13,
+                      color: context.colors.textMuted,
+                    ),
                   ],
                 ),
               ),

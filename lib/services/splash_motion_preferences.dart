@@ -68,8 +68,7 @@ class SplashMotionPreferences extends ChangeNotifier {
   /// different saved values need their own instance rather than fighting the
   /// one the app already loaded.
   @visibleForTesting
-  static SplashMotionPreferences createForTest() =>
-      SplashMotionPreferences._();
+  static SplashMotionPreferences createForTest() => SplashMotionPreferences._();
 
   /// Motion style id (see `SplashMotionStyle`).
   String get style => _style;
@@ -96,14 +95,10 @@ class SplashMotionPreferences extends ChangeNotifier {
   /// splash with default motion before the saved preference has been read.
   ChurchSplashInfo apply(ChurchSplashInfo splash) {
     if (!_loaded) return splash;
-    if (splash.animation == _style &&
-        splash.animationIntensity == _intensity) {
+    if (splash.animation == _style && splash.animationIntensity == _intensity) {
       return splash;
     }
-    return splash.copyWith(
-      animation: _style,
-      animationIntensity: _intensity,
-    );
+    return splash.copyWith(animation: _style, animationIntensity: _intensity);
   }
 
   /// Records the motion style and republishes it to the live splash.

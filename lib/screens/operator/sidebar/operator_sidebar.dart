@@ -7,18 +7,16 @@ import '../../../widgets/glass_widgets.dart';
 import 'display_selector.dart';
 import 'schedule_tray.dart';
 
-enum OperatorWorkspace {
-  scriptures,
-  songs,
-  serviceDeck,
-  media,
-  orderOfService,
-}
+enum OperatorWorkspace { scriptures, songs, serviceDeck, media, orderOfService }
 
 /// One workspace destination, declared once so the expanded column and the
 /// collapsed rail can never drift apart (they used to be two hand-written
 /// lists that had to be kept in sync by eye).
-typedef _Destination = ({OperatorWorkspace workspace, String label, IconData icon});
+typedef _Destination = ({
+  OperatorWorkspace workspace,
+  String label,
+  IconData icon,
+});
 
 const List<_Destination> _destinations = [
   (

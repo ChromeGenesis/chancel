@@ -15,7 +15,9 @@ class DatabaseSeeder {
       seedCuePresets(db);
       seedDefaultServicePlans(db);
       db.execute('COMMIT;');
-      Logger.info('DatabaseSeeder: Successfully seeded default SQLite templates, plans, and songs.');
+      Logger.info(
+        'DatabaseSeeder: Successfully seeded default SQLite templates, plans, and songs.',
+      );
     } catch (e) {
       db.execute('ROLLBACK;');
       Logger.error('DatabaseSeeder: Failed to seed database: $e');
@@ -170,7 +172,8 @@ class DatabaseSeeder {
     ),
   ];
 
-  static const List<PresetTemplateItem> defaultLogoPresets = defaultSplashPresets;
+  static const List<PresetTemplateItem> defaultLogoPresets =
+      defaultSplashPresets;
 
   /// Template example for adding lower-third alert presets
   static const List<PresetTemplateItem> defaultAlertPresets = [

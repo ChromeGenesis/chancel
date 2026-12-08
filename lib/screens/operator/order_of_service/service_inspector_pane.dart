@@ -88,11 +88,9 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
     if (cue == null || widget.onUpdateCue == null) return;
     final newTitle = _titleController.text.trim();
     final newSubtitle = _subtitleController.text.trim();
-    if (newTitle.isNotEmpty && (newTitle != cue.title || newSubtitle != cue.subtitle)) {
-      widget.onUpdateCue!(cue.copyWith(
-        title: newTitle,
-        subtitle: newSubtitle,
-      ));
+    if (newTitle.isNotEmpty &&
+        (newTitle != cue.title || newSubtitle != cue.subtitle)) {
+      widget.onUpdateCue!(cue.copyWith(title: newTitle, subtitle: newSubtitle));
     }
     setState(() => _isEditingHeader = false);
   }
@@ -111,7 +109,9 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
     final verse = await BibleEngine.resolveVerse(
       ref,
       translation: translation,
-      fallbackText: cue.subtitle.isNotEmpty ? cue.subtitle : 'Scripture reading',
+      fallbackText: cue.subtitle.isNotEmpty
+          ? cue.subtitle
+          : 'Scripture reading',
     );
 
     // Both checks are load-bearing: the newest request wins, and the selected
@@ -145,8 +145,7 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
     required int latestSeq,
     required String requestedCueId,
     required String? selectedCueId,
-  }) =>
-      !mounted || seq != latestSeq || requestedCueId != selectedCueId;
+  }) => !mounted || seq != latestSeq || requestedCueId != selectedCueId;
 
   @override
   Widget build(BuildContext context) {
@@ -160,9 +159,7 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
         decoration: BoxDecoration(
           color: colors.surface.withAlpha(isDark ? 90 : 130),
           border: Border(
-            left: BorderSide(
-              color: colors.border.withAlpha(isDark ? 30 : 20),
-            ),
+            left: BorderSide(color: colors.border.withAlpha(isDark ? 30 : 20)),
           ),
         ),
         alignment: Alignment.center,
@@ -179,9 +176,7 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
       decoration: BoxDecoration(
         color: colors.surface.withAlpha(isDark ? 90 : 130),
         border: Border(
-          left: BorderSide(
-            color: colors.border.withAlpha(isDark ? 30 : 20),
-          ),
+          left: BorderSide(color: colors.border.withAlpha(isDark ? 30 : 20)),
         ),
       ),
       child: Column(
@@ -211,10 +206,14 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                           const SizedBox(width: 6),
                           // Quick Edit Header Toggle Button for non-song cues
                           GlassIconButton(
-                            icon: _isEditingHeader ? Icons.check_rounded : Icons.edit_outlined,
+                            icon: _isEditingHeader
+                                ? Icons.check_rounded
+                                : Icons.edit_outlined,
                             size: 22,
                             iconSize: 13,
-                            tooltip: _isEditingHeader ? 'Save Changes' : 'Quick Edit Title / Subtitle',
+                            tooltip: _isEditingHeader
+                                ? 'Save Changes'
+                                : 'Quick Edit Title / Subtitle',
                             onPressed: () {
                               if (_isEditingHeader) {
                                 _saveHeaderEdits();
@@ -263,9 +262,15 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: 'Cue Title...',
-                        hintStyle: OutfitStyle.get(fontSize: 13, color: colors.textSecondary),
+                        hintStyle: OutfitStyle.get(
+                          fontSize: 13,
+                          color: colors.textSecondary,
+                        ),
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
                       ),
                       onSubmitted: (_) => _saveHeaderEdits(),
                     ),
@@ -276,7 +281,9 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                     decoration: BoxDecoration(
                       color: colors.surface.withAlpha(isDark ? 140 : 180),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: colors.border.withAlpha(isDark ? 50 : 40)),
+                      border: Border.all(
+                        color: colors.border.withAlpha(isDark ? 50 : 40),
+                      ),
                     ),
                     child: TextField(
                       controller: _subtitleController,
@@ -287,9 +294,15 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                       decoration: InputDecoration(
                         isDense: true,
                         hintText: 'Subtitle / Reference / Topic...',
-                        hintStyle: OutfitStyle.get(fontSize: 11, color: colors.textSecondary),
+                        hintStyle: OutfitStyle.get(
+                          fontSize: 11,
+                          color: colors.textSecondary,
+                        ),
                         border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
                       ),
                       onSubmitted: (_) => _saveHeaderEdits(),
                     ),
@@ -300,7 +313,9 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                         ? null
                         : () => setState(() => _isEditingHeader = true),
                     child: Tooltip(
-                      message: cue.type == ServiceCueType.song ? '' : 'Double click to quick edit',
+                      message: cue.type == ServiceCueType.song
+                          ? ''
+                          : 'Double click to quick edit',
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -377,9 +392,13 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                   child: TextField(
                     controller: _notesController,
                     maxLines: 3,
-                    style: OutfitStyle.get(fontSize: 12, color: colors.foreground),
+                    style: OutfitStyle.get(
+                      fontSize: 12,
+                      color: colors.foreground,
+                    ),
                     decoration: InputDecoration(
-                      hintText: 'Add notes for worship leader, speaker, or tech...',
+                      hintText:
+                          'Add notes for worship leader, speaker, or tech...',
                       hintStyle: OutfitStyle.get(
                         fontSize: 12,
                         color: colors.textSecondary.withAlpha(140),
@@ -407,7 +426,9 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
                       child: GlassButton(
                         label: 'Previous',
                         icon: const Icon(Icons.arrow_back_rounded, size: 14),
-                        onPressed: widget.cueIndex > 0 ? widget.onPrevCue : null,
+                        onPressed: widget.cueIndex > 0
+                            ? widget.onPrevCue
+                            : null,
                       ),
                     ),
                     const SizedBox(width: 8),

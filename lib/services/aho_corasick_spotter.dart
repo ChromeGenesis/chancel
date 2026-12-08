@@ -517,8 +517,7 @@ class AhoCorasickSpotter {
 
       // Skip tokens already resolved by the exact automaton.
       final exactBooks = _exactTokenBooks[token];
-      if (exactBooks != null &&
-          matchedBookIndices.any(exactBooks.contains)) {
+      if (exactBooks != null && matchedBookIndices.any(exactBooks.contains)) {
         continue;
       }
 
@@ -529,8 +528,9 @@ class AhoCorasickSpotter {
 
       matchedBookIndices.add(fuzzyHit.book.index);
 
-      final afterTokens =
-          ti + 1 < tokens.length ? tokens.sublist(ti + 1).join(' ') : '';
+      final afterTokens = ti + 1 < tokens.length
+          ? tokens.sublist(ti + 1).join(' ')
+          : '';
       final verseRef = _tryExtractVerseRef(fuzzyHit.book, afterTokens);
       final refKey = verseRef ?? fuzzyHit.book.name;
       if (seenRefs.contains(refKey)) continue;
@@ -596,6 +596,5 @@ class AhoCorasickSpotter {
     return true;
   }
 
-  static bool _isAlpha(int c) =>
-      (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
+  static bool _isAlpha(int c) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90);
 }

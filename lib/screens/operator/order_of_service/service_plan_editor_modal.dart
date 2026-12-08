@@ -21,10 +21,8 @@ class ServicePlanEditorModal extends StatefulWidget {
   }) {
     return showDialog(
       context: context,
-      builder: (ctx) => ServicePlanEditorModal(
-        initialPlan: initialPlan,
-        onSave: onSave,
-      ),
+      builder: (ctx) =>
+          ServicePlanEditorModal(initialPlan: initialPlan, onSave: onSave),
     );
   }
 
@@ -49,7 +47,9 @@ class _ServicePlanEditorModalState extends State<ServicePlanEditorModal> {
     _titleController.text = plan?.title ?? 'Sunday Celebration Service';
     _themeController.text = plan?.theme ?? '';
     _leaderController.text = plan?.leader ?? '';
-    _dateController.text = plan?.date.isNotEmpty == true ? plan!.date : defaultDate;
+    _dateController.text = plan?.date.isNotEmpty == true
+        ? plan!.date
+        : defaultDate;
   }
 
   @override
@@ -76,19 +76,22 @@ class _ServicePlanEditorModalState extends State<ServicePlanEditorModal> {
     final now = DateTime.now().millisecondsSinceEpoch;
     final existing = widget.initialPlan;
 
-    final plan = (existing ?? ServicePlan(
-      id: 'plan_$now',
-      title: title,
-      createdAtEpochMs: now,
-      updatedAtEpochMs: now,
-      items: const [],
-    )).copyWith(
-      title: title,
-      theme: _themeController.text.trim(),
-      leader: _leaderController.text.trim(),
-      date: _dateController.text.trim(),
-      updatedAtEpochMs: now,
-    );
+    final plan =
+        (existing ??
+                ServicePlan(
+                  id: 'plan_$now',
+                  title: title,
+                  createdAtEpochMs: now,
+                  updatedAtEpochMs: now,
+                  items: const [],
+                ))
+            .copyWith(
+              title: title,
+              theme: _themeController.text.trim(),
+              leader: _leaderController.text.trim(),
+              date: _dateController.text.trim(),
+              updatedAtEpochMs: now,
+            );
 
     widget.onSave(plan);
     Navigator.of(context).pop();
@@ -102,11 +105,15 @@ class _ServicePlanEditorModalState extends State<ServicePlanEditorModal> {
       width: 480,
       maxHeight: 520,
       icon: Icon(
-        widget.initialPlan == null ? Icons.add_to_photos_outlined : Icons.edit_calendar_outlined,
+        widget.initialPlan == null
+            ? Icons.add_to_photos_outlined
+            : Icons.edit_calendar_outlined,
         color: colors.primary,
         size: 20,
       ),
-      title: widget.initialPlan == null ? 'Create Service Plan' : 'Edit Plan Details',
+      title: widget.initialPlan == null
+          ? 'Create Service Plan'
+          : 'Edit Plan Details',
       subtitle: 'Set service title, preaching theme, and date metadata',
       actions: [
         GlassButton(

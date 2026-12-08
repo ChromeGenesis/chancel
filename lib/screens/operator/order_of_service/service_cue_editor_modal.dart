@@ -31,10 +31,8 @@ class ServiceCueEditorModal extends StatefulWidget {
     return showDialog(
       context: context,
       barrierColor: Colors.black.withAlpha(120),
-      builder: (ctx) => ServiceCueEditorModal(
-        initialCue: initialCue,
-        onSave: onSave,
-      ),
+      builder: (ctx) =>
+          ServiceCueEditorModal(initialCue: initialCue, onSave: onSave),
     );
   }
 
@@ -94,7 +92,8 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
         break;
       case ServiceCueType.scripture:
         _titleController.text = 'John 3:16-18';
-        _subtitleController.text = 'Congregational Reading ($_selectedTranslation)';
+        _subtitleController.text =
+            'Congregational Reading ($_selectedTranslation)';
         _durationController.text = '4';
         break;
       case ServiceCueType.countdown:
@@ -118,14 +117,16 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
         _durationController.text = '5';
         break;
       case ServiceCueType.alert:
-        _titleController.text = 'Nursery Call: Parent of Baby #12 please come to the nursery';
+        _titleController.text =
+            'Nursery Call: Parent of Baby #12 please come to the nursery';
         _subtitleController.text = 'Lower-Third Marquee Ticker';
         _durationController.text = '3';
         break;
       case ServiceCueType.logo:
         _selectedLogoPreset = 'emblem';
         _titleController.text = 'Sanctuary Church Emblem';
-        _subtitleController.text = 'Main church logo & sanctuary branding template';
+        _subtitleController.text =
+            'Main church logo & sanctuary branding template';
         _durationController.text = '5';
         break;
       case ServiceCueType.header:
@@ -168,7 +169,9 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
         break;
       case ServiceCueType.scripture:
         payload = {
-          'scriptureRef': _selectedScriptureRef.isNotEmpty ? _selectedScriptureRef : title,
+          'scriptureRef': _selectedScriptureRef.isNotEmpty
+              ? _selectedScriptureRef
+              : title,
           'translation': _selectedTranslation,
         };
         break;
@@ -220,7 +223,9 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
         color: colors.primary,
         size: 22,
       ),
-      title: widget.initialCue == null ? 'Add Service Item' : 'Edit Service Cue',
+      title: widget.initialCue == null
+          ? 'Add Service Item'
+          : 'Edit Service Cue',
       subtitle: 'Configure cue type, asset binding, stage notes, and duration',
       actions: [
         GlassButton(
@@ -252,7 +257,8 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
                           if (_selectedType != type) {
                             setState(() {
                               _selectedType = type;
-                              if (widget.initialCue == null || widget.initialCue?.type != type) {
+                              if (widget.initialCue == null ||
+                                  widget.initialCue?.type != type) {
                                 _applyDefaultTabValues(type);
                               }
                             });
@@ -265,8 +271,8 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
                             color: isSelected
                                 ? type.color.withAlpha(isDark ? 50 : 40)
                                 : isHovered
-                                    ? colors.surface.withAlpha(isDark ? 140 : 180)
-                                    : colors.surface.withAlpha(isDark ? 80 : 120),
+                                ? colors.surface.withAlpha(isDark ? 140 : 180)
+                                : colors.surface.withAlpha(isDark ? 80 : 120),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
                               color: isSelected
@@ -281,7 +287,9 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
                               Icon(
                                 type.icon,
                                 size: 13.5,
-                                color: isSelected ? type.color : colors.textSecondary,
+                                color: isSelected
+                                    ? type.color
+                                    : colors.textSecondary,
                               ),
                               const SizedBox(width: 5),
                               Flexible(
@@ -291,8 +299,12 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
                                   overflow: TextOverflow.ellipsis,
                                   style: OutfitStyle.get(
                                     fontSize: 11.5,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                    color: isSelected ? colors.foreground : colors.textSecondary,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? colors.foreground
+                                        : colors.textSecondary,
                                   ),
                                 ),
                               ),
@@ -363,7 +375,8 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
                 child: GlassInput(
                   label: 'Stage Notes & Operator Cues',
                   controller: _notesController,
-                  placeholder: 'e.g. Repeat chorus 2x, keep low background lights...',
+                  placeholder:
+                      'e.g. Repeat chorus 2x, keep low background lights...',
                 ),
               ),
             ],

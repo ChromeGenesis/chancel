@@ -148,7 +148,8 @@ class SpeechCitationController {
     final topHyp = _hypothesisTracker.topAboveThreshold(_threshold);
     // A hypothesis that was already injected must not block detection of the
     // next spoken reference. Only take the fast path for a genuinely new ref.
-    final newHypothesis = topHyp != null &&
+    final newHypothesis =
+        topHyp != null &&
         !_detectedVerses.any((v) => v.reference == topHyp.reference);
     if (topHyp != null && isAutoPushEnabled() && newHypothesis) {
       unawaited(_injectFastPathHypothesis(topHyp));

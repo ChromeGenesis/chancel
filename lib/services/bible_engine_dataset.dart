@@ -14,6 +14,7 @@ class _BibleDataset {
   static bool _isDbInitializing = false;
   static final Map<String, List<IndexedVerse>> _indexedByTranslation = {};
   static final Map<String, Map<String, List<int>>> _invertedIndexes = {};
+
   /// Precomputed root → list-of-word-keys mapping for fast prefix lookups.
   /// Built once during [_ensureIndexed] so [_postingsFor] never scans the
   /// full inverted index for root-prefix fallback.
@@ -62,8 +63,9 @@ class _BibleDataset {
       }
 
       if (needsCopy) {
-        final assetByteData =
-            await rootBundle.load(AppAssets.bibleTranslationsDb);
+        final assetByteData = await rootBundle.load(
+          AppAssets.bibleTranslationsDb,
+        );
         final bytes = assetByteData.buffer.asUint8List(
           assetByteData.offsetInBytes,
           assetByteData.lengthInBytes,
@@ -90,8 +92,9 @@ class _BibleDataset {
         if (needsCopy) writeStamp();
       } catch (openErr) {
         Logger.error('Corrupted bible database detected, restoring: $openErr');
-        final assetByteData =
-            await rootBundle.load(AppAssets.bibleTranslationsDb);
+        final assetByteData = await rootBundle.load(
+          AppAssets.bibleTranslationsDb,
+        );
         final bytes = assetByteData.buffer.asUint8List(
           assetByteData.offsetInBytes,
           assetByteData.lengthInBytes,
@@ -126,7 +129,9 @@ class _BibleDataset {
     final dbPath = _dbPath;
     if (dbPath == null) return;
     try {
-      final result = await Isolate.run(() => _buildIndexInIsolate(dbPath, code));
+      final result = await Isolate.run(
+        () => _buildIndexInIsolate(dbPath, code),
+      );
       if (!_indexedByTranslation.containsKey(code)) {
         _indexedByTranslation[code] = result.$1;
         _invertedIndexes[code] = result.$2;
@@ -140,11 +145,8 @@ class _BibleDataset {
   /// Builds the [code] inverted index off the UI isolate. Opens its own
   /// read-only connection to [dbPath]; returns (verses, inverted index,
   /// root-prefix map).
-  static (
-    List<IndexedVerse>,
-    Map<String, List<int>>,
-    Map<String, List<String>>,
-  ) _buildIndexInIsolate(String dbPath, String code) {
+  static (List<IndexedVerse>, Map<String, List<int>>, Map<String, List<String>>)
+  _buildIndexInIsolate(String dbPath, String code) {
     final db = sqlite3.open(dbPath);
     try {
       final ResultSet rows = db.select(
@@ -408,14 +410,14 @@ class _BibleDataset {
 
     // 2. Extension translations, cached on disk and loaded on demand.
     if (ExtensionService.instance.hasTranslation(code)) {
-      final extensionVerses =
-          await ExtensionService.instance.versesForReference(
-        code,
-        book: bookMeta.index,
-        chapter: parsed.chapter,
-        verseStart: parsed.verseStart,
-        verseEnd: parsed.verseEnd,
-      );
+      final extensionVerses = await ExtensionService.instance
+          .versesForReference(
+            code,
+            book: bookMeta.index,
+            chapter: parsed.chapter,
+            verseStart: parsed.verseStart,
+            verseEnd: parsed.verseEnd,
+          );
       if (extensionVerses.isNotEmpty) {
         final result = extensionVerses
             .map(
@@ -435,9 +437,7 @@ class _BibleDataset {
       final encoded = Uri.encodeComponent(parsed.reference);
       final trans = Uri.encodeComponent(code.toLowerCase());
       final res = await http
-          .get(
-            Uri.parse('https://bible-api.com/$encoded?translation=$trans'),
-          )
+          .get(Uri.parse('https://bible-api.com/$encoded?translation=$trans'))
           .timeout(const Duration(seconds: 5));
       if (res.statusCode == 200) {
         final jsonMap = json.decode(res.body);
@@ -510,11 +510,8 @@ class _BibleDataset {
     }
 
     if (ExtensionService.instance.hasTranslation(code)) {
-      final extensionVerses = await ExtensionService.instance.versesForReference(
-        code,
-        book: bookMeta.index,
-        chapter: chapterNum,
-      );
+      final extensionVerses = await ExtensionService.instance
+          .versesForReference(code, book: bookMeta.index, chapter: chapterNum);
       final res = extensionVerses
           .map(
             (v) => VerseItem(

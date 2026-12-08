@@ -20,15 +20,14 @@ void main() {
     double y = 0,
     double w = 1366,
     double h = 768,
-  }) =>
-      Display(
-        id: id,
-        name: 'monitor',
-        size: Size(w, h),
-        visiblePosition: Offset(x, y),
-        visibleSize: Size(w, h),
-        scaleFactor: 1,
-      );
+  }) => Display(
+    id: id,
+    name: 'monitor',
+    size: Size(w, h),
+    visiblePosition: Offset(x, y),
+    visibleSize: Size(w, h),
+    scaleFactor: 1,
+  );
 
   group('displayIdentity', () {
     test('uses the platform id when the platform reports one', () {

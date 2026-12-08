@@ -68,21 +68,22 @@ abstract final class ArtistDirectory {
       }
     }
 
-    final entries = [
-      for (final entry in counts.entries)
-        ArtistEntry(
-          name: names[entry.key] ?? entry.key,
-          matchKey: entry.key,
-          songCount: entry.value,
-        ),
-    ]..sort((a, b) {
-      // Real names first (generic labels excluded from the picker list),
-      // then alphabetical.
-      final aGeneric = _genericLabels.contains(a.matchKey) ? 1 : 0;
-      final bGeneric = _genericLabels.contains(b.matchKey) ? 1 : 0;
-      if (aGeneric != bGeneric) return aGeneric - bGeneric;
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
+    final entries =
+        [
+          for (final entry in counts.entries)
+            ArtistEntry(
+              name: names[entry.key] ?? entry.key,
+              matchKey: entry.key,
+              songCount: entry.value,
+            ),
+        ]..sort((a, b) {
+          // Real names first (generic labels excluded from the picker list),
+          // then alphabetical.
+          final aGeneric = _genericLabels.contains(a.matchKey) ? 1 : 0;
+          final bGeneric = _genericLabels.contains(b.matchKey) ? 1 : 0;
+          if (aGeneric != bGeneric) return aGeneric - bGeneric;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
     return entries;
   }
 
@@ -104,12 +105,8 @@ abstract final class ArtistDirectory {
     if (artist.trim().isEmpty) return const [];
     final byWord = artist.split(_wordSplitPattern);
     return [
-      for (final chunk in byWord)
-        ...chunk.split(_punctSplitPattern),
-    ]
-        .map((t) => t.trim())
-        .where((t) => t.isNotEmpty)
-        .toList(growable: false);
+      for (final chunk in byWord) ...chunk.split(_punctSplitPattern),
+    ].map((t) => t.trim()).where((t) => t.isNotEmpty).toList(growable: false);
   }
 
   /// Diacritic-folded, lowercased artist key. Reuses the search ranker's
@@ -285,9 +282,9 @@ abstract final class ArtistDirectory {
     int minCount = 3,
   }) {
     if (head.length < minCount) return null;
-    final topKeys = artistMatchKeys(head.first.artist)
-        .where((k) => !_genericLabels.contains(k))
-        .toList();
+    final topKeys = artistMatchKeys(
+      head.first.artist,
+    ).where((k) => !_genericLabels.contains(k)).toList();
     if (topKeys.isEmpty) return null;
     final key = topKeys.first;
     var count = 0;

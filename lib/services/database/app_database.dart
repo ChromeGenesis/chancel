@@ -418,9 +418,7 @@ class AppDatabase {
           row['path'] as String: MediaFileMeta(
             path: row['path'] as String,
             isFavourite: (row['is_favourite'] as int? ?? 0) != 0,
-            tags: normalizeMediaTags(
-              (row['tags'] as String? ?? '').split(','),
-            ),
+            tags: normalizeMediaTags((row['tags'] as String? ?? '').split(',')),
             useCount: row['use_count'] as int? ?? 0,
             lastUsedAt: row['last_used_at'] as int? ?? 0,
           ),

@@ -32,14 +32,25 @@ class StageCuePicker extends StatelessWidget {
   });
 
   List<StageCuePresetItem> _getPresets() {
-    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.header);
-    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultStageCuePresets;
-    return items.map((p) => StageCuePresetItem(
-      title: p.title,
-      subtitle: p.subtitle,
-      duration: p.durationMinutes,
-      icon: AppIconRegistry.resolve(p.iconName, fallback: Icons.flag_outlined),
-    )).toList();
+    final dbPresets = AppDatabase.instance.getPresets(
+      type: ServiceCueType.header,
+    );
+    final items = dbPresets.isNotEmpty
+        ? dbPresets
+        : DatabaseSeeder.defaultStageCuePresets;
+    return items
+        .map(
+          (p) => StageCuePresetItem(
+            title: p.title,
+            subtitle: p.subtitle,
+            duration: p.durationMinutes,
+            icon: AppIconRegistry.resolve(
+              p.iconName,
+              fallback: Icons.flag_outlined,
+            ),
+          ),
+        )
+        .toList();
   }
 
   @override
@@ -72,13 +83,16 @@ class StageCuePicker extends StatelessWidget {
                       onTap: () => onPresetSelected(preset),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 140),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
                         decoration: BoxDecoration(
                           color: isChosen
                               ? colors.primary.withAlpha(isDark ? 45 : 35)
                               : isHovered
-                                  ? colors.surface.withAlpha(isDark ? 140 : 180)
-                                  : colors.surface.withAlpha(isDark ? 80 : 110),
+                              ? colors.surface.withAlpha(isDark ? 140 : 180)
+                              : colors.surface.withAlpha(isDark ? 80 : 110),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isChosen
@@ -93,22 +107,33 @@ class StageCuePicker extends StatelessWidget {
                             Icon(
                               preset.icon,
                               size: 13,
-                              color: isChosen ? colors.primary : colors.textSecondary,
+                              color: isChosen
+                                  ? colors.primary
+                                  : colors.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               preset.title,
                               style: OutfitStyle.get(
                                 fontSize: 11.5,
-                                fontWeight: isChosen ? FontWeight.bold : FontWeight.w500,
-                                color: isChosen ? colors.primary : colors.foreground,
+                                fontWeight: isChosen
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: isChosen
+                                    ? colors.primary
+                                    : colors.foreground,
                               ),
                             ),
                             const SizedBox(width: 6),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 4.5, vertical: 1.5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4.5,
+                                vertical: 1.5,
+                              ),
                               decoration: BoxDecoration(
-                                color: colors.surface.withAlpha(isDark ? 100 : 130),
+                                color: colors.surface.withAlpha(
+                                  isDark ? 100 : 130,
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(

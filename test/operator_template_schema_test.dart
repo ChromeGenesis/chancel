@@ -51,11 +51,7 @@ void createTemplateTables(Database db) {
   ''');
 }
 
-void insertCountdown(
-  Database db,
-  CountdownItem item, {
-  int sortOrder = 0,
-}) {
+void insertCountdown(Database db, CountdownItem item, {int sortOrder = 0}) {
   db.execute(
     'INSERT OR REPLACE INTO countdown_templates (id, title, subtitle, '
     'total_seconds, style, end_message, count_up_when_finished, target_time, '

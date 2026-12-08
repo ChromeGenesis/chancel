@@ -485,9 +485,7 @@ class SongSearchWorker {
                 'SELECT id, title, artist, musical_key AS key, ccli, category, sections_json FROM custom_songs;',
               );
               customSongs = customRows
-                  .map(
-                    (r) => SongItem.fromDbRow(r, keyColumn: 'key'),
-                  )
+                  .map((r) => SongItem.fromDbRow(r, keyColumn: 'key'))
                   .toList();
             } catch (_) {}
           }

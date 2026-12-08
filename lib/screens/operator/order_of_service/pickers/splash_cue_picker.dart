@@ -34,14 +34,25 @@ class SplashCuePicker extends StatelessWidget {
   });
 
   List<SplashPresetItem> _getPresets() {
-    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.splash);
-    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultSplashPresets;
-    return items.map((p) => SplashPresetItem(
-      id: p.id,
-      title: p.title,
-      subtitle: p.subtitle,
-      icon: AppIconRegistry.resolve(p.iconName, fallback: Icons.flare_outlined),
-    )).toList();
+    final dbPresets = AppDatabase.instance.getPresets(
+      type: ServiceCueType.splash,
+    );
+    final items = dbPresets.isNotEmpty
+        ? dbPresets
+        : DatabaseSeeder.defaultSplashPresets;
+    return items
+        .map(
+          (p) => SplashPresetItem(
+            id: p.id,
+            title: p.title,
+            subtitle: p.subtitle,
+            icon: AppIconRegistry.resolve(
+              p.iconName,
+              fallback: Icons.flare_outlined,
+            ),
+          ),
+        )
+        .toList();
   }
 
   @override
@@ -80,20 +91,23 @@ class SplashCuePicker extends StatelessWidget {
                     onTap: () => onPresetSelected(preset),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 140),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: isChosen
                             ? colors.emeraldLive.withAlpha(isDark ? 45 : 35)
                             : isHovered
-                                ? colors.surface.withAlpha(isDark ? 140 : 180)
-                                : colors.surface.withAlpha(isDark ? 80 : 110),
+                            ? colors.surface.withAlpha(isDark ? 140 : 180)
+                            : colors.surface.withAlpha(isDark ? 80 : 110),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isChosen
                               ? colors.emeraldLive
                               : isHovered
-                                  ? colors.border.withAlpha(isDark ? 70 : 50)
-                                  : colors.border.withAlpha(isDark ? 35 : 25),
+                              ? colors.border.withAlpha(isDark ? 70 : 50)
+                              : colors.border.withAlpha(isDark ? 35 : 25),
                           width: isChosen ? 1.4 : 1.0,
                         ),
                       ),
@@ -103,7 +117,9 @@ class SplashCuePicker extends StatelessWidget {
                             width: 30,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: colors.emeraldLive.withAlpha(isDark ? 40 : 30),
+                              color: colors.emeraldLive.withAlpha(
+                                isDark ? 40 : 30,
+                              ),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             alignment: Alignment.center,
@@ -124,7 +140,9 @@ class SplashCuePicker extends StatelessWidget {
                                   style: OutfitStyle.get(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
-                                    color: isChosen ? colors.emeraldLive : colors.foreground,
+                                    color: isChosen
+                                        ? colors.emeraldLive
+                                        : colors.foreground,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,

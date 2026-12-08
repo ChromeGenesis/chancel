@@ -175,10 +175,14 @@ class SongDuplicateFinder {
     byLyrics.forEach((fingerprint, songs) {
       if (songs.length < 2) return;
       final ids = songs.map((s) => s.id).toList();
-      final identical = songs
-          .map((s) => '${normalizeTitle(s.title)}|${normalizeArtist(s.artist)}')
-          .toSet()
-          .length ==
+      final identical =
+          songs
+              .map(
+                (s) =>
+                    '${normalizeTitle(s.title)}|${normalizeArtist(s.artist)}',
+              )
+              .toSet()
+              .length ==
           1;
       groups.add(
         SongDuplicateGroup(
@@ -228,7 +232,9 @@ class SongDuplicateFinder {
 
     groups.sort((a, b) {
       final byStrength = b.strength.index.compareTo(a.strength.index);
-      return byStrength != 0 ? byStrength : b.songs.length.compareTo(a.songs.length);
+      return byStrength != 0
+          ? byStrength
+          : b.songs.length.compareTo(a.songs.length);
     });
 
     return groups.length > limit ? groups.sublist(0, limit) : groups;

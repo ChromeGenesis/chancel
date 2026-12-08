@@ -213,8 +213,7 @@ class DisplayService extends ChangeNotifier with ScreenListener {
     for (var attempt = 1; attempt < _linuxRefreshAttempts; attempt++) {
       await Future.delayed(_linuxRefreshSettle);
       final next = await screenRetriever.getAllDisplays();
-      if (next.length == previous.length &&
-          _sameTopology(previous, next)) {
+      if (next.length == previous.length && _sameTopology(previous, next)) {
         return next;
       }
       previous = next;

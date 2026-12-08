@@ -198,10 +198,7 @@ class _MediaMissingFilesBannerState extends State<MediaMissingFilesBanner> {
             child: Text(
               '$missing library ${missing == 1 ? 'file is' : 'files are'} '
               'missing from disk · filter by Missing to relink',
-              style: OutfitStyle.get(
-                fontSize: 11.5,
-                color: colors.textPrimary,
-              ),
+              style: OutfitStyle.get(fontSize: 11.5, color: colors.textPrimary),
             ),
           ),
           GlassButton(

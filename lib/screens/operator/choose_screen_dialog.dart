@@ -113,7 +113,12 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                 Positioned.fill(
                   child: Padding(
                     padding: const EdgeInsets.all(24.0),
-                    child: _buildMonitorLayout(context, displays, selectedDisplay, primary),
+                    child: _buildMonitorLayout(
+                      context,
+                      displays,
+                      selectedDisplay,
+                      primary,
+                    ),
                   ),
                 ),
 
@@ -130,7 +135,9 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                         child: Container(
                           padding: const EdgeInsets.all(7),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
+                            color: isDark
+                                ? const Color(0xFF1E1E2D)
+                                : Colors.white,
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(color: colors.borderSubtle),
                             boxShadow: [
@@ -159,14 +166,22 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
                     child: GestureDetector(
-                      onTap: () => setState(() => _isManualOpen = !_isManualOpen),
+                      onTap: () =>
+                          setState(() => _isManualOpen = !_isManualOpen),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E1E2D) : Colors.white,
+                          color: isDark
+                              ? const Color(0xFF1E1E2D)
+                              : Colors.white,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: _isManualOpen ? pinkAccent : colors.borderSubtle,
+                            color: _isManualOpen
+                                ? pinkAccent
+                                : colors.borderSubtle,
                           ),
                           boxShadow: [
                             BoxShadow(
@@ -182,7 +197,9 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                             Icon(
                               _isManualOpen ? Icons.tune : Icons.edit_outlined,
                               size: 13,
-                              color: _isManualOpen ? pinkAccent : colors.textSecondary,
+                              color: _isManualOpen
+                                  ? pinkAccent
+                                  : colors.textSecondary,
                             ),
                             const SizedBox(width: 6),
                             Text(
@@ -190,7 +207,9 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                               style: OutfitStyle.get(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: _isManualOpen ? pinkAccent : colors.textSecondary,
+                                color: _isManualOpen
+                                    ? pinkAccent
+                                    : colors.textSecondary,
                               ),
                             ),
                           ],
@@ -229,19 +248,35 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                   Row(
                     children: [
                       Expanded(
-                        child: _buildCoordinateInput('X Offset', _xController, colors),
+                        child: _buildCoordinateInput(
+                          'X Offset',
+                          _xController,
+                          colors,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _buildCoordinateInput('Y Offset', _yController, colors),
+                        child: _buildCoordinateInput(
+                          'Y Offset',
+                          _yController,
+                          colors,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _buildCoordinateInput('Width', _wController, colors),
+                        child: _buildCoordinateInput(
+                          'Width',
+                          _wController,
+                          colors,
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: _buildCoordinateInput('Height', _hController, colors),
+                        child: _buildCoordinateInput(
+                          'Height',
+                          _hController,
+                          colors,
+                        ),
                       ),
                     ],
                   ),
@@ -283,10 +318,12 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
         const SizedBox(width: 10),
         Builder(
           builder: (ctx) {
-            final isExternal = selectedDisplay != null &&
+            final isExternal =
+                selectedDisplay != null &&
                 primary != null &&
                 displayIdentity(selectedDisplay) != displayIdentity(primary);
-            final canProject = isExternal ||
+            final canProject =
+                isExternal ||
                 _displayService.hasCustomCoordinates ||
                 _displayService.isProjectorActive;
 
@@ -298,7 +335,11 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
               tooltip: canProject
                   ? null
                   : 'Connect a second display or set custom coordinates to project',
-              icon: const Icon(Icons.present_to_all_rounded, size: 14, color: Colors.white),
+              icon: const Icon(
+                Icons.present_to_all_rounded,
+                size: 14,
+                color: Colors.white,
+              ),
               onPressed: canProject
                   ? () async {
                       Navigator.of(context).pop();
@@ -404,8 +445,10 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
             final idx = entry.key;
             final d = entry.value;
             final isPrimary =
-                primary != null && displayIdentity(d) == displayIdentity(primary);
-            final isSelected = selectedDisplay != null &&
+                primary != null &&
+                displayIdentity(d) == displayIdentity(primary);
+            final isSelected =
+                selectedDisplay != null &&
                 displayIdentity(selectedDisplay) == displayIdentity(d);
 
             final x = ((d.visiblePosition?.dx ?? 0.0) - minX) * scale + offsetX;
@@ -425,8 +468,12 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                 child: GestureDetector(
                   onTap: () {
                     _displayService.selectDisplay(d);
-                    _xController.text = (d.visiblePosition?.dx ?? 0.0).toInt().toString();
-                    _yController.text = (d.visiblePosition?.dy ?? 0.0).toInt().toString();
+                    _xController.text = (d.visiblePosition?.dx ?? 0.0)
+                        .toInt()
+                        .toString();
+                    _yController.text = (d.visiblePosition?.dy ?? 0.0)
+                        .toInt()
+                        .toString();
                     _wController.text = d.size.width.toInt().toString();
                     _hController.text = d.size.height.toInt().toString();
                     setState(() {});
@@ -435,13 +482,17 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                     duration: const Duration(milliseconds: 160),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? (isDark ? const Color(0xFF231428) : const Color(0xFFFDF2F8))
+                          ? (isDark
+                                ? const Color(0xFF231428)
+                                : const Color(0xFFFDF2F8))
                           : (isDark ? const Color(0xFF181824) : Colors.white),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isSelected
                             ? magentaBorder
-                            : (isDark ? const Color(0xFF33334D) : const Color(0xFFCBD5E1)),
+                            : (isDark
+                                  ? const Color(0xFF33334D)
+                                  : const Color(0xFFCBD5E1)),
                         width: isSelected ? 3.0 : 1.5,
                       ),
                       boxShadow: isSelected
@@ -460,10 +511,15 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                         Text(
                           '${idx + 1}',
                           style: OutfitStyle.get(
-                            fontSize: (math.max(16.0, (h * 0.35))).clamp(14.0, 32.0).toDouble(),
+                            fontSize: (math.max(
+                              16.0,
+                              (h * 0.35),
+                            )).clamp(14.0, 32.0).toDouble(),
                             fontWeight: FontWeight.bold,
                             color: isSelected
-                                ? (isDark ? Colors.white : const Color(0xFF831843))
+                                ? (isDark
+                                      ? Colors.white
+                                      : const Color(0xFF831843))
                                 : colors.textMuted,
                           ),
                         ),
@@ -474,7 +530,9 @@ class _ChooseScreenDialogState extends State<ChooseScreenDialog> {
                             style: OutfitStyle.get(
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
-                              color: isSelected ? magentaBorder : colors.textMuted,
+                              color: isSelected
+                                  ? magentaBorder
+                                  : colors.textMuted,
                             ),
                           ),
                           Text(

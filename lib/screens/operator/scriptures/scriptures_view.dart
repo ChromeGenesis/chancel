@@ -288,7 +288,8 @@ class ScripturesViewState extends State<ScripturesView> {
       // is actively wrong once a result is confirmed: that text is the
       // selected verse's reference, and re-evaluating it drops the operator
       // out of the chapter into a single-result search.
-      if (!_chapterContextResolved && _searchController.text.trim().isNotEmpty) {
+      if (!_chapterContextResolved &&
+          _searchController.text.trim().isNotEmpty) {
         _onSearchChanged(_searchController.text, userInitiated: false);
       }
     }
@@ -749,8 +750,9 @@ class ScripturesViewState extends State<ScripturesView> {
     _searchController.text = snapshot.query;
     // Caret at the end rather than selected: this is a query the operator
     // wrote, and a full selection is the tell of display text, not input.
-    _searchController.selection =
-        TextSelection.collapsed(offset: snapshot.query.length);
+    _searchController.selection = TextSelection.collapsed(
+      offset: snapshot.query.length,
+    );
     // Push the filter through the parent directly instead of via
     // _onTestamentChanged: that helper re-evaluates the field text, which is
     // now the restored query, which would throw away the results just restored
@@ -904,18 +906,18 @@ class ScripturesViewState extends State<ScripturesView> {
               builder: (context, _) => SizedBox(
                 width: 105,
                 child: GlassSelect<String>(
-                key: translationSelectKey,
-                value: widget.activeTranslation.toUpperCase(),
-                menuWidth: 260,
-                items: _translationItems(),
-                onHighlightChanged: (val) =>
-                    widget.onBrowseTranslation?.call(val),
-                onChanged: (val) {
-                  if (val != null && widget.onSelectTranslation != null) {
-                    widget.onSelectTranslation!(val);
-                  }
-                },
-              ),
+                  key: translationSelectKey,
+                  value: widget.activeTranslation.toUpperCase(),
+                  menuWidth: 260,
+                  items: _translationItems(),
+                  onHighlightChanged: (val) =>
+                      widget.onBrowseTranslation?.call(val),
+                  onChanged: (val) {
+                    if (val != null && widget.onSelectTranslation != null) {
+                      widget.onSelectTranslation!(val);
+                    }
+                  },
+                ),
               ),
             ),
           ],

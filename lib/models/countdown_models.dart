@@ -18,7 +18,8 @@ int liveRemainingSeconds({
   int? nowMs,
 }) {
   if (!isRunning || targetEpochMs <= 0) return fallback;
-  final diffMs = targetEpochMs - (nowMs ?? DateTime.now().millisecondsSinceEpoch);
+  final diffMs =
+      targetEpochMs - (nowMs ?? DateTime.now().millisecondsSinceEpoch);
   return (diffMs / 1000).ceil();
 }
 
@@ -26,8 +27,7 @@ int liveRemainingSeconds({
 /// ticking. SSOT for the `now + remaining` conversion every start/resume/nudge
 /// path needs.
 int countdownTargetEpochMs({required int remainingSeconds, int? nowMs}) =>
-    (nowMs ?? DateTime.now().millisecondsSinceEpoch) +
-    remainingSeconds * 1000;
+    (nowMs ?? DateTime.now().millisecondsSinceEpoch) + remainingSeconds * 1000;
 
 /// The three numbers every pause/resume/nudge path reads and writes: whether
 /// the clock runs, the remainder it holds while paused, and the target that
@@ -50,11 +50,14 @@ abstract interface class LiveCountdown {
   /// clock, not a different value of the same one.
   String get id;
   int get totalSeconds;
+
   /// The remainder held while paused.
   int get remainingSeconds;
   bool get isRunning;
+
   /// Target epoch while running; 0 while paused.
   int get targetEpochMs;
+
   /// Whether the readout keeps counting past zero instead of stopping.
   bool get countUpWhenFinished;
 
@@ -135,11 +138,8 @@ CountdownTransport toggledCountdownTransport({
 /// Held *paused* on purpose: a reset is the "put it back" gesture an operator
 /// makes right before restarting, and a clock that leapt straight back into
 /// counting would give them no chance to check the length they just restored.
-CountdownTransport resetCountdownTransport({required int totalSeconds}) => (
-  isRunning: false,
-  remainingSeconds: totalSeconds,
-  targetEpochMs: 0,
-);
+CountdownTransport resetCountdownTransport({required int totalSeconds}) =>
+    (isRunning: false, remainingSeconds: totalSeconds, targetEpochMs: 0);
 
 class CountdownItem implements LiveCountdown {
   @override

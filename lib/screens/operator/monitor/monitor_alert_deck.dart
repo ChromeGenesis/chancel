@@ -63,7 +63,9 @@ class MonitorAlertDeck extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 InfoPill(
-                  label: alert.loopCount == 0 ? '∞ LOOP' : '${alert.loopCount}X',
+                  label: alert.loopCount == 0
+                      ? '∞ LOOP'
+                      : '${alert.loopCount}X',
                   fontSize: 8,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,

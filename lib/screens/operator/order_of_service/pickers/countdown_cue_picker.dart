@@ -10,15 +10,13 @@ class CountdownPresetItem {
   final String label;
   final int seconds;
 
-  const CountdownPresetItem({
-    required this.label,
-    required this.seconds,
-  });
+  const CountdownPresetItem({required this.label, required this.seconds});
 }
 
 class CountdownCuePicker extends StatelessWidget {
   final int selectedSeconds;
-  final void Function(int seconds, String title, int durationMin) onPresetSelected;
+  final void Function(int seconds, String title, int durationMin)
+  onPresetSelected;
 
   const CountdownCuePicker({
     super.key,
@@ -27,14 +25,16 @@ class CountdownCuePicker extends StatelessWidget {
   });
 
   List<CountdownPresetItem> _getPresets() {
-    final dbPresets = AppDatabase.instance.getPresets(type: ServiceCueType.countdown);
-    final items = dbPresets.isNotEmpty ? dbPresets : DatabaseSeeder.defaultCountdownPresets;
+    final dbPresets = AppDatabase.instance.getPresets(
+      type: ServiceCueType.countdown,
+    );
+    final items = dbPresets.isNotEmpty
+        ? dbPresets
+        : DatabaseSeeder.defaultCountdownPresets;
     return items.map((p) {
-      final secs = p.payload['countdownSeconds'] as int? ?? (p.durationMinutes * 60);
-      return CountdownPresetItem(
-        label: '${secs ~/ 60} Minutes',
-        seconds: secs,
-      );
+      final secs =
+          p.payload['countdownSeconds'] as int? ?? (p.durationMinutes * 60);
+      return CountdownPresetItem(label: '${secs ~/ 60} Minutes', seconds: secs);
     }).toList();
   }
 

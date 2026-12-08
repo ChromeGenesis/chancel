@@ -32,9 +32,9 @@ class GlassChip extends StatelessWidget {
     this.iconOnly = false,
     this.tooltip,
   }) : assert(
-          !iconOnly || icon != null,
-          'An icon-only chip has nothing to render without an icon',
-        );
+         !iconOnly || icon != null,
+         'An icon-only chip has nothing to render without an icon',
+       );
 
   @override
   Widget build(BuildContext context) {
@@ -57,15 +57,15 @@ class GlassChip extends StatelessWidget {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           clipBehavior: Clip.antiAlias,
-child: Container(
-              // Uniform height across every chip. Without it an icon-only chip
-              // is shorter than a labelled one (no text line box) and sits a
-              // couple of pixels off its neighbours in a row.
-              constraints: const BoxConstraints(minHeight: 26),
-              padding: EdgeInsets.symmetric(
-                horizontal: iconOnly ? 7 : 10,
-                vertical: 5,
-              ),
+          child: Container(
+            // Uniform height across every chip. Without it an icon-only chip
+            // is shorter than a labelled one (no text line box) and sits a
+            // couple of pixels off its neighbours in a row.
+            constraints: const BoxConstraints(minHeight: 26),
+            padding: EdgeInsets.symmetric(
+              horizontal: iconOnly ? 7 : 10,
+              vertical: 5,
+            ),
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(8),
@@ -127,10 +127,7 @@ class GlassSegmentedControl<T> extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surfaceGlass,
         borderRadius: BorderRadius.circular(10.0),
-        border: Border.all(
-          color: colors.borderSubtle,
-          width: 1.0,
-        ),
+        border: Border.all(color: colors.borderSubtle, width: 1.0),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -189,4 +186,3 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     );
   }
 }
-

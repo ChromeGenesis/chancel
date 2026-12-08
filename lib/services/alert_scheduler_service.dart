@@ -118,10 +118,7 @@ class AlertSchedulerService extends ChangeNotifier {
     if (_pending.isEmpty) return;
 
     final delay = timeUntil(_pending.first);
-    _timer = Timer(
-      delay.isNegative ? Duration.zero : delay,
-      _fireNext,
-    );
+    _timer = Timer(delay.isNegative ? Duration.zero : delay, _fireNext);
   }
 
   void _fireNext() {
@@ -164,7 +161,9 @@ class AlertSchedulerService extends ChangeNotifier {
             );
             if (scheduled.id.isEmpty || scheduled.fireAtEpochMs <= 0) continue;
             // Missed while the app was closed: drop it, do not fire late.
-            if (scheduled.fireAt.isBefore(now.subtract(const Duration(seconds: 30)))) {
+            if (scheduled.fireAt.isBefore(
+              now.subtract(const Duration(seconds: 30)),
+            )) {
               Logger.info(
                 'Dropping missed scheduled alert: ${scheduled.alert.text}',
               );

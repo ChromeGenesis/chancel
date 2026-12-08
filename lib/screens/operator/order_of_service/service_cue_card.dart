@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/theme_service.dart';
@@ -77,7 +77,8 @@ class ServiceCueCard extends StatelessWidget {
         return GestureDetector(
           onTap: onSelect,
           onDoubleTap: onDoubleTap,
-          onSecondaryTapDown: (details) => _showContextMenu(context, details.globalPosition),
+          onSecondaryTapDown: (details) =>
+              _showContextMenu(context, details.globalPosition),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             margin: const EdgeInsets.only(bottom: 8),
@@ -86,19 +87,19 @@ class ServiceCueCard extends StatelessWidget {
               color: isLive
                   ? colors.goldPrimary.withAlpha(isDark ? 30 : 25)
                   : isSelected
-                      ? colors.surface.withAlpha(isDark ? 180 : 220)
-                      : isHovered
-                          ? colors.surface.withAlpha(isDark ? 130 : 160)
-                          : colors.surface.withAlpha(isDark ? 80 : 110),
+                  ? colors.surface.withAlpha(isDark ? 180 : 220)
+                  : isHovered
+                  ? colors.surface.withAlpha(isDark ? 130 : 160)
+                  : colors.surface.withAlpha(isDark ? 80 : 110),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isLive
                     ? colors.goldPrimary.withAlpha(180)
                     : isSelected
-                        ? colors.primary.withAlpha(150)
-                        : isHovered
-                            ? colors.border.withAlpha(isDark ? 70 : 50)
-                            : colors.border.withAlpha(isDark ? 30 : 20),
+                    ? colors.primary.withAlpha(150)
+                    : isHovered
+                    ? colors.border.withAlpha(isDark ? 70 : 50)
+                    : colors.border.withAlpha(isDark ? 30 : 20),
                 width: isLive || isSelected ? 1.4 : 1.0,
               ),
               boxShadow: isLive
@@ -110,14 +111,14 @@ class ServiceCueCard extends StatelessWidget {
                       ),
                     ]
                   : isSelected
-                      ? [
-                          BoxShadow(
-                            color: colors.primary.withAlpha(40),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ]
-                      : null,
+                  ? [
+                      BoxShadow(
+                        color: colors.primary.withAlpha(40),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
             ),
             child: Row(
               children: [
@@ -127,7 +128,8 @@ class ServiceCueCard extends StatelessWidget {
                   child: MouseRegion(
                     cursor: SystemMouseCursors.grab,
                     child: Tooltip(
-                      message: 'Hold to drag and reorder • Click to toggle complete',
+                      message:
+                          'Hold to drag and reorder • Click to toggle complete',
                       child: GestureDetector(
                         onTap: onToggleCompleted,
                         child: Container(
@@ -222,7 +224,8 @@ class ServiceCueCard extends StatelessWidget {
                           ],
                         ],
                       ),
-                      if (item.subtitle.isNotEmpty || item.notes.isNotEmpty) ...[
+                      if (item.subtitle.isNotEmpty ||
+                          item.notes.isNotEmpty) ...[
                         const SizedBox(height: 3),
                         Row(
                           children: [
@@ -239,9 +242,12 @@ class ServiceCueCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                            if (item.subtitle.isNotEmpty && item.notes.isNotEmpty)
+                            if (item.subtitle.isNotEmpty &&
+                                item.notes.isNotEmpty)
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 5),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
                                 child: Text(
                                   '•',
                                   style: OutfitStyle.get(
@@ -269,7 +275,9 @@ class ServiceCueCard extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: OutfitStyle.get(
                                           fontSize: 11,
-                                          color: colors.goldPrimary.withAlpha(200),
+                                          color: colors.goldPrimary.withAlpha(
+                                            200,
+                                          ),
                                           fontStyle: FontStyle.italic,
                                         ),
                                       ),
@@ -292,7 +300,10 @@ class ServiceCueCard extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   borderRadius: 6,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                 ),
               ],
             ),

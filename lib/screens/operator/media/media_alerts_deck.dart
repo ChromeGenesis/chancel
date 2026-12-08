@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/alert_scheduler_service.dart';
@@ -248,7 +248,8 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                         ),
                         decoration: glassInputDecoration(
                           context: context,
-                          hintText: 'Type instant alert (e.g. "Parent of Child #204 to Nursery", "License plate ABC-123 lights on")...',
+                          hintText:
+                              'Type instant alert (e.g. "Parent of Child #204 to Nursery", "License plate ABC-123 lights on")...',
                         ),
                       ),
                     ),
