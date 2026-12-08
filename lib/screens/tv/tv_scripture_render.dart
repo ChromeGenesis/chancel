@@ -103,6 +103,9 @@ class TvScriptureRender extends StatelessWidget {
     final verseBody = spotlight != null && !isPreview
         ? calculatedBodySize * 0.55
         : calculatedBodySize;
+    // The study block must never shout over the verse it explains. Tie its
+    // type scale to the verse body, not to the unscaled projector font.
+    final panelBody = verseBody * 1.2;
 
     final verseColumn = Column(
       mainAxisSize: MainAxisSize.min,
@@ -202,9 +205,10 @@ class TvScriptureRender extends StatelessWidget {
     // until the whole slide was scaled down by ProjectionContentFit.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final panelWidth = (constraints.maxWidth * 0.42)
-            .clamp(calculatedBodySize * 3.4, calculatedBodySize * 5.2)
-            .toDouble();
+        // Long verses need the width back. A dense chapter with inline
+        // Strong's ids is the worst case for stage real estate.
+        final panelShare = scripture.text.length > 300 ? 0.34 : 0.42;
+        final panelWidth = constraints.maxWidth * panelShare;
 
         // Narrow fullscreen windows (or a future split view) stack the
         // panel under the verse. The projector at 1080p stays side by side.
@@ -216,7 +220,7 @@ class TvScriptureRender extends StatelessWidget {
               SizedBox(height: calculatedBodySize * 0.3),
               SizedBox(
                 width: constraints.maxWidth,
-                child: _buildSpotlightPanel(activeSpotlight),
+                child: _buildSpotlightPanel(activeSpotlight, panelBody),
               ),
             ],
           );
@@ -229,7 +233,7 @@ class TvScriptureRender extends StatelessWidget {
             SizedBox(width: calculatedBodySize * 0.34),
             SizedBox(
               width: panelWidth,
-              child: _buildSpotlightPanel(activeSpotlight),
+              child: _buildSpotlightPanel(activeSpotlight, panelBody),
             ),
           ],
         );
@@ -267,10 +271,10 @@ class TvScriptureRender extends StatelessWidget {
   /// highlighted number in the verse already identifies the word, and every
   /// pixel on the wall is spent on the romanized word, its gloss and the
   /// definition itself.
-  Widget _buildSpotlightPanel(InterlinearWordData match) {
+  Widget _buildSpotlightPanel(InterlinearWordData match, double panelBody) {
     final accent = DisplayThemeRenderer.getHeaderColor(state);
     final theme = state.theme;
-    final body = calculatedBodySize;
+    final body = panelBody;
 
     // Long definitions step down just enough to stay on one side of the
     // stage. Even the smallest step is larger than the old panel's title.
