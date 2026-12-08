@@ -99,19 +99,25 @@ enum DisplayFontFamily {
 ///
 /// Left alignment is what many worship leaders ask for: the congregation
 /// reads ahead from a stable left edge instead of chasing a centred block
-/// that shifts every time a line changes length. It applies to Scripture,
-/// songs and media titles; countdowns keep their own centred geometry.
+/// that shifts every time a line changes length. Right alignment mirrors it
+/// for languages and layouts that read from that edge. Both apply to
+/// Scripture, songs and media titles; countdowns keep their own centred
+/// geometry.
 enum DisplayTextAlignment {
+  left('left', 'Left aligned'),
   center('center', 'Centered'),
-  left('left', 'Left aligned');
+  right('right', 'Right aligned');
 
   final String id;
   final String label;
   const DisplayTextAlignment(this.id, this.label);
 
   static DisplayTextAlignment fromString(String? val) {
-    if (val?.toLowerCase() == 'left') return DisplayTextAlignment.left;
-    return DisplayTextAlignment.center;
+    return switch (val?.toLowerCase()) {
+      'left' => DisplayTextAlignment.left,
+      'right' => DisplayTextAlignment.right,
+      _ => DisplayTextAlignment.center,
+    };
   }
 }
 

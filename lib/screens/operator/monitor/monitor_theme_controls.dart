@@ -26,6 +26,10 @@ class MonitorThemeControls extends StatelessWidget {
     );
   }
 
+  /// Only controls that describe the same thing share a row. Font scale and
+  /// header size are both type sizes; transition type and speed are both
+  /// motion. Everything else gets its own line rather than being forced into
+  /// a grid that makes unrelated settings look related.
   Widget _pair(Widget left, Widget right) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -34,6 +38,10 @@ class MonitorThemeControls extends StatelessWidget {
       Expanded(child: right),
     ],
   );
+
+  void _setAlignment(DisplayTextAlignment alignment) {
+    displaySync.updateTheme(state.theme.copyWith(textAlignmentEnum: alignment));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +54,36 @@ class MonitorThemeControls extends StatelessWidget {
         const SizedBox(height: 8),
         Divider(color: colors.border.withAlpha(20), height: 1),
         const SizedBox(height: 6),
-        const SectionLabel('Output Styling & Themes'),
+
+        // Alignment is a three-state view control, not a setting that needs a
+        // dropdown and a full row. The icons sit in the section caption so
+        // they cost no vertical space and read instantly.
+        Row(
+          children: [
+            const Expanded(child: SectionLabel('Output Styling & Themes')),
+            _AlignmentButton(
+              icon: Icons.format_align_left,
+              tooltip: 'Align projected text left',
+              isSelected: theme.textAlignmentEnum == DisplayTextAlignment.left,
+              onTap: () => _setAlignment(DisplayTextAlignment.left),
+            ),
+            const SizedBox(width: 2),
+            _AlignmentButton(
+              icon: Icons.format_align_center,
+              tooltip: 'Center projected text',
+              isSelected:
+                  theme.textAlignmentEnum == DisplayTextAlignment.center,
+              onTap: () => _setAlignment(DisplayTextAlignment.center),
+            ),
+            const SizedBox(width: 2),
+            _AlignmentButton(
+              icon: Icons.format_align_right,
+              tooltip: 'Align projected text right',
+              isSelected: theme.textAlignmentEnum == DisplayTextAlignment.right,
+              onTap: () => _setAlignment(DisplayTextAlignment.right),
+            ),
+          ],
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 6,
@@ -59,8 +96,6 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Paired selects keep the monitor pane short enough to scan without
-        // scrolling. Short labels carry the same meaning in half the width.
         _pair(
           GlassSelect<DisplayFontScale>(
             label: 'Font Scale',
@@ -89,41 +124,29 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 8),
 
-        _pair(
-          GlassSelect<DisplayFontFamily>(
-            label: 'Typography',
-            value: theme.fontFamilyEnum,
-            items: DisplayFontFamily.values
-                .map((e) => GlassSelectItem(value: e, label: e.label))
-                .toList(),
-            onChanged: (val) {
-              if (val != null) {
-                displaySync.updateTheme(theme.copyWith(fontFamilyEnum: val));
-              }
-            },
-          ),
-          LinesPerSlideSelect(
-            label: 'Lines / Slide',
-            value: theme.slideLines,
-            onChanged: (val) =>
-                displaySync.updateTheme(theme.copyWith(slideLines: val)),
-          ),
+        GlassSelect<DisplayFontFamily>(
+          label: 'Typography',
+          value: theme.fontFamilyEnum,
+          items: DisplayFontFamily.values
+              .map((e) => GlassSelectItem(value: e, label: e.label))
+              .toList(),
+          onChanged: (val) {
+            if (val != null) {
+              displaySync.updateTheme(theme.copyWith(fontFamilyEnum: val));
+            }
+          },
+        ),
+        const SizedBox(height: 8),
+
+        LinesPerSlideSelect(
+          label: 'Lines / Slide',
+          value: theme.slideLines,
+          onChanged: (val) =>
+              displaySync.updateTheme(theme.copyWith(slideLines: val)),
         ),
         const SizedBox(height: 8),
 
         _pair(
-          GlassSelect<DisplayTextAlignment>(
-            label: 'Alignment',
-            value: theme.textAlignmentEnum,
-            items: DisplayTextAlignment.values
-                .map((e) => GlassSelectItem(value: e, label: e.label))
-                .toList(),
-            onChanged: (val) {
-              if (val != null) {
-                displaySync.updateTheme(theme.copyWith(textAlignmentEnum: val));
-              }
-            },
-          ),
           GlassSelect<DisplayTransitionType>(
             label: 'Transition',
             value: theme.transitionTypeEnum,
@@ -138,28 +161,80 @@ class MonitorThemeControls extends StatelessWidget {
               }
             },
           ),
-        ),
-        const SizedBox(height: 8),
-
-        GlassSelect<int>(
-          label: 'Transition Speed',
-          value: theme.transitionDurationMs,
-          items: const [
-            GlassSelectItem(value: 0, label: '0ms (Cut)'),
-            GlassSelectItem(value: 200, label: '200ms (Fast)'),
-            GlassSelectItem(value: 400, label: '400ms (Smooth)'),
-            GlassSelectItem(value: 700, label: '700ms (Cinema)'),
-            GlassSelectItem(value: 1000, label: '1s (Slow)'),
-          ],
-          onChanged: (val) {
-            if (val != null) {
-              displaySync.updateTheme(
-                theme.copyWith(transitionDurationMs: val),
-              );
-            }
-          },
+          GlassSelect<int>(
+            label: 'Speed',
+            value: theme.transitionDurationMs,
+            items: const [
+              GlassSelectItem(value: 0, label: '0ms (Cut)'),
+              GlassSelectItem(value: 200, label: '200ms (Fast)'),
+              GlassSelectItem(value: 400, label: '400ms (Smooth)'),
+              GlassSelectItem(value: 700, label: '700ms (Cinema)'),
+              GlassSelectItem(value: 1000, label: '1s (Slow)'),
+            ],
+            onChanged: (val) {
+              if (val != null) {
+                displaySync.updateTheme(
+                  theme.copyWith(transitionDurationMs: val),
+                );
+              }
+            },
+          ),
         ),
       ],
+    );
+  }
+}
+
+/// A bare, compact alignment toggle. No border or filled container: the
+/// selected icon is gold, the others stay quiet until hovered.
+class _AlignmentButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _AlignmentButton({
+    required this.icon,
+    required this.tooltip,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: HoverBuilder(
+          cursor: SystemMouseCursors.click,
+          builder: (context, isHovered) {
+            final color = isSelected
+                ? colors.goldPrimary
+                : (isHovered ? colors.textPrimary : colors.textMuted);
+
+            return GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? colors.goldPrimary.withAlpha(18)
+                      : (isHovered
+                            ? colors.surfaceGlass.withAlpha(45)
+                            : Colors.transparent),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(icon, size: 16, color: color),
+              ),
+            );
+          },
+        ),
+      ),
     );
   }
 }

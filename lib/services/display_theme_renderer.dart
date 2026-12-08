@@ -184,15 +184,31 @@ class DisplayThemeRenderer {
   /// SSOT for projected text alignment. Every stage renderer asks here so a
   /// future alignment mode cannot be fixed on one surface and missed on the
   /// live monitor or fullscreen preview.
-  static TextAlign getTextAlign(DisplayThemeConfig theme) =>
-      theme.textAlignmentEnum == DisplayTextAlignment.left
-      ? TextAlign.left
-      : TextAlign.center;
+  static TextAlign getTextAlign(DisplayThemeConfig theme) {
+    return switch (theme.textAlignmentEnum) {
+      DisplayTextAlignment.left => TextAlign.left,
+      DisplayTextAlignment.right => TextAlign.right,
+      DisplayTextAlignment.center => TextAlign.center,
+    };
+  }
 
-  static CrossAxisAlignment getCrossAxisAlignment(DisplayThemeConfig theme) =>
-      theme.textAlignmentEnum == DisplayTextAlignment.left
-      ? CrossAxisAlignment.start
-      : CrossAxisAlignment.center;
+  static CrossAxisAlignment getCrossAxisAlignment(DisplayThemeConfig theme) {
+    return switch (theme.textAlignmentEnum) {
+      DisplayTextAlignment.left => CrossAxisAlignment.start,
+      DisplayTextAlignment.right => CrossAxisAlignment.end,
+      DisplayTextAlignment.center => CrossAxisAlignment.center,
+    };
+  }
+
+  /// Box alignment for headers that size themselves with [FittedBox] rather
+  /// than a [Column], so right alignment lands on the same edge as the body.
+  static Alignment getAlignment(DisplayThemeConfig theme) {
+    return switch (theme.textAlignmentEnum) {
+      DisplayTextAlignment.left => Alignment.centerLeft,
+      DisplayTextAlignment.right => Alignment.centerRight,
+      DisplayTextAlignment.center => Alignment.center,
+    };
+  }
 
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
     final scale = isPreview ? 0.38 : 1.0;

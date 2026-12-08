@@ -53,6 +53,13 @@ void main() {
     expect(restored.textAlignmentEnum, DisplayTextAlignment.left);
   });
 
+  test('right alignment survives theme serialization', () {
+    final restored = DisplayThemeConfig.fromJson(
+      DisplayThemeConfig(lyricAlignment: 'right').toJson(),
+    );
+    expect(restored.textAlignmentEnum, DisplayTextAlignment.right);
+  });
+
   testWidgets('centered is the default', (tester) async {
     await _pump(tester, _state('center'));
     final text = tester.widget<Text>(
@@ -71,5 +78,17 @@ void main() {
     );
     expect(primary.textAlign, TextAlign.left);
     expect(translation.textAlign, TextAlign.left);
+  });
+
+  testWidgets('right aligns lyrics and translation', (tester) async {
+    await _pump(tester, _state('right'));
+    final primary = tester.widget<Text>(
+      find.text('Amazing grace, how sweet the sound'),
+    );
+    final translation = tester.widget<Text>(
+      find.text('(Amazing grace meaning)'),
+    );
+    expect(primary.textAlign, TextAlign.right);
+    expect(translation.textAlign, TextAlign.right);
   });
 }

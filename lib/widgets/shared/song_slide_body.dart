@@ -131,6 +131,9 @@ class SongLyricLines extends StatelessWidget {
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: DisplayThemeRenderer.getCrossAxisAlignment(
+                theme,
+              ),
               children: [
                 Row(
                   mainAxisSize: MainAxisSize.min,

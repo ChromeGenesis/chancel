@@ -77,6 +77,98 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     _updateEntries(entries);
   }
 
+  Future<void> _showSongMenu(BuildContext context) async {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final anchor = box.localToGlobal(
+      Offset(box.size.width, box.size.height + 4),
+    );
+
+    final selected = await showGlassContextMenu<String>(
+      context: context,
+      // Right-align the menu under the overflow icon instead of letting it
+      // run past the edge of the pane.
+      globalPos: Offset(anchor.dx - 168, anchor.dy),
+      width: 168,
+      items: [
+        if (SongArrangementService.instance.get(widget.song.id) != null)
+          const GlassContextMenuItem(
+            value: 'reset',
+            label: 'Reset arrangement',
+            icon: Icons.restore,
+          ),
+        if (SongEngine.instance.isCustomSong(widget.song.id)) ...[
+          const GlassContextMenuItem(
+            value: 'edit',
+            label: 'Edit song',
+            icon: Icons.edit_outlined,
+          ),
+          const GlassContextMenuItem(
+            value: 'delete',
+            label: 'Delete song',
+            icon: Icons.delete_outline,
+            isDanger: true,
+          ),
+        ],
+      ],
+    );
+
+    if (!mounted || selected == null) return;
+    switch (selected) {
+      case 'reset':
+        await _reset();
+      case 'edit':
+        widget.onEditSong?.call();
+      case 'delete':
+        widget.onDeleteSong?.call();
+    }
+  }
+
+  /// Bare header action: no bordered button box, just an icon that gains a
+  /// quiet halo on hover. The active arrange mode is the only persistent
+  /// state, so it gets the gold treatment instead of a filled button.
+  Widget _headerAction({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    bool isActive = false,
+  }) {
+    return Semantics(
+      button: true,
+      child: Tooltip(
+        message: tooltip,
+        child: HoverBuilder(
+          cursor: SystemMouseCursors.click,
+          builder: (context, isHovered) {
+            final colors = context.colors;
+            return GestureDetector(
+              onTap: onTap,
+              child: Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: isActive
+                      ? colors.goldPrimary.withAlpha(18)
+                      : (isHovered
+                            ? colors.surfaceGlass.withAlpha(45)
+                            : Colors.transparent),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: isActive
+                      ? colors.goldPrimary
+                      : (isHovered ? colors.textPrimary : colors.textSecondary),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
@@ -87,6 +179,10 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
       widget.song,
       maxLinesPerSlide: displaySync.state.theme.slideLines,
     );
+    final hasSavedArrangement =
+        SongArrangementService.instance.get(widget.song.id) != null;
+    final hasSongMenu =
+        SongEngine.instance.isCustomSong(widget.song.id) || hasSavedArrangement;
 
     return GlassMorphicCard(
       padding: const EdgeInsets.all(14),
@@ -152,45 +248,20 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                   ],
                 ),
               ),
-              if (_arranging) ...[
-                const SizedBox(width: 6),
-                GlassIconButton(
-                  icon: Icons.restore,
-                  tooltip: 'Reset arrangement',
-                  iconColor: colors.textSecondary,
-                  size: 34,
-                  iconSize: 16,
-                  onPressed: _reset,
-                ),
-              ],
-              const SizedBox(width: 8),
-              GlassIconButton(
-                icon: Icons.reorder,
+              _headerAction(
+                icon: Icons.swap_vert_rounded,
                 tooltip: _arranging ? 'Finish arranging' : 'Arrange sections',
-                iconColor: colors.goldPrimary,
                 isActive: _arranging,
-                size: 34,
-                iconSize: 16,
-                onPressed: () => setState(() => _arranging = !_arranging),
+                onTap: () => setState(() => _arranging = !_arranging),
               ),
-              if (SongEngine.instance.isCustomSong(widget.song.id)) ...[
-                const SizedBox(width: 6),
-                GlassIconButton(
-                  icon: Icons.edit_outlined,
-                  tooltip: 'Edit this song',
-                  iconColor: colors.goldPrimary,
-                  size: 34,
-                  iconSize: 16,
-                  onPressed: widget.onEditSong,
-                ),
-                const SizedBox(width: 6),
-                GlassIconButton(
-                  icon: Icons.delete_outline,
-                  tooltip: 'Delete this song',
-                  iconColor: colors.roseDanger,
-                  size: 34,
-                  iconSize: 16,
-                  onPressed: widget.onDeleteSong,
+              if (hasSongMenu) ...[
+                const SizedBox(width: 2),
+                Builder(
+                  builder: (menuContext) => _headerAction(
+                    icon: Icons.more_horiz,
+                    tooltip: 'Song options',
+                    onTap: () => _showSongMenu(menuContext),
+                  ),
                 ),
               ],
             ],
@@ -320,6 +391,10 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                   fontSize: 10,
                 ),
               ],
+              // Reserve the archive slot while arranging so the icon can sit
+              // on the header's baseline without shifting the title when it
+              // appears on hover.
+              if (_arranging) ...[const Spacer(), const SizedBox(width: 24)],
             ],
           ),
           if (partCount > 1 && !_arranging) ...[
@@ -401,33 +476,48 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
           if (_arranging) {
             body = ReorderableDragStartListener(index: position, child: body);
           }
-          if (!_arranging || !hovered) return body;
+          if (!_arranging || (!hovered && !entry.hidden)) return body;
           return Stack(
             children: [
               body,
               Positioned(
-                top: 3,
-                right: 3,
-                child: Tooltip(
-                  message: entry.hidden
-                      ? 'Restore to arrangement'
-                      : 'Archive section',
-                  child: IconButton(
-                    icon: Icon(
-                      entry.hidden
-                          ? Icons.unarchive_outlined
-                          : Icons.archive_outlined,
-                      size: 13,
-                      color: colors.textSecondary,
+                top: 12,
+                right: 12,
+                child: Semantics(
+                  button: true,
+                  child: Tooltip(
+                    message: entry.hidden
+                        ? 'Restore to arrangement'
+                        : 'Archive section',
+                    child: HoverBuilder(
+                      cursor: SystemMouseCursors.click,
+                      builder: (context, iconHovered) {
+                        return GestureDetector(
+                          onTap: () => entry.hidden
+                              ? _unarchive(position)
+                              : _archive(position),
+                          child: Container(
+                            width: 24,
+                            height: 24,
+                            decoration: BoxDecoration(
+                              color: iconHovered
+                                  ? colors.surfaceGlass.withAlpha(45)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Icon(
+                              entry.hidden
+                                  ? Icons.unarchive_outlined
+                                  : Icons.archive_outlined,
+                              size: 18,
+                              color: iconHovered
+                                  ? colors.textPrimary
+                                  : colors.textSecondary,
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 22,
-                      height: 22,
-                    ),
-                    onPressed: () => entry.hidden
-                        ? _unarchive(position)
-                        : _archive(position),
                   ),
                 ),
               ),

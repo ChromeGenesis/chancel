@@ -74,7 +74,7 @@ class TvScriptureRender extends StatelessWidget {
     if (scripture == null) return const SizedBox.shrink();
     final theme = state.theme;
     final textAlign = DisplayThemeRenderer.getTextAlign(theme);
-    final leftAligned = textAlign == TextAlign.left;
+    final alignment = DisplayThemeRenderer.getAlignment(theme);
     final words = state.interlinearWords ?? const <InterlinearWordData>[];
     // Inline Strong's numbers render on every surface — including the
     // operator's live-monitor preview, which must mirror the projector
@@ -115,7 +115,7 @@ class TvScriptureRender extends StatelessWidget {
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: leftAligned ? Alignment.centerLeft : Alignment.center,
+          alignment: alignment,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.baseline,
