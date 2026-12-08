@@ -262,105 +262,41 @@ class TvScriptureRender extends StatelessWidget {
   /// expects was never on the wall. It now carries the full meaning, with a
   /// size step for long definitions. Width is imposed by the caller so the
   /// verse keeps its own share of the stage.
+  /// Word study for the spotlighted Strong's word, rebuilt for projection
+  /// distance. There is no card, no label text and no Strong's id here: the
+  /// highlighted number in the verse already identifies the word, and every
+  /// pixel on the wall is spent on the romanized word, its gloss and the
+  /// definition itself.
   Widget _buildSpotlightPanel(InterlinearWordData match) {
     final accent = DisplayThemeRenderer.getHeaderColor(state);
     final theme = state.theme;
     final body = calculatedBodySize;
 
-    // Strong's definitions range from a few words to a small paragraph.
-    // Step the size down before the text can turn into a wall of type.
+    // Long definitions step down just enough to stay on one side of the
+    // stage. Even the smallest step is larger than the old panel's title.
     final definitionSize =
         body *
         (match.definition.length > 180
-            ? 0.3
+            ? 0.44
             : match.definition.length > 110
-            ? 0.34
-            : 0.38);
+            ? 0.48
+            : 0.52);
 
-    Widget label(String text) => Text(
-      text,
-      textAlign: TextAlign.center,
-      style: OutfitStyle.get(
-        fontSize: body * 0.2,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.2,
-        color: accent.withAlpha(210),
-      ),
-    );
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: body * 0.34,
-        vertical: body * 0.3,
-      ),
-      decoration: BoxDecoration(
-        color: Colors.black.withAlpha(178),
-        borderRadius: BorderRadius.circular(body * 0.22),
-        border: Border.all(color: accent.withAlpha(160), width: 2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(120),
-            blurRadius: body * 0.42,
-            offset: Offset(0, body * 0.12),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: body * 0.08),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Identity first: the number and language tell the congregation
-          // which word study this is before they read the Hebrew/Greek.
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                match.strongs.toUpperCase(),
-                style: DisplayThemeRenderer.getTextStyle(
-                  fontSize: body * 0.24,
-                  fontWeight: FontWeight.w800,
-                  color: kStrongsActiveGold,
-                  fontFamily: 'Inter',
-                  lineHeight: 1.1,
-                  isPreview: isPreview,
-                ),
-              ),
-              SizedBox(width: body * 0.2),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: body * 0.11,
-                  vertical: body * 0.05,
-                ),
-                decoration: BoxDecoration(
-                  color: accent.withAlpha(28),
-                  borderRadius: BorderRadius.circular(body * 0.08),
-                  border: Border.all(color: accent.withAlpha(90)),
-                ),
-                child: Text(
-                  match.isHebrew ? 'HEBREW' : 'GREEK',
-                  style: OutfitStyle.get(
-                    fontSize: body * 0.13,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.0,
-                    color: accent,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: body * 0.2),
-
-          // Original Hebrew/Greek word and its romanization. The original
-          // stays the hero, but the transliteration is sized for the back
-          // rows — it is the form most people can actually read out loud.
+          // The original script is context, not the read: keep it small and
+          // quiet so the romanization below can carry the room.
           Text(
             match.original,
             textAlign: TextAlign.center,
             style: NotoSansStyle.get(
-              fontSize: body * 0.82,
-              fontWeight: FontWeight.bold,
-              color: accent,
+              fontSize: body * 0.46,
+              fontWeight: FontWeight.w600,
+              color: accent.withAlpha(170),
               height: 1.15,
             ),
           ),
@@ -370,67 +306,38 @@ class TvScriptureRender extends StatelessWidget {
               match.transliteration,
               textAlign: TextAlign.center,
               style: DisplayThemeRenderer.getTextStyle(
-                fontSize: body * 0.44,
-                fontWeight: FontWeight.w800,
-                color: accent.withAlpha(235),
+                fontSize: body * 1.05,
+                fontWeight: FontWeight.w900,
+                color: accent,
                 fontFamily: theme.fontFamily,
-                lineHeight: 1.15,
+                lineHeight: 1.1,
                 isPreview: isPreview,
               ),
             ),
           ],
+          Container(width: body * 3.2, height: 2, color: accent.withAlpha(90)),
           SizedBox(height: body * 0.16),
-          Container(
-            width: body * 2.2,
-            height: 1.5,
-            color: accent.withAlpha(90),
-          ),
-          SizedBox(height: body * 0.2),
-
-          label('MEANING'),
-          SizedBox(height: body * 0.07),
           Text(
             match.english.isEmpty ? '—' : match.english,
             textAlign: TextAlign.center,
             style: DisplayThemeRenderer.getTextStyle(
-              fontSize: body * 0.42,
-              fontWeight: FontWeight.w700,
+              fontSize: body * 0.72,
+              fontWeight: FontWeight.w800,
               color: Colors.white,
               fontFamily: theme.fontFamily,
-              lineHeight: 1.2,
+              lineHeight: 1.15,
               isPreview: isPreview,
             ),
           ),
-
           if (match.definition.isNotEmpty) ...[
-            SizedBox(height: body * 0.22),
-            label('DEFINITION'),
-            SizedBox(height: body * 0.07),
+            SizedBox(height: body * 0.18),
             Text(
               match.definition,
               textAlign: TextAlign.center,
               style: DisplayThemeRenderer.getTextStyle(
                 fontSize: definitionSize,
-                fontWeight: FontWeight.w500,
-                color: Colors.white.withAlpha(225),
-                fontFamily: theme.fontFamily,
-                lineHeight: 1.35,
-                isPreview: isPreview,
-              ),
-            ),
-          ],
-
-          if (match.parsing.isNotEmpty) ...[
-            SizedBox(height: body * 0.16),
-            label('PARSING'),
-            SizedBox(height: body * 0.05),
-            Text(
-              match.parsing,
-              textAlign: TextAlign.center,
-              style: DisplayThemeRenderer.getTextStyle(
-                fontSize: body * 0.16,
                 fontWeight: FontWeight.w600,
-                color: accent.withAlpha(200),
+                color: Colors.white.withAlpha(235),
                 fontFamily: theme.fontFamily,
                 lineHeight: 1.3,
                 isPreview: isPreview,

@@ -140,13 +140,12 @@ void main() {
   ) async {
     await _pumpScripture(tester, _state());
 
-    expect(find.text('H430'), findsOneWidget);
-    expect(find.text('HEBREW'), findsOneWidget);
     expect(find.text('ʼĕlôhîym'), findsOneWidget);
     expect(find.text('God'), findsOneWidget);
-    expect(find.text('MEANING'), findsOneWidget);
-    expect(find.text('DEFINITION'), findsOneWidget);
     expect(find.text(_definition), findsOneWidget);
+    expect(find.text('MEANING'), findsNothing);
+    expect(find.text('DEFINITION'), findsNothing);
+    expect(find.text('HEBREW'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
