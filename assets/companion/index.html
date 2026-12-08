@@ -70,6 +70,8 @@
           </div>
         </div>
 
+        <div id="stage-message" class="stage-message hidden"></div>
+
         <div id="stage-lines" class="stage-lines" aria-live="polite"></div>
 
         <div id="stage-next" class="next-panel">
@@ -87,35 +89,141 @@
       </main>
 
       <main id="remote-view" class="remote-view hidden">
-        <div class="remote-status">
-          <span id="remote-status-pill" class="status-pill">ON AIR</span>
-          <span id="remote-section" class="section-label">READY</span>
+        <div class="remote-content">
+          <section id="remote-now" class="remote-pane">
+            <div class="remote-status">
+              <span id="remote-status-pill" class="status-pill">ON AIR</span>
+              <span id="remote-section" class="section-label">READY</span>
+            </div>
+
+            <div id="remote-preview" class="remote-preview">
+              <div id="remote-lines" class="remote-lines"></div>
+              <div id="remote-footer" class="remote-footer"></div>
+            </div>
+
+            <div id="remote-message" class="remote-message hidden">
+              <span id="remote-message-text"></span>
+              <button id="remote-message-clear" class="mini-button" type="button">Clear</button>
+            </div>
+
+            <div class="transport">
+              <button id="prev-button" class="transport-button" type="button" aria-label="Previous slide">
+                <span class="transport-icon" aria-hidden="true">←</span>
+                <span>Previous</span>
+              </button>
+              <button id="next-button" class="transport-button primary" type="button" aria-label="Next slide">
+                <span>Next</span>
+                <span class="transport-icon" aria-hidden="true">→</span>
+              </button>
+            </div>
+
+            <div class="actions">
+              <button id="black-button" class="action-button danger" type="button" data-action="black">Black</button>
+              <button id="clear-button" class="action-button" type="button" data-action="clear">Clear</button>
+              <button id="live-button" class="action-button" type="button" data-action="live">On Air</button>
+            </div>
+
+            <div class="remote-tools">
+              <button id="jump-button" class="tool-button" type="button">Jump to…</button>
+              <button id="message-button" class="tool-button" type="button">Message</button>
+              <button id="splash-button" class="tool-button" type="button">Splash</button>
+            </div>
+
+            <div id="next-cue" class="next-cue hidden"></div>
+            <p class="hint">Changes appear on the projector instantly.</p>
+          </section>
+
+          <section id="remote-songs" class="remote-pane hidden">
+            <div class="pane-heading">
+              <h2>Songs</h2>
+              <p>Search by title, artist or lyric. Pick any slide to jump straight there.</p>
+            </div>
+            <input id="song-search" class="search-input" type="search" placeholder="Search songs…" autocomplete="off">
+            <div id="song-search-state" class="search-state"></div>
+            <div id="song-results" class="result-list"></div>
+            <div id="song-detail" class="hidden">
+              <button id="song-back" class="ghost-button back-button" type="button">← Back to results</button>
+              <div class="detail-head">
+                <h2 id="song-detail-title"></h2>
+                <p id="song-detail-meta"></p>
+              </div>
+              <button id="song-project" class="primary-button" type="button">Project first slide</button>
+              <div id="song-slides" class="jump-list"></div>
+            </div>
+          </section>
+
+          <section id="remote-bible" class="remote-pane hidden">
+            <div class="pane-heading">
+              <h2>Bible</h2>
+              <p>Search a reference or a phrase, or browse the chapter that is live.</p>
+            </div>
+            <input id="bible-search" class="search-input" type="search" placeholder="John 3:16, living water…" autocomplete="off">
+            <div id="bible-search-state" class="search-state"></div>
+            <div id="bible-results" class="result-list"></div>
+            <button id="bible-current-chapter" class="tool-button hidden" type="button">Browse current chapter</button>
+            <div id="bible-chapter" class="hidden">
+              <button id="bible-back" class="ghost-button back-button" type="button">← Back to search</button>
+              <div class="detail-head">
+                <h2 id="bible-chapter-title"></h2>
+                <p id="bible-chapter-meta"></p>
+              </div>
+              <div id="bible-verses" class="jump-list"></div>
+            </div>
+          </section>
+
+          <section id="remote-plan" class="remote-pane hidden">
+            <div class="pane-heading">
+              <h2 id="plan-title">Order of Service</h2>
+              <p id="plan-meta">The active run sheet.</p>
+            </div>
+            <div class="plan-transport">
+              <button id="plan-prev" class="transport-button" type="button">← Previous</button>
+              <button id="plan-next" class="transport-button primary" type="button">Next →</button>
+            </div>
+            <div id="plan-state" class="search-state"></div>
+            <div id="plan-items" class="plan-list"></div>
+          </section>
         </div>
 
-        <div id="remote-preview" class="remote-preview">
-          <div id="remote-lines" class="remote-lines"></div>
-          <div id="remote-footer" class="remote-footer"></div>
-        </div>
-
-        <div class="transport">
-          <button id="prev-button" class="transport-button" type="button" aria-label="Previous slide">
-            <span class="transport-icon" aria-hidden="true">←</span>
-            <span>Previous</span>
-          </button>
-          <button id="next-button" class="transport-button primary" type="button" aria-label="Next slide">
-            <span>Next</span>
-            <span class="transport-icon" aria-hidden="true">→</span>
-          </button>
-        </div>
-
-        <div class="actions">
-          <button id="black-button" class="action-button danger" type="button" data-action="black">Black</button>
-          <button id="clear-button" class="action-button" type="button" data-action="clear">Clear</button>
-          <button id="live-button" class="action-button" type="button" data-action="live">On Air</button>
-        </div>
-
-        <p class="hint">Changes appear on the projector instantly.</p>
+        <nav class="remote-tabs" aria-label="Remote sections">
+          <button class="remote-tab active" type="button" data-pane="now">Now</button>
+          <button class="remote-tab" type="button" data-pane="songs">Songs</button>
+          <button class="remote-tab" type="button" data-pane="bible">Bible</button>
+          <button class="remote-tab" type="button" data-pane="plan">Plan</button>
+        </nav>
       </main>
+
+      <div id="jump-sheet" class="sheet hidden">
+        <div class="sheet-backdrop" data-close="jump"></div>
+        <div class="sheet-panel">
+          <div class="sheet-header">
+            <div>
+              <p class="eyebrow">JUMP TO</p>
+              <h2 id="jump-title">Song slides</h2>
+            </div>
+            <button id="jump-close" class="ghost-button" type="button">Close</button>
+          </div>
+          <div id="jump-list" class="jump-list"></div>
+        </div>
+      </div>
+
+      <div id="message-sheet" class="sheet hidden">
+        <div class="sheet-backdrop" data-close="message"></div>
+        <div class="sheet-panel">
+          <div class="sheet-header">
+            <div>
+              <p class="eyebrow">STAGE MESSAGE</p>
+              <h2>Send a note to the stage</h2>
+            </div>
+            <button id="message-close" class="ghost-button" type="button">Close</button>
+          </div>
+          <input id="message-input" class="search-input" type="text" maxlength="160" placeholder="e.g. 2 minutes, repeat chorus" autocomplete="off">
+          <div class="sheet-actions">
+            <button id="message-clear" class="action-button" type="button">Clear message</button>
+            <button id="message-send" class="primary-button" type="button">Send to stage</button>
+          </div>
+        </div>
+      </div>
 
       <div id="disconnected-banner" class="disconnected hidden">Reconnecting…</div>
     </section>

@@ -8,9 +8,13 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/models.dart';
+import 'bible_engine.dart';
 import 'companion_snapshot.dart';
 import 'display_sync.dart';
+import 'display_theme_renderer.dart';
 import 'logger.dart';
+import 'service_order_service.dart';
+import 'settings_service.dart';
 import 'song_arrangement_service.dart';
 import 'song_engine.dart';
 
@@ -50,6 +54,7 @@ class CompanionService extends ChangeNotifier {
   final Map<String, ({int count, DateTime first})> _pairAttempts = {};
   Future<void> Function()? _onNext;
   Future<void> Function()? _onPrev;
+  String _stageMessage = '';
   String? _lastSnapshot;
   bool _displayListenerAttached = false;
   Future<void>? _initFuture;
@@ -357,6 +362,23 @@ class CompanionService extends ChangeNotifier {
       song: song,
       songSlides: slides,
     );
+
+    final plan = ServiceOrderService.instance.activePlan;
+    final activeCue = ServiceOrderService.instance.currentCue;
+    final activeIndex = ServiceOrderService.instance.activeCueIndex;
+    String nextCueTitle = '';
+    if (plan != null &&
+        activeIndex >= 0 &&
+        activeIndex + 1 < plan.items.length) {
+      nextCueTitle = plan.items[activeIndex + 1].title;
+    }
+    payload['planTitle'] = plan?.title ?? '';
+    payload['activeCueId'] = activeCue?.id ?? '';
+    payload['activeCueIndex'] = activeIndex;
+    payload['nextCueTitle'] = nextCueTitle;
+    payload['planRemainingMinutes'] = plan?.remainingDurationMinutes ?? 0;
+    payload['stageMessage'] = _stageMessage;
+
     return jsonEncode({'type': 'state', 'state': payload});
   }
 
@@ -498,6 +520,16 @@ class CompanionService extends ChangeNotifier {
         _handleMode(client, message);
       case 'command':
         unawaited(_handleCommand(client, message));
+      case 'searchSongs':
+        unawaited(_handleSearchSongs(client, message));
+      case 'getSong':
+        unawaited(_handleGetSong(client, message));
+      case 'searchBible':
+        unawaited(_handleSearchBible(client, message));
+      case 'getChapter':
+        unawaited(_handleGetChapter(client, message));
+      case 'getPlan':
+        _handleGetPlan(client, message);
       case 'ping':
         client.send(jsonEncode({'type': 'pong'}));
     }
@@ -584,6 +616,27 @@ class CompanionService extends ChangeNotifier {
         DisplaySyncService.instance.toggleClear();
       case 'live':
         DisplaySyncService.instance.toggleLive();
+      case 'splash':
+        DisplaySyncService.instance.toggleSplash();
+      case 'selectSong':
+        await _selectSong(message);
+      case 'jumpSongSlide':
+        await _jumpSongSlide(message);
+      case 'selectVerse':
+        await _selectVerse(
+          message['reference']?.toString(),
+          message['translation']?.toString(),
+        );
+      case 'fireCue':
+        await _fireCue(message['cueId']?.toString());
+      case 'nextCue':
+        await ServiceOrderService.instance.advanceCue();
+      case 'prevCue':
+        await ServiceOrderService.instance.previousCue();
+      case 'toggleCueDone':
+        await _toggleCueDone(message['cueId']?.toString());
+      case 'stageMessage':
+        _setStageMessage(message['text']?.toString() ?? '');
     }
   }
 
@@ -609,6 +662,396 @@ class CompanionService extends ChangeNotifier {
       default:
         break;
     }
+  }
+
+  Future<SongItem?> _resolveSong(
+    String? songId, {
+    String? title,
+    String? artist,
+    String? key,
+  }) async {
+    if (songId == null || songId.isEmpty) return null;
+    var base = SongEngine.instance.getSongById(songId);
+    if (base == null && (title ?? '').trim().isNotEmpty) {
+      final cleanKey = (key ?? 'C').trim();
+      base = SongItem(
+        id: songId,
+        title: title!.trim(),
+        artist: artist?.trim() ?? '',
+        key: cleanKey.isEmpty ? 'C' : cleanKey,
+        sections: const [],
+      );
+    }
+    if (base == null) return null;
+    return SongEngine.instance.resolveForDisplay(base);
+  }
+
+  Future<void> _selectSong(Map<String, dynamic> message) async {
+    final song = await _resolveSong(
+      message['songId']?.toString(),
+      title: message['title']?.toString(),
+      artist: message['artist']?.toString(),
+      key: message['key']?.toString(),
+    );
+    if (song == null) return;
+    final slides = SongArrangementService.instance.slides(
+      song,
+      maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
+    );
+    if (slides.isNotEmpty) {
+      DisplaySyncService.instance.setLiveSongSlide(slides.first);
+    }
+  }
+
+  Future<void> _jumpSongSlide(Map<String, dynamic> message) async {
+    final song = await _resolveSong(
+      message['songId']?.toString(),
+      title: message['title']?.toString(),
+      artist: message['artist']?.toString(),
+      key: message['key']?.toString(),
+    );
+    if (song == null) return;
+    final slideIndex = (message['slideIndex'] as num?)?.toInt();
+    if (slideIndex == null) return;
+    final slides = SongArrangementService.instance.slides(
+      song,
+      maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
+    );
+    for (final slide in slides) {
+      if (slide.slideIndex == slideIndex) {
+        DisplaySyncService.instance.setLiveSongSlide(slide);
+        return;
+      }
+    }
+  }
+
+  Future<void> _selectVerse(String? reference, String? translation) async {
+    final ref = reference?.trim() ?? '';
+    if (ref.isEmpty) return;
+    final verse = await BibleEngine.resolveVerse(
+      ref,
+      translation: _baseTranslation(translation),
+    );
+    if (verse != null) DisplaySyncService.instance.setLiveVerse(verse);
+  }
+
+  Future<void> _fireCue(String? cueId) async {
+    if (cueId == null || cueId.isEmpty) return;
+    final plan = ServiceOrderService.instance.activePlan;
+    if (plan == null) return;
+    for (final cue in plan.items) {
+      if (cue.id == cueId) {
+        await ServiceOrderService.instance.fireCue(cue);
+        return;
+      }
+    }
+  }
+
+  Future<void> _toggleCueDone(String? cueId) async {
+    if (cueId == null || cueId.isEmpty) return;
+    await ServiceOrderService.instance.toggleCueCompleted(cueId);
+  }
+
+  void _setStageMessage(String text) {
+    final clean = text.trim();
+    _stageMessage = clean.length > 160 ? clean.substring(0, 160) : clean;
+    _broadcastState();
+    notifyListeners();
+  }
+
+  Future<void> _handleSearchSongs(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    final query = (message['query'] ?? '').toString().trim();
+    if (query.length < 2) {
+      client.send(
+        jsonEncode({
+          'type': 'searchSongsResult',
+          'requestId': requestId,
+          'results': const [],
+        }),
+      );
+      return;
+    }
+    try {
+      final results = await SongEngine.instance.searchSongsAsync(query);
+      final payload = results
+          .take(20)
+          .map(
+            (song) => {
+              'id': song.id,
+              'title': song.title,
+              'artist': song.artist,
+              'key': song.key,
+            },
+          )
+          .toList();
+      client.send(
+        jsonEncode({
+          'type': 'searchSongsResult',
+          'requestId': requestId,
+          'results': payload,
+        }),
+      );
+    } catch (e) {
+      Logger.warning('Companion song search failed: $e');
+      client.send(
+        jsonEncode({
+          'type': 'searchSongsResult',
+          'requestId': requestId,
+          'results': const [],
+        }),
+      );
+    }
+  }
+
+  Future<void> _handleGetSong(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    final songId = (message['songId'] ?? '').toString();
+    final song = await _resolveSong(
+      songId,
+      title: message['title']?.toString(),
+      artist: message['artist']?.toString(),
+      key: message['key']?.toString(),
+    );
+    if (song == null) {
+      client.send(
+        jsonEncode({
+          'type': 'songResult',
+          'requestId': requestId,
+          'song': null,
+        }),
+      );
+      return;
+    }
+    final slides = SongArrangementService.instance.slides(
+      song,
+      maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
+    );
+    final payload = {
+      'id': song.id,
+      'title': song.title,
+      'artist': song.artist,
+      'key': song.key,
+      'slides': slides
+          .map(
+            (slide) => {
+              'index': slide.slideIndex,
+              'section': slide.displaySectionName,
+              'partIndex': slide.partIndex,
+              'partCount': slide.partCount,
+              'text': _songPreview(slide.lines),
+            },
+          )
+          .toList(),
+    };
+    client.send(
+      jsonEncode({
+        'type': 'songResult',
+        'requestId': requestId,
+        'song': payload,
+      }),
+    );
+  }
+
+  Future<void> _handleSearchBible(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    final query = (message['query'] ?? '').toString().trim();
+    final translation = _baseTranslation(message['translation']?.toString());
+    if (query.length < 2) {
+      client.send(
+        jsonEncode({
+          'type': 'bibleSearchResult',
+          'requestId': requestId,
+          'translation': translation,
+          'results': const [],
+        }),
+      );
+      return;
+    }
+
+    try {
+      final results = <Map<String, dynamic>>[];
+      final seen = <String>{};
+      void add(VerseItem verse) {
+        if (seen.add(verse.reference)) {
+          results.add({
+            'reference': verse.reference,
+            'text': verse.text,
+            'translation': verse.translation,
+          });
+        }
+      }
+
+      if (BibleEngine.parseReferenceString(query) != null) {
+        final verse = await BibleEngine.resolveVerse(
+          query,
+          translation: translation,
+        );
+        if (verse != null) add(verse);
+      }
+      if (results.length < 20) {
+        final verses = await BibleEngine.searchBible(
+          query,
+          translation: translation,
+          limit: 20,
+        );
+        for (final verse in verses) {
+          if (results.length >= 20) break;
+          add(verse);
+        }
+      }
+
+      client.send(
+        jsonEncode({
+          'type': 'bibleSearchResult',
+          'requestId': requestId,
+          'translation': translation,
+          'results': results,
+        }),
+      );
+    } catch (e) {
+      Logger.warning('Companion Bible search failed: $e');
+      client.send(
+        jsonEncode({
+          'type': 'bibleSearchResult',
+          'requestId': requestId,
+          'translation': translation,
+          'results': const [],
+        }),
+      );
+    }
+  }
+
+  Future<void> _handleGetChapter(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    final book = (message['book'] ?? '').toString();
+    final chapter = (message['chapter'] as num?)?.toInt() ?? 0;
+    final translation = _baseTranslation(message['translation']?.toString());
+    if (book.isEmpty || chapter <= 0) {
+      client.send(
+        jsonEncode({
+          'type': 'chapterResult',
+          'requestId': requestId,
+          'book': book,
+          'chapter': chapter,
+          'translation': translation,
+          'verses': const [],
+        }),
+      );
+      return;
+    }
+
+    try {
+      final verses = await BibleEngine.getChapterVerses(
+        book,
+        chapter,
+        translation: translation,
+      );
+      client.send(
+        jsonEncode({
+          'type': 'chapterResult',
+          'requestId': requestId,
+          'book': book,
+          'chapter': chapter,
+          'translation': translation,
+          'verses': verses
+              .map(
+                (verse) => {
+                  'reference': verse.reference,
+                  'verse': verse.verse,
+                  'text': verse.text,
+                },
+              )
+              .toList(),
+        }),
+      );
+    } catch (e) {
+      Logger.warning('Companion chapter load failed: $e');
+      client.send(
+        jsonEncode({
+          'type': 'chapterResult',
+          'requestId': requestId,
+          'book': book,
+          'chapter': chapter,
+          'translation': translation,
+          'verses': const [],
+        }),
+      );
+    }
+  }
+
+  void _handleGetPlan(_CompanionClient client, Map<String, dynamic> message) {
+    if (!client.paired) return;
+    final requestId = message['requestId'];
+    final plan = ServiceOrderService.instance.activePlan;
+    final state = DisplaySyncService.instance.liveState;
+    final items =
+        plan?.items
+            .map(
+              (cue) => {
+                'id': cue.id,
+                'type': cue.type.name,
+                'title': cue.title,
+                'subtitle': cue.subtitle,
+                'durationMinutes': cue.durationMinutes,
+                'isCompleted': cue.isCompleted,
+                'isLive': ServiceOrderService.instance.isCueLive(cue, state),
+              },
+            )
+            .toList() ??
+        const <Map<String, dynamic>>[];
+
+    client.send(
+      jsonEncode({
+        'type': 'planResult',
+        'requestId': requestId,
+        'plan': {
+          'id': plan?.id ?? '',
+          'title': plan?.title ?? '',
+          'theme': plan?.theme ?? '',
+          'leader': plan?.leader ?? '',
+          'date': plan?.date ?? '',
+          'remainingMinutes': plan?.remainingDurationMinutes ?? 0,
+          'activeCueId': ServiceOrderService.instance.currentCue?.id ?? '',
+          'items': items,
+        },
+      }),
+    );
+  }
+
+  String _baseTranslation(String? value) {
+    var code = (value ?? '').trim().toUpperCase();
+    if (code.isEmpty) {
+      code =
+          DisplaySyncService.instance.liveState.activeScripture?.translation ??
+          SettingsService.instance.defaultTranslation;
+    }
+    if (code.endsWith(' S')) {
+      code = code.substring(0, code.length - 2).trim();
+    }
+    return code.isEmpty ? 'KJV' : code;
+  }
+
+  String _songPreview(List<String> lines) {
+    if (lines.isEmpty) return '';
+    final run = DisplayThemeRenderer.collapseAndParseLyrics(lines).first;
+    return run.parsed.hasTranslation ? run.parsed.primary : run.line;
   }
 
   void _sendPaired(_CompanionClient client) {
@@ -743,6 +1186,8 @@ class _CompanionClient {
   String mode = 'stage';
   DateTime _commandWindow = DateTime.fromMillisecondsSinceEpoch(0);
   int _commandCount = 0;
+  DateTime _requestWindow = DateTime.fromMillisecondsSinceEpoch(0);
+  int _requestCount = 0;
 
   _CompanionClient({required this.socket, required this.ip});
 
@@ -763,6 +1208,33 @@ class _CompanionClient {
     _commandCount++;
     return _commandCount <= 20;
   }
+
+  /// Search and chapter lookups are heavier than transport commands. Keep a
+  /// separate, tighter window so a looping client cannot hammer SQLite.
+  bool allowRequest() {
+    final now = DateTime.now();
+    if (now.difference(_requestWindow) > const Duration(seconds: 2)) {
+      _requestWindow = now;
+      _requestCount = 0;
+    }
+    _requestCount++;
+    return _requestCount <= 12;
+  }
 }
 
-const Set<String> _allowedActions = {'next', 'prev', 'black', 'clear', 'live'};
+const Set<String> _allowedActions = {
+  'next',
+  'prev',
+  'black',
+  'clear',
+  'live',
+  'splash',
+  'selectSong',
+  'jumpSongSlide',
+  'selectVerse',
+  'fireCue',
+  'nextCue',
+  'prevCue',
+  'toggleCueDone',
+  'stageMessage',
+};

@@ -20,10 +20,14 @@ Map<String, dynamic> buildCompanionSnapshot(
   var key = '';
   var lines = <Map<String, dynamic>>[];
   var nextLines = <Map<String, dynamic>>[];
+  var slideSummaries = <Map<String, dynamic>>[];
   var slideIndex = 0;
   var totalSlides = 1;
   var partIndex = 0;
   var partCount = 1;
+  var book = '';
+  var chapter = 0;
+  var verseNumber = 0;
   int? countdownRemainingSeconds;
   int? countdownTargetEpochMs;
   var countdownCountUp = false;
@@ -45,6 +49,17 @@ Map<String, dynamic> buildCompanionSnapshot(
 
         final slides = songSlides;
         if (slides != null) {
+          slideSummaries = slides
+              .map(
+                (item) => {
+                  'index': item.slideIndex,
+                  'section': item.displaySectionName,
+                  'partIndex': item.partIndex,
+                  'partCount': item.partCount,
+                  'text': _previewLine(item.lines),
+                },
+              )
+              .toList();
           final index = slides.indexWhere(
             (item) => item.slideIndex == slide.slideIndex,
           );
@@ -59,6 +74,9 @@ Map<String, dynamic> buildCompanionSnapshot(
         title = verse.reference;
         subtitle = verse.translation;
         section = 'SCRIPTURE';
+        book = verse.book;
+        chapter = verse.chapter;
+        verseNumber = verse.verse;
         lines = [_plainRow(verse.text)];
       }
     case ContentType.media:
@@ -108,6 +126,11 @@ Map<String, dynamic> buildCompanionSnapshot(
     'key': key,
     'lines': lines,
     'nextLines': nextLines,
+    'songId': state.activeSongSlide?.songId ?? '',
+    'songSlides': slideSummaries,
+    'book': book,
+    'chapter': chapter,
+    'verse': verseNumber,
     'slideIndex': slideIndex,
     'totalSlides': totalSlides,
     'partIndex': partIndex,
@@ -137,3 +160,10 @@ Map<String, dynamic> _plainRow(String text) => {
   'translation': '',
   'repeat': 1,
 };
+
+/// The primary text of the first line, without `//` translation syntax.
+String _previewLine(List<String> lines) {
+  if (lines.isEmpty) return '';
+  final run = DisplayThemeRenderer.collapseAndParseLyrics(lines).first;
+  return run.parsed.hasTranslation ? run.parsed.primary : run.line;
+}

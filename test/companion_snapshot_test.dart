@@ -69,6 +69,12 @@ void main() {
     final next = snapshot['nextLines'] as List<Map<String, dynamic>>;
     expect(next, hasLength(1));
     expect(next.first['text'], 'How sweet the sound');
+
+    final slideSummaries = snapshot['songSlides'] as List<Map<String, dynamic>>;
+    expect(slideSummaries, hasLength(2));
+    expect(slideSummaries.first['section'], 'Verse 1');
+    expect(slideSummaries.first['text'], 'Amazing grace');
+    expect(slideSummaries.last['section'], 'Chorus');
   });
 
   test('scripture snapshot uses the live verse and translation', () {
@@ -91,6 +97,9 @@ void main() {
     expect(snapshot['title'], 'John 3:16');
     expect(snapshot['subtitle'], 'KJV');
     expect(snapshot['section'], 'SCRIPTURE');
+    expect(snapshot['book'], 'John');
+    expect(snapshot['chapter'], 3);
+    expect(snapshot['verse'], 16);
     final lines = snapshot['lines'] as List<Map<String, dynamic>>;
     expect(lines.single['text'], 'For God so loved the world');
   });

@@ -516,10 +516,12 @@ class ServiceOrderService extends ChangeNotifier {
 
     switch (cue.type) {
       case ServiceCueType.song:
-        final song = songEngine.resolveSong(
-          id: cue.songId,
-          title: cue.title,
-          fallbackArtist: cue.subtitle,
+        final song = await songEngine.resolveForDisplay(
+          songEngine.resolveSong(
+            id: cue.songId,
+            title: cue.title,
+            fallbackArtist: cue.subtitle,
+          ),
         );
 
         if (song.sections.isNotEmpty && song.sections.first.lines.isNotEmpty) {
