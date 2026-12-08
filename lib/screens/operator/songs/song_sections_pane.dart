@@ -56,47 +56,6 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     if (mounted) setState(() {});
   }
 
-  Widget _arrangementBar(ChancelColors colors) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: colors.goldPrimary.withAlpha(24),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: colors.goldPrimary.withAlpha(90)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.drag_indicator, size: 15, color: colors.goldPrimary),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              'ARRANGING',
-              style: OutfitStyle.get(
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                color: colors.goldPrimary,
-              ),
-            ),
-          ),
-          GlassButton(
-            label: 'Reset',
-            fontSize: 11,
-            icon: const Icon(Icons.restore, size: 13),
-            onPressed: _reset,
-          ),
-          const SizedBox(width: 6),
-          GlassButton(
-            label: 'Done',
-            fontSize: 11,
-            isPrimary: true,
-            onPressed: () => setState(() => _arranging = false),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _archive(int position) {
     final entries = List<SongArrangementEntry>.from(_entries);
     final entry = entries.removeAt(position);
@@ -193,12 +152,21 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                   ],
                 ),
               ),
+              if (_arranging) ...[
+                const SizedBox(width: 6),
+                GlassIconButton(
+                  icon: Icons.restore,
+                  tooltip: 'Reset arrangement',
+                  iconColor: colors.textSecondary,
+                  size: 34,
+                  iconSize: 16,
+                  onPressed: _reset,
+                ),
+              ],
               const SizedBox(width: 8),
               GlassIconButton(
                 icon: Icons.reorder,
-                tooltip: _arranging
-                    ? 'Finish arranging'
-                    : 'Arrange sections in place',
+                tooltip: _arranging ? 'Finish arranging' : 'Arrange sections',
                 iconColor: colors.goldPrimary,
                 isActive: _arranging,
                 size: 34,
@@ -228,7 +196,6 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
             ],
           ),
           const SizedBox(height: 10),
-          if (_arranging) _arrangementBar(colors),
           Expanded(
             child: Column(
               children: [
