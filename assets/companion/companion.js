@@ -21,6 +21,7 @@
     stageView: el("stage-view"),
     remoteView: el("remote-view"),
     stageSection: el("stage-section"),
+    stageClock: el("stage-clock"),
     stageStatus: el("stage-status"),
     stageLines: el("stage-lines"),
     stageNext: el("stage-next"),
@@ -210,6 +211,14 @@
     if (state.isClear) return { label: "SCREEN CLEAR", className: "clear" };
     if (state.isLive) return { label: "ON AIR", className: "" };
     return { label: "STANDBY", className: "standby" };
+  }
+
+  function updateClock() {
+    const now = new Date();
+    ui.stageClock.textContent = now.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   }
 
   function labelFor(contentType) {
@@ -504,6 +513,8 @@
   });
 
   setMode(mode, false);
+  updateClock();
+  window.setInterval(updateClock, 30000);
   if (token) {
     ui.connectionLabel.textContent = "Connecting…";
   }

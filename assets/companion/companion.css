@@ -330,6 +330,20 @@ button {
   text-transform: uppercase;
 }
 
+.stage-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-clock {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
 .status-pill {
   display: inline-flex;
   align-items: center;
