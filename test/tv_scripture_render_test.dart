@@ -166,6 +166,88 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a missing spotlight target leaves the verse uncluttered', (
+    tester,
+  ) async {
+    await _pumpScripture(
+      tester,
+      _state().copyWith(activeStrongsId: 'G9999', clearStrongs: false),
+    );
+
+    expect(find.text(_definition), findsNothing);
+    expect(find.text('ʼĕlôhîym'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long romanization wraps without overflowing', (tester) async {
+    final state = _state();
+    final words = state.interlinearWords!;
+    await _pumpScripture(
+      tester,
+      state.copyWith(
+        interlinearWords: [
+          ...words.sublist(0, 2),
+          const InterlinearWordData(
+            original: 'חֲצִי',
+            transliteration: 'Chătsîy ham-Mᵉnuchôwth',
+            strongs: 'H2679',
+            english: 'of the Manahethites',
+            definition:
+                'the half of the Manahethites, a place or family in Judah',
+            isHebrew: true,
+          ),
+        ],
+        activeStrongsId: 'H2679',
+        clearStrongs: false,
+        theme: DisplayThemeConfig(preset: 'crimson'),
+      ),
+    );
+
+    expect(find.text('Chătsîy ham-Mᵉnuchôwth'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the densest slide still fits without overflowing', (
+    tester,
+  ) async {
+    final longVerse = List.filled(45, 'the word').join(' ');
+    const longDefinition =
+        'a fuller sense of the term; '
+        'a fuller sense of the term; a fuller sense of the term; '
+        'a fuller sense of the term; a fuller sense of the term; '
+        'a fuller sense of the term; a fuller sense of the term; '
+        'a fuller sense of the term; a fuller sense of the term; '
+        'a fuller sense of the term;';
+    final state = _state().copyWith(
+      activeScripture: VerseItem(
+        reference: 'Genesis 1:1',
+        book: 'Genesis',
+        chapter: 1,
+        verse: 1,
+        text: longVerse,
+        translation: 'KJV S',
+      ),
+      interlinearWords: [
+        const InterlinearWordData(
+          original: 'חֲצִי',
+          transliteration: 'Chătsîy ham-Mᵉnuchôwth',
+          strongs: 'H2679',
+          english: 'of the Manahethites',
+          definition: longDefinition,
+          isHebrew: true,
+        ),
+      ],
+      activeStrongsId: 'H2679',
+      clearStrongs: false,
+    );
+
+    await _pumpScripture(tester, state);
+
+    expect(find.text('Chătsîy ham-Mᵉnuchôwth'), findsOneWidget);
+    expect(find.text(longDefinition), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a narrow surface stacks the lexicon under the verse', (
     tester,
   ) async {
