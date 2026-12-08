@@ -11,7 +11,6 @@ import '../../../services/song_engine.dart';
 import '../../../services/song_search_ranker.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
-import '../../../widgets/songs/song_arrangement_modal.dart';
 import '../../../widgets/songs/artist_filter_popover.dart';
 import '../../../widgets/songs/new_song_modal.dart';
 import '../../../widgets/songs/song_duplicates_modal.dart';
@@ -859,23 +858,6 @@ class SongsViewState extends State<SongsView> {
                         isActive: _activeArtistKeys.isNotEmpty,
                         onTap: () =>
                             _showFilterPopover(FilterPopoverMode.artist),
-                      ),
-                      const SizedBox(width: 6),
-                      GlassIconButton(
-                        icon: Icons.reorder,
-                        tooltip: 'Arrange Selected Song',
-                        size: 34,
-                        iconSize: 18,
-                        isActive: widget.selectedSong != null,
-                        onPressed: widget.selectedSong == null
-                            ? null
-                            : () => SongArrangementModal.show(
-                                context,
-                                widget.selectedSong!,
-                                onSaved: () => setState(() {}),
-                                onFire: (slide) => DisplaySyncService.instance
-                                    .setLiveSongSlide(slide),
-                              ),
                       ),
                       const SizedBox(width: 6),
                       GlassIconButton(

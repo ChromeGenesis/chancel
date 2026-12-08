@@ -10,7 +10,11 @@ import '../../../widgets/glass_widgets.dart';
 /// "Song Sections Clicker" panel: header (title, section count, artist/key,
 /// edit/delete actions for custom songs) and the section slide list. Tapping
 /// a section projects it live via [DisplaySyncService].
-class SongSectionsPane extends StatelessWidget {
+///
+/// Arrangement mode edits the play order in place — no second modal or
+/// window. Drag a tile to reorder it, hide it, repeat it or archive it;
+/// changes save immediately and Reset restores the canonical order.
+class SongSectionsPane extends StatefulWidget {
   final SongItem song;
   final VoidCallback? onEditSong;
   final VoidCallback? onDeleteSong;
@@ -23,9 +27,125 @@ class SongSectionsPane extends StatelessWidget {
   });
 
   @override
+  State<SongSectionsPane> createState() => _SongSectionsPaneState();
+}
+
+class _SongSectionsPaneState extends State<SongSectionsPane> {
+  bool _arranging = false;
+
+  SongArrangement _arrangement() =>
+      SongArrangementService.instance.get(widget.song.id) ??
+      SongArrangement.defaultFor(widget.song);
+
+  List<SongArrangementEntry> get _entries => _arrangement().entries;
+
+  Future<void> _updateEntries(List<SongArrangementEntry> entries) async {
+    final existing = _arrangement();
+    await SongArrangementService.instance.save(
+      SongArrangement(
+        songId: widget.song.id,
+        name: existing.name,
+        entries: entries,
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _reset() async {
+    await SongArrangementService.instance.reset(widget.song.id);
+    if (mounted) setState(() {});
+  }
+
+  Widget _arrangementBar(ChancelColors colors) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(
+        color: colors.goldPrimary.withAlpha(24),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colors.goldPrimary.withAlpha(90)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.drag_indicator, size: 15, color: colors.goldPrimary),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              'ARRANGING · drag to reorder',
+              style: OutfitStyle.get(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: colors.goldPrimary,
+              ),
+            ),
+          ),
+          GlassButton(
+            label: 'Reset',
+            fontSize: 11,
+            icon: const Icon(Icons.restore, size: 13),
+            onPressed: _reset,
+          ),
+          const SizedBox(width: 6),
+          GlassButton(
+            label: 'Done',
+            fontSize: 11,
+            isPrimary: true,
+            onPressed: () => setState(() => _arranging = false),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _restoreRow(ChancelColors colors) {
+    final used = _entries.map((e) => e.sectionIndex).toSet();
+    final archived = <int>[
+      for (var i = 0; i < widget.song.sections.length; i++)
+        if (!used.contains(i)) i,
+    ];
+    if (archived.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            'ARCHIVED',
+            style: OutfitStyle.get(
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.2,
+              color: colors.textSecondary,
+            ),
+          ),
+          for (final index in archived)
+            GlassChip(
+              label: widget.song.sections[index].name,
+              icon: const Icon(Icons.add, size: 12),
+              isSelected: false,
+              onTap: () => _updateEntries([
+                ..._entries,
+                SongArrangementEntry(sectionIndex: index),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final displaySync = DisplaySyncService.instance;
     final colors = context.colors;
+    final arrangementService = SongArrangementService.instance;
+    final arrangement = _arrangement();
+    final allSlides = arrangementService.slides(
+      widget.song,
+      maxLinesPerSlide: displaySync.state.theme.slideLines,
+    );
 
     return GlassMorphicCard(
       padding: const EdgeInsets.all(14),
@@ -45,7 +165,7 @@ class SongSectionsPane extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      song.title,
+                      widget.song.title,
                       style: OutfitStyle.get(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
@@ -60,9 +180,10 @@ class SongSectionsPane extends StatelessWidget {
                       children: [
                         Tooltip(
                           message:
-                              '${song.sections.length} ${song.sections.length == 1 ? "Section" : "Sections"}',
+                              '${widget.song.sections.length} '
+                              '${widget.song.sections.length == 1 ? "Section" : "Sections"}',
                           child: InfoPill(
-                            label: '${song.sections.length}',
+                            label: '${widget.song.sections.length}',
                             color: colors.primary,
                             icon: Icons.layers_outlined,
                             fontSize: 10,
@@ -75,7 +196,7 @@ class SongSectionsPane extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${song.artist} • Key of ${song.key}',
+                            '${widget.song.artist} • Key of ${widget.song.key}',
                             style: OutfitStyle.get(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
@@ -90,56 +211,87 @@ class SongSectionsPane extends StatelessWidget {
                   ],
                 ),
               ),
-              if (SongEngine.instance.isCustomSong(song.id)) ...[
-                const SizedBox(width: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GlassIconButton(
-                      icon: Icons.edit_outlined,
-                      tooltip: 'Edit this song',
-                      iconColor: colors.goldPrimary,
-                      size: 34,
-                      iconSize: 16,
-                      onPressed: onEditSong,
-                    ),
-                    const SizedBox(width: 6),
-                    GlassIconButton(
-                      icon: Icons.delete_outline,
-                      tooltip: 'Delete this song',
-                      iconColor: colors.roseDanger,
-                      size: 34,
-                      iconSize: 16,
-                      onPressed: onDeleteSong,
-                    ),
-                  ],
+              const SizedBox(width: 8),
+              GlassIconButton(
+                icon: Icons.reorder,
+                tooltip: _arranging
+                    ? 'Finish arranging'
+                    : 'Arrange sections in place',
+                iconColor: colors.goldPrimary,
+                isActive: _arranging,
+                size: 34,
+                iconSize: 16,
+                onPressed: () => setState(() => _arranging = !_arranging),
+              ),
+              if (SongEngine.instance.isCustomSong(widget.song.id)) ...[
+                const SizedBox(width: 6),
+                GlassIconButton(
+                  icon: Icons.edit_outlined,
+                  tooltip: 'Edit this song',
+                  iconColor: colors.goldPrimary,
+                  size: 34,
+                  iconSize: 16,
+                  onPressed: widget.onEditSong,
+                ),
+                const SizedBox(width: 6),
+                GlassIconButton(
+                  icon: Icons.delete_outline,
+                  tooltip: 'Delete this song',
+                  iconColor: colors.roseDanger,
+                  size: 34,
+                  iconSize: 16,
+                  onPressed: widget.onDeleteSong,
                 ),
               ],
             ],
           ),
           const SizedBox(height: 10),
+          if (_arranging) _arrangementBar(colors),
           Expanded(
-            child: Builder(
-              builder: (ctx) {
-                // Paginate once for the whole song: per-tile slidesForSection
-                // calls each rebuilt the full slide list, so a 9-section song
-                // paginated itself 9 times per frame.
-                final allSlides = SongArrangementService.instance.slides(
-                  song,
-                  maxLinesPerSlide: displaySync.state.theme.slideLines,
-                );
-                return ListView.separated(
-                  itemCount: song.sections.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (ctx, idx) => _sectionTile(
-                    context,
-                    displaySync,
-                    colors,
-                    allSlides,
-                    idx,
-                  ),
-                );
-              },
+            child: Column(
+              children: [
+                Expanded(
+                  child: _arranging
+                      ? ReorderableListView.builder(
+                          onReorder: (oldIndex, newIndex) {
+                            if (newIndex > oldIndex) newIndex--;
+                            final entries = List<SongArrangementEntry>.from(
+                              _entries,
+                            );
+                            final moved = entries.removeAt(oldIndex);
+                            entries.insert(newIndex, moved);
+                            _updateEntries(entries);
+                          },
+                          itemCount: arrangement.entries.length,
+                          itemBuilder: (ctx, position) {
+                            final entry = arrangement.entries[position];
+                            return _sectionTile(
+                              context,
+                              displaySync,
+                              colors,
+                              allSlides,
+                              entry.sectionIndex,
+                              position: position,
+                              entry: entry,
+                            );
+                          },
+                        )
+                      : ListView.separated(
+                          itemCount: arrangement.entries.length,
+                          separatorBuilder: (_, _) => const SizedBox(height: 8),
+                          itemBuilder: (ctx, position) => _sectionTile(
+                            context,
+                            displaySync,
+                            colors,
+                            allSlides,
+                            arrangement.entries[position].sectionIndex,
+                            position: position,
+                            entry: arrangement.entries[position],
+                          ),
+                        ),
+                ),
+                if (_arranging) _restoreRow(colors),
+              ],
             ),
           ),
         ],
@@ -149,48 +301,134 @@ class SongSectionsPane extends StatelessWidget {
 
   /// One section card: header with a sub-slide pill when paginated, inline
   /// part chips that fire any sub-slide directly, then the lyric rows.
-  /// [allSlides] is the song's full paginated list (built once per pane
-  /// build); this tile only filters its own section out of it.
+  /// [idx] is the canonical section index, so slide identity stays stable
+  /// even when this section has been moved in the arrangement.
   Widget _sectionTile(
     BuildContext context,
     DisplaySyncService displaySync,
     ChancelColors colors,
     List<LiveSongSlidePayload> allSlides,
-    int idx,
-  ) {
-    final section = song.sections[idx];
+    int idx, {
+    required int position,
+    required SongArrangementEntry entry,
+  }) {
+    final section = widget.song.sections[idx];
     final liveSlide = displaySync.state.activeSongSlide;
     final isLive =
         displaySync.state.contentType == ContentType.song &&
-        liveSlide?.songId == song.id &&
+        liveSlide?.songId == widget.song.id &&
         liveSlide?.sectionIndex == idx;
-    // Long sections paginate: tapping projects the first sub-slide, the
-    // header notes how many follow, and the part chips below fire any
-    // single sub-slide directly.
     final parts = allSlides.where((s) => s.sectionIndex == idx).toList();
     final partCount = parts.length;
     final livePartIndex = isLive ? (liveSlide?.partIndex ?? 0) : -1;
 
-    return GlassMorphicCard(
-      isSelected: isLive,
+    Widget tile = GlassMorphicCard(
+      isSelected: isLive && !entry.hidden,
       padding: const EdgeInsets.all(12),
-      onTap: () {
-        // parts is only empty for a stale index; fall back to a
-        // whole-section payload rather than projecting nothing.
-        displaySync.setLiveSongSlide(
-          parts.isEmpty
-              ? LiveSongSlidePayload.fromSection(
-                  song,
-                  section,
-                  idx,
-                  maxLinesPerSlide: displaySync.state.theme.slideLines,
-                )
-              : parts.first,
-        );
-      },
+      onTap: _arranging
+          ? null
+          : () {
+              displaySync.setLiveSongSlide(
+                parts.isEmpty
+                    ? LiveSongSlidePayload.fromSection(
+                        widget.song,
+                        section,
+                        idx,
+                        maxLinesPerSlide: displaySync.state.theme.slideLines,
+                      )
+                    : parts.first,
+              );
+            },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_arranging) ...[
+            Row(
+              children: [
+                Icon(Icons.drag_indicator, size: 16, color: colors.goldPrimary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'DRAG TO REORDER',
+                    style: OutfitStyle.get(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                      color: colors.goldPrimary,
+                    ),
+                  ),
+                ),
+                GlassIconButton(
+                  icon: entry.hidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  tooltip: entry.hidden
+                      ? 'Show in projection'
+                      : 'Hide from projection',
+                  size: 28,
+                  iconSize: 14,
+                  onPressed: () {
+                    final entries = List<SongArrangementEntry>.from(_entries);
+                    entries[position] = entry.copyWith(hidden: !entry.hidden);
+                    _updateEntries(entries);
+                  },
+                ),
+                GlassIconButton(
+                  icon: Icons.remove,
+                  tooltip: 'Fewer repeats',
+                  size: 28,
+                  iconSize: 14,
+                  onPressed: entry.repeats <= 1
+                      ? null
+                      : () {
+                          final entries = List<SongArrangementEntry>.from(
+                            _entries,
+                          );
+                          entries[position] = entry.copyWith(
+                            repeats: entry.repeats - 1,
+                          );
+                          _updateEntries(entries);
+                        },
+                ),
+                Text(
+                  '${entry.repeats}×',
+                  style: OutfitStyle.get(
+                    fontSize: 11,
+                    color: colors.textSecondary,
+                  ),
+                ),
+                GlassIconButton(
+                  icon: Icons.add,
+                  tooltip: 'More repeats',
+                  size: 28,
+                  iconSize: 14,
+                  onPressed: entry.repeats >= 9
+                      ? null
+                      : () {
+                          final entries = List<SongArrangementEntry>.from(
+                            _entries,
+                          );
+                          entries[position] = entry.copyWith(
+                            repeats: entry.repeats + 1,
+                          );
+                          _updateEntries(entries);
+                        },
+                ),
+                GlassIconButton(
+                  icon: Icons.archive_outlined,
+                  tooltip: 'Archive from arrangement',
+                  size: 28,
+                  iconSize: 14,
+                  onPressed: () {
+                    final entries = List<SongArrangementEntry>.from(_entries)
+                      ..removeAt(position);
+                    _updateEntries(entries);
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
           Row(
             children: [
               Text(
@@ -202,6 +440,15 @@ class SongSectionsPane extends StatelessWidget {
                   letterSpacing: 0.5,
                 ),
               ),
+              if (entry.hidden) ...[
+                const SizedBox(width: 6),
+                InfoPill(
+                  label: 'HIDDEN',
+                  icon: Icons.visibility_off_outlined,
+                  color: colors.textMuted,
+                  fontSize: 9,
+                ),
+              ],
               if (partCount > 1) ...[
                 const SizedBox(width: 6),
                 InfoPill(
@@ -213,7 +460,7 @@ class SongSectionsPane extends StatelessWidget {
               ],
             ],
           ),
-          if (partCount > 1) ...[
+          if (partCount > 1 && !_arranging) ...[
             const SizedBox(height: 7),
             SongSlidePartNav(
               partCount: partCount,
@@ -280,6 +527,12 @@ class SongSectionsPane extends StatelessWidget {
           }),
         ],
       ),
+    );
+
+    return Opacity(
+      key: ValueKey('arrange-$position-$idx-${entry.repeats}-${entry.hidden}'),
+      opacity: entry.hidden ? 0.45 : 1,
+      child: tile,
     );
   }
 }
