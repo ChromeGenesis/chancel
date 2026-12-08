@@ -71,7 +71,7 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
           const SizedBox(width: 7),
           Expanded(
             child: Text(
-              'ARRANGING · drag to reorder',
+              'ARRANGING',
               style: OutfitStyle.get(
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
@@ -97,43 +97,25 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     );
   }
 
-  Widget _restoreRow(ChancelColors colors) {
-    final used = _entries.map((e) => e.sectionIndex).toSet();
-    final archived = <int>[
-      for (var i = 0; i < widget.song.sections.length; i++)
-        if (!used.contains(i)) i,
-    ];
-    if (archived.isEmpty) return const SizedBox.shrink();
+  void _archive(int position) {
+    final entries = List<SongArrangementEntry>.from(_entries);
+    final entry = entries.removeAt(position);
+    entries.add(entry.copyWith(hidden: true));
+    _updateEntries(entries);
+  }
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          Text(
-            'ARCHIVED',
-            style: OutfitStyle.get(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-              color: colors.textSecondary,
-            ),
-          ),
-          for (final index in archived)
-            GlassChip(
-              label: widget.song.sections[index].name,
-              icon: const Icon(Icons.add, size: 12),
-              isSelected: false,
-              onTap: () => _updateEntries([
-                ..._entries,
-                SongArrangementEntry(sectionIndex: index),
-              ]),
-            ),
-        ],
-      ),
-    );
+  void _unarchive(int position) {
+    final entries = List<SongArrangementEntry>.from(_entries);
+    final entry = entries.removeAt(position);
+    final restored = entry.copyWith(hidden: false);
+    var insertAt = 0;
+    while (insertAt < entries.length &&
+        !entries[insertAt].hidden &&
+        entries[insertAt].sectionIndex < restored.sectionIndex) {
+      insertAt++;
+    }
+    entries.insert(insertAt, restored);
+    _updateEntries(entries);
   }
 
   @override
@@ -290,7 +272,6 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                           ),
                         ),
                 ),
-                if (_arranging) _restoreRow(colors),
               ],
             ),
           ),
@@ -342,93 +323,6 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_arranging) ...[
-            Row(
-              children: [
-                Icon(Icons.drag_indicator, size: 16, color: colors.goldPrimary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'DRAG TO REORDER',
-                    style: OutfitStyle.get(
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                      color: colors.goldPrimary,
-                    ),
-                  ),
-                ),
-                GlassIconButton(
-                  icon: entry.hidden
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  tooltip: entry.hidden
-                      ? 'Show in projection'
-                      : 'Hide from projection',
-                  size: 28,
-                  iconSize: 14,
-                  onPressed: () {
-                    final entries = List<SongArrangementEntry>.from(_entries);
-                    entries[position] = entry.copyWith(hidden: !entry.hidden);
-                    _updateEntries(entries);
-                  },
-                ),
-                GlassIconButton(
-                  icon: Icons.remove,
-                  tooltip: 'Fewer repeats',
-                  size: 28,
-                  iconSize: 14,
-                  onPressed: entry.repeats <= 1
-                      ? null
-                      : () {
-                          final entries = List<SongArrangementEntry>.from(
-                            _entries,
-                          );
-                          entries[position] = entry.copyWith(
-                            repeats: entry.repeats - 1,
-                          );
-                          _updateEntries(entries);
-                        },
-                ),
-                Text(
-                  '${entry.repeats}×',
-                  style: OutfitStyle.get(
-                    fontSize: 11,
-                    color: colors.textSecondary,
-                  ),
-                ),
-                GlassIconButton(
-                  icon: Icons.add,
-                  tooltip: 'More repeats',
-                  size: 28,
-                  iconSize: 14,
-                  onPressed: entry.repeats >= 9
-                      ? null
-                      : () {
-                          final entries = List<SongArrangementEntry>.from(
-                            _entries,
-                          );
-                          entries[position] = entry.copyWith(
-                            repeats: entry.repeats + 1,
-                          );
-                          _updateEntries(entries);
-                        },
-                ),
-                GlassIconButton(
-                  icon: Icons.archive_outlined,
-                  tooltip: 'Archive from arrangement',
-                  size: 28,
-                  iconSize: 14,
-                  onPressed: () {
-                    final entries = List<SongArrangementEntry>.from(_entries)
-                      ..removeAt(position);
-                    _updateEntries(entries);
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-          ],
           Row(
             children: [
               Text(
@@ -529,10 +423,51 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
       ),
     );
 
-    return Opacity(
+    return Padding(
       key: ValueKey('arrange-$position-$idx-${entry.repeats}-${entry.hidden}'),
-      opacity: entry.hidden ? 0.45 : 1,
-      child: tile,
+      padding: const EdgeInsets.only(bottom: 8),
+      child: HoverBuilder(
+        cursor: _arranging ? SystemMouseCursors.grab : SystemMouseCursors.click,
+        builder: (ctx, hovered) {
+          Widget body = Opacity(opacity: entry.hidden ? 0.45 : 1, child: tile);
+          if (!_arranging || !hovered) return body;
+          return Stack(
+            children: [
+              body,
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    GlassIconButton(
+                      icon: Icons.drag_indicator,
+                      tooltip: 'Drag to reorder',
+                      size: 26,
+                      iconSize: 14,
+                      onPressed: null,
+                    ),
+                    const SizedBox(width: 4),
+                    GlassIconButton(
+                      icon: entry.hidden
+                          ? Icons.unarchive_outlined
+                          : Icons.archive_outlined,
+                      tooltip: entry.hidden
+                          ? 'Restore to arrangement'
+                          : 'Archive section (dim and move to end)',
+                      size: 26,
+                      iconSize: 14,
+                      onPressed: () => entry.hidden
+                          ? _unarchive(position)
+                          : _archive(position),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
