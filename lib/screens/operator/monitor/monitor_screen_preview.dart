@@ -309,10 +309,7 @@ class MonitorScreenPreview extends StatelessWidget {
         state.activeSongSlide != null) {
       final songContent = Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment:
-            theme.lyricAlignmentEnum == DisplayLyricAlignment.left
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
+        crossAxisAlignment: DisplayThemeRenderer.getCrossAxisAlignment(theme),
         children: [
           // Same widgets the projector draws, so the preview cannot show a
           // different section label, slide counter or translation treatment

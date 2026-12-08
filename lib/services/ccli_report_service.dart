@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 
+import 'logger.dart';
 import 'song_engine.dart';
 
 /// One exported CCLI usage row.
@@ -131,6 +132,7 @@ class CcliReportService {
       await file.writeAsString(render(buildEntries(), format));
       return file;
     } catch (e) {
+      Logger.error('CCLI export failed: $e');
       return null;
     }
   }

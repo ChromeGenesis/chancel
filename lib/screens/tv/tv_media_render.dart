@@ -21,14 +21,11 @@ class TvMediaRender extends StatelessWidget {
     if (media == null) return const SizedBox.shrink();
     final theme = state.theme;
 
-    final leftAligned = theme.lyricAlignmentEnum == DisplayLyricAlignment.left;
-    final textAlign = leftAligned ? TextAlign.left : TextAlign.center;
+    final textAlign = DisplayThemeRenderer.getTextAlign(theme);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: leftAligned
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+      crossAxisAlignment: DisplayThemeRenderer.getCrossAxisAlignment(theme),
       children: [
         if (media.titleText != null && media.titleText!.isNotEmpty)
           Text(

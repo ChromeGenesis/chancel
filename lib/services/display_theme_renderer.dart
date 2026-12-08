@@ -181,6 +181,19 @@ class DisplayThemeRenderer {
     return getThemeDecoration(state.theme);
   }
 
+  /// SSOT for projected text alignment. Every stage renderer asks here so a
+  /// future alignment mode cannot be fixed on one surface and missed on the
+  /// live monitor or fullscreen preview.
+  static TextAlign getTextAlign(DisplayThemeConfig theme) =>
+      theme.textAlignmentEnum == DisplayTextAlignment.left
+      ? TextAlign.left
+      : TextAlign.center;
+
+  static CrossAxisAlignment getCrossAxisAlignment(DisplayThemeConfig theme) =>
+      theme.textAlignmentEnum == DisplayTextAlignment.left
+      ? CrossAxisAlignment.start
+      : CrossAxisAlignment.center;
+
   static double getBaseFontSize(String sizeKey, {bool isPreview = false}) {
     final scale = isPreview ? 0.38 : 1.0;
     final fontScale = DisplayFontScale.fromString(sizeKey);

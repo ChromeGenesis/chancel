@@ -117,16 +117,16 @@ class MonitorThemeControls extends StatelessWidget {
 
         // Left alignment gives readers a stable edge on projected Scripture,
         // songs and media titles — not just lyrics.
-        GlassSelect<DisplayLyricAlignment>(
+        GlassSelect<DisplayTextAlignment>(
           label: 'Text Alignment',
-          value: state.theme.lyricAlignmentEnum,
-          items: DisplayLyricAlignment.values
+          value: state.theme.textAlignmentEnum,
+          items: DisplayTextAlignment.values
               .map((e) => GlassSelectItem(value: e, label: e.label))
               .toList(),
           onChanged: (val) {
             if (val != null) {
               displaySync.updateTheme(
-                state.theme.copyWith(lyricAlignmentEnum: val),
+                state.theme.copyWith(textAlignmentEnum: val),
               );
             }
           },

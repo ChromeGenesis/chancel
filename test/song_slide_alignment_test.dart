@@ -49,7 +49,7 @@ void main() {
     final restored = DisplayThemeConfig.fromJson(
       DisplayThemeConfig(lyricAlignment: 'left').toJson(),
     );
-    expect(restored.lyricAlignmentEnum, DisplayLyricAlignment.left);
+    expect(restored.textAlignmentEnum, DisplayTextAlignment.left);
   });
 
   testWidgets('centered is the default', (tester) async {

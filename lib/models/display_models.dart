@@ -33,6 +33,9 @@ class DisplayThemeConfig {
   /// sub-slides ("CHORUS 1/3" …). Persisted with the rest of the theme.
   /// Defaults to the pagination model's own cap so the two never drift.
   final int slideLines;
+
+  /// Persisted as `lyricAlignment` for compatibility with the original
+  /// song-only setting; it now drives all projected text.
   final String lyricAlignment;
 
   DisplayThemeConfig({
@@ -56,8 +59,8 @@ class DisplayThemeConfig {
       DisplayFontFamily.fromString(fontFamily);
   DisplayTransitionType get transitionTypeEnum =>
       DisplayTransitionType.fromString(transitionType);
-  DisplayLyricAlignment get lyricAlignmentEnum =>
-      DisplayLyricAlignment.fromString(lyricAlignment);
+  DisplayTextAlignment get textAlignmentEnum =>
+      DisplayTextAlignment.fromString(lyricAlignment);
 
   DisplayThemeConfig copyWith({
     String? layout,
@@ -71,7 +74,7 @@ class DisplayThemeConfig {
     int? transitionDurationMs,
     int? slideLines,
     String? lyricAlignment,
-    DisplayLyricAlignment? lyricAlignmentEnum,
+    DisplayTextAlignment? textAlignmentEnum,
     DisplayFontScale? fontScaleEnum,
     DisplayHeaderSize? headerSizeEnum,
     DisplayFontFamily? fontFamilyEnum,
@@ -90,7 +93,7 @@ class DisplayThemeConfig {
       transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
       slideLines: slideLines ?? this.slideLines,
       lyricAlignment:
-          lyricAlignmentEnum?.id ?? lyricAlignment ?? this.lyricAlignment,
+          textAlignmentEnum?.id ?? lyricAlignment ?? this.lyricAlignment,
     );
   }
 
