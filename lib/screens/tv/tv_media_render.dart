@@ -21,13 +21,19 @@ class TvMediaRender extends StatelessWidget {
     if (media == null) return const SizedBox.shrink();
     final theme = state.theme;
 
+    final leftAligned = theme.lyricAlignmentEnum == DisplayLyricAlignment.left;
+    final textAlign = leftAligned ? TextAlign.left : TextAlign.center;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: leftAligned
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         if (media.titleText != null && media.titleText!.isNotEmpty)
           Text(
             media.titleText!,
-            textAlign: TextAlign.center,
+            textAlign: textAlign,
             style: DisplayThemeRenderer.getTextStyle(
               fontSize: calculatedHeaderSize * 1.1,
               fontWeight: FontWeight.w900,
@@ -39,7 +45,7 @@ class TvMediaRender extends StatelessWidget {
           const SizedBox(height: 20),
           Text(
             media.subtitleText!,
-            textAlign: TextAlign.center,
+            textAlign: textAlign,
             style: DisplayThemeRenderer.getTextStyle(
               fontSize: calculatedBodySize * 0.9,
               fontWeight: FontWeight.w600,

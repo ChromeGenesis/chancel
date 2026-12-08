@@ -115,10 +115,10 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // Left alignment gives readers a stable edge to return to when the
-        // worship leader jumps sections or repeats a chorus.
+        // Left alignment gives readers a stable edge on projected Scripture,
+        // songs and media titles — not just lyrics.
         GlassSelect<DisplayLyricAlignment>(
-          label: 'Lyric Alignment',
+          label: 'Text Alignment',
           value: state.theme.lyricAlignmentEnum,
           items: DisplayLyricAlignment.values
               .map((e) => GlassSelectItem(value: e, label: e.label))

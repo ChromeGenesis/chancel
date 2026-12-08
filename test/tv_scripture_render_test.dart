@@ -166,6 +166,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('left alignment applies to scripture text too', (tester) async {
+    await _pumpScripture(
+      tester,
+      _state(
+        spotlight: false,
+      ).copyWith(theme: DisplayThemeConfig(lyricAlignment: 'left')),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is RichText && widget.textAlign == TextAlign.left,
+      ),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a missing spotlight target leaves the verse uncluttered', (
     tester,
   ) async {

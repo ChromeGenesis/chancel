@@ -73,6 +73,8 @@ class TvScriptureRender extends StatelessWidget {
     final scripture = state.activeScripture;
     if (scripture == null) return const SizedBox.shrink();
     final theme = state.theme;
+    final leftAligned = theme.lyricAlignmentEnum == DisplayLyricAlignment.left;
+    final textAlign = leftAligned ? TextAlign.left : TextAlign.center;
     final words = state.interlinearWords ?? const <InterlinearWordData>[];
     // Inline Strong's numbers render on every surface — including the
     // operator's live-monitor preview, which must mirror the projector
@@ -109,10 +111,13 @@ class TvScriptureRender extends StatelessWidget {
 
     final verseColumn = Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: leftAligned
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
+          alignment: leftAligned ? Alignment.centerLeft : Alignment.center,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -169,12 +174,12 @@ class TvScriptureRender extends StatelessWidget {
             // number ratio so the tappable ids still read from the pews.
             strongsFontSize: verseBody * (isPreview ? 0.55 : 0.45),
             activeStrongs: activeStrongs,
-            textAlign: TextAlign.center,
+            textAlign: textAlign,
           )
         else
           Text(
             scripture.text,
-            textAlign: TextAlign.center,
+            textAlign: textAlign,
             style: DisplayThemeRenderer.getTextStyle(
               fontSize: verseBody,
               fontWeight: FontWeight.w700,
