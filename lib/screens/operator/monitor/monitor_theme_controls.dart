@@ -26,9 +26,19 @@ class MonitorThemeControls extends StatelessWidget {
     );
   }
 
+  Widget _pair(Widget left, Widget right) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(child: left),
+      const SizedBox(width: 7),
+      Expanded(child: right),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final theme = state.theme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,13 +46,8 @@ class MonitorThemeControls extends StatelessWidget {
         const SizedBox(height: 8),
         Divider(color: colors.border.withAlpha(20), height: 1),
         const SizedBox(height: 6),
-
-        // Shared deck/section caption: same weight, tracking and colour as
-        // the other panels instead of a one-off text style.
         const SectionLabel('Output Styling & Themes'),
         const SizedBox(height: 10),
-
-        // Preset Theme Color Chips (Vantablack, Midnight Gold, Crimson)
         Wrap(
           spacing: 6,
           runSpacing: 6,
@@ -54,104 +59,91 @@ class MonitorThemeControls extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Full-width selects: a 330px pane cannot fit two labelled dropdowns
-        // side by side without truncating their values. Stacked, each label
-        // and current value stays readable at a glance.
-        GlassSelect<DisplayFontScale>(
-          label: 'Screen Font Scale',
-          value: state.theme.fontScaleEnum,
-          items: DisplayFontScale.values
-              .map((e) => GlassSelectItem(value: e, label: e.label))
-              .toList(),
-          onChanged: (val) {
-            if (val != null) {
-              displaySync.updateTheme(state.theme.copyWith(fontScaleEnum: val));
-            }
-          },
+        // Paired selects keep the monitor pane short enough to scan without
+        // scrolling. Short labels carry the same meaning in half the width.
+        _pair(
+          GlassSelect<DisplayFontScale>(
+            label: 'Font Scale',
+            value: theme.fontScaleEnum,
+            items: DisplayFontScale.values
+                .map((e) => GlassSelectItem(value: e, label: e.label))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                displaySync.updateTheme(theme.copyWith(fontScaleEnum: val));
+              }
+            },
+          ),
+          GlassSelect<DisplayHeaderSize>(
+            label: 'Header Size',
+            value: theme.headerSizeEnum,
+            items: DisplayHeaderSize.values
+                .map((e) => GlassSelectItem(value: e, label: e.label))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                displaySync.updateTheme(theme.copyWith(headerSizeEnum: val));
+              }
+            },
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
-        GlassSelect<DisplayHeaderSize>(
-          label: 'Reference Header Size',
-          value: state.theme.headerSizeEnum,
-          items: DisplayHeaderSize.values
-              .map((e) => GlassSelectItem(value: e, label: e.label))
-              .toList(),
-          onChanged: (val) {
-            if (val != null) {
-              displaySync.updateTheme(
-                state.theme.copyWith(headerSizeEnum: val),
-              );
-            }
-          },
+        _pair(
+          GlassSelect<DisplayFontFamily>(
+            label: 'Typography',
+            value: theme.fontFamilyEnum,
+            items: DisplayFontFamily.values
+                .map((e) => GlassSelectItem(value: e, label: e.label))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                displaySync.updateTheme(theme.copyWith(fontFamilyEnum: val));
+              }
+            },
+          ),
+          LinesPerSlideSelect(
+            label: 'Lines / Slide',
+            value: theme.slideLines,
+            onChanged: (val) =>
+                displaySync.updateTheme(theme.copyWith(slideLines: val)),
+          ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
-        // Typography Style
-        GlassSelect<DisplayFontFamily>(
-          label: 'Typography Style',
-          value: state.theme.fontFamilyEnum,
-          items: DisplayFontFamily.values
-              .map((e) => GlassSelectItem(value: e, label: e.label))
-              .toList(),
-          onChanged: (val) {
-            if (val != null) {
-              displaySync.updateTheme(
-                state.theme.copyWith(fontFamilyEnum: val),
-              );
-            }
-          },
+        _pair(
+          GlassSelect<DisplayTextAlignment>(
+            label: 'Alignment',
+            value: theme.textAlignmentEnum,
+            items: DisplayTextAlignment.values
+                .map((e) => GlassSelectItem(value: e, label: e.label))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                displaySync.updateTheme(theme.copyWith(textAlignmentEnum: val));
+              }
+            },
+          ),
+          GlassSelect<DisplayTransitionType>(
+            label: 'Transition',
+            value: theme.transitionTypeEnum,
+            items: DisplayTransitionType.values
+                .map((e) => GlassSelectItem(value: e, label: e.label))
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                displaySync.updateTheme(
+                  theme.copyWith(transitionTypeEnum: val),
+                );
+              }
+            },
+          ),
         ),
-        const SizedBox(height: 10),
-
-        // Lines Per Slide: long sections paginate into sub-slides past
-        // this many lyric rows instead of shrinking to unreadable sizes.
-        // Same picker as Settings → Projector & Screens.
-        LinesPerSlideSelect(
-          label: 'Lines Per Slide',
-          value: state.theme.slideLines,
-          onChanged: (val) =>
-              displaySync.updateTheme(state.theme.copyWith(slideLines: val)),
-        ),
-        const SizedBox(height: 10),
-
-        // Left alignment gives readers a stable edge on projected Scripture,
-        // songs and media titles — not just lyrics.
-        GlassSelect<DisplayTextAlignment>(
-          label: 'Text Alignment',
-          value: state.theme.textAlignmentEnum,
-          items: DisplayTextAlignment.values
-              .map((e) => GlassSelectItem(value: e, label: e.label))
-              .toList(),
-          onChanged: (val) {
-            if (val != null) {
-              displaySync.updateTheme(
-                state.theme.copyWith(textAlignmentEnum: val),
-              );
-            }
-          },
-        ),
-        const SizedBox(height: 10),
-
-        GlassSelect<DisplayTransitionType>(
-          label: 'Slide Transition',
-          value: state.theme.transitionTypeEnum,
-          items: DisplayTransitionType.values
-              .map((e) => GlassSelectItem(value: e, label: e.label))
-              .toList(),
-          onChanged: (val) {
-            if (val != null) {
-              displaySync.updateTheme(
-                state.theme.copyWith(transitionTypeEnum: val),
-              );
-            }
-          },
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
         GlassSelect<int>(
           label: 'Transition Speed',
-          value: state.theme.transitionDurationMs,
+          value: theme.transitionDurationMs,
           items: const [
             GlassSelectItem(value: 0, label: '0ms (Cut)'),
             GlassSelectItem(value: 200, label: '200ms (Fast)'),
@@ -162,7 +154,7 @@ class MonitorThemeControls extends StatelessWidget {
           onChanged: (val) {
             if (val != null) {
               displaySync.updateTheme(
-                state.theme.copyWith(transitionDurationMs: val),
+                theme.copyWith(transitionDurationMs: val),
               );
             }
           },

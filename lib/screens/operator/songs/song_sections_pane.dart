@@ -211,6 +211,7 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                             entries.insert(newIndex, moved);
                             _updateEntries(entries);
                           },
+                          buildDefaultDragHandles: false,
                           itemCount: arrangement.entries.length,
                           itemBuilder: (ctx, position) {
                             final entry = arrangement.entries[position];
@@ -397,38 +398,37 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
         cursor: _arranging ? SystemMouseCursors.grab : SystemMouseCursors.click,
         builder: (ctx, hovered) {
           Widget body = Opacity(opacity: entry.hidden ? 0.45 : 1, child: tile);
+          if (_arranging) {
+            body = ReorderableDragStartListener(index: position, child: body);
+          }
           if (!_arranging || !hovered) return body;
           return Stack(
             children: [
               body,
               Positioned(
-                top: 6,
-                right: 6,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    GlassIconButton(
-                      icon: Icons.drag_indicator,
-                      tooltip: 'Drag to reorder',
-                      size: 26,
-                      iconSize: 14,
-                      onPressed: null,
-                    ),
-                    const SizedBox(width: 4),
-                    GlassIconButton(
-                      icon: entry.hidden
+                top: 3,
+                right: 3,
+                child: Tooltip(
+                  message: entry.hidden
+                      ? 'Restore to arrangement'
+                      : 'Archive section',
+                  child: IconButton(
+                    icon: Icon(
+                      entry.hidden
                           ? Icons.unarchive_outlined
                           : Icons.archive_outlined,
-                      tooltip: entry.hidden
-                          ? 'Restore to arrangement'
-                          : 'Archive section (dim and move to end)',
-                      size: 26,
-                      iconSize: 14,
-                      onPressed: () => entry.hidden
-                          ? _unarchive(position)
-                          : _archive(position),
+                      size: 13,
+                      color: colors.textSecondary,
                     ),
-                  ],
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 22,
+                      height: 22,
+                    ),
+                    onPressed: () => entry.hidden
+                        ? _unarchive(position)
+                        : _archive(position),
+                  ),
                 ),
               ),
             ],
