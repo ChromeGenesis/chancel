@@ -9,6 +9,7 @@ enum SettingsSectionId {
   songs,
   extensions,
   giving,
+  data,
 }
 
 /// The two halves of the speech pane. Microphone and AI correction belong
@@ -298,6 +299,33 @@ const List<SettingsSectionInfo> kSettingsSections = [
       'stripe',
       'tithe.ly',
       'contribution',
+    ],
+  ),
+  SettingsSectionInfo(
+    id: SettingsSectionId.data,
+    title: 'Data & Backup',
+    subtitle: 'Backups, restore, plan transfer',
+    icon: Icons.inventory_2_outlined,
+    keywords: [
+      'backup',
+      'backups',
+      'restore',
+      'export',
+      'import',
+      'plan',
+      'plans',
+      'service plan',
+      'data',
+      'archive',
+      'zip',
+      'migrate',
+      'transfer',
+      'copy',
+      'safety',
+      'library',
+      'file',
+      'chancelbackup',
+      'chancelplan',
     ],
   ),
 ];

@@ -336,6 +336,19 @@ class SongEngine {
     await loadSongsAsync();
   }
 
+  /// Transaction-consistent snapshot of the local song database.
+  ///
+  /// The DB can be open while a manual or automatic backup runs, so copying
+  /// the file directly would risk a half-written page. `VACUUM INTO` gives
+  /// the backup service a clean, single-file copy.
+  Future<void> backupTo(String path) async {
+    final db = _db;
+    if (db == null) throw StateError('SongEngine is not initialized');
+    final target = File(path);
+    if (target.existsSync()) await target.delete();
+    db.execute("VACUUM INTO '${path.replaceAll("'", "''")}'");
+  }
+
   /// Extensions can be installed or toggled while the app is open.
   void _onExtensionsChanged() {
     if (!_isLoaded) return;

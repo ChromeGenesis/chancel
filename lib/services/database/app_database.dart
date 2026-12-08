@@ -56,6 +56,19 @@ class AppDatabase {
     }
   }
 
+  /// Writes a transaction-consistent snapshot of the open database.
+  ///
+  /// Used by the backup service while the app is running; copying the main
+  /// file alone would miss WAL pages, so `VACUUM INTO` is the only safe
+  /// snapshot here.
+  Future<void> backupTo(String path) async {
+    final db = _db;
+    if (db == null) throw StateError('AppDatabase is not initialized');
+    final target = File(path);
+    if (target.existsSync()) await target.delete();
+    db.execute("VACUUM INTO '${path.replaceAll("'", "''")}'");
+  }
+
   void _checkAndMigrateSchema() {
     // Legacy installs had a placeholder "Sample Song Template" seeded here.
     // It cannot be deleted permanently from the songs DB alone, so remove it

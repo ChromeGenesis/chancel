@@ -16,6 +16,7 @@ import 'settings_arrow_nav_scope.dart';
 import 'settings_search_index.dart';
 import 'settings_appearance_section.dart';
 import 'settings_correction_section.dart';
+import 'settings_data_section.dart';
 import 'settings_extensions_section.dart';
 import 'settings_general_section.dart';
 import 'settings_giving_section.dart';
@@ -506,6 +507,8 @@ class _SettingsModalState extends State<SettingsModal> {
           onCryptoNetworkChanged: (value) =>
               setState(() => _givingCryptoNetwork = value),
         );
+      case SettingsSectionId.data:
+        return const SettingsDataSection();
     }
   }
 

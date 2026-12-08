@@ -259,6 +259,42 @@ class ServiceOrderService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adds a plan from another machine as a new local plan.
+  ///
+  /// The incoming id is deliberately discarded: a plan exported from this
+  /// machine and imported back must not overwrite the original.
+  Future<void> importPlan(ServicePlan plan) async {
+    final now = DateTime.now();
+    final base = now.millisecondsSinceEpoch;
+    var id = 'plan_$base';
+    var suffix = 0;
+    while (_plans.any((existing) => existing.id == id)) {
+      suffix++;
+      id = 'plan_${base}_$suffix';
+    }
+    var cueIndex = 0;
+    final cuePrefix = id.replaceFirst('plan_', '');
+    final importedItems = plan.items
+        .map(
+          (cue) => cue.copyWith(
+            // Cue ids are globally unique in the database. Reusing the
+            // exported ids would overwrite the source plan's cues.
+            id: 'cue_${cuePrefix}_${cueIndex++}',
+          ),
+        )
+        .toList();
+    final imported = plan.copyWith(
+      id: id,
+      title: plan.title.endsWith(' (Imported)')
+          ? plan.title
+          : '${plan.title} (Imported)',
+      items: importedItems,
+      createdAtEpochMs: base,
+      updatedAtEpochMs: base,
+    );
+    await createPlan(imported);
+  }
+
   Future<void> updatePlan(ServicePlan updated) async {
     final index = _plans.indexWhere((p) => p.id == updated.id);
     if (index != -1) {

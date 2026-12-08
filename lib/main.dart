@@ -9,6 +9,7 @@ import 'package:window_manager/window_manager.dart';
 import 'screens/app_init_screen.dart';
 import 'screens/operator_screen.dart';
 import 'screens/tv/tv_display_screen.dart';
+import 'services/backup_service.dart';
 import 'services/display_sync.dart';
 import 'services/logger.dart';
 import 'services/settings_service.dart';
@@ -95,6 +96,11 @@ void main(List<String> args) async {
   // (theme + settings) block here — heavy engines (AppDatabase, DisplayService)
   // initialize inside AppInitScreen so the branded loading screen renders
   // instead of a blank white first frame.
+  //
+  // A staged restore MUST land before SharedPreferences and the databases
+  // open; otherwise the current session would read the old data and then
+  // overwrite the restored files on exit.
+  await BackupService.instance.applyPendingRestore();
   await Future.wait([
     AppThemeService.instance.init(),
     SettingsService.instance.init(),

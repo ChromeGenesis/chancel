@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../services/backup_service.dart';
 import '../services/bible_engine.dart';
 import '../services/companion_service.dart';
 import '../services/database/app_database.dart';
@@ -81,6 +84,10 @@ class _AppInitScreenState extends State<AppInitScreen>
       // operator does not have to open a dialog after every launch when it was
       // left enabled; failures are surfaced in the modal, never at startup.
       await CompanionService.instance.init();
+
+      // Daily backup runs in the background after the engines are open; a
+      // slow backup must never delay the sanctuary workspace.
+      unawaited(BackupService.instance.maybeAutoBackup());
 
       setState(() {
         _statusText = 'Sanctuary Workspace Ready';
