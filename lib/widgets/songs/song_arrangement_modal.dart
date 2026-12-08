@@ -88,9 +88,9 @@ class _SongArrangementModalState extends State<SongArrangementModal> {
   ) {
     final section = widget.song.sections[entry.sectionIndex];
     return Opacity(
+      key: ValueKey('arrangement-$index-${entry.sectionIndex}'),
       opacity: entry.hidden ? 0.45 : 1,
       child: Container(
-        key: ValueKey('arrangement-$index-${entry.sectionIndex}'),
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
@@ -206,7 +206,7 @@ class _SongArrangementModalState extends State<SongArrangementModal> {
       title: 'Arrange "${widget.song.title}"',
       subtitle:
           'Drag to reorder · hide · repeat · archive — lyrics stay unchanged',
-      scrollable: true,
+      scrollable: false,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -220,29 +220,30 @@ class _SongArrangementModalState extends State<SongArrangementModal> {
                   children: [
                     SectionLabel('PLAY ORDER'),
                     const SizedBox(height: 8),
-                    ReorderableListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      onReorder: (oldIndex, newIndex) {
-                        if (newIndex > oldIndex) newIndex--;
-                        final entries = List<SongArrangementEntry>.from(
-                          _arrangement.entries,
-                        );
-                        final moved = entries.removeAt(oldIndex);
-                        entries.insert(newIndex, moved);
-                        setState(
-                          () => _arrangement = SongArrangement(
-                            songId: _arrangement.songId,
-                            name: _arrangement.name,
-                            entries: entries,
-                          ),
-                        );
-                      },
-                      itemCount: _arrangement.entries.length,
-                      itemBuilder: (context, index) => _entryTile(
-                        index,
-                        _arrangement.entries[index],
-                        colors,
+                    SizedBox(
+                      height: 380,
+                      child: ReorderableListView.builder(
+                        onReorder: (oldIndex, newIndex) {
+                          if (newIndex > oldIndex) newIndex--;
+                          final entries = List<SongArrangementEntry>.from(
+                            _arrangement.entries,
+                          );
+                          final moved = entries.removeAt(oldIndex);
+                          entries.insert(newIndex, moved);
+                          setState(
+                            () => _arrangement = SongArrangement(
+                              songId: _arrangement.songId,
+                              name: _arrangement.name,
+                              entries: entries,
+                            ),
+                          );
+                        },
+                        itemCount: _arrangement.entries.length,
+                        itemBuilder: (context, index) => _entryTile(
+                          index,
+                          _arrangement.entries[index],
+                          colors,
+                        ),
                       ),
                     ),
                   ],
