@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/bible_engine.dart';
+import '../services/companion_service.dart';
 import '../services/database/app_database.dart';
 import '../services/display_service.dart';
 import '../services/extension_service.dart';
@@ -75,6 +76,11 @@ class _AppInitScreenState extends State<AppInitScreen>
         MediaEngine.instance.init(),
         ExtensionService.instance.init(),
       ]);
+
+      // The companion is optional and local. Starting it here means the
+      // operator does not have to open a dialog after every launch when it was
+      // left enabled; failures are surfaced in the modal, never at startup.
+      await CompanionService.instance.init();
 
       setState(() {
         _statusText = 'Sanctuary Workspace Ready';

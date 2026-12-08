@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
+import '../../services/companion_service.dart';
 import '../../services/display_sync.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
@@ -18,6 +19,7 @@ class OperatorHeader extends StatefulWidget {
   final VoidCallback onToggleListening;
   final VoidCallback onLaunchProjector;
   final bool isProjectorActive;
+  final VoidCallback onOpenCompanion;
   final VoidCallback onOpenSettings;
   final VoidCallback onShowShortcuts;
 
@@ -28,6 +30,7 @@ class OperatorHeader extends StatefulWidget {
     required this.onToggleListening,
     required this.onLaunchProjector,
     this.isProjectorActive = false,
+    required this.onOpenCompanion,
     required this.onOpenSettings,
     required this.onShowShortcuts,
   });
@@ -213,6 +216,24 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                   _displaySync.previewMode ? 60 : 15,
                 ),
                 onPressed: _displaySync.togglePreview,
+              ),
+              const SizedBox(width: 8),
+
+              // Stage & Remote companion. A quiet phone icon that turns gold
+              // while the local server is accepting devices.
+              ListenableBuilder(
+                listenable: CompanionService.instance,
+                builder: (context, _) {
+                  final running = CompanionService.instance.isRunning;
+                  return GlassIconButton(
+                    icon: Icons.phone_iphone_rounded,
+                    tooltip: running
+                        ? 'Stage & Remote (live on your Wi-Fi)'
+                        : 'Stage & Remote',
+                    iconColor: running ? colors.goldPrimary : null,
+                    onPressed: widget.onOpenCompanion,
+                  );
+                },
               ),
               const SizedBox(width: 8),
 

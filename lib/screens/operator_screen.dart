@@ -7,6 +7,7 @@ import 'package:window_manager/window_manager.dart';
 import '../services/alert_scheduler_service.dart';
 import '../services/bible_engine.dart';
 import '../services/bible_engine_interlinear.dart';
+import '../services/companion_service.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_service.dart';
 import '../services/display_sync.dart';
@@ -29,6 +30,7 @@ import '../widgets/settings/settings_search_index.dart';
 import '../widgets/video_thumbnail_worker.dart';
 
 import 'operator/interlinear_controller.dart';
+import 'operator/companion/companion_modal.dart';
 import 'operator/live_monitor_pane.dart';
 import 'operator/media/media_library_view.dart';
 import 'operator/operator_header.dart';
@@ -163,6 +165,12 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.addListener(_onSettingsUpdate);
     _displayService.addListener(_onDisplayUpdate);
     _displaySync.addListener(_onDisplayUpdate);
+    // Scripture next/prev needs the workspace's chapter-aware navigation;
+    // songs advance through DisplaySyncService directly in the companion.
+    CompanionService.instance.bindNavigation(
+      onNext: _nextVerse,
+      onPrev: _prevVerse,
+    );
     // Screen protection: with no operator activity the projector can put the
     // splash back by itself (off unless the operator turns it on in
     // Settings → Projector & Screens).
@@ -329,6 +337,13 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     } catch (_) {}
 
     try {
+      await CompanionService.instance.stop().timeout(
+        const Duration(milliseconds: 400),
+        onTimeout: () {},
+      );
+    } catch (_) {}
+
+    try {
       if (_displayService.isProjectorActive) {
         await _displayService.closeProjector().timeout(
           const Duration(milliseconds: 300),
@@ -378,6 +393,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.removeListener(_onSettingsUpdate);
     _displayService.removeListener(_onDisplayUpdate);
     _displaySync.removeListener(_onDisplayUpdate);
+    CompanionService.instance.unbindNavigation();
     _interlinear.dispose();
     _liveService?.stop();
     _speechController.dispose();
@@ -1439,6 +1455,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
                   onToggleListening: _toggleListening,
                   onLaunchProjector: _launchProjectorWindow,
                   isProjectorActive: _displayService.isProjectorActive,
+                  onOpenCompanion: () => CompanionModal.show(context),
                   onOpenSettings: _openSettingsDialog,
                   onShowShortcuts: () => KeyboardShortcutGuide.show(context),
                 ),

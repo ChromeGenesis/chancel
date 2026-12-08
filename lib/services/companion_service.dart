@@ -1,0 +1,768 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' hide ContentType;
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/models.dart';
+import 'companion_snapshot.dart';
+import 'display_sync.dart';
+import 'logger.dart';
+import 'song_arrangement_service.dart';
+import 'song_engine.dart';
+
+/// The local-network companion: a small HTTP + WebSocket server that turns a
+/// phone or tablet into a wireless stage display or handheld remote.
+///
+/// Everything stays on the church's LAN. The server only ever exposes the
+/// projector-facing slide text and a handful of transport commands; it never
+/// exposes the song library, scripture database, settings or file paths.
+class CompanionService extends ChangeNotifier {
+  static final CompanionService instance = CompanionService._();
+  CompanionService._();
+
+  static const _enabledKey = 'chancel_companion_enabled';
+  static const _pinKey = 'chancel_companion_pin';
+  static const _addressKey = 'chancel_companion_address';
+  static const _portKey = 'chancel_companion_port';
+  static const _preferredPort = 8787;
+  static const _sessionLifetime = Duration(hours: 12);
+  static const _pairWindow = Duration(minutes: 1);
+  static const _maxPairAttempts = 5;
+
+  bool _loaded = false;
+  bool _enabled = false;
+  bool _running = false;
+  bool _busy = false;
+  String? _error;
+  String _pin = '';
+  String _selectedAddress = '';
+  int _port = _preferredPort;
+  List<String> _addresses = const [];
+  HttpServer? _server;
+  StreamSubscription<HttpRequest>? _requestSubscription;
+  Timer? _sessionTimer;
+  final List<_CompanionClient> _clients = [];
+  final Map<String, DateTime> _sessions = {};
+  final Map<String, ({int count, DateTime first})> _pairAttempts = {};
+  Future<void> Function()? _onNext;
+  Future<void> Function()? _onPrev;
+  String? _lastSnapshot;
+  bool _displayListenerAttached = false;
+  Future<void>? _initFuture;
+
+  bool get isLoaded => _loaded;
+  bool get isEnabled => _enabled;
+  bool get isRunning => _running;
+  bool get isBusy => _busy;
+  String? get error => _error;
+  String get pin => _pin;
+  int get port => _port;
+  List<String> get addresses => List.unmodifiable(_addresses);
+  String get selectedAddress => _selectedAddress;
+  int get connectedCount => _clients.where((client) => client.paired).length;
+
+  int get stageCount => _clients
+      .where((client) => client.paired && client.mode == 'stage')
+      .length;
+
+  int get remoteCount => _clients
+      .where((client) => client.paired && client.mode == 'remote')
+      .length;
+
+  /// The address a phone should open. Empty until a LAN address is found.
+  String get baseUrl =>
+      _selectedAddress.isEmpty ? '' : 'http://$_selectedAddress:$_port';
+
+  Future<void> init() {
+    final pending = _initFuture;
+    if (pending != null) return pending;
+    final future = _doInit();
+    _initFuture = future;
+    return future.whenComplete(() => _initFuture = null);
+  }
+
+  Future<void> _doInit() async {
+    if (_loaded) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _enabled = prefs.getBool(_enabledKey) ?? false;
+      _pin = prefs.getString(_pinKey) ?? '';
+      _selectedAddress = prefs.getString(_addressKey) ?? '';
+      _port = prefs.getInt(_portKey) ?? _preferredPort;
+      if (_pin.isEmpty) {
+        _pin = _newPin();
+        await prefs.setString(_pinKey, _pin);
+      }
+      _addresses = await _findAddresses();
+      if (_selectedAddress.isEmpty || !_addresses.contains(_selectedAddress)) {
+        _selectedAddress = _addresses.isNotEmpty ? _addresses.first : '';
+      }
+      _loaded = true;
+      notifyListeners();
+      if (_enabled) await _start();
+    } catch (e) {
+      Logger.error('Companion init failed: $e');
+      _loaded = true;
+      _error = 'Could not load companion settings.';
+      notifyListeners();
+    }
+  }
+
+  Future<void> setEnabled(bool value) async {
+    if (_busy || _enabled == value) return;
+    _enabled = value;
+    _error = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_enabledKey, value);
+    } catch (e) {
+      Logger.warning('Companion preference save failed: $e');
+    }
+    notifyListeners();
+    if (value) {
+      await _start();
+    } else {
+      await _stop();
+    }
+  }
+
+  Future<void> regeneratePin() async {
+    _pin = _newPin();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pinKey, _pin);
+    } catch (e) {
+      Logger.warning('Companion PIN save failed: $e');
+    }
+    _sessions.clear();
+    for (final client in List.of(_clients)) {
+      client
+        ..paired = false
+        ..token = null;
+      client.send(jsonEncode({'type': 'pairRequired'}));
+    }
+    notifyListeners();
+  }
+
+  Future<void> setAddress(String address) async {
+    if (!_addresses.contains(address) || _selectedAddress == address) return;
+    _selectedAddress = address;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_addressKey, address);
+    } catch (e) {
+      Logger.warning('Companion address save failed: $e');
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshAddresses() async {
+    _addresses = await _findAddresses();
+    if (_selectedAddress.isEmpty || !_addresses.contains(_selectedAddress)) {
+      _selectedAddress = _addresses.isNotEmpty ? _addresses.first : '';
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_addressKey, _selectedAddress);
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  /// The operator screen binds its scripture steppers here. Songs advance
+  /// through [DisplaySyncService] directly; scripture needs the workspace's
+  /// chapter-aware navigation.
+  void bindNavigation({
+    required Future<void> Function() onNext,
+    required Future<void> Function() onPrev,
+  }) {
+    _onNext = onNext;
+    _onPrev = onPrev;
+  }
+
+  void unbindNavigation() {
+    _onNext = null;
+    _onPrev = null;
+  }
+
+  Future<void> stop() => _stop();
+
+  /// Retries a failed start without making the operator toggle the switch off
+  /// and back on. Keeps the enabled preference as-is.
+  Future<void> retry() async {
+    if (_running || _busy) return;
+    _enabled = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_enabledKey, true);
+    } catch (_) {}
+    await _start();
+  }
+
+  Future<void> _start() async {
+    if (_running || _busy) return;
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _addresses = await _findAddresses();
+      if (_selectedAddress.isEmpty || !_addresses.contains(_selectedAddress)) {
+        _selectedAddress = _addresses.isNotEmpty ? _addresses.first : '';
+      }
+
+      final server = await _bindServer();
+      _server = server;
+      _port = server.port;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setInt(_portKey, _port);
+      } catch (_) {}
+
+      _requestSubscription = server.listen(
+        _handleRequest,
+        onError: (Object error) {
+          Logger.error('Companion server error: $error');
+        },
+      );
+      _attachDisplayListener();
+      _sessionTimer = Timer.periodic(
+        const Duration(minutes: 10),
+        (_) => _pruneSessions(),
+      );
+      _running = true;
+      _error = null;
+    } catch (e) {
+      Logger.error('Companion start failed: $e');
+      await _requestSubscription?.cancel();
+      _requestSubscription = null;
+      try {
+        await _server?.close(force: true);
+      } catch (_) {}
+      _server = null;
+      _sessionTimer?.cancel();
+      _sessionTimer = null;
+      _detachDisplayListener();
+      _running = false;
+      _error =
+          'Could not start the companion server. Check your network and try again.';
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<HttpServer> _bindServer() async {
+    final candidates = <int>{_port, _preferredPort};
+    for (var port = _preferredPort; port <= _preferredPort + 9; port++) {
+      candidates.add(port);
+    }
+    candidates.add(0);
+    for (final candidate in candidates) {
+      try {
+        return await HttpServer.bind(
+          InternetAddress.anyIPv4,
+          candidate,
+          shared: false,
+        );
+      } on SocketException {
+        continue;
+      }
+    }
+    throw const SocketException('No free companion port');
+  }
+
+  Future<void> _stop() async {
+    if (_busy) return;
+    _busy = true;
+    notifyListeners();
+    try {
+      await _requestSubscription?.cancel();
+      _requestSubscription = null;
+      for (final client in List.of(_clients)) {
+        try {
+          await client.socket.close(
+            WebSocketStatus.goingAway,
+            'Companion stopped',
+          );
+        } catch (_) {}
+      }
+      _clients.clear();
+      _sessions.clear();
+      _pairAttempts.clear();
+      await _server?.close(force: true);
+      _server = null;
+      _sessionTimer?.cancel();
+      _sessionTimer = null;
+      _detachDisplayListener();
+      _lastSnapshot = null;
+      _running = false;
+      _error = null;
+    } catch (e) {
+      Logger.error('Companion stop failed: $e');
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  void _attachDisplayListener() {
+    if (_displayListenerAttached) return;
+    DisplaySyncService.instance.addListener(_onDisplayChanged);
+    _displayListenerAttached = true;
+  }
+
+  void _detachDisplayListener() {
+    if (!_displayListenerAttached) return;
+    DisplaySyncService.instance.removeListener(_onDisplayChanged);
+    _displayListenerAttached = false;
+  }
+
+  void _onDisplayChanged() {
+    if (!_running) return;
+    _broadcastState();
+  }
+
+  void _broadcastState() {
+    final paired = _clients.where((client) => client.paired).toList();
+    if (paired.isEmpty) return;
+    final message = _buildStateMessage();
+    if (message == _lastSnapshot) return;
+    _lastSnapshot = message;
+    for (final client in paired) {
+      client.send(message);
+    }
+  }
+
+  String _buildStateMessage() {
+    final state = DisplaySyncService.instance.liveState;
+    SongItem? song;
+    List<LiveSongSlidePayload>? slides;
+    if (state.contentType == ContentType.song) {
+      final songId = state.activeSongSlide?.songId;
+      if (songId != null) {
+        song = SongEngine.instance.getSongById(songId);
+        if (song != null) {
+          slides = SongArrangementService.instance.slides(
+            song,
+            maxLinesPerSlide: state.theme.slideLines,
+          );
+        }
+      }
+    }
+    final payload = buildCompanionSnapshot(
+      state,
+      song: song,
+      songSlides: slides,
+    );
+    return jsonEncode({'type': 'state', 'state': payload});
+  }
+
+  void _sendState(_CompanionClient client) {
+    final message = _buildStateMessage();
+    _lastSnapshot = message;
+    client.send(message);
+  }
+
+  Future<void> _handleRequest(HttpRequest request) async {
+    try {
+      final path = request.uri.path;
+      if (path == '/ws') {
+        if (!WebSocketTransformer.isUpgradeRequest(request)) {
+          request.response.statusCode = HttpStatus.badRequest;
+          await request.response.close();
+          return;
+        }
+        // Only the companion page served by this server may open a socket.
+        // Browsers always send Origin; non-browser clients may omit it.
+        final origin = request.headers.value('origin');
+        if (origin != null) {
+          final originUri = Uri.tryParse(origin);
+          final host = request.headers.value('host');
+          if (originUri == null ||
+              host == null ||
+              originUri.authority != host) {
+            request.response.statusCode = HttpStatus.forbidden;
+            await request.response.close();
+            return;
+          }
+        }
+        final remoteAddress =
+            request.connectionInfo?.remoteAddress.address ?? 'unknown';
+        final socket = await WebSocketTransformer.upgrade(request);
+        _acceptClient(socket, remoteAddress);
+        return;
+      }
+
+      switch (path) {
+        case '/':
+        case '/index.html':
+          await _serveAsset(
+            request,
+            'assets/companion/index.html',
+            'text/html; charset=utf-8',
+          );
+        case '/companion.css':
+          await _serveAsset(
+            request,
+            'assets/companion/companion.css',
+            'text/css; charset=utf-8',
+          );
+        case '/companion.js':
+          await _serveAsset(
+            request,
+            'assets/companion/companion.js',
+            'application/javascript; charset=utf-8',
+          );
+        case '/health':
+          request.response.headers.set(
+            HttpHeaders.contentTypeHeader,
+            'text/plain; charset=utf-8',
+          );
+          request.response.write('ok');
+          await request.response.close();
+        default:
+          request.response.statusCode = HttpStatus.notFound;
+          request.response.write('Not found');
+          await request.response.close();
+      }
+    } catch (e) {
+      Logger.error('Companion request failed: $e');
+      try {
+        request.response.statusCode = HttpStatus.internalServerError;
+        await request.response.close();
+      } catch (_) {}
+    }
+  }
+
+  Future<void> _serveAsset(
+    HttpRequest request,
+    String asset,
+    String contentType,
+  ) async {
+    final data = await rootBundle.loadString(asset);
+    request.response.headers.set(HttpHeaders.contentTypeHeader, contentType);
+    request.response.headers.set('Cache-Control', 'no-store');
+    request.response.headers.set('X-Content-Type-Options', 'nosniff');
+    request.response.headers.set(
+      'Content-Security-Policy',
+      "default-src 'self'; connect-src 'self' ws:; img-src 'self' data:; "
+          "style-src 'self'; script-src 'self'; base-uri 'none'; "
+          "form-action 'self'",
+    );
+    request.response.write(data);
+    await request.response.close();
+  }
+
+  void _acceptClient(WebSocket socket, String remoteAddress) {
+    socket.pingInterval = const Duration(seconds: 20);
+    final client = _CompanionClient(socket: socket, ip: remoteAddress);
+    _clients.add(client);
+    client.send(jsonEncode({'type': 'hello', 'requiresPin': true}));
+    socket.listen(
+      (data) => _handleMessage(client, data),
+      onDone: () => _removeClient(client),
+      onError: (Object error) {
+        Logger.warning('Companion socket error: $error');
+        _removeClient(client);
+      },
+      cancelOnError: true,
+    );
+    notifyListeners();
+  }
+
+  void _removeClient(_CompanionClient client) {
+    _clients.remove(client);
+    notifyListeners();
+  }
+
+  void _handleMessage(_CompanionClient client, dynamic raw) {
+    if (raw is! String) return;
+    Map<String, dynamic> message;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return;
+      message = decoded;
+    } catch (_) {
+      return;
+    }
+
+    switch (message['type']) {
+      case 'pair':
+        _handlePair(client, message);
+      case 'resume':
+        _handleResume(client, message);
+      case 'mode':
+        _handleMode(client, message);
+      case 'command':
+        unawaited(_handleCommand(client, message));
+      case 'ping':
+        client.send(jsonEncode({'type': 'pong'}));
+    }
+  }
+
+  void _handlePair(_CompanionClient client, Map<String, dynamic> message) {
+    if (client.paired) {
+      _sendPaired(client);
+      return;
+    }
+    if (_isPairBlocked(client.ip)) {
+      client.send(
+        jsonEncode({
+          'type': 'error',
+          'message': 'Too many attempts. Wait a minute and try again.',
+        }),
+      );
+      return;
+    }
+
+    final pin = (message['pin'] ?? '').toString().trim();
+    if (pin != _pin) {
+      _recordFailedPair(client.ip);
+      client.send(
+        jsonEncode({
+          'type': 'error',
+          'message': 'That code did not match. Try again.',
+        }),
+      );
+      return;
+    }
+
+    _pairAttempts.remove(client.ip);
+    final token = _newToken();
+    _sessions[token] = DateTime.now().add(_sessionLifetime);
+    client
+      ..paired = true
+      ..token = token
+      ..mode = _validMode(message['mode']) ?? 'stage';
+    _sendPaired(client);
+    notifyListeners();
+  }
+
+  void _handleResume(_CompanionClient client, Map<String, dynamic> message) {
+    final token = (message['token'] ?? '').toString();
+    final expires = _sessions[token];
+    if (token.isEmpty || expires == null || expires.isBefore(DateTime.now())) {
+      _sessions.remove(token);
+      client.send(jsonEncode({'type': 'pairRequired'}));
+      return;
+    }
+    client
+      ..paired = true
+      ..token = token
+      ..mode = _validMode(message['mode']) ?? 'stage';
+    _sendPaired(client);
+    notifyListeners();
+  }
+
+  void _handleMode(_CompanionClient client, Map<String, dynamic> message) {
+    if (!client.paired) return;
+    final mode = _validMode(message['mode']);
+    if (mode == null || client.mode == mode) return;
+    client.mode = mode;
+    notifyListeners();
+  }
+
+  Future<void> _handleCommand(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired) return;
+    final action = (message['action'] ?? '').toString();
+    if (!_allowedActions.contains(action) || !client.allowCommand()) return;
+
+    switch (action) {
+      case 'next':
+        await _next();
+      case 'prev':
+        await _prev();
+      case 'black':
+        DisplaySyncService.instance.toggleBlack();
+      case 'clear':
+        DisplaySyncService.instance.toggleClear();
+      case 'live':
+        DisplaySyncService.instance.toggleLive();
+    }
+  }
+
+  Future<void> _next() async {
+    final state = DisplaySyncService.instance.liveState;
+    switch (state.contentType) {
+      case ContentType.song:
+        DisplaySyncService.instance.nextSongSlide();
+      case ContentType.scripture:
+        await _onNext?.call();
+      default:
+        break;
+    }
+  }
+
+  Future<void> _prev() async {
+    final state = DisplaySyncService.instance.liveState;
+    switch (state.contentType) {
+      case ContentType.song:
+        DisplaySyncService.instance.prevSongSlide();
+      case ContentType.scripture:
+        await _onPrev?.call();
+      default:
+        break;
+    }
+  }
+
+  void _sendPaired(_CompanionClient client) {
+    client.send(
+      jsonEncode({
+        'type': 'paired',
+        'token': client.token,
+        'mode': client.mode,
+      }),
+    );
+    _sendState(client);
+  }
+
+  bool _isPairBlocked(String ip) {
+    final attempt = _pairAttempts[ip];
+    if (attempt == null) return false;
+    if (DateTime.now().difference(attempt.first) > _pairWindow) {
+      _pairAttempts.remove(ip);
+      return false;
+    }
+    return attempt.count >= _maxPairAttempts;
+  }
+
+  void _recordFailedPair(String ip) {
+    final now = DateTime.now();
+    final attempt = _pairAttempts[ip];
+    if (attempt == null || now.difference(attempt.first) > _pairWindow) {
+      _pairAttempts[ip] = (count: 1, first: now);
+    } else {
+      _pairAttempts[ip] = (count: attempt.count + 1, first: attempt.first);
+    }
+  }
+
+  void _pruneSessions() {
+    final now = DateTime.now();
+    _sessions.removeWhere((_, expires) => expires.isBefore(now));
+    _pairAttempts.removeWhere(
+      (_, attempt) => now.difference(attempt.first) > _pairWindow,
+    );
+  }
+
+  String _newPin() => (1000 + Random.secure().nextInt(9000)).toString();
+
+  String _newToken() {
+    final random = Random.secure();
+    return base64UrlEncode(List<int>.generate(32, (_) => random.nextInt(256)));
+  }
+
+  String? _validMode(dynamic value) {
+    final mode = value?.toString();
+    return mode == 'stage' || mode == 'remote' ? mode : null;
+  }
+
+  Future<List<String>> _findAddresses() async {
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+        includeLoopback: false,
+        includeLinkLocal: false,
+      );
+      final addresses = <({String name, String address})>[];
+      for (final interface in interfaces) {
+        final name = interface.name.toLowerCase();
+        for (final address in interface.addresses) {
+          if (address.type == InternetAddressType.IPv4 &&
+              !address.isLoopback &&
+              !addresses.any((item) => item.address == address.address)) {
+            addresses.add((name: name, address: address.address));
+          }
+        }
+      }
+      addresses.sort((a, b) {
+        final score = _addressScore(
+          a.name,
+          a.address,
+        ).compareTo(_addressScore(b.name, b.address));
+        if (score != 0) return score;
+        return a.address.compareTo(b.address);
+      });
+      return addresses.map((item) => item.address).toList();
+    } catch (e) {
+      Logger.warning('Companion address lookup failed: $e');
+      return const [];
+    }
+  }
+
+  /// Ranks the addresses the operator is most likely to want first.
+  ///
+  /// A real Wi-Fi/Ethernet address beats a virtual adapter, and Docker's
+  /// default 172.17 bridge must never outrank the church network just because
+  /// it is private and sorts first. VPN and container interfaces stay in the
+  /// list so a church that runs Chancel over one can still pick it.
+  int _addressScore(String interfaceName, String address) {
+    var score = 0;
+    if (interfaceName.contains('docker') ||
+        interfaceName.contains('veth') ||
+        interfaceName.startsWith('br-') ||
+        interfaceName.contains('virbr') ||
+        interfaceName.contains('vmnet') ||
+        interfaceName.contains('utun') ||
+        interfaceName.contains('tailscale') ||
+        interfaceName.contains('zt')) {
+      score += 10;
+    } else if (interfaceName.startsWith('wl') ||
+        interfaceName.contains('wlan') ||
+        interfaceName.contains('wi-fi') ||
+        interfaceName.startsWith('en') ||
+        interfaceName.startsWith('eth')) {
+      score -= 2;
+    }
+    if (_isPrivate(address)) score -= 1;
+    if (address.startsWith('172.17.')) score += 5;
+    return score;
+  }
+
+  bool _isPrivate(String address) {
+    final parts = address.split('.').map(int.tryParse).toList();
+    if (parts.length != 4 || parts.any((part) => part == null)) return false;
+    final first = parts[0]!;
+    final second = parts[1]!;
+    return first == 10 ||
+        (first == 192 && second == 168) ||
+        (first == 172 && second >= 16 && second <= 31);
+  }
+}
+
+class _CompanionClient {
+  final WebSocket socket;
+  final String ip;
+  bool paired = false;
+  String? token;
+  String mode = 'stage';
+  DateTime _commandWindow = DateTime.fromMillisecondsSinceEpoch(0);
+  int _commandCount = 0;
+
+  _CompanionClient({required this.socket, required this.ip});
+
+  void send(String message) {
+    try {
+      socket.add(message);
+    } catch (_) {}
+  }
+
+  /// A burst guard, not a security boundary: a stuck phone should not be able
+  /// to flood the projector with slide commands.
+  bool allowCommand() {
+    final now = DateTime.now();
+    if (now.difference(_commandWindow) > const Duration(seconds: 2)) {
+      _commandWindow = now;
+      _commandCount = 0;
+    }
+    _commandCount++;
+    return _commandCount <= 20;
+  }
+}
+
+const Set<String> _allowedActions = {'next', 'prev', 'black', 'clear', 'live'};

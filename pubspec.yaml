@@ -76,6 +76,7 @@ flutter:
   assets:
     - assets/
     - assets/data/
+    - assets/companion/
     # Bundled Google Fonts (OFL/Apache-licensed .ttf files fetched from
     # fonts.gstatic.com, sha256-verified against google_fonts' expected
     # hashes). google_fonts resolves these from the asset manifest first,
