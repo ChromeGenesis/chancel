@@ -101,7 +101,7 @@ class TvScriptureRender extends StatelessWidget {
     // because they scale with this local body size rather than the full
     // no-spotlight size.
     final verseBody = spotlight != null && !isPreview
-        ? calculatedBodySize * 0.6
+        ? calculatedBodySize * 0.55
         : calculatedBodySize;
 
     final verseColumn = Column(
@@ -164,7 +164,7 @@ class TvScriptureRender extends StatelessWidget {
             // legible there instead of shrinking them into noise. On the
             // stage the slightly smaller verse is offset by a larger
             // number ratio so the tappable ids still read from the pews.
-            strongsFontSize: verseBody * (isPreview ? 0.55 : 0.38),
+            strongsFontSize: verseBody * (isPreview ? 0.55 : 0.45),
             activeStrongs: activeStrongs,
             textAlign: TextAlign.center,
           )
@@ -202,8 +202,8 @@ class TvScriptureRender extends StatelessWidget {
     // until the whole slide was scaled down by ProjectionContentFit.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final panelWidth = (constraints.maxWidth * 0.4)
-            .clamp(calculatedBodySize * 3.2, calculatedBodySize * 5.0)
+        final panelWidth = (constraints.maxWidth * 0.42)
+            .clamp(calculatedBodySize * 3.4, calculatedBodySize * 5.2)
             .toDouble();
 
         // Narrow fullscreen windows (or a future split view) stack the
@@ -272,16 +272,16 @@ class TvScriptureRender extends StatelessWidget {
     final definitionSize =
         body *
         (match.definition.length > 180
-            ? 0.21
+            ? 0.3
             : match.definition.length > 110
-            ? 0.24
-            : 0.27);
+            ? 0.34
+            : 0.38);
 
     Widget label(String text) => Text(
       text,
       textAlign: TextAlign.center,
       style: OutfitStyle.get(
-        fontSize: body * 0.15,
+        fontSize: body * 0.2,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.2,
         color: accent.withAlpha(210),
@@ -351,7 +351,9 @@ class TvScriptureRender extends StatelessWidget {
           ),
           SizedBox(height: body * 0.2),
 
-          // Original Hebrew/Greek word — the hero of the panel.
+          // Original Hebrew/Greek word and its romanization. The original
+          // stays the hero, but the transliteration is sized for the back
+          // rows — it is the form most people can actually read out loud.
           Text(
             match.original,
             textAlign: TextAlign.center,
@@ -362,6 +364,21 @@ class TvScriptureRender extends StatelessWidget {
               height: 1.15,
             ),
           ),
+          if (match.transliteration.isNotEmpty) ...[
+            SizedBox(height: body * 0.06),
+            Text(
+              match.transliteration,
+              textAlign: TextAlign.center,
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: body * 0.44,
+                fontWeight: FontWeight.w800,
+                color: accent.withAlpha(235),
+                fontFamily: theme.fontFamily,
+                lineHeight: 1.15,
+                isPreview: isPreview,
+              ),
+            ),
+          ],
           SizedBox(height: body * 0.16),
           Container(
             width: body * 2.2,

@@ -7,6 +7,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'app_assets.dart';
 import '../models/models.dart';
 import 'logger.dart';
+
 /// Word-by-word interlinear Bible study service backed by `bible_strongs.db`.
 ///
 /// Provides three categories of queries:
@@ -118,11 +119,21 @@ class BibleInterlinear {
     if (_db == null) return const [];
 
     try {
+      // Join the lexicon tables here instead of looking each word up later:
+      // the transliteration is the part of an original-language word an
+      // operator can actually read at projection distance, and it belongs in
+      // the same interlinear payload as the Hebrew/Greek lemma.
       final ResultSet rows = _db!.select(
-        'SELECT position, original, strongs, english, definition, parsing '
-        'FROM interlinear_words '
-        'WHERE book_name = ? AND chapter = ? AND verse = ? '
-        'ORDER BY position ASC',
+        'SELECT i.position, i.original, i.strongs, i.english, i.definition, '
+        'i.parsing, COALESCE(h.transliteration, g.transliteration, \'\') '
+        'AS transliteration '
+        'FROM interlinear_words i '
+        'LEFT JOIN strongs_hebrew h ON i.strongs = h.strongs_id '
+        'AND i.strongs LIKE \'H%\' '
+        'LEFT JOIN strongs_greek g ON i.strongs = g.strongs_id '
+        'AND i.strongs LIKE \'G%\' '
+        'WHERE i.book_name = ? AND i.chapter = ? AND i.verse = ? '
+        'ORDER BY i.position ASC',
         [bookName, chapter, verse],
       );
 
@@ -131,6 +142,7 @@ class BibleInterlinear {
             (row) => InterlinearWord(
               position: row['position'] as int,
               original: row['original'] as String,
+              transliteration: (row['transliteration'] as String?) ?? '',
               strongs: row['strongs'] as String,
               english: row['english'] as String,
               definition: (row['definition'] as String?) ?? '',
@@ -216,7 +228,9 @@ class BibleInterlinear {
       );
       return rows.map((row) => row['strongs'] as String).toList();
     } catch (e) {
-      Logger.error('Verse Strong\'s numbers error ($bookName $chapter:$verse): $e');
+      Logger.error(
+        'Verse Strong\'s numbers error ($bookName $chapter:$verse): $e',
+      );
       return const [];
     }
   }
@@ -258,9 +272,7 @@ class BibleInterlinear {
         [strongsId.toUpperCase()],
       );
 
-      final bookOrder = {
-        for (final book in kBibleBooks) book.name: book.index,
-      };
+      final bookOrder = {for (final book in kBibleBooks) book.name: book.index};
       final refs = rows
           .map(
             (row) => (
@@ -354,8 +366,11 @@ class BibleInterlinear {
           );
         }
       } catch (e) {
-        Logger.error('Strong\'s definition search error ($table, "$query"): $e');
-      }    }
+        Logger.error(
+          'Strong\'s definition search error ($table, "$query"): $e',
+        );
+      }
+    }
     return results;
   }
 

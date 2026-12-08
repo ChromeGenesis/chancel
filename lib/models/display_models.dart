@@ -233,6 +233,7 @@ typedef ChurchLogoInfo = ChurchSplashInfo;
 /// lightweight DTO that travels through DisplayState JSON over IPC.
 class InterlinearWordData {
   final String original; // Hebrew/Greek text
+  final String transliteration; // Romanized form — readable on a projector
   final String strongs; // e.g. "H430", "G2316"
   final String english; // English gloss
   final String
@@ -244,6 +245,7 @@ class InterlinearWordData {
     required this.original,
     required this.strongs,
     required this.english,
+    this.transliteration = '',
     this.definition = '',
     this.parsing = '',
     this.isHebrew = true,
@@ -251,6 +253,7 @@ class InterlinearWordData {
 
   Map<String, dynamic> toJson() => {
     'original': original,
+    'transliteration': transliteration,
     'strongs': strongs,
     'english': english,
     'definition': definition,
@@ -261,6 +264,7 @@ class InterlinearWordData {
   factory InterlinearWordData.fromJson(Map<String, dynamic> json) =>
       InterlinearWordData(
         original: json['original'] ?? '',
+        transliteration: json['transliteration'] ?? '',
         strongs: json['strongs'] ?? '',
         english: json['english'] ?? '',
         definition: json['definition'] ?? '',

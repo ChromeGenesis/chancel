@@ -129,6 +129,7 @@ class IndexedVerse {
 class InterlinearWord {
   final int position;
   final String original; // Hebrew/Greek text
+  final String transliteration; // Romanized form — readable on a projector
   final String strongs; // e.g. "H430", "G2316"
   final String english; // English gloss
   final String definition; // Short Strong's definition
@@ -139,6 +140,7 @@ class InterlinearWord {
     required this.original,
     required this.strongs,
     required this.english,
+    this.transliteration = '',
     this.definition = '',
     this.parsing = '',
   });

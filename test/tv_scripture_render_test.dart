@@ -30,6 +30,7 @@ List<InterlinearWordData> _words() => const [
   ),
   InterlinearWordData(
     original: 'אֱלֹהִ֑ים',
+    transliteration: 'ʼĕlôhîym',
     strongs: 'H430',
     english: 'God',
     definition: _definition,
@@ -124,6 +125,16 @@ Future<void> _pumpScripture(
 }
 
 void main() {
+  test('transliteration survives display-state serialization', () {
+    final restored = DisplayState.fromJson(_state().toJson());
+    expect(
+      restored.interlinearWords
+          ?.firstWhere((w) => w.strongs == 'H430')
+          .transliteration,
+      'ʼĕlôhîym',
+    );
+  });
+
   testWidgets('projector spotlight shows the full lexicon definition', (
     tester,
   ) async {
@@ -131,6 +142,7 @@ void main() {
 
     expect(find.text('H430'), findsOneWidget);
     expect(find.text('HEBREW'), findsOneWidget);
+    expect(find.text('ʼĕlôhîym'), findsOneWidget);
     expect(find.text('God'), findsOneWidget);
     expect(find.text('MEANING'), findsOneWidget);
     expect(find.text('DEFINITION'), findsOneWidget);

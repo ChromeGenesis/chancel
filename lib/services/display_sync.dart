@@ -351,6 +351,7 @@ class DisplaySyncService extends ChangeNotifier {
           .map(
             (w) => InterlinearWordData(
               original: w.original,
+              transliteration: w.transliteration,
               strongs: w.strongs,
               english: w.english,
               definition: w.definition,

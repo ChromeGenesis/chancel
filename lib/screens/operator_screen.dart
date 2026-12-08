@@ -137,6 +137,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           .map(
             (w) => InterlinearWordData(
               original: w.original,
+              transliteration: w.transliteration,
               strongs: w.strongs,
               english: w.english,
               definition: w.definition,
@@ -253,8 +254,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     String liveSongId,
     String? shelfSongId, {
     bool pinnedByOperator = false,
-  }) =>
-      !pinnedByOperator && liveSongId.isNotEmpty && liveSongId != shelfSongId;
+  }) => !pinnedByOperator && liveSongId.isNotEmpty && liveSongId != shelfSongId;
 
   /// Keeps the middle verse pane on the chapter the projector is showing.
   ///
@@ -503,10 +503,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       _warnTranslationUnavailable(translation);
       return false;
     }
-    _displaySync.updateActiveScripture(
-      resolved.verse,
-      words: resolved.words,
-    );
+    _displaySync.updateActiveScripture(resolved.verse, words: resolved.words);
     return true;
   }
 
@@ -663,9 +660,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   /// translation the operator arrowed past 2–3 clicks ago.
   Future<void> _refreshBrowseSurface(String translation) async {
     final seq = ++_browseLoadSeq;
-    final dbCode = _isStrongsFor(translation)
-        ? 'KJV'
-        : translation;
+    final dbCode = _isStrongsFor(translation) ? 'KJV' : translation;
     final verses = await BibleEngine.getChapterVerses(
       _browseBook,
       _browseChapter,
@@ -1331,9 +1326,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       workspace: OperatorWorkspace.serviceDeck,
       serviceDeckTab: ServiceDeckTab.templates,
     ),
-    ContentType.media ||
-    ContentType.photo ||
-    ContentType.video => (
+    ContentType.media || ContentType.photo || ContentType.video => (
       workspace: OperatorWorkspace.media,
       serviceDeckTab: null,
     ),
