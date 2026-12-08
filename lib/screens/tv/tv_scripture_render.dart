@@ -101,7 +101,7 @@ class TvScriptureRender extends StatelessWidget {
     // because they scale with this local body size rather than the full
     // no-spotlight size.
     final verseBody = spotlight != null && !isPreview
-        ? calculatedBodySize * 0.82
+        ? calculatedBodySize * 0.6
         : calculatedBodySize;
 
     final verseColumn = Column(
@@ -164,7 +164,7 @@ class TvScriptureRender extends StatelessWidget {
             // legible there instead of shrinking them into noise. On the
             // stage the slightly smaller verse is offset by a larger
             // number ratio so the tappable ids still read from the pews.
-            strongsFontSize: verseBody * (isPreview ? 0.55 : 0.42),
+            strongsFontSize: verseBody * (isPreview ? 0.55 : 0.38),
             activeStrongs: activeStrongs,
             textAlign: TextAlign.center,
           )
@@ -202,8 +202,8 @@ class TvScriptureRender extends StatelessWidget {
     // until the whole slide was scaled down by ProjectionContentFit.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final panelWidth = (constraints.maxWidth * 0.36)
-            .clamp(calculatedBodySize * 2.9, calculatedBodySize * 4.6)
+        final panelWidth = (constraints.maxWidth * 0.4)
+            .clamp(calculatedBodySize * 3.2, calculatedBodySize * 5.0)
             .toDouble();
 
         // Narrow fullscreen windows (or a future split view) stack the
@@ -223,7 +223,7 @@ class TvScriptureRender extends StatelessWidget {
         }
 
         return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(child: verseColumn),
             SizedBox(width: calculatedBodySize * 0.34),
@@ -272,10 +272,10 @@ class TvScriptureRender extends StatelessWidget {
     final definitionSize =
         body *
         (match.definition.length > 180
-            ? 0.18
-            : match.definition.length > 110
             ? 0.21
-            : 0.24);
+            : match.definition.length > 110
+            ? 0.24
+            : 0.27);
 
     Widget label(String text) => Text(
       text,

@@ -182,7 +182,10 @@ class _StrongsInlineTextState<T> extends State<StrongsInlineText<T>> {
     }
 
     return TextSpan(
-      text: ' $id',
+      // A normal space lets the number wrap onto the next line on its own,
+      // where it reads as the label of the following word. A non-breaking
+      // space keeps "God G2316" together on one line.
+      text: '\u00A0$id',
       style: _numberStyle(isActive),
       recognizer: recognizer,
     );
