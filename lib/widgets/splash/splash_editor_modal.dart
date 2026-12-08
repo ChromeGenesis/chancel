@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
 import '../../services/display_theme_renderer.dart';
+import '../../services/splash_photo_picker.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -49,7 +52,6 @@ class SplashEditorModal extends StatefulWidget {
 class _SplashEditorModalState extends State<SplashEditorModal> {
   late final TextEditingController _nameController;
   late final TextEditingController _taglineController;
-  late final TextEditingController _monogramController;
   late String _template;
   late String _imagePath;
 
@@ -60,9 +62,6 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     _taglineController = TextEditingController(
       text: widget.initialSplash.tagline,
     );
-    _monogramController = TextEditingController(
-      text: widget.initialSplash.monogram,
-    );
     _template = widget.initialSplash.template;
     _imagePath = widget.initialSplash.imagePath;
   }
@@ -71,7 +70,6 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
   void dispose() {
     _nameController.dispose();
     _taglineController.dispose();
-    _monogramController.dispose();
     super.dispose();
   }
 
@@ -82,12 +80,18 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     tagline: _taglineController.text.trim().isEmpty
         ? 'Magnitude of Christ For All Nations Outreach'
         : _taglineController.text.trim(),
-    monogram: _monogramController.text.trim().isEmpty
-        ? 'M'
-        : _monogramController.text.trim().characters.first,
+    // The monogram is retired from the UI; layouts draw their own cross.
+    // Preserve the stored value so existing template rows keep their shape.
+    monogram: widget.initialSplash.monogram,
     template: _template,
     imagePath: _imagePath,
-    id: widget.initialSplash.id,
+    // A built-in's id is its layout. Keeping the previous id while changing
+    // the layout is what let the live splash say `giving` while its id said
+    // `tpl-clean`, so the next Edit opened Clean. Custom templates keep their
+    // stable custom id.
+    id: widget.initialSplash.id.startsWith('tpl-')
+        ? 'tpl-$_template'
+        : widget.initialSplash.id,
     // Motion is NOT editable here — it is the operator's global preference
     // (SplashMotionPreferences). These still have to round-trip, otherwise
     // saving a name/tagline edit resets them to the model defaults and
@@ -96,9 +100,9 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     animationIntensity: widget.initialSplash.animationIntensity,
   );
 
-  /// Rebuilds [builder] (and only it) when one of the three text controllers
+  /// Rebuilds [builder] (and only it) when one of the text controllers
   /// changes. Without this scope every keystroke re-ran the whole modal,
-  /// including all 13 gallery thumbnails, each a full splash preview tree.
+  /// including all gallery thumbnails, each a full splash preview tree.
   Widget _draftTextScope(Widget Function(ChurchSplashInfo draft) builder) {
     Widget nest(
       ValueListenable<TextEditingValue> listenable,
@@ -112,10 +116,84 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
 
     return nest(
       _nameController,
-      () => nest(
-        _taglineController,
-        () => nest(_monogramController, () => builder(_draft)),
-      ),
+      () => nest(_taglineController, () => builder(_draft)),
+    );
+  }
+
+  /// Layouts with an emblem slot can show the church's own logo instead of
+  /// the built-in cross. The other layouts use rules/beams and have no slot.
+  bool get _layoutUsesLogo => const {
+    'cross_clean',
+    'crest_diamond',
+    'emblem',
+    'badge',
+  }.contains(_template);
+
+  Future<void> _pickLogo() async {
+    final path = await pickAndStoreLogoPhoto();
+    if (!mounted || path == null) return;
+    setState(() => _imagePath = path);
+  }
+
+  Widget _logoPicker(BuildContext context) {
+    final colors = context.colors;
+    final hasLogo = _imagePath.isNotEmpty;
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: colors.surfaceVariant.withAlpha(context.isDark ? 120 : 160),
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: colors.border.withAlpha(70)),
+          ),
+          child: hasLogo
+              ? Image.file(
+                  File(_imagePath),
+                  fit: BoxFit.cover,
+                  filterQuality: FilterQuality.high,
+                  errorBuilder: (_, _, _) => Icon(
+                    Icons.broken_image_outlined,
+                    size: 18,
+                    color: colors.textMuted,
+                  ),
+                )
+              : Icon(
+                  Icons.add_photo_alternate_outlined,
+                  size: 19,
+                  color: colors.goldPrimary,
+                ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            hasLogo
+                ? 'Your logo replaces the cross in this layout.'
+                : 'Use your church logo in place of the cross.',
+            style: OutfitStyle.get(
+              fontSize: 11.5,
+              height: 1.4,
+              color: colors.textSecondary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        GlassButton(
+          label: hasLogo ? 'Change' : 'Choose logo',
+          onPressed: _pickLogo,
+        ),
+        if (hasLogo) ...[
+          const SizedBox(width: 2),
+          IconButton(
+            tooltip: 'Remove logo',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close_rounded, size: 15, color: colors.textMuted),
+            onPressed: () => setState(() => _imagePath = ''),
+          ),
+        ],
+      ],
     );
   }
 
@@ -138,11 +216,16 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     final stageDecoration = DisplayThemeRenderer.getThemeDecoration(
       DisplaySyncService.instance.state.theme,
     );
+    // Built-ins are identified by the layout being edited, so the header must
+    // follow the selection. Custom templates keep their saved name.
+    final title = widget.initialSplash.id.startsWith('tpl-')
+        ? 'Edit ${splashTemplateById(_template).label}'
+        : widget.title;
 
     return GlassModalShell(
-      width: 720,
+      width: 780,
       icon: Icon(Icons.flare_rounded, color: colors.goldPrimary, size: 20),
-      title: widget.title,
+      title: title,
       subtitle: _template == 'giving'
           ? 'Set in Settings → Church Giving'
           : 'Edit the words and layout',
@@ -169,8 +252,8 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
               // Large Interactive Preview Frame (text-scoped rebuild)
               _draftTextScope(
                 (draft) => Container(
-                  width: 280,
-                  height: 170,
+                  width: 304,
+                  height: 171,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
@@ -273,25 +356,31 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          TextField(
-                            controller: _monogramController,
-                            maxLength: 1,
-                            style: OutfitStyle.get(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: colors.textPrimary,
+                          const SizedBox(height: 12),
+                          if (_layoutUsesLogo)
+                            _logoPicker(context)
+                          else
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 14,
+                                  color: colors.goldPrimary,
+                                ),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    'This layout draws its own ornament — '
+                                    'no extra emblem to add.',
+                                    style: OutfitStyle.get(
+                                      fontSize: 11.5,
+                                      height: 1.4,
+                                      color: colors.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            decoration: glassInputDecoration(
-                              context: context,
-                              hintText: 'Monogram (one letter)',
-                              prefixIcon: Icon(
-                                Icons.text_fields_rounded,
-                                size: 16,
-                                color: colors.goldPrimary,
-                              ),
-                            ).copyWith(counterText: ''),
-                          ),
                         ],
                       ),
               ),
@@ -343,65 +432,109 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
                         ? colors.border.withAlpha(100)
                         : colors.border.withAlpha(35);
 
-                    return GestureDetector(
-                      onTap: () => setState(() => _template = t.id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 160),
-                        decoration: BoxDecoration(
-                          color: colors.surface.withAlpha(
-                            context.isDark ? 140 : 190,
-                          ),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: borderColor,
-                            width: isSelected ? 1.6 : 1.0,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withAlpha(
-                                isSelected ? 110 : 50,
+                    return Tooltip(
+                      message: t.description,
+                      waitDuration: const Duration(milliseconds: 450),
+                      child: Semantics(
+                        button: true,
+                        selected: isSelected,
+                        label: '${t.label} layout',
+                        child: GestureDetector(
+                          onTap: () => setState(() => _template = t.id),
+                          child: Stack(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                decoration: BoxDecoration(
+                                  color: colors.surface.withAlpha(
+                                    context.isDark ? 140 : 190,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: borderColor,
+                                    width: isSelected ? 1.6 : 1.0,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(
+                                        isSelected ? 110 : 50,
+                                      ),
+                                      blurRadius: isSelected ? 8 : 4,
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  children: [
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(5),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            7,
+                                          ),
+                                          child: SplashPreviewStage(
+                                            logo: previewLogo,
+                                            fontFamily: 'segoe',
+                                            nameFontSize: 20,
+                                            taglineFontSize: 8,
+                                            emblemSize: 40,
+                                            decoration: stageDecoration,
+                                            padding: 6,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        6,
+                                        2,
+                                        6,
+                                        7,
+                                      ),
+                                      child: Text(
+                                        t.label,
+                                        style: OutfitStyle.get(
+                                          fontSize: 11,
+                                          fontWeight: isSelected
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                          color: isSelected
+                                              ? colors.goldPrimary
+                                              : colors.textPrimary,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                              blurRadius: isSelected ? 8 : 4,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.all(5),
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(7),
-                                  child: SplashPreviewStage(
-                                    logo: previewLogo,
-                                    fontFamily: 'segoe',
-                                    nameFontSize: 20,
-                                    taglineFontSize: 8,
-                                    emblemSize: 40,
-                                    decoration: stageDecoration,
-                                    padding: 6,
+                              if (isSelected)
+                                Positioned(
+                                  top: 7,
+                                  right: 7,
+                                  child: Container(
+                                    width: 18,
+                                    height: 18,
+                                    decoration: BoxDecoration(
+                                      color: colors.goldPrimary,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withAlpha(80),
+                                          blurRadius: 5,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.check_rounded,
+                                      size: 12,
+                                      color: Color(0xFF0A0A0A),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 7),
-                              child: Text(
-                                t.label,
-                                style: OutfitStyle.get(
-                                  fontSize: 11,
-                                  fontWeight: isSelected
-                                      ? FontWeight.bold
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? colors.goldPrimary
-                                      : colors.textPrimary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     );

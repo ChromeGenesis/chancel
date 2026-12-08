@@ -123,9 +123,12 @@ class ChurchSplashInfo {
   /// Id of the [LogoTemplate] used to render the logo screen.
   final String template;
 
-  /// The emblem character shown by emblem-style templates (default 'M' for the
-  /// bundled church identity; the old default was the Greek rho 'Ρ', which
-  /// reads as a "P").
+  /// Legacy one-letter emblem.
+  ///
+  /// Splash layouts now draw a liturgical cross or their own ornament, so this
+  /// value is no longer shown or edited. It is kept in the serialized shape so
+  /// existing saved templates and the SQLite schema keep round-tripping; new
+  /// templates inherit whatever was already stored.
   final String monogram;
 
   /// Absolute path to a user-supplied photo for the 'photo' template.
@@ -202,13 +205,20 @@ class ChurchSplashInfo {
     if (tagline == 'Living Word of God') {
       tagline = 'Magnitude of Christ For All Nations Outreach';
     }
+    final template = json['template'] as String? ?? 'clean';
+    // A built-in template is identified by its layout. Older saves could
+    // change the layout but keep the previous built-in id (for example
+    // id `tpl-clean` with template `giving`), which made the editor open the
+    // wrong layout. Repair that pair on load.
+    var id = json['id'] as String? ?? '';
+    if (id.startsWith('tpl-')) id = 'tpl-$template';
     return ChurchSplashInfo(
       name: name,
       tagline: tagline,
-      template: json['template'] ?? 'clean',
+      template: template,
       monogram: monogram,
       imagePath: json['imagePath'] ?? '',
-      id: json['id'] ?? '',
+      id: id,
       animation: json['animation'] ?? 'emblem_pulse',
       animationIntensity:
           (json['animationIntensity'] as num?)?.toDouble() ?? 0.0,

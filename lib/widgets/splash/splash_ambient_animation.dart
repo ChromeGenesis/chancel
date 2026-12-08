@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 /// multiplies them up to 2.2x ("Max"), so every style stays clearly visible
 /// on the projector at its default setting.
 enum SplashMotionStyle {
-  /// Emblem (cross/monogram/badge) scales ±7% on a slow sine.
+  /// Emblem (cross/badge) scales ±7% on a slow sine.
   emblemPulse('emblem_pulse', 'Emblem Pulse', 'Emblem swells and rests'),
 
   /// Emblem double-thump like a heartbeat: two firm swells, then a rest.
@@ -81,8 +81,7 @@ class SplashAmbientAnimation extends StatefulWidget {
   });
 
   @override
-  State<SplashAmbientAnimation> createState() =>
-      _SplashAmbientAnimationState();
+  State<SplashAmbientAnimation> createState() => _SplashAmbientAnimationState();
 }
 
 class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
@@ -158,7 +157,10 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
         switch (widget.style) {
           case SplashMotionStyle.float:
             final dy = math.sin(rad) * 12.0 * k;
-            return Transform.translate(offset: Offset(0, dy), child: widget.child);
+            return Transform.translate(
+              offset: Offset(0, dy),
+              child: widget.child,
+            );
 
           case SplashMotionStyle.breathe:
             // The old 0.008 amplitude was sub-pixel in thumbnails, which is
@@ -253,11 +255,11 @@ double _triangle(double cycles) {
   return t - 4;
 }
 
-/// Emblem-targeted pulse: wraps ONLY the cross/monogram/badge element.
+/// Emblem-targeted pulse: wraps ONLY the cross/badge element.
 ///
-  /// [style] selects the motion curve; [intensity] scales the amplitude
-  /// (0 = static, up to 2.2 at "Max"). Transform-only — the emblem is
-  /// never recolored.
+/// [style] selects the motion curve; [intensity] scales the amplitude
+/// (0 = static, up to 2.2 at "Max"). Transform-only — the emblem is
+/// never recolored.
 class SplashEmblemMotion extends StatefulWidget {
   final Widget child;
   final SplashMotionStyle style;

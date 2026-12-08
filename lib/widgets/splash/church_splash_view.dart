@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
@@ -50,7 +52,7 @@ class ChurchSplashView extends StatelessWidget {
     this.stageSize,
   });
 
-  /// Templates that contain an emblem element (cross / monogram / badge).
+  /// Templates that contain an emblem element (cross / badge).
   /// For others, emblem-targeted styles fall back to a gentle breathe on
   /// the whole splash so text-only templates still animate.
   static const _emblemTemplates = {
@@ -95,7 +97,7 @@ class ChurchSplashView extends StatelessWidget {
     return view;
   }
 
-  /// Wraps an emblem/cross/monogram element in the transform-only emblem
+  /// Wraps an emblem/cross element in the transform-only emblem
   /// motion when the configured style targets the emblem; returns it
   /// untouched otherwise.
   Widget _emblemMotion(Widget child) {
@@ -104,6 +106,48 @@ class ChurchSplashView extends StatelessWidget {
       style: _motionStyle,
       intensity: _motionIntensity,
       child: child,
+    );
+  }
+
+  /// A church-supplied logo replaces the layout's cross emblem.
+  ///
+  /// The image is contained inside the emblem slot so square and wide logos
+  /// both fit, and a missing/unreadable file falls back to the cross instead
+  /// of leaving the projector blank.
+  Widget _logoEmblem({required double size, required Widget fallback}) {
+    if (!logo.hasPhoto) return fallback;
+    final radius = size * 0.18;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.09),
+      decoration: BoxDecoration(
+        // A light plaque keeps dark, transparent or navy-backed logos legible
+        // on the projector's dark stage. Without it the navy tile vanished
+        // and only the small gold glyph inside the icon remained visible.
+        color: const Color(0xFFF8F5EE),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: const Color(0xFFF59E0B).withAlpha(150),
+          width: (size * 0.03).clamp(1.0, 2.5),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(70),
+            blurRadius: size * 0.22,
+            offset: Offset(0, size * 0.06),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius * 0.6),
+        child: Image.file(
+          File(logo.imagePath),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (_, _, _) => fallback,
+        ),
+      ),
     );
   }
 
@@ -324,51 +368,13 @@ class ChurchSplashView extends StatelessWidget {
     // Size it against the emblem and let the stage fit scale it up with the
     // title, so it still reads in the template thumbnails and from the back.
     final crossH = (emblemSize * 0.72).clamp(26.0, 110.0);
-    final crossW = crossH * 0.68;
-    final barT = (crossH * 0.12).clamp(2.5, 9.0);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _emblemMotion(
-          SizedBox(
-            width: crossW,
-            height: crossH,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                Container(
-                  width: barT,
-                  height: crossH,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                    borderRadius: BorderRadius.circular(barT / 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.amber.withAlpha(90),
-                        blurRadius: 14,
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  top: crossH * 0.26,
-                  child: Container(
-                    width: crossW,
-                    height: barT,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
-                      ),
-                      borderRadius: BorderRadius.circular(barT / 2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          _logoEmblem(
+            size: crossH,
+            fallback: _CrossGlyph(height: crossH, glow: true),
           ),
         ),
         SizedBox(height: nameFontSize * 0.22),
@@ -394,7 +400,7 @@ class ChurchSplashView extends StatelessWidget {
   }
 
   /// Double-diamond crest: a bold outer diamond ringed by a fine inner
-  /// one, monogram upright at the centre. The name is set letterspaced
+  /// one, gold cross upright at the centre. The name is set letterspaced
   /// uppercase — the only template that changes the name's case and
   /// tracking, which is what separates it from the cross at a glance.
   Widget _crestDiamond(BuildContext context) {
@@ -441,13 +447,9 @@ class ChurchSplashView extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                logo.monogram,
-                style: TextStyle(
-                  fontSize: dSize * 0.42,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFFFBBF24),
-                ),
+              _logoEmblem(
+                size: dSize * 0.58,
+                fallback: _CrossGlyph(height: dSize * 0.46, glow: true),
               ),
             ],
           ),
@@ -747,11 +749,10 @@ class ChurchSplashView extends StatelessWidget {
               ],
             ),
             child: Center(
-              child: Text(
-                logo.monogram,
-                style: TextStyle(
-                  fontSize: emblemSize * 0.54,
-                  fontWeight: FontWeight.w900,
+              child: _logoEmblem(
+                size: emblemSize * 0.64,
+                fallback: _CrossGlyph(
+                  height: emblemSize * 0.46,
                   color: const Color(0xFF0A0A0A),
                 ),
               ),
@@ -800,11 +801,10 @@ class ChurchSplashView extends StatelessWidget {
                 color: Color(0xFF0A0A0A),
               ),
               child: Center(
-                child: Text(
-                  logo.monogram,
-                  style: TextStyle(
-                    fontSize: emblemSize * 0.46,
-                    fontWeight: FontWeight.w900,
+                child: _logoEmblem(
+                  size: emblemSize * 0.62,
+                  fallback: _CrossGlyph(
+                    height: emblemSize * 0.4,
                     color: const Color(0xFFFBBF24),
                   ),
                 ),
@@ -903,6 +903,57 @@ class ChurchSplashView extends StatelessWidget {
             Shadow(offset: Offset(0, 2), blurRadius: 8, color: Colors.black87),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Liturgical cross drawn from two bars, sized by [height].
+///
+/// Shared by every emblem-bearing splash layout. A cross is a stable piece of
+/// church identity; a one-letter monogram is not, and it read as a placeholder
+/// in the layout gallery and on the projector.
+class _CrossGlyph extends StatelessWidget {
+  const _CrossGlyph({required this.height, this.color, this.glow = false});
+
+  final double height;
+
+  /// Solid colour for crosses set on gold. Null uses the gold gradient.
+  final Color? color;
+
+  /// Soft amber halo for the gold-on-black crest.
+  final bool glow;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = height * 0.68;
+    final barT = (height * 0.12).clamp(2.0, 12.0);
+    final bar = BoxDecoration(
+      color: color,
+      gradient: color == null
+          ? const LinearGradient(
+              colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            )
+          : null,
+      borderRadius: BorderRadius.circular(barT / 2),
+      boxShadow: glow && color == null
+          ? [BoxShadow(color: Colors.amber.withAlpha(90), blurRadius: 14)]
+          : null,
+    );
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
+        alignment: Alignment.topCenter,
+        children: [
+          Container(width: barT, height: height, decoration: bar),
+          Positioned(
+            top: height * 0.26,
+            child: Container(width: width, height: barT, decoration: bar),
+          ),
+        ],
       ),
     );
   }

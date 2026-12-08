@@ -27,6 +27,7 @@ export 'shared/scripture_sheet_shell.dart';
 export 'shared/glass_context_menu.dart';
 export 'shared/deck_fab.dart';
 export 'shared/song_list_tile.dart';
+export 'shared/chancel_logo.dart';
 export 'shared/song_slide_body.dart';
 export 'shared/song_slide_part_nav.dart';
 export 'shared/highlighted_text.dart';

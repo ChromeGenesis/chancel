@@ -125,34 +125,20 @@ class _AppInitScreenState extends State<AppInitScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Animated Gold Emblem / Icon
+              // The real Chancel mark, not a generic church glyph.
               AnimatedBuilder(
                 animation: _fadeAnimation,
-                child: const Icon(
-                  Icons.church_rounded,
-                  size: 28,
-                  color: Colors.black87,
-                ),
+                child: const ChancelLogo(size: 78, radius: 20, glow: false),
                 builder: (context, child) {
                   return Container(
-                    width: 58,
-                    height: 58,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [
-                          colors.goldPrimary.withAlpha(220),
-                          colors.goldGlow.withAlpha(160),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      borderRadius: BorderRadius.circular(20),
                       boxShadow: [
                         BoxShadow(
                           color: colors.goldGlow.withAlpha(
                             (70 + (40 * _fadeAnimation.value)).toInt(),
                           ),
-                          blurRadius: 16 + (8 * _fadeAnimation.value),
+                          blurRadius: 20 + (10 * _fadeAnimation.value),
                           spreadRadius: 2,
                         ),
                       ],
@@ -163,15 +149,44 @@ class _AppInitScreenState extends State<AppInitScreen>
               ),
               const SizedBox(height: 20),
 
-              // Title
-              Text(
-                'CHANCEL LIVE',
-                style: OutfitStyle.get(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2.2,
-                  color: colors.foreground,
-                ),
+              // Title lockup
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    'CHANCEL',
+                    style: OutfitStyle.get(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 3.2,
+                      color: colors.foreground,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.goldPrimary.withAlpha(30),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: colors.goldPrimary.withAlpha(90),
+                      ),
+                    ),
+                    child: Text(
+                      'LIVE',
+                      style: OutfitStyle.get(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.4,
+                        color: colors.goldPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 4),
               Text(

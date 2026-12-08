@@ -47,7 +47,7 @@ const List<SplashTemplate> kSplashTemplates = [
   SplashTemplate(
     id: 'crest_diamond',
     label: 'Diamond Crest',
-    description: 'Double-diamond monogram crest, letterspaced name',
+    description: 'Double-diamond cross crest, letterspaced name',
     icon: Icons.diamond_outlined,
   ),
   SplashTemplate(
