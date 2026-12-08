@@ -50,7 +50,7 @@ class MediaFavouriteStar extends StatelessWidget {
 Future<void> showMediaTagsModal(BuildContext context, String path) {
   return showDialog(
     context: context,
-    barrierColor: Colors.black.withAlpha(180),
+    barrierColor: ChancelColors.modalBarrier,
     builder: (_) => _MediaTagsDialog(path: path),
   );
 }

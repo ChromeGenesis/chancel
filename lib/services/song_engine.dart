@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'package:flutter/foundation.dart';
@@ -7,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'app_assets.dart';
+import 'asset_db_bootstrap.dart';
 import '../models/models.dart';
 import 'artist_directory.dart';
 import 'database/app_database.dart';
@@ -14,6 +14,12 @@ import 'extension_service.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
 import 'song_search_ranker.dart';
+
+final RegExp _titlePrefixPattern = RegExp(
+  r'^(Praise|Worship|Hymn|Special Song|Choruses|Praise Set)\s*:\s*',
+  caseSensitive: false,
+);
+final RegExp _syntheticIdChars = RegExp(r'[^a-zA-Z0-9]');
 
 class SongEngine {
   static final SongEngine instance = SongEngine._();
@@ -273,15 +279,7 @@ class SongEngine {
     }
 
     // Clean prefix like "Praise: ", "Worship: ", "Hymn: ", "Praise Set: "
-    final cleanTitle = title
-        .replaceFirst(
-          RegExp(
-            r'^(Praise|Worship|Hymn|Special Song|Choruses|Praise Set)\s*:\s*',
-            caseSensitive: false,
-          ),
-          '',
-        )
-        .trim();
+    final cleanTitle = title.replaceFirst(_titlePrefixPattern, '').trim();
 
     final qLowerClean = cleanTitle.toLowerCase();
     final qLowerRaw = title.toLowerCase();
@@ -304,7 +302,7 @@ class SongEngine {
 
     // 3. Fallback to synthetic item representing this song
     return SongItem(
-      id: 'song_synthetic_${cleanTitle.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '_').toLowerCase()}',
+      id: 'song_synthetic_${cleanTitle.replaceAll(_syntheticIdChars, '_').toLowerCase()}',
       title: cleanTitle.isNotEmpty ? cleanTitle : title,
       artist: fallbackArtist.isNotEmpty ? fallbackArtist : 'Worship Team',
       sections: [
@@ -712,20 +710,8 @@ class SongEngine {
         }
       }
 
-      Uint8List? assetBytes;
       if (needsCopy) {
-        final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
-        assetBytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
-        await dbFile.writeAsBytes(assetBytes, flush: true);
-      }
-
-      void writeStamp() {
-        try {
-          stampFile.writeAsStringSync('$_kWorshipSongsDbVersion', flush: true);
-        } catch (_) {}
+        await AssetDbBootstrap.copyAsset(AppAssets.worshipSongsDb, dbFile);
       }
 
       try {
@@ -738,7 +724,7 @@ class SongEngine {
           _db!.execute(
             "INSERT INTO songs_fts(songs_fts) VALUES('integrity-check');",
           );
-          writeStamp();
+          AssetDbBootstrap.writeStamp(stampFile, _kWorshipSongsDbVersion);
         } else {
           // Cheap corruption probe on warm launches: touch the FTS root
           // pages AND a real custom_songs read so garbage pages surface
@@ -822,14 +808,7 @@ class SongEngine {
             if (f.existsSync()) f.deleteSync();
           } catch (_) {}
         }
-        if (assetBytes == null) {
-          final assetByteData = await rootBundle.load(AppAssets.worshipSongsDb);
-          assetBytes = assetByteData.buffer.asUint8List(
-            assetByteData.offsetInBytes,
-            assetByteData.lengthInBytes,
-          );
-        }
-        await dbFile.writeAsBytes(assetBytes, flush: true);
+        await AssetDbBootstrap.copyAsset(AppAssets.worshipSongsDb, dbFile);
         _db = _openSongsDatabase(dbFile.path);
         ensureSearchColumns(_db!);
         _replayPreservedRows('custom_songs', const [
@@ -848,7 +827,7 @@ class SongEngine {
           'use_count',
           'last_used_at',
         ], healUsage);
-        writeStamp();
+        AssetDbBootstrap.writeStamp(stampFile, _kWorshipSongsDbVersion);
         libraryNotice.value =
             'Song library was repaired from the bundled copy.';
       }
@@ -1208,7 +1187,7 @@ class SongEngine {
         song.key,
         song.ccli,
         song.category,
-        json.encode(song.sections.map((s) => s.toJson()).toList()),
+        song.sectionsJson,
         now,
         now,
       ]);

@@ -141,13 +141,10 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
                       data: mediaItem,
                       dragAnchorStrategy:
                           ScheduleDragFeedback.anchorBelowPointer,
-                      feedback: Material(
-                        color: Colors.transparent,
-                        child: ScheduleDragFeedback(
-                          icon: Icons.image_outlined,
-                          title: fileName,
-                          color: colors.primary,
-                        ),
+                      feedback: ScheduleDragFeedback(
+                        icon: Icons.image_outlined,
+                        title: fileName,
+                        color: colors.primary,
                       ),
                       child: _PhotoCardItem(
                         path: path,

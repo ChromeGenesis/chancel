@@ -63,9 +63,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     final scheduled = await AlertScheduleSheet.show(context, alert: alert);
     if (scheduled == null || !mounted) return;
     final when = scheduled.fireAt;
-    final time =
-        '${when.hour.toString().padLeft(2, '0')}:'
-        '${when.minute.toString().padLeft(2, '0')}';
+    final time = formatClockHm(when);
     GlassSnackbar.show(
       context,
       type: SnackType.success,

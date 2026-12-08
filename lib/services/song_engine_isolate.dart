@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:isolate';
 import 'package:sqlite3/sqlite3.dart';
 import '../models/models.dart';
@@ -96,10 +95,11 @@ void ensureSearchColumns(Database db) {
         ]);
       }
       db.execute('COMMIT;');
-    } catch (_) {
+    } catch (e) {
       try {
         db.execute('ROLLBACK;');
       } catch (_) {}
+      Logger.error('Song search column backfill failed: $e');
     } finally {
       stmt.close();
     }
@@ -186,7 +186,7 @@ Map<String, dynamic> songToWire(SongItem s) => {
   'key': s.key,
   'ccli': s.ccli,
   'category': s.category,
-  'sections_json': json.encode(s.sections.map((x) => x.toJson()).toList()),
+  'sections_json': s.sectionsJson,
 };
 
 Map<String, dynamic> _dbRowToWire(Map<dynamic, dynamic> row) => {
@@ -553,7 +553,9 @@ class SongSearchWorker {
               count: (usageCounts[songId]?.count ?? 0) + 1,
               lastUsed: now,
             );
-          } catch (_) {}
+          } catch (e) {
+            Logger.error('Could not record song usage for $songId: $e');
+          }
         }
       } else if (type == 'merge_usage') {
         final keepId = message['keepId'] as String? ?? '';

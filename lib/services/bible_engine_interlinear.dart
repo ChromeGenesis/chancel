@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'app_assets.dart';
+import 'asset_db_bootstrap.dart';
 import '../models/models.dart';
 import 'logger.dart';
 
@@ -49,51 +49,31 @@ class BibleInterlinear {
       // came from the current asset version, so the ~83 MB bundled asset is
       // never loaded on warm launches (it used to be loaded on every first
       // Strong's use just to compare file sizes).
-      bool needsCopy = !dbFile.existsSync();
-      if (!needsCopy) {
-        try {
-          needsCopy =
-              int.parse(stampFile.readAsStringSync().trim()) !=
-              _kBibleStrongsDbVersion;
-        } catch (_) {
-          needsCopy = true;
-        }
-      }
+      bool needsCopy = AssetDbBootstrap.needsCopy(
+        dbFile,
+        stampFile,
+        _kBibleStrongsDbVersion,
+      );
 
       if (needsCopy) {
-        final assetByteData = await rootBundle.load(AppAssets.bibleStrongsDb);
-        final bytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
-        await dbFile.writeAsBytes(bytes, flush: true);
-      }
-
-      void writeStamp() {
-        try {
-          stampFile.writeAsStringSync('$_kBibleStrongsDbVersion', flush: true);
-        } catch (_) {}
+        await AssetDbBootstrap.copyAsset(AppAssets.bibleStrongsDb, dbFile);
       }
 
       try {
         _db = sqlite3.open(dbFile.path);
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
-        if (needsCopy) writeStamp();
+        if (needsCopy)
+          AssetDbBootstrap.writeStamp(stampFile, _kBibleStrongsDbVersion);
       } catch (openErr) {
         Logger.error(
           'Corrupted bible_strongs.db detected, restoring: $openErr',
         );
-        final assetByteData = await rootBundle.load(AppAssets.bibleStrongsDb);
-        final bytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
-        await dbFile.writeAsBytes(bytes, flush: true);
+        await AssetDbBootstrap.copyAsset(AppAssets.bibleStrongsDb, dbFile);
         _db = sqlite3.open(dbFile.path);
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
-        writeStamp();
+        AssetDbBootstrap.writeStamp(stampFile, _kBibleStrongsDbVersion);
       }
     } catch (e) {
       Logger.error('Failed to open bible_strongs.db: $e');

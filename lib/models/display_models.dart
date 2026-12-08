@@ -65,15 +65,10 @@ class DisplayThemeConfig {
   DisplayThemeConfig copyWith({
     String? layout,
     String? preset,
-    String? fontSize,
-    String? headerSize,
-    String? fontFamily,
     String? customBg,
     bool? showTranslation,
-    String? transitionType,
     int? transitionDurationMs,
     int? slideLines,
-    String? lyricAlignment,
     DisplayTextAlignment? textAlignmentEnum,
     DisplayFontScale? fontScaleEnum,
     DisplayHeaderSize? headerSizeEnum,
@@ -83,17 +78,15 @@ class DisplayThemeConfig {
     return DisplayThemeConfig(
       layout: layout ?? this.layout,
       preset: preset ?? this.preset,
-      fontSize: fontScaleEnum?.id ?? fontSize ?? this.fontSize,
-      headerSize: headerSizeEnum?.id ?? headerSize ?? this.headerSize,
-      fontFamily: fontFamilyEnum?.id ?? fontFamily ?? this.fontFamily,
+      fontSize: fontScaleEnum?.id ?? this.fontSize,
+      headerSize: headerSizeEnum?.id ?? this.headerSize,
+      fontFamily: fontFamilyEnum?.id ?? this.fontFamily,
       customBg: customBg ?? this.customBg,
       showTranslation: showTranslation ?? this.showTranslation,
-      transitionType:
-          transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
+      transitionType: transitionTypeEnum?.id ?? this.transitionType,
       transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
       slideLines: slideLines ?? this.slideLines,
-      lyricAlignment:
-          textAlignmentEnum?.id ?? lyricAlignment ?? this.lyricAlignment,
+      lyricAlignment: textAlignmentEnum?.id ?? this.lyricAlignment,
     );
   }
 
@@ -252,7 +245,6 @@ class InterlinearWordData {
   final String
   definition; // Short Strong's definition (for projector spotlight)
   final String parsing;
-  final bool isHebrew;
 
   const InterlinearWordData({
     required this.original,
@@ -261,8 +253,19 @@ class InterlinearWordData {
     this.transliteration = '',
     this.definition = '',
     this.parsing = '',
-    this.isHebrew = true,
   });
+
+  /// Derivable from the Strong's id, never stored twice.
+  bool get isHebrew => strongs.startsWith('H');
+
+  factory InterlinearWordData.from(InterlinearWord word) => InterlinearWordData(
+    original: word.original,
+    transliteration: word.transliteration,
+    strongs: word.strongs,
+    english: word.english,
+    definition: word.definition,
+    parsing: word.parsing,
+  );
 
   Map<String, dynamic> toJson() => {
     'original': original,
@@ -282,7 +285,6 @@ class InterlinearWordData {
         english: json['english'] ?? '',
         definition: json['definition'] ?? '',
         parsing: json['parsing'] ?? '',
-        isHebrew: json['isHebrew'] ?? true,
       );
 }
 

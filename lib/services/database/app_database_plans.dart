@@ -4,6 +4,16 @@ part of 'app_database.dart';
 /// [AppDatabase] file. An extension keeps the call sites unchanged
 /// (`AppDatabase.instance.getAllPlans()` etc.).
 extension AppDatabasePlans on AppDatabase {
+  Map<String, dynamic> _decodePayload(String? raw) {
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      return json.decode(raw) as Map<String, dynamic>;
+    } catch (e) {
+      Logger.warning('AppDatabase: malformed cue payload_json: $e');
+      return {};
+    }
+  }
+
   // ── Service Plans & Cues CRUD Operations ──────────────────────────────────
 
   List<ServicePlan> getAllPlans() {
@@ -30,13 +40,7 @@ extension AppDatabasePlans on AppDatabase {
 
         final items = (cuesByPlan[planId] ?? const <Map<String, Object?>>[])
             .map((cRow) {
-              Map<String, dynamic> payload = {};
-              final payloadStr = cRow['payload_json'] as String?;
-              if (payloadStr != null && payloadStr.isNotEmpty) {
-                try {
-                  payload = json.decode(payloadStr) as Map<String, dynamic>;
-                } catch (_) {}
-              }
+              final payload = _decodePayload(cRow['payload_json'] as String?);
 
               return ServiceCueItem(
                 id: cRow['id'] as String,
@@ -195,13 +199,7 @@ extension AppDatabasePlans on AppDatabase {
       );
 
       return result.map((row) {
-        Map<String, dynamic> payload = {};
-        final payloadStr = row['payload_json'] as String?;
-        if (payloadStr != null && payloadStr.isNotEmpty) {
-          try {
-            payload = json.decode(payloadStr) as Map<String, dynamic>;
-          } catch (_) {}
-        }
+        final payload = _decodePayload(row['payload_json'] as String?);
 
         return PresetTemplateItem(
           id: row['id'] as String,

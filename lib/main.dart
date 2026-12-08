@@ -15,6 +15,15 @@ import 'services/settings_service.dart';
 import 'services/single_instance_guard.dart';
 import 'services/theme_service.dart';
 
+Map<String, dynamic> _decodeWindowArgs(String raw) {
+  try {
+    return json.decode(raw) as Map<String, dynamic>;
+  } catch (e) {
+    Logger.warning('Malformed multi-window arguments: $e');
+    return {};
+  }
+}
+
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
@@ -32,18 +41,13 @@ void main(List<String> args) async {
 
   Map<String, dynamic> windowArguments = {};
   if (windowController != null && windowController.arguments.isNotEmpty) {
-    try {
-      windowArguments =
-          json.decode(windowController.arguments) as Map<String, dynamic>;
-    } catch (_) {}
+    windowArguments = _decodeWindowArgs(windowController.arguments);
   }
 
   // Support CLI / legacy multi_window args
   if (windowArguments.isEmpty && args.isNotEmpty && args[0] == 'multi_window') {
     if (args.length > 2 && args[2].isNotEmpty) {
-      try {
-        windowArguments = json.decode(args[2]) as Map<String, dynamic>;
-      } catch (_) {}
+      windowArguments = _decodeWindowArgs(args[2]);
     }
   }
 

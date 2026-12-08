@@ -10,8 +10,12 @@ import '../models/extension_models.dart';
 import '../models/song_models.dart';
 import 'app_storage.dart';
 import 'extension_urls.dart';
+
 import 'logger.dart';
 import 'song_search_ranker.dart';
+
+final RegExp _thousandsSeparator = RegExp(r'(\d)(?=(\d{3})+(?!\d))');
+final RegExp _nonLetterDigit = RegExp(r'[^\p{L}\p{N}]+', unicode: true);
 
 /// Per-extension content cache.
 ///
@@ -335,7 +339,7 @@ class ExtensionCache {
   /// Short, truthful summary of what the cache now contains. Shown next to
   /// "Ready" so an operator knows which part of the app to look in.
   static String _countLabel(int value) => value.toString().replaceAllMapped(
-    RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+    _thousandsSeparator,
     (match) => '${match[1]},',
   );
 
@@ -741,8 +745,6 @@ class ExtensionCache {
     }
   }
 
-  static String normalize(String value) => value
-      .toLowerCase()
-      .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
-      .trim();
+  static String normalize(String value) =>
+      value.toLowerCase().replaceAll(_nonLetterDigit, ' ').trim();
 }

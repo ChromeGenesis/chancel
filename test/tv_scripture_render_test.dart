@@ -18,7 +18,6 @@ List<InterlinearWordData> _words() => const [
     english: 'In the beginning',
     definition:
         'the first, in place, time, order or rank (specifically, a firstfruit)',
-    isHebrew: true,
   ),
   InterlinearWordData(
     original: 'בָּרָ֣א',
@@ -26,7 +25,6 @@ List<InterlinearWordData> _words() => const [
     english: 'created',
     definition:
         '(absolutely) to create; (qualified) to cut down (a wood), select, feed (as formative processes)',
-    isHebrew: true,
   ),
   InterlinearWordData(
     original: 'אֱלֹהִ֑ים',
@@ -34,7 +32,6 @@ List<InterlinearWordData> _words() => const [
     strongs: 'H430',
     english: 'God',
     definition: _definition,
-    isHebrew: true,
   ),
   InterlinearWordData(
     original: 'וְאֵ֥ת',
@@ -42,7 +39,6 @@ List<InterlinearWordData> _words() => const [
     english: 'and',
     definition:
         'properly, self (but generally used to point out more definitely the object of a verb or preposition, even or namely)',
-    isHebrew: true,
   ),
   InterlinearWordData(
     original: 'הַשָּׁמַ֖יִם',
@@ -50,7 +46,6 @@ List<InterlinearWordData> _words() => const [
     english: 'the heaven',
     definition:
         'the sky (as aloft; the dual perhaps alluding to the visible arch)',
-    isHebrew: true,
   ),
   InterlinearWordData(
     original: 'וְאֵ֥ת',
@@ -58,14 +53,12 @@ List<InterlinearWordData> _words() => const [
     english: 'and',
     definition:
         'properly, self (but generally used to point out more definitely the object of a verb or preposition, even or namely)',
-    isHebrew: true,
   ),
   InterlinearWordData(
     original: 'הָאָֽרֶץ׃',
     strongs: 'H776',
     english: 'the earth',
     definition: 'the earth (at large, or partitively a land)',
-    isHebrew: true,
   ),
 ];
 
@@ -211,7 +204,6 @@ void main() {
             english: 'of the Manahethites',
             definition:
                 'the half of the Manahethites, a place or family in Judah',
-            isHebrew: true,
           ),
         ],
         activeStrongsId: 'H2679',
@@ -251,7 +243,6 @@ void main() {
           strongs: 'H2679',
           english: 'of the Manahethites',
           definition: longDefinition,
-          isHebrew: true,
         ),
       ],
       activeStrongsId: 'H2679',

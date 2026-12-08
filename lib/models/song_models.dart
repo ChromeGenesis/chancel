@@ -139,6 +139,11 @@ class SongItem {
     required this.sections,
   });
 
+  /// SSOT for the compact `sections_json` payload written to SQLite.
+  /// Persistence paths use this instead of re-encoding sections by hand.
+  String get sectionsJson =>
+      json.encode(sections.map((section) => section.toJson()).toList());
+
   /// Builds a SongItem from a `songs` / `custom_songs` database row. SSOT for
   /// the row→model mapping used by SongEngine, its search worker, and
   /// AppDatabase — add new columns here, not at each query site.

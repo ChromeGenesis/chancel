@@ -133,19 +133,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   /// Converts engine [InterlinearWord]s into the payload shape the display
   /// service expects ([InterlinearWordData]).
   List<InterlinearWordData> _interlinearDataOf(List<InterlinearWord> words) =>
-      words
-          .map(
-            (w) => InterlinearWordData(
-              original: w.original,
-              transliteration: w.transliteration,
-              strongs: w.strongs,
-              english: w.english,
-              definition: w.definition,
-              parsing: w.parsing,
-              isHebrew: w.isHebrew,
-            ),
-          )
-          .toList();
+      words.map(InterlinearWordData.from).toList();
 
   // Song State
   SongItem? _selectedSong;

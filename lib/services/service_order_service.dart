@@ -12,6 +12,8 @@ import 'media_engine.dart';
 import 'song_engine.dart';
 import 'splash_templates.dart';
 
+final RegExp _refBoundary = RegExp(r'[0-9A-Za-z]');
+
 /// Single source of truth for managing and broadcasting Order of Service plans.
 class ServiceOrderService extends ChangeNotifier {
   static final ServiceOrderService instance = ServiceOrderService._();
@@ -112,9 +114,9 @@ class ServiceOrderService extends ChangeNotifier {
         bool boundaryMatch(String prefix, String full) {
           if (!full.startsWith(prefix)) return false;
           return full.length == prefix.length ||
-              !RegExp(
-                r'[0-9A-Za-z]',
-              ).hasMatch(full.substring(prefix.length, prefix.length + 1));
+              !_refBoundary.hasMatch(
+                full.substring(prefix.length, prefix.length + 1),
+              );
         }
         return boundaryMatch(ref, activeRef) || boundaryMatch(activeRef, ref);
 

@@ -218,13 +218,10 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       data: mediaItem,
                       dragAnchorStrategy:
                           ScheduleDragFeedback.anchorBelowPointer,
-                      feedback: Material(
-                        color: Colors.transparent,
-                        child: ScheduleDragFeedback(
-                          icon: Icons.videocam_outlined,
-                          title: fileName,
-                          color: colors.primary,
-                        ),
+                      feedback: ScheduleDragFeedback(
+                        icon: Icons.videocam_outlined,
+                        title: fileName,
+                        color: colors.primary,
                       ),
                       child: isLive
                           ? ValueListenableBuilder<VideoProgress>(

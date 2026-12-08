@@ -3,6 +3,11 @@ import 'package:http/http.dart' as http;
 
 import 'logger.dart';
 
+final RegExp _shortLoopbackPattern = RegExp(r'^127(?:\.\d{1,3}){0,3}$');
+final RegExp _ipv4Pattern = RegExp(
+  r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',
+);
+
 /// Shared validation and bounded download for all extension-related URLs.
 ///
 /// Production requires HTTPS and refuses private/loopback targets. Debug
@@ -55,11 +60,9 @@ bool isPrivateHost(String host) {
     return true; // IPv6 unique-local / link-local
   }
   // Short IPv4 loopback such as 127.1.
-  final shortLoopback = RegExp(r'^127(?:\.\d{1,3}){0,3}$').firstMatch(cleaned);
+  final shortLoopback = _shortLoopbackPattern.firstMatch(cleaned);
   if (shortLoopback != null) return true;
-  final ipv4 = RegExp(
-    r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',
-  ).firstMatch(cleaned);
+  final ipv4 = _ipv4Pattern.firstMatch(cleaned);
   if (ipv4 != null) {
     final a = int.parse(ipv4.group(1)!);
     final b = int.parse(ipv4.group(2)!);

@@ -203,7 +203,7 @@ class CuePreviewPane extends StatelessWidget {
               Icon(Icons.timer_outlined, size: 28, color: colors.goldPrimary),
               const SizedBox(height: 6),
               Text(
-                '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}',
+                formatDurationMs(seconds * 1000),
                 style: OutfitStyle.get(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,

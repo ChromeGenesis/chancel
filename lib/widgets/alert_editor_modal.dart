@@ -41,7 +41,7 @@ class AlertEditorModal extends StatefulWidget {
 
     return showDialog(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (ctx) => AlertEditorModal(
         initialItem: item,
         isNew: isNew,

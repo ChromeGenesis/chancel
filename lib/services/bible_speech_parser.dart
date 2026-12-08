@@ -18,6 +18,12 @@ class BibleSpeechParser {
   static final RegExp _joinedLetterDigits = RegExp(r'([a-z]{3,})(\d+)');
 
   static final RegExp _whitespaceRun = RegExp(r'\s+');
+  static final RegExp _numberedBookTail = RegExp(
+    r'(?:\d|\b(?:one|two|three))\s+$',
+  );
+  static final RegExp _numberedBookName = RegExp(r'^[123]\s');
+  static final RegExp _numberedBookAlias = RegExp(r'^[123]');
+  static final RegExp _undelimitedReference = RegExp(r'^(.+?)\s+(\d{3,6})$');
 
   static final List<(RegExp, String)> _misrecognitions = [
     (
@@ -197,14 +203,14 @@ class BibleSpeechParser {
     BibleBookMeta book,
   ) {
     final before = text.substring(0, matchStart).toLowerCase();
-    final number = RegExp(r'(?:\d|\b(?:one|two|three))\s+$').firstMatch(before);
+    final number = _numberedBookTail.firstMatch(before);
     if (number == null) return false;
     final token = number.group(0)!.trim();
     const numbered = {'1', '2', '3', 'one', 'two', 'three'};
     if (!numbered.contains(token)) return false;
     final bookIsNumbered =
-        RegExp(r'^[123]\s').hasMatch(book.name) ||
-        book.aliases.any((a) => RegExp(r'^[123]').hasMatch(a));
+        _numberedBookName.hasMatch(book.name) ||
+        book.aliases.any(_numberedBookAlias.hasMatch);
     return !bookIsNumbered;
   }
 
@@ -442,9 +448,7 @@ class BibleSpeechParser {
     final compact = _parseCompactReference(normalized);
     if (compact != null) return compact;
 
-    final undelimitedMatch = RegExp(
-      r'^(.+?)\s+(\d{3,6})$',
-    ).firstMatch(normalized);
+    final undelimitedMatch = _undelimitedReference.firstMatch(normalized);
     if (undelimitedMatch != null) {
       final bookStr = undelimitedMatch.group(1)?.trim() ?? '';
       final digits = undelimitedMatch.group(2) ?? '';

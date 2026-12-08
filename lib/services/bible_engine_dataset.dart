@@ -51,35 +51,14 @@ class _BibleDataset {
       // Fast path: a stamp written by a previous launch proves the local copy
       // came from the current asset version, so the ~98 MB bundled asset is
       // never loaded or compared on warm launches.
-      bool needsCopy = !dbFile.existsSync();
-      if (!needsCopy) {
-        try {
-          needsCopy =
-              int.parse(stampFile.readAsStringSync().trim()) <
-              _kBibleTranslationsDbVersion;
-        } catch (_) {
-          needsCopy = true;
-        }
-      }
+      bool needsCopy = AssetDbBootstrap.needsCopy(
+        dbFile,
+        stampFile,
+        _kBibleTranslationsDbVersion,
+      );
 
       if (needsCopy) {
-        final assetByteData = await rootBundle.load(
-          AppAssets.bibleTranslationsDb,
-        );
-        final bytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
-        await dbFile.writeAsBytes(bytes, flush: true);
-      }
-
-      void writeStamp() {
-        try {
-          stampFile.writeAsStringSync(
-            '$_kBibleTranslationsDbVersion',
-            flush: true,
-          );
-        } catch (_) {}
+        await AssetDbBootstrap.copyAsset(AppAssets.bibleTranslationsDb, dbFile);
       }
 
       try {
@@ -89,22 +68,16 @@ class _BibleDataset {
         _db!.execute('PRAGMA synchronous = NORMAL;');
         // Warm up FTS5 root pages into OS cache
         _db!.select('SELECT rowid FROM verses_fts LIMIT 1;');
-        if (needsCopy) writeStamp();
+        if (needsCopy)
+          AssetDbBootstrap.writeStamp(stampFile, _kBibleTranslationsDbVersion);
       } catch (openErr) {
         Logger.error('Corrupted bible database detected, restoring: $openErr');
-        final assetByteData = await rootBundle.load(
-          AppAssets.bibleTranslationsDb,
-        );
-        final bytes = assetByteData.buffer.asUint8List(
-          assetByteData.offsetInBytes,
-          assetByteData.lengthInBytes,
-        );
-        await dbFile.writeAsBytes(bytes, flush: true);
+        await AssetDbBootstrap.copyAsset(AppAssets.bibleTranslationsDb, dbFile);
         _db = sqlite3.open(dbFile.path);
         _dbPath = dbFile.path;
         _db!.execute('PRAGMA journal_mode = WAL;');
         _db!.execute('PRAGMA synchronous = NORMAL;');
-        writeStamp();
+        AssetDbBootstrap.writeStamp(stampFile, _kBibleTranslationsDbVersion);
       }
 
       // Initialize persistent background search worker isolate

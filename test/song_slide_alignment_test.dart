@@ -14,11 +14,12 @@ DisplayState _state(String alignment) => DisplayState(
     lines: const [
       'Amazing grace, how sweet the sound',
       'That saved a wretch like me',
+      'Amazing grace // Amazing grace meaning',
     ],
     slideIndex: 0,
     totalSlides: 1,
   ),
-  theme: DisplayThemeConfig(lyricAlignment: alignment),
+  theme: DisplayThemeConfig(lyricAlignment: alignment, showTranslation: true),
 );
 
 Future<void> _pump(WidgetTester tester, DisplayState state) async {
@@ -62,9 +63,13 @@ void main() {
 
   testWidgets('left aligns lyrics and translation', (tester) async {
     await _pump(tester, _state('left'));
-    final text = tester.widget<Text>(
+    final primary = tester.widget<Text>(
       find.text('Amazing grace, how sweet the sound'),
     );
-    expect(text.textAlign, TextAlign.left);
+    final translation = tester.widget<Text>(
+      find.text('(Amazing grace meaning)'),
+    );
+    expect(primary.textAlign, TextAlign.left);
+    expect(translation.textAlign, TextAlign.left);
   });
 }

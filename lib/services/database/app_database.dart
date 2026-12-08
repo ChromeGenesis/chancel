@@ -275,7 +275,7 @@ class AppDatabase {
         song.key,
         song.ccli,
         song.category,
-        json.encode(song.sections.map((s) => s.toJson()).toList()),
+        song.sectionsJson,
         song.id,
         now,
         now,

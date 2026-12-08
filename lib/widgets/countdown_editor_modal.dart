@@ -43,7 +43,7 @@ class CountdownEditorModal extends StatefulWidget {
 
     return showDialog(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (ctx) => CountdownEditorModal(
         initialItem: item,
         isNew: isNew,

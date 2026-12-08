@@ -434,7 +434,9 @@ class DisplayService extends ChangeNotifier with ScreenListener {
         // over the operator console.
         await wc.setFullScreen(false);
       }
-    } catch (_) {}
+    } catch (e) {
+      Logger.warning('DisplayService: projector placement failed: $e');
+    }
   }
 
   /// Re-positions an already-open projector after the target display or custom

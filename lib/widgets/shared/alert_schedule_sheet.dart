@@ -21,7 +21,7 @@ class AlertScheduleSheet extends StatefulWidget {
   }) {
     return showDialog<ScheduledAlert>(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (_) => AlertScheduleSheet(alert: alert),
     );
   }

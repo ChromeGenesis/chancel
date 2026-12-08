@@ -198,17 +198,8 @@ class SpeechCitationController {
       translation: getTranslation(),
     );
 
-    _detectedVerses.insert(0, citation);
-    if (_detectedVerses.length > 30) {
-      _detectedVerses.removeRange(30, _detectedVerses.length);
-    }
-    onDetectedVersesChanged();
-
-    if (isAutoPushEnabled() && shouldAutoPush(citation)) {
-      _lastAutoPushTime = now;
-      _lastAutoPushReference = ref;
-      _autoPushVerse(ref, verseText);
-    }
+    _addCitations([citation]);
+    _autoPushIfAllowed(citation);
   }
 
   /// Clears the hypothesis tracker. Call when the operator manually overrides
@@ -303,26 +294,31 @@ class SpeechCitationController {
     }
 
     if (newItemsToAdd.isNotEmpty) {
-      // Insert maintaining the top-ranked order at the head of the list
-      _detectedVerses.insertAll(0, newItemsToAdd);
-      if (_detectedVerses.length > 30) {
-        _detectedVerses.removeRange(30, _detectedVerses.length);
-      }
-      onDetectedVersesChanged();
-
-      if (isAutoPushEnabled()) {
-        // Auto-push the #1 highest-ranked detection from the batch, but never
-        // flip an already-pushed verse to a different reference within the
-        // cooldown window — residue/echo and the async correction re-pass
-        // can't replace a correct citation with noise.
-        final top = newItemsToAdd.first;
-        if (shouldAutoPush(top)) {
-          _lastAutoPushTime = DateTime.now();
-          _lastAutoPushReference = top.reference;
-          _autoPushVerse(top.reference, top.text);
-        }
-      }
+      // Insert maintaining the top-ranked order at the head of the list.
+      _addCitations(newItemsToAdd);
+      // Auto-push only the #1 highest-ranked detection from the batch; the
+      // cooldown helper still guards against echo replacing a correct verse.
+      _autoPushIfAllowed(newItemsToAdd.first);
     }
+  }
+
+  /// Inserts citations at the head of the queue and enforces its cap.
+  /// Shared by the fast hypothesis path and the slower detection pass so the
+  /// 30-item limit and change notification cannot drift between them.
+  void _addCitations(List<DetectedCitation> citations) {
+    _detectedVerses.insertAll(0, citations);
+    if (_detectedVerses.length > 30) {
+      _detectedVerses.removeRange(30, _detectedVerses.length);
+    }
+    onDetectedVersesChanged();
+  }
+
+  /// One cooldown/auto-push path for every detected citation.
+  void _autoPushIfAllowed(DetectedCitation citation) {
+    if (!isAutoPushEnabled() || !shouldAutoPush(citation)) return;
+    _lastAutoPushTime = DateTime.now();
+    _lastAutoPushReference = citation.reference;
+    _autoPushVerse(citation.reference, citation.text);
   }
 
   /// Builds the [VerseItem] for [reference] and hands it to [onAutoPush].

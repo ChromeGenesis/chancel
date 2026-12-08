@@ -6,6 +6,9 @@ import 'package:window_manager/window_manager.dart';
 import 'logger.dart';
 
 class ChancelColors extends ThemeExtension<ChancelColors> {
+  /// Shared modal scrim; every dialog/bottom sheet uses the same opacity.
+  static const Color modalBarrier = Color(0xB4000000);
+
   final Color scaffoldBackground;
   final Color surface;
   final Color surfaceGlass;

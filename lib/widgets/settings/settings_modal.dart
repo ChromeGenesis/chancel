@@ -50,7 +50,7 @@ class SettingsModal extends StatefulWidget {
   }) {
     return showDialog(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (ctx) => SettingsModal(
         onSaved: onSaved,
         initialFocus: initialFocus,

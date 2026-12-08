@@ -7,6 +7,9 @@ import 'bible_speech_parser.dart';
 import 'extension_urls.dart';
 import 'logger.dart';
 
+final RegExp _trailingSlash = RegExp(r'/$');
+final RegExp _wordSplit = RegExp('[^a-z]+');
+
 /// Two-stage STT transcript correction for the speech-to-scripture pipeline.
 ///
 /// Stage 1 (offline, free, deterministic): the misrecognition dictionary in
@@ -95,7 +98,7 @@ class TranscriptCorrector {
 
   static Future<List<String>?> _chatCorrect(List<String> lines) async {
     final endpoint = Uri.parse(
-      '${baseUrl.replaceAll(RegExp(r'/$'), '')}/chat/completions',
+      '${baseUrl.replaceAll(_trailingSlash, '')}/chat/completions',
     );
     if (endpoint.scheme != 'https' || isPrivateHost(endpoint.host)) {
       throw StateError(
@@ -197,7 +200,7 @@ class TranscriptCorrector {
   /// original is trusted.
   static String _rejectArchaicInjection(String original, String corrected) {
     if (original == corrected) return corrected;
-    final origWords = original.toLowerCase().split(RegExp('[^a-z]+')).toSet();
+    final origWords = original.toLowerCase().split(_wordSplit).toSet();
     final lowerCorrected = ' ${corrected.toLowerCase()} ';
     for (var i = 0; i < _archaicInjectionWords.length; i++) {
       if (origWords.contains(_archaicInjectionWords[i])) {

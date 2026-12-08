@@ -24,7 +24,7 @@ class NewSongModal extends StatefulWidget {
   }) {
     return showDialog(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (ctx) =>
           NewSongModal(existingSong: existingSong, onSongAdded: onSongAdded),
     );

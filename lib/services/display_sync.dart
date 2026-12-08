@@ -208,16 +208,22 @@ class DisplaySyncService extends ChangeNotifier {
   /// a tap serialized the full state (including interlinear words) up to three
   /// times on the operator's UI isolate.
   String? _stateEnvelope;
+  String? _cachedStateJson;
   int _envelopeGeneration = -1;
 
   String get stateEnvelope {
     if (_stateEnvelope != null && _envelopeGeneration == _stateGeneration) {
       return _stateEnvelope!;
     }
-    return _cacheEnvelope(_state.toJson());
+    return _cacheEnvelope(_state);
   }
 
-  String _cacheEnvelope(Map<String, dynamic> stateJson) {
+  /// One `toJson()` per generation feeds both the IPC envelope and the
+  /// debounced SharedPreferences write. The persisted string is cached here
+  /// so `flushPendingSave()` never rebuilds the state on app close.
+  String _cacheEnvelope(DisplayState state) {
+    final stateJson = state.toJson();
+    _cachedStateJson = json.encode(stateJson);
     _stateEnvelope = json.encode({
       'state': stateJson,
       'generation': _stateGeneration,
@@ -231,8 +237,8 @@ class DisplaySyncService extends ChangeNotifier {
     // (disk payload + broadcast envelope), serializing the full interlinear
     // word list twice inside the tap's frame before the projector even heard
     // about the slide change.
-    final stateJson = _state.toJson();
-    final envelope = _cacheEnvelope(stateJson);
+    final envelope = _cacheEnvelope(_state);
+    final persistedJson = _cachedStateJson!;
     // Start the projector IPC before rebuilding the (much larger) operator
     // window. The old order made the TV wait for every listener's setState.
     _broadcastToSubWindows(envelope);
@@ -244,7 +250,7 @@ class DisplaySyncService extends ChangeNotifier {
     _persistTimer?.cancel();
     _persistTimer = Timer(
       _persistDelay,
-      () => _writeStateToDisk(json.encode(stateJson)),
+      () => _writeStateToDisk(persistedJson),
     );
   }
 
@@ -253,7 +259,7 @@ class DisplaySyncService extends ChangeNotifier {
   void flushPendingSave() {
     _persistTimer?.cancel();
     _persistTimer = null;
-    _writeStateToDisk(json.encode(_state.toJson()));
+    _writeStateToDisk(_cachedStateJson ?? json.encode(_state.toJson()));
   }
 
   Future<void> _writeStateToDisk(String jsonStr) async {
@@ -347,19 +353,7 @@ class DisplaySyncService extends ChangeNotifier {
         verse.chapter,
         verse.verse,
       );
-      displayWords = dbWords
-          .map(
-            (w) => InterlinearWordData(
-              original: w.original,
-              transliteration: w.transliteration,
-              strongs: w.strongs,
-              english: w.english,
-              definition: w.definition,
-              parsing: w.parsing,
-              isHebrew: w.isHebrew,
-            ),
-          )
-          .toList();
+      displayWords = dbWords.map(InterlinearWordData.from).toList();
     }
     _commit(
       _target.copyWith(
@@ -864,42 +858,29 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   /// Cycles to the next available splash template in SplashTemplateStore.
-  void nextSplashTemplate() {
-    final store = SplashTemplateStore.instance;
-    final templates = store.templates;
+  void _stepSplashTemplate(int delta) {
+    final templates = SplashTemplateStore.instance.templates;
     if (templates.isEmpty) return;
     final currentId = _target.churchSplash.id;
-    int idx = templates.indexWhere((t) => t.id == currentId);
+    var idx = templates.indexWhere((t) => t.id == currentId);
     if (idx == -1) {
       idx = templates.indexWhere(
         (t) => t.template == _target.churchSplash.template,
       );
     }
-    final nextIdx = idx == -1 ? 0 : (idx + 1) % templates.length;
-    updateChurchSplash(templates[nextIdx]);
+    final stepIdx = idx == -1
+        ? (delta > 0 ? 0 : templates.length - 1)
+        : (idx + delta) % templates.length;
+    updateChurchSplash(templates[stepIdx]);
     if (_target.contentType == ContentType.splash) {
       showSplash();
     }
   }
 
+  void nextSplashTemplate() => _stepSplashTemplate(1);
+
   /// Cycles to the previous available splash template in SplashTemplateStore.
-  void prevSplashTemplate() {
-    final store = SplashTemplateStore.instance;
-    final templates = store.templates;
-    if (templates.isEmpty) return;
-    final currentId = _target.churchSplash.id;
-    int idx = templates.indexWhere((t) => t.id == currentId);
-    if (idx == -1) {
-      idx = templates.indexWhere(
-        (t) => t.template == _target.churchSplash.template,
-      );
-    }
-    final prevIdx = idx <= 0 ? templates.length - 1 : idx - 1;
-    updateChurchSplash(templates[prevIdx]);
-    if (_target.contentType == ContentType.splash) {
-      showSplash();
-    }
-  }
+  void prevSplashTemplate() => _stepSplashTemplate(-1);
 
   void updateTheme(DisplayThemeConfig newTheme) {
     _commit(_target.copyWith(theme: newTheme));

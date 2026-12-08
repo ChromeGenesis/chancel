@@ -22,7 +22,7 @@ class SongDuplicatesModal extends StatefulWidget {
   static Future<void> show(BuildContext context, {VoidCallback? onMerged}) {
     return showDialog(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (_) => SongDuplicatesModal(onMerged: onMerged),
     );
   }

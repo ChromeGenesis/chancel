@@ -70,6 +70,8 @@ class SongDuplicateFinder {
   );
 
   static final RegExp _nonAlphanumeric = RegExp(r'[^a-z0-9 ]');
+  static final RegExp _whitespaceRun = RegExp(r'\s+');
+  static final RegExp _featureCredit = RegExp(r'\b(ft|feat|featuring)\.?\b.*$');
 
   /// Leading words that carry no identity: "The Way" == "Way".
   static const List<String> _leadingNoise = ['the ', 'a ', 'an '];
@@ -92,7 +94,7 @@ class SongDuplicateFinder {
     s = s.replaceAll(_decorations, ' ');
     s = s.replaceAll('&', ' and ');
     s = s.replaceAll(_nonAlphanumeric, ' ');
-    s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    s = s.replaceAll(_whitespaceRun, ' ').trim();
 
     var changed = true;
     while (changed) {
@@ -111,10 +113,10 @@ class SongDuplicateFinder {
   static String normalizeArtist(String artist) {
     var s = artist.toLowerCase();
     // Feature credits name a guest, not the work's owner.
-    s = s.replaceAll(RegExp(r'\b(ft|feat|featuring)\.?\b.*$'), '');
+    s = s.replaceAll(_featureCredit, '');
     s = s.replaceAll('&', ' and ');
     s = s.replaceAll(_nonAlphanumeric, ' ');
-    return s.replaceAll(RegExp(r'\s+'), ' ').trim();
+    return s.replaceAll(_whitespaceRun, ' ').trim();
   }
 
   /// Every lyric line, folded: lowercase, punctuation-less, empty lines gone.

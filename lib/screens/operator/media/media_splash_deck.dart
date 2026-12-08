@@ -105,7 +105,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
   Future<void> _delete(ChurchSplashInfo splash) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      barrierColor: Colors.black.withAlpha(180),
+      barrierColor: ChancelColors.modalBarrier,
       builder: (ctx) => AlertDialog(
         backgroundColor: ctx.colors.surface,
         title: Text(
