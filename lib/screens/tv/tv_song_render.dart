@@ -25,6 +25,10 @@ class TvSongRender extends StatelessWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          state.theme.lyricAlignmentEnum == DisplayLyricAlignment.left
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         // Section identity ("CHORUS", "VERSE 1 (CONT.)") plus the slide
         // counter — shared with the monitor preview so the two cannot drift.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../services/ccli_report_service.dart';
 import '../../services/song_engine.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -45,6 +46,45 @@ class SettingsSongsSection extends StatelessWidget {
               ),
               const SizedBox(width: 48),
               SettingsStat(value: _count(customCount), label: 'added by hand'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 30),
+        SettingsGroup(
+          title: 'CCLI reporting',
+          description:
+              'Chancel records every song fired live. Export the tally to '
+              'submit your church’s CCLI usage report, or keep a copy for '
+              'your own records.',
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final format in CcliReportFormat.values)
+                SizedBox(
+                  height: 38,
+                  child: GlassButton(
+                    label: 'Export ${format.name.toUpperCase()}',
+                    fontSize: 13,
+                    icon: Icon(
+                      Icons.file_download_outlined,
+                      size: 15,
+                      color: colors.textPrimary,
+                    ),
+                    onPressed: () async {
+                      final file = await CcliReportService.instance.export(
+                        format,
+                      );
+                      if (file == null || !context.mounted) return;
+                      GlassSnackbar.show(
+                        context,
+                        type: SnackType.success,
+                        title: 'CCLI report exported',
+                        message: file.path,
+                      );
+                    },
+                  ),
+                ),
             ],
           ),
         ),

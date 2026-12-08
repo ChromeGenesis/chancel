@@ -33,6 +33,7 @@ class DisplayThemeConfig {
   /// sub-slides ("CHORUS 1/3" …). Persisted with the rest of the theme.
   /// Defaults to the pagination model's own cap so the two never drift.
   final int slideLines;
+  final String lyricAlignment;
 
   DisplayThemeConfig({
     this.layout = 'fullscreen',
@@ -45,6 +46,7 @@ class DisplayThemeConfig {
     this.transitionType = 'fade',
     this.transitionDurationMs = 400,
     this.slideLines = LiveSongSlidePayload.defaultMaxLinesPerSlide,
+    this.lyricAlignment = 'center',
   });
 
   DisplayFontScale get fontScaleEnum => DisplayFontScale.fromString(fontSize);
@@ -54,6 +56,8 @@ class DisplayThemeConfig {
       DisplayFontFamily.fromString(fontFamily);
   DisplayTransitionType get transitionTypeEnum =>
       DisplayTransitionType.fromString(transitionType);
+  DisplayLyricAlignment get lyricAlignmentEnum =>
+      DisplayLyricAlignment.fromString(lyricAlignment);
 
   DisplayThemeConfig copyWith({
     String? layout,
@@ -66,6 +70,8 @@ class DisplayThemeConfig {
     String? transitionType,
     int? transitionDurationMs,
     int? slideLines,
+    String? lyricAlignment,
+    DisplayLyricAlignment? lyricAlignmentEnum,
     DisplayFontScale? fontScaleEnum,
     DisplayHeaderSize? headerSizeEnum,
     DisplayFontFamily? fontFamilyEnum,
@@ -83,6 +89,8 @@ class DisplayThemeConfig {
           transitionTypeEnum?.id ?? transitionType ?? this.transitionType,
       transitionDurationMs: transitionDurationMs ?? this.transitionDurationMs,
       slideLines: slideLines ?? this.slideLines,
+      lyricAlignment:
+          lyricAlignmentEnum?.id ?? lyricAlignment ?? this.lyricAlignment,
     );
   }
 
@@ -97,6 +105,7 @@ class DisplayThemeConfig {
     'transitionType': transitionType,
     'transitionDurationMs': transitionDurationMs,
     'slideLines': slideLines,
+    'lyricAlignment': lyricAlignment,
   };
 
   factory DisplayThemeConfig.fromJson(Map<String, dynamic> json) =>
@@ -113,6 +122,7 @@ class DisplayThemeConfig {
         slideLines:
             (json['slideLines'] as num?)?.toInt() ??
             LiveSongSlidePayload.defaultMaxLinesPerSlide,
+        lyricAlignment: json['lyricAlignment'] ?? 'center',
       );
 }
 

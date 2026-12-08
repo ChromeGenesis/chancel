@@ -96,6 +96,8 @@ class SongLyricLines extends StatelessWidget {
     final slide = state.activeSongSlide;
     if (slide == null) return const SizedBox.shrink();
     final theme = state.theme;
+    final leftAligned = theme.lyricAlignmentEnum == DisplayLyricAlignment.left;
+    final textAlign = leftAligned ? TextAlign.left : TextAlign.center;
 
     // The projector stage has room for a couple more pixels of air around each
     // row than the 0.375x preview stage.
@@ -107,6 +109,9 @@ class SongLyricLines extends StatelessWidget {
 
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: leftAligned
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         // Collapse + parse happens once per slide payload via
         // DisplayThemeRenderer.collapseAndParseLyrics. Consecutive duplicate
@@ -137,7 +142,7 @@ class SongLyricLines extends StatelessWidget {
                     Flexible(
                       child: Text(
                         primaryText,
-                        textAlign: TextAlign.center,
+                        textAlign: textAlign,
                         style: DisplayThemeRenderer.getTextStyle(
                           fontSize: calculatedBodySize,
                           fontWeight: FontWeight.bold,
@@ -177,7 +182,7 @@ class SongLyricLines extends StatelessWidget {
                   // lyric; the brackets say "this is the meaning".
                   Text(
                     '(${parsed.translation!})',
-                    textAlign: TextAlign.center,
+                    textAlign: textAlign,
                     style: DisplayThemeRenderer.getTextStyle(
                       fontSize: DisplayThemeRenderer.getLyricTranslationSize(
                         calculatedBodySize,

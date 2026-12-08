@@ -95,6 +95,25 @@ enum DisplayFontFamily {
   }
 }
 
+/// Lyric alignment on the projected stage.
+///
+/// Left alignment is what many worship leaders ask for: the congregation
+/// reads ahead from a stable left edge instead of chasing a centred block
+/// that shifts every time a line changes length.
+enum DisplayLyricAlignment {
+  center('center', 'Centered'),
+  left('left', 'Left aligned');
+
+  final String id;
+  final String label;
+  const DisplayLyricAlignment(this.id, this.label);
+
+  static DisplayLyricAlignment fromString(String? val) {
+    if (val?.toLowerCase() == 'left') return DisplayLyricAlignment.left;
+    return DisplayLyricAlignment.center;
+  }
+}
+
 /// Slide animation transition types.
 enum DisplayTransitionType {
   fade('fade', 'Fade (Crossfade)'),
