@@ -96,6 +96,14 @@ class TvScriptureRender extends StatelessWidget {
       }
     }
 
+    // A spotlight takes a fixed slice of the stage, so the verse itself has
+    // to give a little room back. The inline Strong's numbers stay legible
+    // because they scale with this local body size rather than the full
+    // no-spotlight size.
+    final verseBody = spotlight != null && !isPreview
+        ? calculatedBodySize * 0.82
+        : calculatedBodySize;
+
     final verseColumn = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -144,7 +152,7 @@ class TvScriptureRender extends StatelessWidget {
           StrongsInlineText(
             aligned: _alignedFor(scripture.text, words),
             baseStyle: DisplayThemeRenderer.getTextStyle(
-              fontSize: calculatedBodySize,
+              fontSize: verseBody,
               fontWeight: FontWeight.w700,
               color: Colors.white,
               fontFamily: theme.fontFamily,
@@ -153,8 +161,10 @@ class TvScriptureRender extends StatelessWidget {
             ),
             strongsOf: (w) => w.strongs,
             // The monitor pane is ~0.38× the projector; keep the numbers
-            // legible there instead of shrinking them into noise.
-            strongsFontSize: calculatedBodySize * (isPreview ? 0.55 : 0.38),
+            // legible there instead of shrinking them into noise. On the
+            // stage the slightly smaller verse is offset by a larger
+            // number ratio so the tappable ids still read from the pews.
+            strongsFontSize: verseBody * (isPreview ? 0.55 : 0.42),
             activeStrongs: activeStrongs,
             textAlign: TextAlign.center,
           )
@@ -163,7 +173,7 @@ class TvScriptureRender extends StatelessWidget {
             scripture.text,
             textAlign: TextAlign.center,
             style: DisplayThemeRenderer.getTextStyle(
-              fontSize: calculatedBodySize,
+              fontSize: verseBody,
               fontWeight: FontWeight.w700,
               color: Colors.white,
               fontFamily: theme.fontFamily,
@@ -182,15 +192,48 @@ class TvScriptureRender extends StatelessWidget {
     // projector / fullscreen preview.
     if (isPreview) return verseColumn;
 
-    // Side-by-side: verse on the left (flexible), spotlight panel on the
-    // right (compact, fixed) — no overflow.
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(child: verseColumn),
-        SizedBox(width: calculatedBodySize * 0.4),
-        _buildSpotlightPanel(spotlight),
-      ],
+    // Closures do not preserve promotion of the nullable local, so capture
+    // the already-checked value once before constructing the responsive row.
+    final activeSpotlight = spotlight;
+
+    // Give the lexicon a deliberate share of the stage instead of letting
+    // it size itself from its longest definition line. The old panel had
+    // no width bound and, once a definition was added, squeezed the verse
+    // until the whole slide was scaled down by ProjectionContentFit.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final panelWidth = (constraints.maxWidth * 0.36)
+            .clamp(calculatedBodySize * 2.9, calculatedBodySize * 4.6)
+            .toDouble();
+
+        // Narrow fullscreen windows (or a future split view) stack the
+        // panel under the verse. The projector at 1080p stays side by side.
+        if (constraints.maxWidth < 1050) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              verseColumn,
+              SizedBox(height: calculatedBodySize * 0.3),
+              SizedBox(
+                width: constraints.maxWidth,
+                child: _buildSpotlightPanel(activeSpotlight),
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: verseColumn),
+            SizedBox(width: calculatedBodySize * 0.34),
+            SizedBox(
+              width: panelWidth,
+              child: _buildSpotlightPanel(activeSpotlight),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -213,29 +256,52 @@ class TvScriptureRender extends StatelessWidget {
     return _lastAligned!;
   }
 
-  /// Large side-panel lexicon card for the spotlighted Strong's word.
-  /// Sized relative to the verse font so it stays clearly legible on the
-  /// projector: huge original word, gold Strong's id, big gloss, definition.
+  /// Lexicon card for the spotlighted Strong's word.
+  ///
+  /// The panel used to stop after the gloss, so the definition the operator
+  /// expects was never on the wall. It now carries the full meaning, with a
+  /// size step for long definitions. Width is imposed by the caller so the
+  /// verse keeps its own share of the stage.
   Widget _buildSpotlightPanel(InterlinearWordData match) {
     final accent = DisplayThemeRenderer.getHeaderColor(state);
     final theme = state.theme;
     final body = calculatedBodySize;
 
+    // Strong's definitions range from a few words to a small paragraph.
+    // Step the size down before the text can turn into a wall of type.
+    final definitionSize =
+        body *
+        (match.definition.length > 180
+            ? 0.18
+            : match.definition.length > 110
+            ? 0.21
+            : 0.24);
+
+    Widget label(String text) => Text(
+      text,
+      textAlign: TextAlign.center,
+      style: OutfitStyle.get(
+        fontSize: body * 0.15,
+        fontWeight: FontWeight.w800,
+        letterSpacing: 1.2,
+        color: accent.withAlpha(210),
+      ),
+    );
+
     return Container(
-      constraints: BoxConstraints(maxWidth: body * 3.5),
       padding: EdgeInsets.symmetric(
-        horizontal: body * 0.45,
-        vertical: body * 0.4,
+        horizontal: body * 0.34,
+        vertical: body * 0.3,
       ),
       decoration: BoxDecoration(
-        color: Colors.black.withAlpha(150),
-        borderRadius: BorderRadius.circular(body * 0.3),
-        border: Border.all(color: accent.withAlpha(150), width: 2),
+        color: Colors.black.withAlpha(178),
+        borderRadius: BorderRadius.circular(body * 0.22),
+        border: Border.all(color: accent.withAlpha(160), width: 2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(130),
-            blurRadius: body * 0.5,
-            offset: Offset(0, body * 0.16),
+            color: Colors.black.withAlpha(120),
+            blurRadius: body * 0.42,
+            offset: Offset(0, body * 0.12),
           ),
         ],
       ),
@@ -243,37 +309,74 @@ class TvScriptureRender extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Identity first: the number and language tell the congregation
+          // which word study this is before they read the Hebrew/Greek.
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                match.strongs.toUpperCase(),
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: body * 0.24,
+                  fontWeight: FontWeight.w800,
+                  color: kStrongsActiveGold,
+                  fontFamily: 'Inter',
+                  lineHeight: 1.1,
+                  isPreview: isPreview,
+                ),
+              ),
+              SizedBox(width: body * 0.2),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: body * 0.11,
+                  vertical: body * 0.05,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withAlpha(28),
+                  borderRadius: BorderRadius.circular(body * 0.08),
+                  border: Border.all(color: accent.withAlpha(90)),
+                ),
+                child: Text(
+                  match.isHebrew ? 'HEBREW' : 'GREEK',
+                  style: OutfitStyle.get(
+                    fontSize: body * 0.13,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.0,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: body * 0.2),
+
           // Original Hebrew/Greek word — the hero of the panel.
           Text(
             match.original,
             textAlign: TextAlign.center,
             style: NotoSansStyle.get(
-              fontSize: body * 1.0,
+              fontSize: body * 0.82,
               fontWeight: FontWeight.bold,
               color: accent,
               height: 1.15,
             ),
           ),
-          SizedBox(height: body * 0.15),
-          Text(
-            match.strongs,
-            textAlign: TextAlign.center,
-            style: DisplayThemeRenderer.getTextStyle(
-              fontSize: body * 0.3,
-              fontWeight: FontWeight.w800,
-              color: kStrongsActiveGold,
-              fontFamily: 'Inter',
-              lineHeight: 1.1,
-              isPreview: isPreview,
-            ),
+          SizedBox(height: body * 0.16),
+          Container(
+            width: body * 2.2,
+            height: 1.5,
+            color: accent.withAlpha(90),
           ),
           SizedBox(height: body * 0.2),
-          // Primary English gloss — the "what does it mean" line.
+
+          label('MEANING'),
+          SizedBox(height: body * 0.07),
           Text(
-            match.english,
+            match.english.isEmpty ? '—' : match.english,
             textAlign: TextAlign.center,
             style: DisplayThemeRenderer.getTextStyle(
-              fontSize: body * 0.45,
+              fontSize: body * 0.42,
               fontWeight: FontWeight.w700,
               color: Colors.white,
               fontFamily: theme.fontFamily,
@@ -281,6 +384,42 @@ class TvScriptureRender extends StatelessWidget {
               isPreview: isPreview,
             ),
           ),
+
+          if (match.definition.isNotEmpty) ...[
+            SizedBox(height: body * 0.22),
+            label('DEFINITION'),
+            SizedBox(height: body * 0.07),
+            Text(
+              match.definition,
+              textAlign: TextAlign.center,
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: definitionSize,
+                fontWeight: FontWeight.w500,
+                color: Colors.white.withAlpha(225),
+                fontFamily: theme.fontFamily,
+                lineHeight: 1.35,
+                isPreview: isPreview,
+              ),
+            ),
+          ],
+
+          if (match.parsing.isNotEmpty) ...[
+            SizedBox(height: body * 0.16),
+            label('PARSING'),
+            SizedBox(height: body * 0.05),
+            Text(
+              match.parsing,
+              textAlign: TextAlign.center,
+              style: DisplayThemeRenderer.getTextStyle(
+                fontSize: body * 0.16,
+                fontWeight: FontWeight.w600,
+                color: accent.withAlpha(200),
+                fontFamily: theme.fontFamily,
+                lineHeight: 1.3,
+                isPreview: isPreview,
+              ),
+            ),
+          ],
         ],
       ),
     );
