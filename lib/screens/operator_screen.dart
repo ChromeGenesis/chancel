@@ -16,6 +16,7 @@ import '../services/schedule_tray_service.dart';
 import '../services/settings_service.dart';
 import '../services/sidebar_layout_service.dart';
 import '../services/single_instance_guard.dart';
+import '../services/song_arrangement_service.dart';
 import '../services/song_engine.dart';
 import '../services/speech_citation_controller.dart';
 import '../services/theme_service.dart';
@@ -1198,7 +1199,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
               activeSlide?.songId == song.id;
           // Flat paginated slides: Enter re-fires the live slide, or the
           // song's first slide when another song is live.
-          final slides = LiveSongSlidePayload.slidesForSong(
+          final slides = SongArrangementService.instance.slides(
             song,
             maxLinesPerSlide: _displaySync.state.theme.slideLines,
           );

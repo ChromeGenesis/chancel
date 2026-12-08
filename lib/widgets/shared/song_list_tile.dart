@@ -8,6 +8,7 @@ import 'text_style_cache.dart';
 
 import '../../models/models.dart';
 import '../../services/artist_directory.dart';
+import '../../services/song_arrangement_service.dart';
 import '../../services/display_sync.dart';
 import '../../services/extension_service.dart';
 import '../../services/song_engine.dart';
@@ -141,7 +142,7 @@ class _SongListTileState extends State<SongListTile> {
         _statsFingerprint == fingerprint) {
       return;
     }
-    final slides = LiveSongSlidePayload.slidesForSong(
+    final slides = SongArrangementService.instance.slides(
       _displaySong,
       maxLinesPerSlide: lines,
     );

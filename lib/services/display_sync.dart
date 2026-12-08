@@ -8,6 +8,7 @@ import 'logger.dart';
 import 'media_engine.dart';
 import 'display_service.dart';
 import 'settings_service.dart';
+import 'song_arrangement_service.dart';
 import 'song_engine.dart';
 import 'splash_motion_preferences.dart';
 import 'splash_templates.dart';
@@ -431,7 +432,7 @@ class DisplaySyncService extends ChangeNotifier {
     // advance (and built a throwaway synthetic SongItem on miss).
     final song = SongEngine.instance.getSongById(current.songId);
     if (song == null || song.sections.isEmpty) return;
-    final slides = LiveSongSlidePayload.slidesForSong(
+    final slides = SongArrangementService.instance.slides(
       song,
       maxLinesPerSlide: _target.theme.slideLines,
     );
@@ -464,7 +465,7 @@ class DisplaySyncService extends ChangeNotifier {
     if (partIndex == current.partIndex) return;
     final song = SongEngine.instance.getSongById(current.songId);
     if (song == null) return;
-    final slides = LiveSongSlidePayload.slidesForSong(
+    final slides = SongArrangementService.instance.slides(
       song,
       maxLinesPerSlide: _target.theme.slideLines,
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/song_arrangement_service.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
@@ -123,7 +124,7 @@ class SongSectionsPane extends StatelessWidget {
                 // Paginate once for the whole song: per-tile slidesForSection
                 // calls each rebuilt the full slide list, so a 9-section song
                 // paginated itself 9 times per frame.
-                final allSlides = LiveSongSlidePayload.slidesForSong(
+                final allSlides = SongArrangementService.instance.slides(
                   song,
                   maxLinesPerSlide: displaySync.state.theme.slideLines,
                 );

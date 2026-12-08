@@ -312,16 +312,37 @@ class LiveSongSlidePayload {
   static List<LiveSongSlidePayload> slidesForSong(
     SongItem song, {
     required int maxLinesPerSlide,
+    SongArrangement? arrangement,
   }) {
     final cap = maxLinesPerSlide.clamp(1, 12);
+    // A saved arrangement only reorders / repeats references to canonical
+    // sections; the stored lyrics are never mutated.
+    final order = <({int index, int repeats})>[];
+    if (arrangement == null) {
+      for (var i = 0; i < song.sections.length; i++) {
+        order.add((index: i, repeats: 1));
+      }
+    } else {
+      for (final entry in arrangement.entries) {
+        if (entry.hidden) continue;
+        if (entry.sectionIndex < 0 ||
+            entry.sectionIndex >= song.sections.length) {
+          continue;
+        }
+        for (var repeat = 0; repeat < entry.repeats; repeat++) {
+          order.add((index: entry.sectionIndex, repeats: 1));
+        }
+      }
+    }
+
     // First pass: chunk each section independently so part boundaries
     // never cross a section edge.
     final parts = <_SectionPart>[];
-    for (var s = 0; s < song.sections.length; s++) {
-      final section = song.sections[s];
+    for (final step in order) {
+      final section = song.sections[step.index];
       final runs = SongSection.collapseRuns(section.renderedLines);
       if (runs.isEmpty) {
-        parts.add(_SectionPart(section, s, const []));
+        parts.add(_SectionPart(section, step.index, const []));
         continue;
       }
       for (final chunk in _chunkRuns(runs, cap)) {
@@ -329,7 +350,7 @@ class LiveSongSlidePayload {
         for (final run in chunk) {
           partLines.addAll(List.filled(run.count, run.line));
         }
-        parts.add(_SectionPart(section, s, partLines));
+        parts.add(_SectionPart(section, step.index, partLines));
       }
     }
     // Part counts per section, for the "CHORUS 1/3" continuation labels.
@@ -448,4 +469,87 @@ class _SectionPart {
   final List<String> lines;
 
   const _SectionPart(this.section, this.sectionIndex, this.lines);
+}
+
+/// One step of a saved song arrangement.
+///
+/// References a canonical section by index; the lyrics themselves are never
+/// edited. Hidden steps stay in the order but are skipped when projecting,
+/// which is the "drag and hide" behaviour operators need for a verse they may
+/// still want to restore next week.
+class SongArrangementEntry {
+  final int sectionIndex;
+  final int repeats;
+  final bool hidden;
+
+  const SongArrangementEntry({
+    required this.sectionIndex,
+    this.repeats = 1,
+    this.hidden = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'sectionIndex': sectionIndex,
+    'repeats': repeats,
+    'hidden': hidden,
+  };
+
+  factory SongArrangementEntry.fromJson(Map<String, dynamic> json) =>
+      SongArrangementEntry(
+        sectionIndex: (json['sectionIndex'] as num?)?.toInt() ?? 0,
+        repeats: ((json['repeats'] as num?)?.toInt() ?? 1).clamp(1, 9),
+        hidden: json['hidden'] as bool? ?? false,
+      );
+
+  SongArrangementEntry copyWith({int? repeats, bool? hidden}) =>
+      SongArrangementEntry(
+        sectionIndex: sectionIndex,
+        repeats: repeats ?? this.repeats,
+        hidden: hidden ?? this.hidden,
+      );
+}
+
+/// A reusable, persisted play order for one song.
+class SongArrangement {
+  final String songId;
+  final String name;
+  final List<SongArrangementEntry> entries;
+  final int updatedAtEpochMs;
+
+  const SongArrangement({
+    required this.songId,
+    required this.entries,
+    this.name = 'Service arrangement',
+    this.updatedAtEpochMs = 0,
+  });
+
+  factory SongArrangement.defaultFor(SongItem song) => SongArrangement(
+    songId: song.id,
+    entries: [
+      for (var i = 0; i < song.sections.length; i++)
+        SongArrangementEntry(sectionIndex: i),
+    ],
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'entries': entries.map((e) => e.toJson()).toList(),
+  };
+
+  factory SongArrangement.fromJson(
+    String songId,
+    Map<String, dynamic> json, {
+    int updatedAtEpochMs = 0,
+  }) => SongArrangement(
+    songId: songId,
+    name: json['name'] as String? ?? 'Service arrangement',
+    entries:
+        (json['entries'] as List<dynamic>?)
+            ?.map(
+              (e) => SongArrangementEntry.fromJson(e as Map<String, dynamic>),
+            )
+            .toList() ??
+        const [],
+    updatedAtEpochMs: updatedAtEpochMs,
+  );
 }

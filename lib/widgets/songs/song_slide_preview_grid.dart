@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/models.dart';
 import '../../services/display_sync.dart';
+import '../../services/song_arrangement_service.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 
@@ -178,10 +179,13 @@ class SongSlidePreviewGrid extends StatelessWidget {
 
     // Paginate exactly like the projector: long sections preview as the
     // sub-slides they will actually broadcast as.
-    final slides = LiveSongSlidePayload.slidesForSong(
-      SongItem(id: '', title: title, artist: '', sections: sections),
-      maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
-    ).where((s) => s.lines.isNotEmpty).toList();
+    final slides = SongArrangementService.instance
+        .slides(
+          SongItem(id: '', title: title, artist: '', sections: sections),
+          maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
+        )
+        .where((s) => s.lines.isNotEmpty)
+        .toList();
 
     return ListView.separated(
       itemCount: slides.length,

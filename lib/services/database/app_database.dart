@@ -15,7 +15,7 @@ part 'app_database_templates.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
-  static const int _currentSchemaVersion = 6;
+  static const int _currentSchemaVersion = 7;
   Database? _db;
   bool _isInitialized = false;
 
@@ -176,6 +176,17 @@ class AppDatabase {
         category TEXT NOT NULL DEFAULT 'Custom',
         sections_json TEXT NOT NULL,
         created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      );
+    ''');
+
+    // Reusable per-song play orders. Lyrics stay canonical; only section
+    // references, repeats and hidden flags are stored here.
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS song_arrangements (
+        song_id TEXT PRIMARY KEY,
+        name TEXT NOT NULL DEFAULT 'Service arrangement',
+        entries_json TEXT NOT NULL,
         updated_at INTEGER NOT NULL
       );
     ''');

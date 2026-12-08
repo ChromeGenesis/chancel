@@ -43,7 +43,6 @@ class GlassModalShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final isDark = context.isDark;
 
     Widget content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -80,9 +79,7 @@ class GlassModalShell extends StatelessWidget {
                           style: OutfitStyle.get(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF0F172A),
+                            color: colors.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -92,9 +89,7 @@ class GlassModalShell extends StatelessWidget {
                             subtitle!,
                             style: OutfitStyle.get(
                               fontSize: 11,
-                              color: isDark
-                                  ? Colors.white60
-                                  : const Color(0xFF64748B),
+                              color: colors.textSecondary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

@@ -6,10 +6,12 @@ import 'package:flutter/rendering.dart';
 import '../../../models/models.dart';
 import '../../../services/artist_directory.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/song_arrangement_service.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/song_search_ranker.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/songs/song_arrangement_modal.dart';
 import '../../../widgets/songs/artist_filter_popover.dart';
 import '../../../widgets/songs/new_song_modal.dart';
 import '../../../widgets/songs/song_duplicates_modal.dart';
@@ -741,7 +743,7 @@ class SongsViewState extends State<SongsView> {
 
     // Project the first sub-slide of the matched section: a long section
     // paginates, so section != slide.
-    final slides = LiveSongSlidePayload.slidesForSong(
+    final slides = SongArrangementService.instance.slides(
       song,
       maxLinesPerSlide: DisplaySyncService.instance.state.theme.slideLines,
     );
@@ -857,6 +859,23 @@ class SongsViewState extends State<SongsView> {
                         isActive: _activeArtistKeys.isNotEmpty,
                         onTap: () =>
                             _showFilterPopover(FilterPopoverMode.artist),
+                      ),
+                      const SizedBox(width: 6),
+                      GlassIconButton(
+                        icon: Icons.reorder,
+                        tooltip: 'Arrange Selected Song',
+                        size: 34,
+                        iconSize: 18,
+                        isActive: widget.selectedSong != null,
+                        onPressed: widget.selectedSong == null
+                            ? null
+                            : () => SongArrangementModal.show(
+                                context,
+                                widget.selectedSong!,
+                                onSaved: () => setState(() {}),
+                                onFire: (slide) => DisplaySyncService.instance
+                                    .setLiveSongSlide(slide),
+                              ),
                       ),
                       const SizedBox(width: 6),
                       GlassIconButton(
