@@ -169,6 +169,11 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
     final fileName = widget.state.activeVideoPath
         .split(Platform.pathSeparator)
         .last;
+    final alignment = Alignment(
+      widget.state.imageFocusX,
+      widget.state.imageFocusY,
+    );
+    final fill = widget.state.mediaFit == MediaFitMode.fill;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
@@ -177,14 +182,31 @@ class _LiveMonitorVideoPreviewState extends State<LiveMonitorVideoPreview> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Live Video Canvas
+            // 1. Soft still frame behind a portrait or narrower video. The
+            // saved thumbnail is enough; a second live decoder is not.
+            if (widget.state.mediaFit == MediaFitMode.smart)
+              VideoBackdrop(
+                path: widget.state.activeVideoPath,
+                alignment: alignment,
+              ),
+
+            // 2. Live Video Canvas
             Center(
-              child: Video(
-                controller: _videoController,
-                fit: BoxFit.contain,
-                controls: NoVideoControls,
-                subtitleViewConfiguration: const SubtitleViewConfiguration(
-                  visible: false,
+              child: Transform.scale(
+                scale: widget.state.imageZoom,
+                alignment: alignment,
+                child: Video(
+                  controller: _videoController,
+                  fit: fill ? BoxFit.cover : BoxFit.contain,
+                  alignment: alignment,
+                  // Keep the soft backdrop visible around a portrait video.
+                  fill: widget.state.mediaFit == MediaFitMode.smart
+                      ? Colors.transparent
+                      : Colors.black,
+                  controls: NoVideoControls,
+                  subtitleViewConfiguration: const SubtitleViewConfiguration(
+                    visible: false,
+                  ),
                 ),
               ),
             ),

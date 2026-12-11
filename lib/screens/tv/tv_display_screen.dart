@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -260,12 +259,37 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
   Widget _buildVideoPlayer(String path) {
     // Pure render only — opening/switching the player is a side effect driven
     // from _onStateChange so build stays re-entrant.
-    return Video(
-      controller: _videoController,
-      fit: BoxFit.contain,
-      controls: NoVideoControls,
-      subtitleViewConfiguration: const SubtitleViewConfiguration(
-        visible: false,
+    final state = _displaySync.state;
+    final alignment = Alignment(state.imageFocusX, state.imageFocusY);
+    final fill = state.mediaFit == MediaFitMode.fill;
+    return ClipRect(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (state.mediaFit == MediaFitMode.smart)
+            VideoBackdrop(path: path, alignment: alignment)
+          else
+            const ColoredBox(color: Colors.black),
+          Transform.scale(
+            scale: state.imageZoom,
+            alignment: alignment,
+            child: Video(
+              controller: _videoController,
+              fit: fill ? BoxFit.cover : BoxFit.contain,
+              alignment: alignment,
+              // Smart framing needs the soft backdrop to stay visible around
+              // a portrait video. The video widget otherwise paints its whole
+              // box black and hides it.
+              fill: state.mediaFit == MediaFitMode.smart
+                  ? Colors.transparent
+                  : Colors.black,
+              controls: NoVideoControls,
+              subtitleViewConfiguration: const SubtitleViewConfiguration(
+                visible: false,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -478,25 +502,17 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                               ),
                           child: SizedBox.expand(
                             key: ValueKey(state.activePhotoPath),
-                            child: Transform.scale(
-                              scale: state.imageZoom,
-                              child: Image.file(
-                                File(state.activePhotoPath),
-                                fit: BoxFit.contain,
-                                // Camera originals are 12–24 MP (48–96 MB
-                                // decoded); cap the decode at 1080p-class
-                                // output, and keep the previous frame alive
-                                // during switches so cross-fades don't hitch.
-                                cacheWidth: 1920,
-                                gaplessPlayback: true,
-                                errorBuilder: (_, e, s) => const Center(
-                                  child: Icon(
-                                    Icons.broken_image,
-                                    color: Colors.white38,
-                                    size: 72,
-                                  ),
-                                ),
-                              ),
+                            child: ProjectedPhoto(
+                              path: state.activePhotoPath,
+                              fit: state.mediaFit,
+                              zoom: state.imageZoom,
+                              focusX: state.imageFocusX,
+                              focusY: state.imageFocusY,
+                              // Camera originals are 12–24 MP (48–96 MB
+                              // decoded); cap the decode at 1080p-class
+                              // output. The blurred smart backdrop decodes
+                              // its own tiny copy.
+                              cacheWidth: 1920,
                             ),
                           ),
                         ),

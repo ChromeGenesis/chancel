@@ -494,10 +494,17 @@ class DisplaySyncService extends ChangeNotifier {
   /// Displays a photo full-screen on the projector.
   void setLivePhoto(String path) {
     MediaEngine.instance.addPhoto(path);
+    final changed = _target.activePhotoPath != path;
     _commit(
       _target.copyWith(
         contentType: ContentType.photo,
         activePhotoPath: path,
+        mediaFit: MediaEngine.instance.displayFitFor(path),
+        // A new frame starts from a neutral, uncropped position; the operator
+        // can scale or reframe it once it is on screen.
+        imageZoom: changed ? 1.0 : null,
+        imageFocusX: changed ? 0.0 : null,
+        imageFocusY: changed ? 0.0 : null,
         isLive: true,
         isBlack: false,
         isClear: false,
@@ -509,10 +516,15 @@ class DisplaySyncService extends ChangeNotifier {
   void setLiveVideo(String path) {
     MediaEngine.instance.addVideo(path);
     videoProgress.value = const VideoProgress(isPlaying: true);
+    final changed = _target.activeVideoPath != path;
     _commit(
       _target.copyWith(
         contentType: ContentType.video,
         activeVideoPath: path,
+        mediaFit: MediaEngine.instance.displayFitFor(path),
+        imageZoom: changed ? 1.0 : null,
+        imageFocusX: changed ? 0.0 : null,
+        imageFocusY: changed ? 0.0 : null,
         isVideoPlaying: true,
         isLive: true,
         isBlack: false,
@@ -903,7 +915,39 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void resetImageZoom() {
-    _commit(_target.copyWith(imageZoom: 1.0));
+    _commit(
+      _target.copyWith(imageZoom: 1.0, imageFocusX: 0.0, imageFocusY: 0.0),
+    );
+  }
+
+  /// Changes how the active photo or video fills the stage and remembers the
+  /// choice on the file, so a portrait poster can stay on Smart while a
+  /// widescreen video stays on Fill.
+  void setMediaFit(MediaFitMode fit) {
+    final path = _target.contentType == ContentType.video
+        ? _target.activeVideoPath
+        : _target.activePhotoPath;
+    if (path.isNotEmpty) MediaEngine.instance.setDisplayFit(path, fit);
+    _commit(
+      _target.copyWith(
+        mediaFit: fit,
+        imageZoom: 1.0,
+        imageFocusX: 0.0,
+        imageFocusY: 0.0,
+      ),
+    );
+  }
+
+  /// Nudges the crop focus by a fraction of the stage. Values are normalized
+  /// (-1..1) so the operator can drag the confidence monitor and every output
+  /// window lands on the same framing.
+  void nudgeMediaFocus(double dx, double dy) {
+    _commit(
+      _target.copyWith(
+        imageFocusX: (_target.imageFocusX + dx).clamp(-1.0, 1.0),
+        imageFocusY: (_target.imageFocusY + dy).clamp(-1.0, 1.0),
+      ),
+    );
   }
 
   // ── Video Playback Controls ─────────────────────────────────────────────

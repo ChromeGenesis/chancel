@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
+import '../../../services/display_sync.dart';
 import '../../../services/display_theme_renderer.dart';
 import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/splash/church_splash_view.dart';
@@ -403,25 +402,19 @@ class MonitorScreenPreview extends StatelessWidget {
       );
     } else if (state.contentType == ContentType.photo &&
         state.activePhotoPath.isNotEmpty) {
-      return SizedBox.expand(
-        key: ValueKey('prev_photo_${state.activePhotoPath}'),
+      return _dragToFrame(
+        state: state,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(13),
-          child: Container(
-            color: Colors.black,
-            child: Transform.scale(
-              scale: state.imageZoom,
-              child: Image.file(
-                File(state.activePhotoPath),
-                fit: BoxFit.contain,
-                // Confidence-monitor pane renders ~700 px wide — never decode
-                // the full camera original for it.
-                cacheWidth: 700,
-                errorBuilder: (_, e, s) => const Center(
-                  child: Icon(Icons.broken_image, color: Colors.white38),
-                ),
-              ),
-            ),
+          child: ProjectedPhoto(
+            path: state.activePhotoPath,
+            fit: state.mediaFit,
+            zoom: state.imageZoom,
+            focusX: state.imageFocusX,
+            focusY: state.imageFocusY,
+            // Confidence-monitor pane renders ~700 px wide — never decode the
+            // full camera original for it.
+            cacheWidth: 700,
           ),
         ),
       );
@@ -462,6 +455,32 @@ class MonitorScreenPreview extends StatelessWidget {
         ),
         fill: true,
       ),
+    );
+  }
+
+  /// Lets the operator drag the picture inside its frame once there is
+  /// something to move (Fill, or a zoom above 100%). A plain tap still passes
+  /// through to the parent's tap-to-fullscreen handler.
+  Widget _dragToFrame({required DisplayState state, required Widget child}) {
+    if (state.mediaFit != MediaFitMode.fill && state.imageZoom <= 1.001) {
+      return child;
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final height = constraints.maxHeight;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onPanUpdate: (details) {
+            if (width <= 0 || height <= 0) return;
+            DisplaySyncService.instance.nudgeMediaFocus(
+              -details.delta.dx / (width / 2),
+              -details.delta.dy / (height / 2),
+            );
+          },
+          child: child,
+        );
+      },
     );
   }
 }

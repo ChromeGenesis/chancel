@@ -364,8 +364,18 @@ class DisplayState {
   }
 
   /// Scale factor applied to the projected full-bleed image (Ctrl+/Ctrl− on
-  /// the operator console). Only affects photo rendering.
+  /// the operator console). Applies to photos and videos.
   final double imageZoom;
+
+  /// Crop focus for [imageZoom] and [MediaFitMode.fill], from -1 to 1 on
+  /// each axis. (0, 0) is the centre; (0, 1) keeps the bottom edge.
+  final double imageFocusX;
+  final double imageFocusY;
+
+  /// How the active photo or video fills the stage. Stored per media file in
+  /// the library, and carried on the display state so every projector window
+  /// renders the same framing without reading the library.
+  final MediaFitMode mediaFit;
 
   /// The church's giving details, shown on the giving splash. Kept on the
   /// display state so a projector engine (which cannot read SharedPreferences)
@@ -421,6 +431,9 @@ class DisplayState {
     this.overlayTimer,
     this.activeAlert,
     this.imageZoom = 1.0,
+    this.imageFocusX = 0.0,
+    this.imageFocusY = 0.0,
+    this.mediaFit = MediaFitMode.smart,
     this.giving = const GivingDetails(),
     this.activePhotoPath = '',
     this.activeVideoPath = '',
@@ -453,6 +466,9 @@ class DisplayState {
     AlertItem? activeAlert,
     bool clearAlert = false,
     double? imageZoom,
+    double? imageFocusX,
+    double? imageFocusY,
+    MediaFitMode? mediaFit,
     GivingDetails? giving,
     String? activePhotoPath,
     String? activeVideoPath,
@@ -485,6 +501,9 @@ class DisplayState {
           : (overlayTimer ?? this.overlayTimer),
       activeAlert: clearAlert ? null : (activeAlert ?? this.activeAlert),
       imageZoom: imageZoom ?? this.imageZoom,
+      imageFocusX: imageFocusX ?? this.imageFocusX,
+      imageFocusY: imageFocusY ?? this.imageFocusY,
+      mediaFit: mediaFit ?? this.mediaFit,
       giving: giving ?? this.giving,
       activePhotoPath: activePhotoPath ?? this.activePhotoPath,
       activeVideoPath: activeVideoPath ?? this.activeVideoPath,
@@ -538,6 +557,9 @@ class DisplayState {
       'overlayTimer': overlayTimer?.toJson(),
       'activeAlert': activeAlert?.toJson(),
       'imageZoom': imageZoom,
+      'imageFocusX': imageFocusX,
+      'imageFocusY': imageFocusY,
+      'mediaFit': mediaFit.name,
       'giving': giving.toJson(),
       // Kept for one release so a display payload written by an older build
       // still lands on the church's giving link after an upgrade.
@@ -588,6 +610,9 @@ class DisplayState {
         ? AlertItem.fromJson(json['activeAlert'] as Map<String, dynamic>)
         : null,
     imageZoom: (json['imageZoom'] as num?)?.toDouble() ?? 1.0,
+    imageFocusX: (json['imageFocusX'] as num?)?.toDouble() ?? 0.0,
+    imageFocusY: (json['imageFocusY'] as num?)?.toDouble() ?? 0.0,
+    mediaFit: MediaFitMode.fromStorage(json['mediaFit'] as String?),
     giving: json['giving'] is Map
         ? GivingDetails.fromJson(
             Map<String, dynamic>.from(json['giving'] as Map),

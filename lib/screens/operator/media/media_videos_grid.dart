@@ -63,7 +63,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
   String _renderSignature() {
     final s = _displaySync.state;
     return '${s.activeVideoPath}|${s.isLive}|${s.isClear}|'
-        '${s.contentType}|${s.isVideoPlaying}';
+        '${s.contentType}|${s.isVideoPlaying}|${s.mediaFit}|${s.imageZoom}';
   }
 
   void _onStateChanged() {
@@ -120,6 +120,19 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
           onSearchChanged: (v) => setState(() => _searchQuery = v),
           onSortChanged: (v) => setState(() => _sortBy = v),
         ),
+        if (state.contentType == ContentType.video &&
+            state.activeVideoPath.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          LiveMediaDisplayBar(
+            fit: state.mediaFit,
+            zoom: state.imageZoom,
+            isVideo: true,
+            onFitChanged: _displaySync.setMediaFit,
+            onZoomIn: () => _displaySync.zoomImage(0.1),
+            onZoomOut: () => _displaySync.zoomImage(-0.1),
+            onReset: _displaySync.resetImageZoom,
+          ),
+        ],
         const SizedBox(height: 10),
 
         Expanded(

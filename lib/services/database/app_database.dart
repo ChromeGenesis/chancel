@@ -15,7 +15,7 @@ part 'app_database_templates.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
-  static const int _currentSchemaVersion = 7;
+  static const int _currentSchemaVersion = 8;
   Database? _db;
   bool _isInitialized = false;
 
@@ -101,8 +101,32 @@ class AppDatabase {
       // upgrades in place without touching existing data.
       _createTables();
       _migrateToV5(currentVersion);
+      _migrateToV8(currentVersion);
     }
     _db!.execute('PRAGMA user_version = $_currentSchemaVersion;');
+  }
+
+  /// v8: remember how each media file fills the stage.
+  ///
+  /// Smart is the safe default: whole frame visible, blurred sides. Existing
+  /// libraries therefore start on the no-crop presentation without a data
+  /// rewrite.
+  void _migrateToV8(int currentVersion) {
+    if (currentVersion >= 8) return;
+    try {
+      final cols = _db!
+          .select('PRAGMA table_info(media_file_meta);')
+          .map((r) => r['name'] as String)
+          .toSet();
+      if (!cols.contains('display_fit')) {
+        _db!.execute(
+          "ALTER TABLE media_file_meta ADD COLUMN display_fit TEXT NOT NULL DEFAULT 'smart';",
+        );
+        Logger.info('AppDatabase: added media_file_meta.display_fit');
+      }
+    } catch (e) {
+      Logger.error('AppDatabase._migrateToV8 error (non-fatal): $e');
+    }
   }
 
   /// v5: retire the per-preset splash motion columns.
@@ -237,7 +261,8 @@ class AppDatabase {
         is_favourite INTEGER NOT NULL DEFAULT 0,
         tags TEXT NOT NULL DEFAULT '',
         use_count INTEGER NOT NULL DEFAULT 0,
-        last_used_at INTEGER NOT NULL DEFAULT 0
+        last_used_at INTEGER NOT NULL DEFAULT 0,
+        display_fit TEXT NOT NULL DEFAULT 'smart'
       );
     ''');
 
@@ -434,8 +459,8 @@ class AppDatabase {
     if (_db == null) return {};
     try {
       final rows = _db!.select(
-        'SELECT path, is_favourite, tags, use_count, last_used_at '
-        'FROM media_file_meta;',
+        'SELECT path, is_favourite, tags, use_count, last_used_at, '
+        'display_fit FROM media_file_meta;',
       );
       return {
         for (final row in rows)
@@ -445,6 +470,7 @@ class AppDatabase {
             tags: normalizeMediaTags((row['tags'] as String? ?? '').split(',')),
             useCount: row['use_count'] as int? ?? 0,
             lastUsedAt: row['last_used_at'] as int? ?? 0,
+            displayFit: MediaFitMode.fromStorage(row['display_fit'] as String?),
           ),
       };
     } catch (e) {
@@ -458,13 +484,15 @@ class AppDatabase {
     try {
       _db!.execute(
         'INSERT OR REPLACE INTO media_file_meta '
-        '(path, is_favourite, tags, use_count, last_used_at) VALUES (?, ?, ?, ?, ?);',
+        '(path, is_favourite, tags, use_count, last_used_at, display_fit) '
+        'VALUES (?, ?, ?, ?, ?, ?);',
         [
           meta.path,
           meta.isFavourite ? 1 : 0,
           meta.tags.join(','),
           meta.useCount,
           meta.lastUsedAt,
+          meta.displayFit.name,
         ],
       );
     } catch (e) {

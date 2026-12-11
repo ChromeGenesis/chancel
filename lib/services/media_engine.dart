@@ -61,6 +61,16 @@ class MediaEngine extends ChangeNotifier {
 
   List<String> tagsFor(String path) => _meta[path]?.tags ?? const [];
 
+  /// How this file was last shown on the projector. New files start on Smart:
+  /// whole frame visible, blurred sides, no crop.
+  MediaFitMode displayFitFor(String path) =>
+      _meta[path]?.displayFit ?? MediaFitMode.smart;
+
+  void setDisplayFit(String path, MediaFitMode fit) {
+    if (path.isEmpty) return;
+    _writeMeta(metaFor(path).copyWith(displayFit: fit));
+  }
+
   /// Every tag in use, sorted — the tag filter row and the editor's
   /// suggestions both read this.
   List<String> get allTags =>
@@ -101,6 +111,7 @@ class MediaEngine extends ChangeNotifier {
         previous.isFavourite == meta.isFavourite &&
         previous.useCount == meta.useCount &&
         previous.lastUsedAt == meta.lastUsedAt &&
+        previous.displayFit == meta.displayFit &&
         listEquals(previous.tags, meta.tags)) {
       return;
     }
@@ -171,6 +182,7 @@ class MediaEngine extends ChangeNotifier {
         tags: carried.tags,
         useCount: carried.useCount,
         lastUsedAt: carried.lastUsedAt,
+        displayFit: carried.displayFit,
       );
     }
     _missingPaths.remove(oldPath);

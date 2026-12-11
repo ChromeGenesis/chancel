@@ -1,6 +1,26 @@
 /// Media-related data models (MediaItem, MediaFileMeta).
 library;
 
+/// How a photo or video fills the projected stage.
+///
+/// [smart] keeps the whole frame visible and fills the leftover stage with a
+/// blurred copy of the same image, so a portrait poster stays uncropped on a
+/// 16:9 screen. [fit] keeps the whole frame visible on black. [fill] covers
+/// the stage and crops the overhanging axis.
+enum MediaFitMode {
+  smart,
+  fit,
+  fill;
+
+  static MediaFitMode fromStorage(String? raw) {
+    return switch (raw) {
+      'fit' => MediaFitMode.fit,
+      'fill' => MediaFitMode.fill,
+      _ => MediaFitMode.smart,
+    };
+  }
+}
+
 /// Per-file library metadata for an imported video or photo.
 ///
 /// Keyed by path (the `media_file_paths` primary key), because a media file
@@ -21,12 +41,17 @@ class MediaFileMeta {
   /// Epoch milliseconds of the last live use (0 = never).
   final int lastUsedAt;
 
+  /// How this file fills the projector. Remembered per file: a portrait
+  /// poster can stay on Smart while a 16:9 video stays on Fill.
+  final MediaFitMode displayFit;
+
   const MediaFileMeta({
     required this.path,
     this.isFavourite = false,
     this.tags = const [],
     this.useCount = 0,
     this.lastUsedAt = 0,
+    this.displayFit = MediaFitMode.smart,
   });
 
   MediaFileMeta copyWith({
@@ -34,12 +59,14 @@ class MediaFileMeta {
     List<String>? tags,
     int? useCount,
     int? lastUsedAt,
+    MediaFitMode? displayFit,
   }) => MediaFileMeta(
     path: path,
     isFavourite: isFavourite ?? this.isFavourite,
     tags: tags ?? this.tags,
     useCount: useCount ?? this.useCount,
     lastUsedAt: lastUsedAt ?? this.lastUsedAt,
+    displayFit: displayFit ?? this.displayFit,
   );
 }
 

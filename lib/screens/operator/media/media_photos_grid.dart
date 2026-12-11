@@ -97,6 +97,19 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
           onSearchChanged: (v) => setState(() => _searchQuery = v),
           onSortChanged: (v) => setState(() => _sortBy = v),
         ),
+        if (state.contentType == ContentType.photo &&
+            state.activePhotoPath.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          LiveMediaDisplayBar(
+            fit: state.mediaFit,
+            zoom: state.imageZoom,
+            isVideo: false,
+            onFitChanged: _displaySync.setMediaFit,
+            onZoomIn: () => _displaySync.zoomImage(0.1),
+            onZoomOut: () => _displaySync.zoomImage(-0.1),
+            onReset: _displaySync.resetImageZoom,
+          ),
+        ],
         const SizedBox(height: 10),
 
         Expanded(
