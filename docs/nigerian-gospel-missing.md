@@ -1,0 +1,475 @@
+# Nigerian Gospel Songs Missing From The Database
+
+Date: 2026-12-11
+Database: assets/data/worship_songs.db
+Songs table: 4,453 rows. Custom songs table: 0 rows.
+Check method: exact title match in read only mode, plus scripts/search_songs.py --table all.
+
+Rule: do not copy lyrics from memory. If you add a song, open the source link, compare section by section, and follow AGENTS.md section 4. Never invent verses or bridges.
+
+Lyrics text is not pasted in this file. Full text stays with the publisher or licensed source. This avoids hallucination and respects copyright. Each entry lists where to verify the text.
+
+## Added to the local library 2026-12-11
+
+These two were added to custom_songs in the installed user copy only. The bundled asset in assets/data is untouched and still verifies OK.
+
+1. Nye Ya Ekele by Frank Edwards. Short praise chant. Source lines from Spotify track page and Musixmatch, both agree on the core chorus and verse. Row id nye-ya-ekele-frank-edwards. Category Praise.
+2. The Name of Jesus by Sinach. Verse 1, Chorus and Verse 2 from African Gospel Lyrics. The Bridge on that page carries a transcriber uncertainty mark on line 1, so the Bridge was left out until it is confirmed against the official recording. Row id the-name-of-jesus-sinach. Category Worship.
+
+Verify with:
+
+python3 scripts/search_songs.py "Nye Ya Ekele" --db ~/.local/share/com.genesis.chancel/worship_songs.db --table custom --show
+python3 scripts/search_songs.py "The Name of Jesus" --db ~/.local/share/com.genesis.chancel/worship_songs.db --table custom --show
+
+## 1. No Turning Back II
+
+Artist: Gaise Baba and Lawrence Oyor
+Release: 16 May 2025
+Why it matters: TurnTable Nigeria lists 22.8 million streams and 205 million radio impressions for Dec 2024 to Nov 2025. Peak No. 4 on Official Nigeria Top 100. Most watched Nigerian music video of 2025 on YouTube year end ranking.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://www.gmusicplus.com/no-turning-back-ii-lyrics-by-gaise-baba-lawrence-oyor/
+- https://sifalyrics.com/gaise-baba-no-turning-back-ii-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Do not use auto captions as truth.
+Add note: contains Yoruba, Igbo and Pidgin lines. Keep diacritics as published.
+
+## 2. Dependable God
+
+Artist: Victor Thompson
+Release: 22 Oct 2021, medley version 2023
+Why it matters: over 100 weeks on Apple Nigeria Christian and Gospel chart by mid 2025. Standard vigil and dawn commute song.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://africangospellyrics.com/2023/02/24/dependable-god/
+- https://notjustok.com/lyrics/dependable-god-lyrics-by-victor-thompson/
+Lyrics status: TO VERIFY AT SOURCE. Medley adds Igbo lines. Confirm which version the church sings.
+
+## 3. We Move
+
+Artist: Mercy Chinwo
+Release: 11 Oct 2024
+Why it matters: TurnTable gospel ranking lists 5.2 million streams for Dec 2024 to Nov 2025. Top 10 gospel track July 2025 on TrendyBeatz.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://gospelsongs.com.ng/mercy-chinwo-we-move-lyrics/
+- http://www.afrikalyrics.com/mercy-chinwo-we-move-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Song repeats Forward ever and Backward never. Count repeats from source.
+
+## 4. Eze Abata (The King Is Here)
+
+Artist: Chinyere Udoma
+Why it matters: 13.2 million streams on TurnTable gospel ranking Dec 2024 to Nov 2025. Core Igbo praise song for King themed services.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://africangospellyrics.com/2026/03/11/eze-abata-the-king-is-here-lyrics-by-chinyere-udoma
+- https://naijagospel.org/lyrics-obata-obie-okwu-amb-chinyere-udoma
+Lyrics status: TO VERIFY AT SOURCE. Igbo text varies by page. Use one source only and keep its spelling.
+
+## 5. Olowogbogboro
+
+Artist: Nathaniel Bassey ft. Wale Adenuga
+Release: June 2017, from Hallelujah Challenge season
+Why it matters: evergreen Yoruba praise. Means One with the outstretched arm. Still in rotation after Hallelujah Challenge medleys.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://naijagospel.org/lyrics-olowogbogboro-nathaniel-bassey-ft-wale-adenuga/
+- https://gospelhotspot.net/lyrics-nathaniel-bassey-ft-wale-adenuga-olowogbogboro/
+Lyrics status: TO VERIFY AT SOURCE. Chorus repeats three times. Confirm bridge from source.
+
+## 6. Lion and the Lamb
+
+Artist: Bethel Music and Leeland
+Writers: Leeland Mooring, Brenton Brown, Brian Johnson
+CCLI: 7038281
+Why it matters: global praise standard. Database has Lion Became The Lamb by Chris Tomlin, but not this song.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://bethelmusic.com/resources/have-it-all-live/lion-and-the-lamb
+Lyrics status: TO VERIFY AT SOURCE. Use publisher page for CCLI reporting.
+
+## 7. Open the Eyes of My Heart
+
+Artist: Paul Baloche
+CCLI: 2298355
+Why it matters: global worship standard. Database has Open My Eyes and Open Up Our Eyes, but not this song.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://integrityworship.com/songs/open-the-eyes-of-my-heart-paul-baloche/
+Lyrics status: TO VERIFY AT SOURCE. Use publisher page for CCLI reporting.
+
+## 8. E Ti Tobi To (Live)
+
+Artist: EmmaOMG ft. Pelumi Deborah, BBO and The OhEmGee Choir
+Why it matters: 39 weeks on Apple Nigeria Christian and Gospel chart, peak No. 2. Core Yoruba praise line E ti tobi to.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://sifalyrics.com/emmaomg-e-ti-tobi-to-great-are-you-lyrics
+- https://www.shazam.com/song/1761765288/e-ti-tobi-to-feat-the-ohemgee-choir-pelumi-deborah-and-bbo-live
+Lyrics status: TO VERIFY AT SOURCE. Long call and response. Keep Yoruba spelling from one source.
+
+## 9. See What the Lord Has Done
+
+Artist: Nathaniel Bassey
+Why it matters: testimony song for waiting seasons. Names of God album period. Still in use for baby dedication and wedding testimony.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://africangospellyrics.com/2022/03/26/see-what-the-lord-has-done-2
+- https://www.ceenaija.com/nathaniel-bassey-see-what-the-lord-has-done
+Lyrics status: TO VERIFY AT SOURCE. Chorus repeats. Confirm verse about Isaac and Samuel from source.
+
+## 10. Too Many Reasons
+
+Artist: Mercy Chinwo ft. Chioma Jesus
+Why it matters: Overwhelming Victory album period. Top 10 gospel track July 2025 on TrendyBeatz. Counting blessings theme.
+DB status: MISSING. Exact match returns 0 rows.
+Verify lyrics at:
+- https://sifalyrics.com/mercy-chinwo-too-many-reasons-lyrics
+- https://open.spotify.com/track/2FPkwNQjd5oHcaf3IqLERp
+Lyrics status: TO VERIFY AT SOURCE. Includes Igbo lines. Keep translation brackets as published.
+
+## 11. When You Say A Thing
+
+Artist: Mercy Chinwo
+Why it matters: No. 1 gospel track July 2025 on TrendyBeatz list.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+
+## 12. Doing of the Lord
+
+Artist: Nathaniel Bassey and Moses Bliss
+Why it matters: 2025 collaboration listed across year end gospel charts.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+
+## 13. No Me Without You
+
+Artist: Dunsin Oyekan
+Why it matters: 56 weeks on Apple Nigeria Christian and Gospel chart, peak No. 18.
+DB status: MISSING. Exact match returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+
+## 14. My Lover (Live)
+
+Artist: Mercy Chinwo
+Release: Dec 2024
+Why it matters: charted No. 32 on Apple Nigeria Christian and Gospel chart.
+DB status: MISSING. Title LIKE search returns 0 rows for the Mercy Chinwo version.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+
+## 14. My Lover (Live)
+
+Artist: Mercy Chinwo
+Release: Dec 2024
+Why it matters: charted No. 32 on Apple Nigeria Christian and Gospel chart.
+DB status: MISSING. Title LIKE search returns 0 rows for the Mercy Chinwo version.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+
+## 15. Come, Let Us Praise the Lord
+
+Artist: Panam Percy Paul
+Why it matters: old choir staple from Bring Down the Glory 2 from 1989. Used for school and church choreography across Nigeria for decades. Nairaland and Zikoko list it as a childhood standard.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify lyrics at:
+- https://boomplay.com/songs/758061?from=home
+Lyrics status: TO VERIFY AT SOURCE. Short chorus form. Copy call and response exactly.
+
+## 16. Bring Down Your Glory
+
+Artist: Panam Percy Paul
+Why it matters: title track of Bring Down the Glory series. Standard altar and consecration song in older choirs.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://music.youtube.com/channel/UC_zVnftCD71IsO3KXIgFjrg
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until a publisher lyric page is found. YouTube auto captions are not a source.
+
+## 17. Master of the Universe
+
+Artist: Panam Percy Paul
+Why it matters: praise declaration still sung in adult choir ministrations. 731 thousand plays on the artist channel for the main upload.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify lyrics at:
+- https://boomplay.com/songs/758078?from=home
+Lyrics status: TO VERIFY AT SOURCE. Confirm verse lines from the Boomplay lyric block only.
+
+## 18. Onaga
+
+Artist: Eben
+Why it matters: energetic praise anthem. Listed across Nigerian praise mix pages as a get on your feet song about the sovereignty of God.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+
+## 19. How Great Is Your Name (Sinach version)
+
+Artist: Sinach
+Why it matters: distinct from the Passion song with the same title. Sung in Nigerian services as a Sinach worship ballad.
+DB status: MISSING. The Passion version is not in the database either, but do not mix the two. The Sinach version returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not confuse with How Great Is Your Name by Passion. Find a Sinach publisher page first.
+
+## 20. Ire Ti De
+
+Artist: TY Bello ft. Dunsin Oyekan
+Release: 2024, chart run into 2025
+Why it matters: prayer poetry worship. Listed in 2025 most played worship roundups.
+DB status: MISSING. Exact match returns 0 rows.
+Verify at:
+- https://trendybeatz.com/download-mp3/37364/ty-bello-ire-ft-dunsin-oyekan
+- https://music.apple.com/bf/artist/dunsin-oyekan/1082662055
+Lyrics status: SOURCE NOT YET VERIFIED. Streaming pages confirm the song exists but do not carry full verified lyrics. Find a publisher lyric page first.
+
+## 21. Koriyin (I Will Praise You)
+
+Artist: EmmaOMG
+Why it matters: Tribune Nigeria Jan 2026 lists it as a common praise opener for services and thanksgiving sessions.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://tribuneonlineng.com/top-10-gospel-songs-nigerian-churches-are-singing-in-2026/amp
+Lyrics status: SOURCE NOT YET VERIFIED. Article proves use, not lyrics. Find a publisher lyric page first.
+
+## 22. I Will Follow You (Minister GUC version)
+
+Artist: Minister GUC
+Why it matters: Tribune Nigeria Jan 2026 lists it as a congregational worship standard. The database has I Will Follow You by Oncemore Six, but not the GUC version.
+DB status: VERSION MISSING. GUC artist plus title returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Dunsin Oyekan song I Will Follow. They are different songs.
+
+## 22. I Will Follow You (Minister GUC version)
+
+Artist: Minister GUC
+Why it matters: Tribune Nigeria Jan 2026 lists it as a congregational worship standard. The database has I Will Follow You by Oncemore Six, but not the GUC version.
+DB status: VERSION MISSING. GUC artist plus title returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Dunsin Oyekan song I Will Follow. They are different songs.
+
+## 23. User line one, already present
+
+Line: Otu a ka chineke anyi di, Agidigba o
+Match: Agidigba by Tim Godfrey
+Why it matters: core Igbo call and response praise. Call Otua ka Chineke anyi di, response Agidigba.
+DB status: PRESENT. Agidigba returns one row by Tim Godfrey. Do not re add.
+Verify lyrics at:
+- https://www.boomplay.com/lyrics/249166
+- https://www.musixmatch.com/lyrics/Tim-Godfrey/Agidigba
+Lyrics status: Source found. Use only for verification if a second version is requested.
+
+## 24. O Kwesiri Inye Ekele, Eligwe Nasi Ikwesiri
+
+Line: To ya to ya to ya, okwesiri na ekele
+Match: Igbo worship phrase O kwesiri inye ekele, also listed as Eligwe nasi Ikwesiri and Mu onwe m nasi gi nara Ekele.
+Why it matters: standard Igbo thanksgiving response in choirs, often sung after testimonies.
+DB status: MISSING AS A STANDALONE TITLE. Nara Ekele exists as Nara by Tim Godfrey, but Ikwesiri, Eligwe, Okwesiri and To Ya return 0 rows.
+Verify at:
+- https://9jainformed.com/2021/03/26/igbo-praise-worship-songs
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
+Lyrics status: TO VERIFY AT SOURCE. Several pages list the line but spell it differently. Pick one source and keep its spelling. Do not combine sources.
+
+## 25. Enye Edi Obon
+
+Language: Efik and Ibibio
+Why it matters: listed in the 50 song Ibibio and Efik praise list. Congregational declaration that He is King.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page proves use. Open the linked lyric page before adding.
+
+## 26. Odudu Pentecost
+
+Language: Efik and Ibibio
+Line: Odudu, Odudu, Odudu penticost edi ukem mfin
+Why it matters: Apostolic Church and orthodox choir staple for Holy Spirit praise.
+DB status: MISSING. Odudu returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Do not guess the verses.
+
+## 27. Aleluya Jesus Odun Kesit Mi
+
+Language: Efik and Ibibio
+Why it matters: joy praise in the same Ibibio list, sung in high praise sets.
+DB status: MISSING. Aleluya Jesus returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 28. Chineke Nna Nma Nma Ekele
+
+Language: Igbo
+Why it matters: thanksgiving praise in the Igbo list, item 49. Sung for testimony and family thanksgiving.
+DB status: MISSING. Chineke Nna returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 29. Chukwu Anyi Nefe Di Mma
+
+Language: Igbo
+Why it matters: angels worship response in the Igbo list, item 50. Choir processional praise.
+DB status: MISSING. Chukwu anyi returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 30. Kabiyesi Re Olodumare
+
+Language: Yoruba
+Why it matters: reverence chant to God the King. Appears in traditional medleys with Igbo and Efik sections.
+DB status: MISSING AS A STANDALONE TITLE. Kabiyesi returns 0 rows. Ijoba Orun by Lara George is present but it is a different song.
+Verify at:
+- https://www.youtube.com/watch?v=esZAjVp6wes
+Lyrics status: SOURCE NOT YET VERIFIED. Video proves use, not full lyrics. Find a publisher lyric page first.
+
+## 30. Kabiyesi Re Olodumare
+
+Language: Yoruba
+Why it matters: reverence chant to God the King. Appears in traditional medleys with Igbo and Efik sections.
+DB status: MISSING AS A STANDALONE TITLE. Kabiyesi returns 0 rows. Ijoba Orun by Lara George is present but it is a different song.
+Verify at:
+- https://www.youtube.com/watch?v=esZAjVp6wes
+Lyrics status: SOURCE NOT YET VERIFIED. Video proves use, not full lyrics. Find a publisher lyric page first.
+
+## 31. Kon O Obon Kan Mmekpo Obio Ubon
+
+Language: Efik and Ibibio
+Why it matters: consecration plea in the Ibibio list. Sung in altar and ordination services.
+DB status: MISSING. Kon O Obon returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 32. Enin Mi Do Ke Heaven
+
+Language: Efik and Ibibio
+Why it matters: hope of heaven chorus in the Ibibio list. Choir funeral and home going staple.
+DB status: MISSING. Enin Mi Do returns 0 rows. Spelling varies as Enin or Enyin. Keep one source spelling.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 33. Menyene Emem Nte Udem
+
+Language: Efik and Ibibio
+Why it matters: testimony of grace received as a person. Sung in thanksgiving sets.
+DB status: MISSING. Menyene Emem returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 34. Jesus Ikpuho
+
+Language: Efik and Ibibio
+Why it matters: resurrection praise in the Yoruba plus Ibibio crossover list section.
+DB status: MISSING. Ikpuho returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-ibibio-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 35. Chineke Anyi Di Nma
+
+Language: Igbo
+Why it matters: God is good chorus in the Igbo list item 55. Sung when a choir wants a short response praise.
+DB status: MISSING. Chineke Anyi Di Nma returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
+Lyrics status: TO VERIFY AT SOURCE. Do not merge with Chineke Nna. They are different entries.
+
+## 36. Chebe Nche
+
+Language: Igbo
+Line: Chebe nche, judgment theme, the owner of the town shall come.
+Why it matters: watchfulness song in the Igbo list item 54. Sung in vigil and night services.
+DB status: MISSING. Chebe Nche returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 37. Chineke I Di Nma
+
+Language: Igbo
+Why it matters: short worship declaration in the Igbo list item 51. Sung in slow worship sets.
+DB status: MISSING. Chineke I Di Nma returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
+Lyrics status: TO VERIFY AT SOURCE.
+
+## 38. Olorun To Tobi
+
+Language: Yoruba
+Why it matters: God is great praise, sung in Yoruba high praise sets alongside E Ti Tobi To.
+DB status: MISSING. Olorun To Tobi returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first. Do not copy auto captions.
+
+## 39. Ogo Ni Fun Oluwa
+
+Language: Yoruba
+Why it matters: give glory to the Lord praise. Sung in opening praise in Yoruba services.
+DB status: MISSING. Ogo Ni Fun returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first.
+
+## 40. Modupe
+
+Language: Yoruba
+Word means thank you. Used as a short thanksgiving chant.
+Why it matters: common one word praise response across Yoruba choirs.
+DB status: MISSING. Modupe returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Confirm the exact song before adding. Modupe is also a common word in many titles.
+
+## Already present, do not re add
+
+These choir staples return rows today, verified 2026-12-11:
+
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey.
+
+## How to confirm presence
+
+Run in read only mode:
+
+python3 scripts/search_songs.py "No Turning Back II" --table all
+python3 scripts/search_songs.py "Dependable God" --table all
+python3 scripts/search_songs.py "We Move" --table all
+python3 scripts/search_songs.py "Eze Abata" --table all
+python3 scripts/search_songs.py "Olowogbogboro" --table all
+python3 scripts/search_songs.py "Lion and the Lamb" --table all
+python3 scripts/search_songs.py "Open the Eyes of My Heart" --table all --lyrics
+
+python3 scripts/search_songs.py "E Ti Tobi To" --table all
+python3 scripts/search_songs.py "See What the Lord Has Done" --table all
+python3 scripts/search_songs.py "Too Many Reasons" --table all
+python3 scripts/search_songs.py "When You Say A Thing" --table all
+python3 scripts/search_songs.py "Doing of the Lord" --table all
+python3 scripts/search_songs.py "No Me Without You" --table all
+python3 scripts/search_songs.py "My Lover" --table all
+python3 scripts/search_songs.py "Come Lets Praise" --table all
+python3 scripts/search_songs.py "Bring Down Your Glory" --table all
+python3 scripts/search_songs.py "Master of the Universe" --table all
+python3 scripts/search_songs.py "Onaga" --table all
+python3 scripts/search_songs.py "How Great Is Your Name" --table all
+python3 scripts/search_songs.py "Ire Ti De" --table all
+python3 scripts/search_songs.py "Koriyin" --table all
+python3 scripts/search_songs.py "I Will Follow You" --table all
+python3 scripts/search_songs.py "Agidigba" --table all
+python3 scripts/search_songs.py "Ikwesiri" --table all
+python3 scripts/search_songs.py "Nye Ya Ekele" --table all
+python3 scripts/search_songs.py "Enye Edi Obon" --table all
+python3 scripts/search_songs.py "Odudu" --table all
+python3 scripts/search_songs.py "Chineke Nna" --table all
+python3 scripts/search_songs.py "Chukwu anyi" --table all
+python3 scripts/search_songs.py "Kabiyesi" --table all
+python3 scripts/search_songs.py "Kon O Obon" --table all
+python3 scripts/search_songs.py "Enyin Mi Do" --table all
+python3 scripts/search_songs.py "Menyene Emem" --table all
+python3 scripts/search_songs.py "Ikpuho" --table all
+python3 scripts/search_songs.py "Chineke Anyi Di Nma" --table all
+python3 scripts/search_songs.py "Chebe Nche" --table all
+python3 scripts/search_songs.py "Chineke I Di Nma" --table all
+python3 scripts/search_songs.py "Olorun To Tobi" --table all
+python3 scripts/search_songs.py "Ogo Ni Fun" --table all
+python3 scripts/search_songs.py "Modupe" --table all
+
+Exit code 0 means present. Exit code 1 means missing.
+
+## How to add without hallucination
+
+1. Open the source link for one song.
+2. Copy title, artist and CCLI exactly as published.
+3. Build sections JSON from the source only.
+4. If no reliable source exists, leave the entry untouched.
+5. Insert with the New Song screen or scripts/extension_songs.py.
+6. Re run the search command to confirm the song is present.
