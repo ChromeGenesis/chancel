@@ -2361,7 +2361,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the seek first lines with the a
 
 ## 260. Emi yoo f'ayo s'ise Oluwa
 
-Language: Yoruba. Item 30 on the 200 Yoruba gospel song list. I will serve the Lord joyfully to the end, a crown awaits me.
+Language: Yoruba. Item 29 on the 200 Yoruba gospel song list. I will serve the Lord joyfully to the end, a crown awaits me.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
@@ -2369,7 +2369,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the service reward lines. Copy 
 
 ## 261. Baba fe agbara Re han
 
-Language: Yoruba. Item 31 on the 200 Yoruba gospel song list. Father show Your power so the world may know Jesus reigns.
+Language: Yoruba. Item 30 on the 200 Yoruba gospel song list. Father show Your power so the world may know Jesus reigns.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
@@ -2377,7 +2377,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the show Your power lines. Copy
 
 ## 262. Sa ti gbagbo
 
-Language: Yoruba. Item 32 on the 200 Yoruba gospel song list. Since I believed, everything works.
+Language: Yoruba. Item 31 on the 200 Yoruba gospel song list. Since I believed, everything works.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
@@ -2385,7 +2385,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the believer chorus lines. Copy
 
 ## 263. Eyi l'ojo ti Oluwa da
 
-Language: Yoruba. Item 33 on the 200 Yoruba gospel song list. This is the day the Lord has made, we shall rejoice.
+Language: Yoruba. Item 32 on the 200 Yoruba gospel song list. This is the day the Lord has made, we shall rejoice.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
@@ -5208,6 +5208,30 @@ Verify at:
 - https://sifalyrics.com/prospa-ochimana-worthy-to-be-praised-lyrics
 - https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
 Lyrics status: TO VERIFY AT SOURCE. Sifa carries the full song. Copy sections exactly. Do not invent verses.
+
+## 601. Mo L'Olorun Ti Ki I Kuna
+
+Language: Yoruba. Item 24 on the 200 Yoruba gospel song list. I have a God who never fails.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 227, the Jesu Ki I Kuna never fail confession at item 47.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the never fail lines. Copy from the page, not from memory.
+
+## 602. Mo Ti Ri 'ye Ailopin
+
+Language: Yoruba. Item 27 on the 200 Yoruba gospel song list. I have seen endless life.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the endless life lines. Copy from the page, not from memory.
+
+## 603. Titi Lae, Oluwa
+
+Language: Yoruba. Item 33 on the 200 Yoruba gospel song list. Forever, Lord.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the forever lines. Copy from the page, not from memory.
 
 ## Already present, do not re add
 
