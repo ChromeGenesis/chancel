@@ -690,11 +690,59 @@ Why it matters: Tope Alabi is a Yoruba gospel legend and the database holds zero
 DB status: MISSING. Artist LIKE search for Tope Alabi returns 0 rows.
 Lyrics status: SOURCE NOT YET VERIFIED. Find a Tope Alabi publisher page first.
 
+## 76. Wetin I Go Give You (Seyi Israel version)
+
+Artist: Seyi Israel and One Sound Gospel, Benin City
+Why it matters: debut single about God as the epicenter of life. Money and gifts mean nothing beside what God has done. Sung in Edo and Delta fellowships and the monthly Worship in the Club program.
+DB status: MISSING. Title LIKE search for Wetin I Go Give returns 0 rows. This is a different song from My Praise by Gabriel Eziashi, which the database already holds. Do not merge them.
+Verify at:
+- https://gospelbuzz.com/music-seyi-israel-wetin-go-give/
+- https://gospelhotspot.net/seyi-israel-wetin-i-go-give-you
+Lyrics status: TO VERIFY AT SOURCE. Pages confirm the song and its message. Open the lyric page before adding.
+
+## 77. Wetin I Gain (Funmi Great version)
+
+Artist: Funmi Great
+Why it matters: if I nor serve You Lord, wetin I gain o. Fast rising praise worship anthem about living only for God.
+DB status: MISSING. Title LIKE search for Wetin I Gain returns 0 rows.
+Verify at:
+- https://www.ceenaija.com/funmi-great-wetin-i-gain
+Lyrics status: TO VERIFY AT SOURCE. Page carries intro, chorus, verse and bridge. Copy sections exactly.
+
+## 78. Wetin I Gain (El Kanah Umaru version)
+
+Artist: El Kanah Umaru, Family Worship Center Abuja
+Why it matters: if I do not praise, brag and testify of God, what is my gain. Priority of God over competing voices. Sung in Abuja campus fellowships.
+DB status: MISSING. Title LIKE search for Wetin I Gain returns 0 rows, and artist LIKE search for El Kanah returns 0 rows. Same title as entry 77 but a different song. Do not merge them.
+Verify at:
+- https://gospelsong.com.ng/download-el-kanah-umaru-wetin-i-gain
+Lyrics status: SOURCE NOT YET VERIFIED. Download page confirms the song and its story, not full lyrics. Find a publisher lyric page first.
+
+## 79. Gbogbo Ogo
+
+Artist: Woli Agba
+Language: Yoruba and pidgin.
+Why it matters: all glory be to You, Baba. Carries the line wetin I go give You but to say thank You. Sung in testimony and thanksgiving services.
+DB status: MISSING. Title LIKE search for Gbogbo Ogo returns 0 rows, and artist LIKE search for Woli Agba returns 0 rows.
+Verify at:
+- https://www.ceenaija.com/woli-agba-gbogbo-ogo
+Lyrics status: TO VERIFY AT SOURCE. Page carries full verses with Yoruba translation in brackets. Keep the translation brackets as published.
+
+## 80. Riwe Otito, Consume Our Praise
+
+Artist: Salem Cosmos
+Language: Igbo and English.
+Why it matters: receive our praise, Ezem o. Carries the lines wetin I go give You Papa and wetin I go do for You o Lord. Sung in Igbo high praise sets.
+DB status: MISSING. Title LIKE search for Riwe Otito returns 0 rows, and artist LIKE search for Salem Cosmos returns 0 rows.
+Verify at:
+- https://gospellyricsng.com/riwe-otito-consume-our-praise-salem-cosmos
+Lyrics status: TO VERIFY AT SOURCE. Page carries verses and a four time chorus. Copy sections exactly.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension.
 
 ## How to confirm presence
 
@@ -776,6 +824,11 @@ python3 scripts/search_songs.py "Holy Spirit" --table all
 python3 scripts/search_songs.py "Korin Iyin" --table all
 python3 scripts/search_songs.py "Moriyanu" --table all
 python3 scripts/search_songs.py "Tope Alabi" --artist --table all
+python3 scripts/search_songs.py "Wetin I Go Give" --table all
+python3 scripts/search_songs.py "Wetin I Gain" --table all
+python3 scripts/search_songs.py "Gbogbo Ogo" --table all
+python3 scripts/search_songs.py "Riwe Otito" --table all
+python3 scripts/search_songs.py "My Praise" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
 
