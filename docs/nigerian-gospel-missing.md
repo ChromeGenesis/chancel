@@ -1592,9 +1592,11 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the
 ## 160. Agbaputawom n'ala apiti
 
 Language: Igbo. Item 3 of the medianigeria 50 song Igbo list. He brought me out of the miry clay.
+Why it matters: item 183 of Believers Portal page 10 repeats the same song with Onaputawo spelling variant, so no second entry is made for it.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
 
 ## 161. Abum nke Jisos
@@ -4949,9 +4951,11 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the unchanging lines. Copy from
 ## 574. Omeri wo n'agha
 
 Language: Igbo. Item 172 of Believers Portal Igbo list page 9. He has won in battle, maker of heaven and earth.
+Why it matters: item 184 of page 10 repeats the same song without space variant, so no second entry is made for it.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the won lines. Copy from the page, not from memory.
 
 ## 575. Obu ndi Asara Uwe ha
@@ -5017,6 +5021,102 @@ DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the likeness question lines. Copy from the page, not from memory.
+
+## 583. Onye nwe anyi no nso
+
+Language: Igbo. Item 181 of Believers Portal Igbo list page 10. Our Lord is near, He does not sleep.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the nearness lines. Copy from the page, not from memory.
+
+## 584. Onye kere uwa na aka gi ka m n'ele anya
+
+Language: Igbo. Item 182 of Believers Portal Igbo list page 10. Creator, in Your hand I look, pass me not by when You pass.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the pass me not lines. Copy from the page, not from memory.
+
+## 585. Obu na Gi ka ndi nso dabere
+
+Language: Igbo. Item 185 of Believers Portal Igbo list page 10. On You the saints lean, let us not be ashamed.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the leaning lines. Copy from the page, not from memory.
+
+## 586. Ogini ka m ga enye Gi Nna
+
+Language: Igbo. Item 186 of Believers Portal Igbo list page 10. What shall I give You Father, I give myself, take me as You please.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the giving self lines. Copy from the page, not from memory.
+
+## 587. Soro Jisos, sosie Ya ike
+
+Language: Igbo. Item 187 of Believers Portal Igbo list page 10. Follow Jesus, hold Him tight.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 536, the suffering with Jesus song.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the following lines. Copy from the page, not from memory.
+
+## 588. Obuli we'm elu
+
+Language: Igbo. Item 188 of Believers Portal Igbo list page 10. Lift me higher, higher, Creator of the world.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the higher lines. Copy from the page, not from memory.
+
+## 589. Tu wara ya nma nma
+
+Language: Igbo. Item 189 of Believers Portal Igbo list page 10. Praise Him well, tell Him thank You, King Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the praise Him lines. Copy from the page, not from memory.
+
+## 590. To Ya, to Ya, to Ya
+
+Language: Igbo. Item 190 of Believers Portal Igbo list page 10. Praise Him, the woman with good work, the chief sees the way, the lame walks, the barren bears.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the praise testimony lines. Copy from the page, not from memory.
+
+## 591. Taa bu ubochi onu
+
+Language: Igbo. Item 191 of Believers Portal Igbo list page 10. Today is a day of joy, hallelujah, my joy is full.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the joy day lines. Copy from the page, not from memory.
+
+## 592. Too Ya
+
+Language: Igbo. Item 192 of Believers Portal Igbo list page 10. Short praise chant, our Lord did good work in the world.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near row Ihe Nile Banyere M plus Too Ya by Kachi Mozie is a medley containing the chant and is a different song.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy from the page, not from memory.
+
+## 593. Udo Nkem
+
+Language: Igbo. Item 193 of Believers Portal Igbo list page 10. My peace, only my peace I give you.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the peace lines. Copy from the page, not from memory.
+
+## 594. Umu Chineke n'eto Ya mgbe nile
+
+Language: Igbo. Item 194 of Believers Portal Igbo list page 10. Children of God praise Him always, forever, believers join me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the always praise lines. Copy from the page, not from memory.
 
 ## Already present, do not re add
 
