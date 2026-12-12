@@ -5160,6 +5160,55 @@ Verify at:
 - https://gospellyricsng.com/you-are-god-all-by-yourself-eben
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the mighty holy and bless lines. Copy sections exactly. Do not invent verses.
 
+## 596. You Are Jehovah
+
+Artist: Prospa Ochimana. 2019 single with 4.1 million Spotify streams.
+Why it matters: Jehovah exaltation sung in Dunamis and Abuja praise sets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1614647894/you-are-jehovah
+- https://sifalyrics.com/prospa-ochimana-you-are-jehovah-lyrics
+- https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
+Lyrics status: TO VERIFY AT SOURCE. Shazam and sifalyrics carry the full song. Copy sections exactly. Do not invent verses.
+
+## 597. The Great I Am
+
+Artist: Prospa Ochimana. Debut single with 3.2 million Spotify streams.
+Why it matters: his first hit before Ekwueme, still sung in Kogi and Abuja congregations.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near row You Are the Mighty God The Great I Am by Nigerian Praise Worship Chorus is a different song.
+Verify at:
+- https://www.shazam.com/song/1614647900/the-great-i-am
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. Shazam carries the full song. Find two more agreeing publisher pages before adding. Do not guess the words.
+
+## 598. It All Belongs To You
+
+Artist: Prospa Ochimana. 2019 single with 1.3 million Spotify streams.
+Why it matters: surrender praise named among his most well known after Ekwueme.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://sifalyrics.com/prospa-ochimana-it-all-belongs-to-you-lyrics
+- https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
+Lyrics status: TO VERIFY AT SOURCE. Sifa carries the full song. Copy sections exactly. Do not invent verses.
+
+## 599. Never Look Around (Yahweh)
+
+Artist: Prospa Ochimana. Single listed in his official song catalogue.
+Why it matters: faith focus charge sung in Festival of Grace concerts.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. The catalogue page links its audio video and lyrics. Find a second agreeing publisher page before adding. Do not guess the words.
+
+## 600. Worthy To Be Praised
+
+Artist: Prospa Ochimana. 2019 single with 1.2 million Spotify streams.
+Why it matters: worthiness praise from the Ekwueme To The World Project.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Same title row Worthy To Be Praised by Planetshakers is a different song.
+Verify at:
+- https://sifalyrics.com/prospa-ochimana-worthy-to-be-praised-lyrics
+- https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
+Lyrics status: TO VERIFY AT SOURCE. Sifa carries the full song. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
