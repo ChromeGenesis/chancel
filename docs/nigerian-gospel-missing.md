@@ -144,14 +144,6 @@ Why it matters: charted No. 32 on Apple Nigeria Christian and Gospel chart.
 DB status: MISSING. Title LIKE search returns 0 rows for the Mercy Chinwo version.
 Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
 
-## 14. My Lover (Live)
-
-Artist: Mercy Chinwo
-Release: Dec 2024
-Why it matters: charted No. 32 on Apple Nigeria Christian and Gospel chart.
-DB status: MISSING. Title LIKE search returns 0 rows for the Mercy Chinwo version.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
-
 ## 15. Come, Let Us Praise the Lord
 
 Artist: Panam Percy Paul
@@ -183,8 +175,8 @@ Lyrics status: TO VERIFY AT SOURCE. Confirm verse lines from the Boomplay lyric 
 
 Artist: Eben
 Why it matters: energetic praise anthem. Listed across Nigerian praise mix pages as a get on your feet song about the sovereignty of God.
-DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+DB status: MISSING. Title LIKE search returns 0 rows. Searched December 2026, no dedicated lyric page found for this title.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not invent lines. Eben alternatives with full sheets are entries 119 to 123.
 
 ## 19. How Great Is Your Name (Sinach version)
 
@@ -212,13 +204,6 @@ DB status: MISSING. Title LIKE search returns 0 rows.
 Verify at:
 - https://tribuneonlineng.com/top-10-gospel-songs-nigerian-churches-are-singing-in-2026/amp
 Lyrics status: SOURCE NOT YET VERIFIED. Article proves use, not lyrics. Find a publisher lyric page first.
-
-## 22. I Will Follow You (Minister GUC version)
-
-Artist: Minister GUC
-Why it matters: Tribune Nigeria Jan 2026 lists it as a congregational worship standard. The database has I Will Follow You by Oncemore Six, but not the GUC version.
-DB status: VERSION MISSING. GUC artist plus title returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Dunsin Oyekan song I Will Follow. They are different songs.
 
 ## 22. I Will Follow You (Minister GUC version)
 
@@ -294,15 +279,6 @@ DB status: MISSING. Chukwu anyi returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/amp
 Lyrics status: TO VERIFY AT SOURCE.
-
-## 30. Kabiyesi Re Olodumare
-
-Language: Yoruba
-Why it matters: reverence chant to God the King. Appears in traditional medleys with Igbo and Efik sections.
-DB status: MISSING AS A STANDALONE TITLE. Kabiyesi returns 0 rows. Ijoba Orun by Lara George is present but it is a different song.
-Verify at:
-- https://www.youtube.com/watch?v=esZAjVp6wes
-Lyrics status: SOURCE NOT YET VERIFIED. Video proves use, not full lyrics. Find a publisher lyric page first.
 
 ## 30. Kabiyesi Re Olodumare
 
@@ -453,7 +429,11 @@ Lyrics status: TO VERIFY AT SOURCE. Official artist site. Copy sections exactly.
 Artist: Sinach
 Why it matters: distinct from the Michael W. Smith and Fred Hammond songs with the same title. Sung in Nigerian services as a Sinach worship anthem.
 DB status: VERSION MISSING. The database has Awesome God by Michael W. Smith and Fred Hammond only. Title plus Sinach returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Michael W. Smith or Fred Hammond lyrics. They are different songs. Find a Sinach publisher page first.
+Verify at:
+- https://integrityworship.com/songs/awesome-god-sinach
+- https://genius.com/Sinach-awesome-god-lyrics
+- https://www.shazam.com/song/1700709983/awesome-god
+Lyrics status: TO VERIFY AT SOURCE. Integrity carries CCLI 7138525 in Key D with verse, chorus and bridge. Genius, Shazam, sifalyrics and Musixmatch agree. Copy sections exactly. Do not copy the other writers versions.
 
 ## 47. Hagiazo
 
@@ -641,16 +621,15 @@ Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page fir
 
 Artist: Theophilus Sunday
 Why it matters: consecration chant from the Hallelujah Challenge period. My body is Your temple. Sung in prayer meetings and vigils.
-DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first. Do not use auto captions.
+DB status: MISSING. Title LIKE search returns 0 rows. Searched December 2026, no published lyric sheet found. Theophilus Sunday sounds are largely spontaneous chants, so the only faithful path is transcription from his official audio. Do not invent lines. Do not use auto captions.
 
 ## 69. Adua
 
 Artist: Theophilus Sunday
 Language: Efik leaning prayer chant. Adua means prayer.
 Why it matters: prayer meeting staple in the 1Spirit movement.
-DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first.
+DB status: MISSING. Title LIKE search returns 0 rows. Adua is listed as a 2022 single in his catalog, but no published lyric sheet was found in the December 2026 search.
+Lyrics status: SOURCE NOT YET VERIFIED. Only transcription from official audio will do. Do not invent lines.
 
 ## 70. God is Good (Minister GUC version)
 
@@ -1123,6 +1102,102 @@ Verify at:
 - https://gospelafri1.com/top-30-hausa-gospel-songs
 Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
 
+## 118. You Do Mighty Things, I Stand Amazed
+
+Artist: Sinach
+Why it matters: stand amazed praise from the Sinach catalog. Sung in testimony services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://sifalyrics.com/sinach-you-do-mighty-things-i-stand-amazed-in-your-presense-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics carries the full song. Copy sections exactly.
+
+## 119. Victory (Eben version)
+
+Artist: Eben
+Languages: English, pidgin and Igbo. Album Victory, 2017.
+Why it matters: He has given me victory praise with the agam e buru hallelujah response. Sung in victory and crossover services.
+DB status: VERSION MISSING. The database has Victory titled songs by other artists only. Title plus Eben returns 0 rows.
+Verify at:
+- https://africangospellyrics.com/2016/10/10/victory-lyrics-by-eben
+Lyrics status: TO VERIFY AT SOURCE. Page carries verses, refrains and the Igbo response with translation. Copy sections exactly.
+
+## 120. God All By Yourself (Eben version)
+
+Artist: Eben
+Album Victory, 2017.
+Why it matters: mighty God I bless Your name worship. Sung in slow worship sets.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://sifalyrics.com/eben-god-all-by-yourself-lyrics
+- https://www.shazam.com/song/1478047917/god-all-by-yourself
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics and Shazam agree on verses and chorus. Copy sections exactly.
+
+## 121. Take All The Praise (Eben version)
+
+Artist: Eben
+Why it matters: I have come to give back to You thanksgiving praise.
+DB status: MISSING. Title LIKE search returns 0 rows. The database has Take All The Glory by Frank Edwards, but that is a different song.
+DB status check: title plus Eben returns 0 rows.
+Verify at:
+- https://afrikalyrics.com/eben-take-all-the-praise-lyrics
+Lyrics status: TO VERIFY AT SOURCE. AfrikaLyrics carries the verses and take all the praise response. Copy sections exactly.
+
+## 122. On God (Eben version)
+
+Artist: Eben
+Languages: English and pidgin. 2020 single.
+Why it matters: papa na Your hand we dey trust anthem. Sung in faith and youth services.
+DB status: MISSING. Title plus Eben returns 0 rows. The database has Counting On God by Desperation Band, but that is a different song.
+Verify at:
+- https://afrikalyrics.com/eben-on-god-lyrics
+- https://gospellyricsng.com/on-god-eben
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the papa na Your hand lines. Copy sections exactly.
+
+## 123. Stayed On You
+
+Artist: Eben
+Why it matters: I will keep my mind stayed on You consecration song.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.gmusicplus.com/gmpsundaychoice-eben-stayed-on-you-lyrics
+Lyrics status: TO VERIFY AT SOURCE. GmusicPlus carries the stayed on You chorus. Copy sections exactly.
+
+## 124. Ter Ngu Heen, God Is Here
+
+Language: Tiv. Entrance hymn.
+Why it matters: Tiv Catholic entrance hymn with solfa sheet music, sung at Mass entrance across Benue congregations.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/tiv
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 125. Wan Yongu Aondo, Lamb of God in Tiv
+
+Language: Tiv. Agnus Dei.
+Why it matters: Tiv Mass lamb of God chant, one of the most downloaded Tiv choir sheets.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/tiv
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 126. Mough Nen Se Sugh Nen Ter
+
+Language: Tiv. Entrance and prayer hymn.
+Why it matters: Tiv choir staple with solfa sheet music.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/tiv
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 127. Ngohol Yua Ne Ter
+
+Language: Tiv. Offertory hymn.
+Why it matters: Tiv offertory hymn with solfa sheet music.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/tiv
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
@@ -1250,6 +1325,15 @@ python3 scripts/search_songs.py "Mu Sha Ruwa" --table all
 python3 scripts/search_songs.py "Ecwa Anthem" --table all
 python3 scripts/search_songs.py "Yabi Allah" --table all
 python3 scripts/search_songs.py "Ina Marmarin" --table all
+python3 scripts/search_songs.py "You Do Mighty Things" --table all
+python3 scripts/search_songs.py "Take All The Praise" --table all
+python3 scripts/search_songs.py "God All By Yourself" --table all
+python3 scripts/search_songs.py "On God" --table all
+python3 scripts/search_songs.py "Stayed On You" --table all
+python3 scripts/search_songs.py "Ter Ngu Heen" --table all
+python3 scripts/search_songs.py "Wan Yongu" --table all
+python3 scripts/search_songs.py "Mough Nen" --table all
+python3 scripts/search_songs.py "Ngohol Yua" --table all
 python3 scripts/search_songs.py "My Praise" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
