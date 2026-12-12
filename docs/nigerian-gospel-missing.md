@@ -2385,7 +2385,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the
 ## 257. Yin Oluwa
 
 Language: Yoruba. Praise the Lord, all people.
-Why it matters: number 37 on the 200 Yoruba gospel song list. General praise opener.
+Why it matters: numbers 37 and 61 on the 200 Yoruba gospel song list. General praise opener. Item 61 spells it E yin Oluwa, same song with plural marker, so no second entry is made for it.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
@@ -2989,6 +2989,158 @@ DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
 Lyrics status: TO VERIFY AT SOURCE. Page carries the gospel meeting lines. Copy from the page, not from memory.
+
+## 331. Mo l'ayo pe mo je ti Jesu
+
+Language: Yoruba. Item 51 on the 200 Yoruba gospel song list. I am glad I belong to Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the belonging lines. Copy from the page, not from memory.
+
+## 332. Mo k'aye yii sile
+
+Language: Yoruba. Item 52 on the 200 Yoruba gospel song list. I leave this world behind.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the renunciation lines. Copy from the page, not from memory.
+
+## 333. Lati gba ti mo ti gbagbo
+
+Language: Yoruba. Item 53 on the 200 Yoruba gospel song list. Since I believed.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the believer lines. Copy from the page, not from memory.
+
+## 334. Iyipada de gba mo d'atunbi
+
+Language: Yoruba. Item 54 on the 200 Yoruba gospel song list. Change came when I was born again.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the new birth lines. Copy from the page, not from memory.
+
+## 335. Mo d'ominira
+
+Language: Yoruba. Item 55 on the 200 Yoruba gospel song list. I am free.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the freedom lines. Copy from the page, not from memory.
+
+## 336. Ara e ba mi kalo
+
+Language: Yoruba. Item 56 on the 200 Yoruba gospel song list. Join me to count my blessings.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the counting lines. Copy from the page, not from memory.
+
+## 337. Mo mo p'alagbara ni Jesu mi
+
+Language: Yoruba. Item 57 on the 200 Yoruba gospel song list. I know my Jesus is mighty.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the might confession lines. Copy from the page, not from memory.
+
+## 338. Ibi t'O ba lo, Jesu n se Rero
+
+Language: Yoruba. Item 58 on the 200 Yoruba gospel song list. Wherever He goes, Jesus thinks calmly, trust song.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the trust lines. Copy from the page, not from memory.
+
+## 339. O ju wura lo, O ju wura lo
+
+Language: Yoruba. Item 59 on the 200 Yoruba gospel song list. He is more than gold.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the worth lines. Copy from the page, not from memory.
+
+## 340. Maa ba Jesu lo
+
+Language: Yoruba. Item 60 on the 200 Yoruba gospel song list. I will go with Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the going with Jesus lines. Copy from the page, not from memory.
+
+## 341. Korin, Amin, Amin
+
+Language: Yoruba. Item 62 on the 200 Yoruba gospel song list. Sing amen chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the amen chorus lines. Copy from the page, not from memory.
+
+## 342. Emi o yin O, Olorun mim
+
+Language: Yoruba. Item 63 on the 200 Yoruba gospel song list. I will praise You, my holy God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 267, the Oluwa vow chorus.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the holy praise lines. Copy from the page, not from memory.
+
+## 343. Mo l'ayo pe mo n lo s'orun
+
+Language: Yoruba. Item 64 on the 200 Yoruba gospel song list. I am glad I am going to heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the heaven bound lines. Copy from the page, not from memory.
+
+## 344. Emi nikan ko
+
+Language: Yoruba. Item 65 on the 200 Yoruba gospel song list. Not me alone.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the fellowship lines. Copy from the page, not from memory.
+
+## 345. Wo o ha setan bi Jesu ba de
+
+Language: Yoruba. Item 66 on the 200 Yoruba gospel song list. Are you ready when Jesus comes.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the readiness question lines. Copy from the page, not from memory.
+
+## 346. Oun l'Oluwa ko yi pada
+
+Language: Yoruba. Item 67 on the 200 Yoruba gospel song list. He is the Lord who does not change.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the unchanging Lord lines. Copy from the page, not from memory.
+
+## 347. Mo je alayo p'a ti ko ruko mi
+
+Language: Yoruba. Item 68 on the 200 Yoruba gospel song list. I am blessed since my name was written.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the written name lines. Copy from the page, not from memory.
+
+## 348. Mo feran Jesu, Jesu feran mi
+
+Language: Yoruba. Item 69 on the 200 Yoruba gospel song list. I love Jesus, Jesus loves me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the mutual love lines. Copy from the page, not from memory.
+
+## 349. Alejo ni mi, l'aye yii
+
+Language: Yoruba. Item 70 on the 200 Yoruba gospel song list. I am a stranger in this world.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the pilgrim lines. Copy from the page, not from memory.
 
 ## Already present, do not re add
 
