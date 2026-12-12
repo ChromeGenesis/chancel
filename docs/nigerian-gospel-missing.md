@@ -1827,13 +1827,10 @@ Verify at:
 - https://believersportal.com/list-of-efik-praise-and-worship-songs-3/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
 
-## 190. Eno Enye Ubon
+## 190. Eno Enye Ubon found present
 
-Language: Efik and Ibibio. Item 43 of the Believers Portal Efik list page 3. Gift to the great King.
-DB status: MISSING. Contiguous title phrase search returns 0 rows.
-Verify at:
-- https://believersportal.com/list-of-efik-praise-and-worship-songs-3/
-Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+Correction: the exact phrase check finds the database already holds Etoro Jehovah, Eno Enye Ubon as a Traditional Efik and Ibibio Praise row, which covers this chant. An earlier revision listed it as missing on a scattered word match and is corrected here.
+DB status: PRESENT. Do not re add.
 
 ## 191. Nnyin imafiak idi
 
