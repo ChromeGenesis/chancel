@@ -5311,6 +5311,36 @@ Verify at:
 - https://sifalyrics.com/samsong-e-dey-work-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the mouth heart tongues and tithe lines. Copy sections exactly. Do not invent verses.
 
+## 613. Only You
+
+Artist: Nikki Laoye. 2013 comeback single, produced by Rotimi Keys, dedicated to her late father.
+Why it matters: Headies Best Female Vocal Performance plus AFRIMA and AGMA UK awards. Celebrates Jesus the superhero who gives beauty for ashes.
+DB status: MISSING. Contiguous title phrase search returns 0 rows for the Nikki Laoye song. Same title rows Only You by Andy Park, Hillsong Worship and Mandisa are different songs.
+Verify at:
+- https://genius.com/artists/Nikki-laoye
+- https://gospelcentric.net/music-video-nikki-laoye-only-you-download-official-video-2
+Lyrics status: SOURCE NOT YET VERIFIED. Award articles prove the release. Find a publisher lyric page before adding. Do not guess the words.
+
+## 614. 1-2-3
+
+Artist: Nikki Laoye. 2012 dance single on The 123 Project album, Wahala Media Entertainment.
+Why it matters: top 10 best selling Spinlet single of 2013 and 2013 Nigeria Gospel Song of the Year.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://en.wikipedia.org/wiki/123_(Nikki_Laoye_song)
+- https://genius.com/artists/Nikki-laoye
+Lyrics status: SOURCE NOT YET VERIFIED. Wikipedia proves the release. Find a publisher lyric page before adding. Do not guess the words.
+
+## 615. Onyeuwaoma
+
+Artists: Nikki Laoye ft. Banky W. Wedding themed love single.
+Why it matters: fast becoming a newlywed favourite, dedicated to the love her parents shared with her mother in the video.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://36ng.ng/2016/02/12/nikki-laoye-onyeuwaoma-ft-banky-w/
+- https://genius.com/artists/Nikki-laoye
+Lyrics status: SOURCE NOT YET VERIFIED. Press coverage proves the release. Find a publisher lyric page before adding. Do not guess the words.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
