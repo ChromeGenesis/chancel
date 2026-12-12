@@ -5278,6 +5278,39 @@ Verify at:
 - https://naijagospel.org/lyrics-it-is-well-buchi
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the Bethesda and rise up lines. Copy sections exactly. Do not invent verses.
 
+## 610. Bianule (Come and See)
+
+Artist: Samsong. Signature testimony single with 1.9 million Spotify streams.
+Why it matters: Igbo and Pidgin thanksgiving standard. Bianule, ife chukwu merem, a brand new life, now misery is far from me, with translation brackets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://africangospellyrics.com/2013/11/14/bianule-come-and-see
+- https://gospelsongs.com.ng/bianule-come-and-see-lyrics-samsong
+- https://gospellyricsng.com/bianule-come-and-see-samsong
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the dawn and victory lines with translation brackets. Copy with translation brackets. Do not invent verses.
+
+## 611. Turn Me Around
+
+Artist: Samsong. Confession single with 1.6 million Spotify streams, name checking Tim Godfrey, Joe Praize, Sinach and Chris Morgan.
+Why it matters: dance praise standard. The goodness of the Lord dey turn me around, make me wanna dance, my body go dey move me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://afrikalyrics.com/samsong-turn-me-around-lyrics
+- https://africangospellyrics.com/2019/01/10/turn-me-around
+- https://sifalyrics.com/samsong-turn-me-around-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the papa God and goodness lines. Copy sections exactly. Do not invent verses.
+
+## 612. E Dey Work
+
+Artist: Samsong, the Church Boy. 2019 single, Boogie Down Concept, with 37 thousand Shazam hits.
+Why it matters: word of faith confession. The word of God in my mouth, the Spirit of the Lord in my heart, when I speak in tongues, e dey work.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1728480607/%C3%A8-dey-work
+- https://afrikalyrics.com/samsong-e-dey-work-lyrics
+- https://sifalyrics.com/samsong-e-dey-work-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the mouth heart tongues and tithe lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
