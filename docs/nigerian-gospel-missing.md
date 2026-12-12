@@ -5256,6 +5256,28 @@ Verify at:
 - https://gospelsongs.com.ng/ada-ehi-jesus-you-are-able-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the Creator and able lines. Copy sections exactly. Do not invent verses.
 
+## 608. Mma Mma
+
+Artist: Buchi. 2005 single on the What A Life album. Pioneering Nigerian gospel reggae thanksgiving.
+Why it matters: cross generational praise standard. The gospel is not for Sunday morning alone, papa never tire, tell me the one who make you fat and nice, Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near rows Mma Mma Dey Go to You by Frank Edwards and Tuwara Ya Mma Mma by Kachi Mozie are different songs.
+Verify at:
+- https://www.shazam.com/song/637027264/mma-mma
+- https://www.boomplay.com/lyrics/EQvhfhisDzEkNg3HZTjjjCe4
+- https://gospelsongs.com.ng/buchi-mma-mma-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the Sunday morning and thank You Jesus lines. Copy sections exactly. Do not invent verses.
+
+## 609. It Is Well
+
+Artist: Buchi. Yard Version reggae single. Bethesda testimony with Bible in my left hand, microphone in my right.
+Why it matters: faith confession sung in trials. Rise up take up your bed, like the Shunamite woman say, it is well with my soul today.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Same title rows It Is Well by Bethel Music and It Is Well With My Soul by Hillsong Worship and Matt Redman are different hymns.
+Verify at:
+- https://www.shazam.com/song/1373193383/it-is-well-yard-version
+- https://www.ceenaija.com/buchi-it-is-well
+- https://naijagospel.org/lyrics-it-is-well-buchi
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the Bethesda and rise up lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
