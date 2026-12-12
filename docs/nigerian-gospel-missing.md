@@ -5118,6 +5118,61 @@ Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the always praise lines. Copy from the page, not from memory.
 
+## 595. Another Miracle
+
+Artists: Ada Ehi ft. Dena Mwana. 2024 single on the Consecrated album, FreeNation Inc.
+Why it matters: cross language testimony praise in English, Pidgin and Lingala. By His grace I dey, uncountable testimonies.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1762746260/another-miracle
+- https://sifalyrics.com/ada-ehi-another-miracle-lyrics
+- https://africangospellyrics.com/2023/07/31/another-miracle
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the grace and miracle lines with Lingala translation brackets. Copy with translation brackets. Do not invent verses.
+
+## 596. Fix My Eyes on You
+
+Artists: Ada Ehi ft. Sinach. 2020 single on the Born of God album, FreeNation Inc.
+Why it matters: consecration duet of two leading female gospel voices. I can walk on water as I fix my eyes on You.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1541532343/fix-my-eyes-on-you-feat-sinach
+- https://afrikalyrics.com/ada-fix-my-eyes-on-you-lyrics
+- https://zionlyrics.com/song/ada-ehi-fix-my-eyes-on-you-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the trust and perfect it all lines. Copy sections exactly. Do not invent verses.
+
+## 597. I Overcame
+
+Artist: Ada Ehi. 2017 single on the Future Now album, FreeNation Inc.
+Why it matters: Easter resurrection confession sung in victory services. Say to the mountain I overcame, tell that sickness I already won.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1566027332/i-overcame
+- https://genius.com/Ada-ehi-i-overcame-lyrics
+- https://www.boomplay.com/lyrics/EQsMt7XQpy4KdBe_HOgs2j0V
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the finished and mountain lines. Copy sections exactly. Do not invent verses.
+
+## 598. He'll Do It Again
+
+Artist: Ada Ehi. 2017 single on the Future Now album, FreeNation Inc.
+Why it matters: testimony of Jesus doing good in Galilee and Calvary. He roll the stone away, He turn your water to wine.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1566027330/hell-do-it-again
+- https://genius.com/Ada-ehi-hell-do-it-again-lyrics
+- https://sifalyrics.com/ada-ehi-hell-do-it-again-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the Galilee and stone away lines. Copy sections exactly. Do not invent verses.
+
+## 599. The Final Say
+
+Artist: Ada Ehi. 2019 single on the Ada's EP Vol. 1, FreeNation Inc.
+Why it matters: sovereignty confession sung at declarations. Jesus You have the final say, have you ever seen the Lord change.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1540564371/the-final-say
+- https://genius.com/Ada-ehi-the-final-say-lyrics
+- https://sifalyrics.com/ada-ehi-the-final-say-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the universe King and never fail lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
