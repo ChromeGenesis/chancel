@@ -215,13 +215,16 @@ Lyrics status: See entry 140. Copy sections exactly.
 ## 20. Ire Ti De
 
 Artist: TY Bello ft. Dunsin Oyekan
-Release: 2024, chart run into 2025
+Release: single February 2024, Heaven Has Come era.
 Why it matters: prayer poetry worship. Listed in 2025 most played worship roundups.
-DB status: MISSING. Exact match returns 0 rows. Note: Shazam carries an older TY Bello song titled Ire from the Heaven Has Come album, a different song from the 2024 Ire Ti De single with Dunsin. Do not merge them.
+DB status: MISSING. Exact match returns 0 rows. Correction to an earlier note: the 2023 album track Ire by the same writers shares the good God arisen verse and ire make all things beautiful chorus, so it reads as an earlier version of the same song rather than a different song. Confirm the 2024 single wording against its recording.
 Verify at:
-- https://trendybeatz.com/download-mp3/37364/ty-bello-ire-ft-dunsin-oyekan
-- https://music.apple.com/bf/artist/dunsin-oyekan/1082662055
-Lyrics status: SOURCE NOT YET VERIFIED. Streaming pages confirm the song exists but do not carry full verified lyrics. Find a publisher lyric page for the 2024 single first.
+- https://www.shazam.com/song/1733527886/ire-ti-de-feat-dunsin-oyekan
+- https://notjustok.com/lyrics/ire-lyrics-by-ty-bello-ft-dunsin-oyekan
+- https://www.ceenaija.com/ty-bello-ire-mp3-lyrics/
+- https://gospellyricsng.com/ire-ty-bello-ft-dunsin-oyekan
+- https://genius.com/Ty-bello-ire-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Notjustok, CeeNaija, gospellyricsng and Genius agree on the good God arisen verse and the ire make all things beautiful chorus. Copy sections exactly. YouTube auto captions are not a source.
 
 ## 21. Koriyin, I Will Praise You (same song as entry 74)
 
@@ -2345,6 +2348,15 @@ Verify at:
 - https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the friend chorus lines. Copy from the page, not from memory. If the artist differs, correct the artist line from the page.
 
+## 254. Oranmonise Fayati
+
+Artists: TY Bello ft. Dunsin Oyekan. 2024 single on the TY Bello Music label.
+Why it matters: listed in the official TY Bello Music 2024 singles alongside Ire Ti De. Prayer meeting rotation.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://ngmcharts.com/directory/ty-bello/oranmonise-fayati-feat-dunsin-oyekan
+Lyrics status: SOURCE NOT YET VERIFIED. Label catalogue proves the release. Find a publisher lyric page before adding. Do not guess the words.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
@@ -2520,6 +2532,7 @@ python3 scripts/search_songs.py "Abasi Abraham" --table all
 python3 scripts/search_songs.py "Enye edi utibe" --table all
 python3 scripts/search_songs.py "Di toro" --table all
 python3 scripts/search_songs.py "Baba nkpo" --table all
+python3 scripts/search_songs.py "Oranmonise" --table all
 python3 scripts/search_songs.py "Holy Fire" --table all
 python3 scripts/search_songs.py "My Gaze" --table all
 python3 scripts/search_songs.py "Odudu" --table all
@@ -2561,7 +2574,6 @@ python3 scripts/search_songs.py "Jesus utibe" --table all
 python3 scripts/search_songs.py "Ami nkereke" --table all
 python3 scripts/search_songs.py "Da akpaniko" --table all
 python3 scripts/search_songs.py "Ama oyom" --table all
-
 Exit code 0 means present. Exit code 1 means missing.
 
 ## How to add without hallucination
