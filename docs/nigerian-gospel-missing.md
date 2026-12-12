@@ -2708,6 +2708,184 @@ Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
 Lyrics status: TO VERIFY AT SOURCE. Page carries the rejoice chorus lines. Copy from the page, not from memory.
 
+## 296. Amaram Ya, Amara m Ya
+
+Language: Igbo. Item 16 of Believers Portal Igbo list page 1 and item 33 of page 2. Same I know Him chant with spelling variant. Obu Ya bu Eze Jisos.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs/
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Pages carry the I know Him lines. Copy from the page, not from memory. Do not add a second entry for the variant spelling.
+
+## 297. Adim njikere ime okwu gi
+
+Language: Igbo. Item 17 of Believers Portal Igbo list page 1. I am ready to do Your word.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the readiness lines. Copy from the page, not from memory.
+
+## 298. Anyi n'ala
+
+Language: Igbo. Item 18 of Believers Portal Igbo list page 1 and item 26 of page 2. Same heaven question chant with spelling variant. Will you follow when we go to heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs/
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Pages carry the question lines. Copy from the page, not from memory. Do not add a second entry for the variant.
+
+## 299. Abum Onye obia nime Uwa
+
+Language: Igbo. Item 19 of Believers Portal Igbo list page 1. I am a stranger in this world, heaven is my home.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the pilgrim lines. Copy from the page, not from memory.
+
+## 300. Amaram n'uzo di warawara
+
+Language: Igbo. Item 20 of Believers Portal Igbo list page 1. I know the narrow way, the gate of heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the narrow way lines. Copy from the page, not from memory.
+
+## 301. Ajuwo m Ajuwo m Uwa
+
+Language: Igbo. Item 21 of Believers Portal Igbo list page 2. I reject the world, Satan and all his works.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the renunciation lines. Copy from the page, not from memory.
+
+## 302. Asi na Obughi Jisos
+
+Language: Igbo. Item 22 of Believers Portal Igbo list page 2. If not for Jesus, what would I do on this earth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the testimony question lines. Copy from the page, not from memory.
+
+## 303. Alleluyah, Alleluyah, Amen
+
+Language: Igbo. Item 23 of Believers Portal Igbo list page 2. Children of God have victory.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Generic hallelujah rows are different songs.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the victory lines. Copy from the page, not from memory.
+
+## 304. Ala gbawa ike ekwensu daba
+
+Language: Igbo. Item 24 of Believers Portal Igbo list page 2. The ground breaks, Satan falls, the word of God stands.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the warfare lines. Copy from the page, not from memory.
+
+## 305. Aha mmadu gini k'obu
+
+Language: Igbo. Item 25 of Believers Portal Igbo list page 2. What is the name of a man, He is King in heaven and on earth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the kingship question lines. Copy from the page, not from memory.
+
+## 306. Alleluyah, Jehova nwe otuto nile
+
+Language: Igbo. Item 27 of Believers Portal Igbo list page 2. Jehovah owns all glory, Jehovah is good.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 303, the Amen victory chorus.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the glory lines. Copy from the page, not from memory.
+
+## 307. Abu Otito kanyi ji gwatuo mgbidi Jericho
+
+Language: Igbo. Item 28 of Believers Portal Igbo list page 2. The song of praise we used to pull down the wall of Jericho.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the Jericho lines. Copy from the page, not from memory.
+
+## 308. Anyi agawa ikele Chineke Ekele
+
+Language: Igbo. Item 29 of Believers Portal Igbo list page 2. We come to thank God, maker of the world, Jehovah Jireh.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the thanksgiving names lines. Copy from the page, not from memory.
+
+## 309. Arusi nile ndi no n'ime ohia
+
+Language: Igbo. Item 30 of Believers Portal Igbo list page 2. Idols in our forest, we will not worship idols, only Jesus forever.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from the item 10 idol song about idols over land and water.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the only Jesus lines. Copy from the page, not from memory.
+
+## 310. Aga m egburu Ya Ikpere Chi mo
+
+Language: Igbo. Item 31 of Believers Portal Igbo list page 2. I will kneel to my God and bow my head to praise Him.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the kneeling lines. Copy from the page, not from memory.
+
+## 311. Aga m abu ihe Chineke si na m ga bu
+
+Language: Igbo. Item 32 of Believers Portal Igbo list page 2. I shall be what God says I shall be, no man can stop it.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the destiny confession lines. Copy from the page, not from memory.
+
+## 312. Aga ma turu Chineke
+
+Language: Igbo. Item 34 of Believers Portal Igbo list page 2. We praise God who took us, thank You.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the short praise lines. Copy from the page, not from memory.
+
+## 313. Agu neche mba
+
+Language: Igbo. Item 35 of Believers Portal Igbo list page 2. The Lion protects the nation, the victorious Lion.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the Lion victory lines. Copy from the page, not from memory.
+
+## 314. Anyi na Jisos
+
+Language: Igbo. Item 36 of Believers Portal Igbo list page 2. We and Jesus with His prophets shall gather in the plain.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the gathering lines. Copy from the page, not from memory.
+
+## 315. Abughi m oru ozo
+
+Language: Igbo. Item 37 of Believers Portal Igbo list page 2. I am no longer a slave, a son of God freed from eternal slavery.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the freedom lines. Copy from the page, not from memory.
+
+## 316. Anyi abiakutewo Gi Nna
+
+Language: Igbo. Item 39 of Believers Portal Igbo list page 2. We have come to You Father, let it be well with us.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 171, the King Jesus entry song.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the drawing near lines. Copy from the page, not from memory.
+
+## 317. Anyi bu ndi agha nke obe
+
+Language: Igbo. Item 40 of Believers Portal Igbo list page 2. We are soldiers of the cross fighting against Satan.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the soldier lines. Copy from the page, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
