@@ -5279,7 +5279,7 @@ Why it matters: high praise compilation sung in celebration sets.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://www.musixmatch.com/lyrics/Blessing-Ali/Afro-High-Praise
-Lyrics status: TO VERIFY AT SOURCE. Lyrics transcription from the page is in progress. Copy sections exactly. Do not invent verses.
+Lyrics status: TRANSCRIBED FROM USER SUPPLY. Full 89-line text in the local lyrics library, exactly as provided December 2026. Copy sections exactly. Do not invent verses.
 
 ## 609. Oloruko Aperire
 
