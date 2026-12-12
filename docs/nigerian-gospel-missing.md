@@ -203,17 +203,14 @@ Verify at:
 - https://www.shazam.com/en-gb/song/1555355031/onaga
 Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song in English and pidgin. Copy sections exactly.
 
-## 19. I Glorify Your Name (Sinach version)
+## 19. I Glorify Your Name (same as entry 140)
 
 Artist: Sinach
-Album From Glory to Glory, 2012.
-Why it matters: there is none like You slow worship ballad. Sung in deep worship sets.
-DB status: MISSING. Title LIKE search returns 0 rows. Replaces the former entry 19, which named a Sinach song called How Great Is Your Name that no source could confirm. That title belongs to a different writers song, so the entry was wrong and is withdrawn here.
+Correction: this slot duplicated entry 140. The full record with album and three agreeing lyric sources lives at entry 140.
+DB status: MISSING. Title LIKE search returns 0 rows.
 Verify at:
 - https://sifalyrics.com/sinach-i-glorify-your-name-lyrics
-- https://genius.com/Sinach-i-glorify-your-name-lyrics
-- https://www.shazam.com/en-us/song/1699132594/i-glorify-your-name
-Lyrics status: TO VERIFY AT SOURCE. Sifalyrics, Genius and Shazam agree on the none like You verse and glorify chorus. Copy sections exactly.
+Lyrics status: See entry 140. Copy sections exactly.
 
 ## 20. Ire Ti De
 
@@ -2142,11 +2139,217 @@ Verify at:
 - https://believersportal.com/list-of-efik-praise-and-worship-songs-4/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the devotion lines. Copy from the page, not from memory.
 
+## 229. ORO, Word (BBO ft. Tope Alabi)
+
+Artists: BBO ft. Tope Alabi. 2026 birthday celebration single, 19 minutes. Baba soro, dakun soro ko wa soro saye mi.
+Why it matters: word of God faith declaration, when God speaks impossibility bows. Sung in faith and word services.
+DB status: MISSING AS A STANDALONE TITLE. Contiguous title search for the BBO Oro returns 0 rows. Near rows Ami Nyetoro Abasi Mi, Etoro Jehovah Eno Enye Ubon, Olowogbogboro and Via Dolorosa match only on the substring oro and are different songs.
+Verify at:
+- https://gospelafri1.com/bbo-oro-feat-tope-alabi
+- https://sifalyrics.com/bbo-oroword-lyrics
+- https://www.shazam.com/song/6764033036/oro-feat-tope-alabi
+Lyrics status: TO VERIFY AT SOURCE. Gospelafri1, sifalyrics and Shazam agree on the oro ni e word chorus. Copy sections exactly.
+
+## 230. Kpon nkpo ison ke eyebiara
+
+Language: Efik and Ibibio. Item 81 of the Believers Portal Efik list page 5. Hallelujah, sing songs to the Lord.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the hallelujah chorus lines. Copy from the page, not from memory.
+
+## 231. Berede usun nno Jesus
+
+Language: Efik and Ibibio. Item 82 of the Believers Portal Efik list page 5. Prepare the way for Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the preparation lines. Copy from the page, not from memory.
+
+## 232. Ke obufa isua emi
+
+Language: Efik and Ibibio. Item 83 of the Believers Portal Efik list page 5. In this new year.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the new year lines. Copy from the page, not from memory.
+
+## 233. Nnyin idi inun ison
+
+Language: Efik and Ibibio. Item 84 of the Believers Portal Efik list page 5. We are the light of the world.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the light chorus lines. Copy from the page, not from memory.
+
+## 234. Nnyin inakan, O nyin imakan
+
+Language: Efik and Ibibio. Item 85 of the Believers Portal Efik list page 5. We believe, we truly believe.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the confession chorus lines. Copy from the page, not from memory.
+
+## 235. Me anie owo ediboho
+
+Language: Efik and Ibibio. Item 86 of the Believers Portal Efik list page 5. Who is like our God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the question chorus lines. Copy from the page, not from memory.
+
+## 236. Ke ini idorenyin okurede
+
+Language: Efik and Ibibio. Item 87 of the Believers Portal Efik list page 5. When the trumpet shall sound.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the trumpet verse lines. Copy from the page, not from memory.
+
+## 237. Ami mmakan, ami mmakan
+
+Language: Efik and Ibibio. Item 88 of the Believers Portal Efik list page 5. I am crucified with Christ.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the crucifixion chorus lines. Copy from the page, not from memory.
+
+## 238. Eyekuboro mme nwed
+
+Language: Efik and Ibibio. Item 89 of the Believers Portal Efik list page 5. Judge the books by their works.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the judgment verse lines. Copy from the page, not from memory.
+
+## 239. Munyeneke Jesus
+
+Language: Efik and Ibibio. Item 90 of the Believers Portal Efik list page 5. I give myself to Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the surrender chorus lines. Copy from the page, not from memory.
+
+## 240. Sana ke iso, kufiak edem
+
+Language: Efik and Ibibio. Item 91 of the Believers Portal Efik list page 5. Dance and shout for joy.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the dance hallelujah lines. Copy from the page, not from memory.
+
+## 241. Anie ke ndidon
+
+Language: Efik and Ibibio. Item 92 of the Believers Portal Efik list page 5. Who is on the Lords side.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the question chorus lines. Copy from the page, not from memory.
+
+## 242. Di tiene Obon
+
+Language: Efik and Ibibio. Item 93 of the Believers Portal Efik list page 5. Hold on to God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the holding chorus lines. Copy from the page, not from memory.
+
+## 243. Obon di yoho mi ye Spirit Fo
+
+Language: Efik and Ibibio. Item 94 of the Believers Portal Efik list page 5. God, call me with Your Spirit.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the calling chorus lines. Copy from the page, not from memory.
+
+## 244. Yoho inua mi Obon y'iko Fo
+
+Language: Efik and Ibibio. Item 95 of the Believers Portal Efik list page 5. Open my mouth Lord to Your word.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the opening prayer lines. Copy from the page, not from memory.
+
+## 245. Obon mum mi kama
+
+Language: Efik and Ibibio. Item 96 of the Believers Portal Efik list page 5. Hold me fast, my God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the holding chorus lines. Copy from the page, not from memory.
+
+## 246. Edu ke mbene idem
+
+Language: Efik and Ibibio. Item 97 of the Believers Portal Efik list page 5. Calm my restless heart.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the peace verse lines. Copy from the page, not from memory.
+
+## 247. Yak Iko inua mi
+
+Language: Efik and Ibibio. Item 98 of the Believers Portal Efik list page 5. Lift the word in my mouth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the word chorus lines. Copy from the page, not from memory.
+
+## 248. Me anie edibiono mi
+
+Language: Efik and Ibibio. Item 99 of the Believers Portal Efik list page 5. Who will stand for me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the standing question lines. Copy from the page, not from memory.
+
+## 249. Yak mbara otod'enyon oduoho ukpon mi
+
+Language: Efik and Ibibio. Item 100 of the Believers Portal Efik list page 5. I will praise till the morning light.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the morning praise lines. Copy from the page, not from memory.
+
+## 250. Enyin Jesus enem akan kpukpru
+
+Language: Efik and Ibibio. Item 101 of the Believers Portal Efik list page 5. The name of Jesus is above all.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the name chorus lines. Copy from the page, not from memory.
+
+## 251. Ami nyekwo utibe ima Obon ke nsi-nsi
+
+Language: Efik and Ibibio. Item 102 of the Believers Portal Efik list page 5. I will sing of the everlasting love of God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the singing chorus lines. Copy from the page, not from memory.
+
+## 252. Ibibio Worship Medley (item list)
+
+Artist: Ity Praise, Itoro Eyo
+Language: Ibibio. 2021 medley of eight local congregational worship and hymn pieces.
+Why it matters: composed medley joining existing Ibibio worship pieces, items 1 to 8 with full verses on the page.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.thechristgospelradio.com/2021/06/20/audio-video-ity-praise-ibibio-worship-medley
+Lyrics status: TO VERIFY AT SOURCE. Page carries all eight verses in Ibibio. Copy verses exactly as printed.
+
+## 253. Jesu EdiAman Mi O
+
+Artist: Ity Praise, Itoro Eyo, presumed from the same Ibibio worship collection. Item 105 of the Believers Portal Efik list page 5. Jesus is my best friend.
+Why it matters: friendship with Jesus praise from the same Ibibio tradition.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the friend chorus lines. Copy from the page, not from memory. If the artist differs, correct the artist line from the page.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi, ADML by Greatman Takit, More Than a Song by Dunsin Oyekan.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi, ADML by Greatman Takit, More Than a Song by Dunsin Oyekan, Akanam Nkwe by Princess Anne Inyang, Abasi Ayaya as an Efik thanksgiving chorus.
 
 ## How to confirm presence
 
@@ -2305,27 +2508,6 @@ python3 scripts/search_songs.py "Ko kedem" --table all
 python3 scripts/search_songs.py "Ami memek" --table all
 python3 scripts/search_songs.py "Tin no" --table all
 python3 scripts/search_songs.py "Nyetiene" --table all
-python3 scripts/search_songs.py "Obon nam" --table all
-python3 scripts/search_songs.py "Nyedu nno" --table all
-python3 scripts/search_songs.py "Nte omodu" --table all
-python3 scripts/search_songs.py "Nam mi mma" --table all
-python3 scripts/search_songs.py "Sin aran" --table all
-python3 scripts/search_songs.py "Ukut mi" --table all
-python3 scripts/search_songs.py "ndikponoke" --table all
-python3 scripts/search_songs.py "O usen oro" --table all
-python3 scripts/search_songs.py "Abasi Abraham" --table all
-python3 scripts/search_songs.py "Enye edi utibe" --table all
-python3 scripts/search_songs.py "Di toro" --table all
-python3 scripts/search_songs.py "Baba nkpo" --table all
-python3 scripts/search_songs.py "Oluwa O Tobi" --table all
-python3 scripts/search_songs.py "Isaiah okokop" --table all
-python3 scripts/search_songs.py "Yak Odudu" --table all
-python3 scripts/search_songs.py "Eno Enye" --table all
-python3 scripts/search_songs.py "Nnyin imafiak" --table all
-python3 scripts/search_songs.py "Ko kedem" --table all
-python3 scripts/search_songs.py "Ami memek" --table all
-python3 scripts/search_songs.py "Tin no" --table all
-python3 scripts/search_songs.py "Tiene" --table all
 python3 scripts/search_songs.py "Obon nam" --table all
 python3 scripts/search_songs.py "Nyedu nno" --table all
 python3 scripts/search_songs.py "Nte omodu" --table all
