@@ -4719,10 +4719,156 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the carried sin lines. Copy fro
 ## 546. Oge Chineke anyi ka mma
 
 Language: Igbo. Item 140 of Believers Portal Igbo list page 7. Our God's time is best, His coming is best.
+Why it matters: item 152 of page 8 repeats the same song, so no second entry is made for it.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-7/
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the best time lines. Copy from the page, not from memory.
+
+## 547. Onye dika Jehova
+
+Language: Igbo. Item 141 of Believers Portal Igbo list page 8. Who is like Jehovah, from heaven to earth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the likeness question lines. Copy from the page, not from memory.
+
+## 548. Ogologo nma agha
+
+Language: Igbo. Item 142 of Believers Portal Igbo list page 8. Jehovah is my tall shield.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the shield lines. Copy from the page, not from memory.
+
+## 549. Onye ebere, Onye amamihe
+
+Language: Igbo. Item 143 of Believers Portal Igbo list page 8. Merciful One, Wise One is my Jehovah, He loves the world, my God is glorious.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the mercy wisdom lines. Copy from the page, not from memory.
+
+## 550. Okwu Ya bu E na Amen
+
+Language: Igbo. Items 144 and 160 of Believers Portal Igbo list page 8. Same yes and amen word song.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the amen lines. Copy from the page, not from memory. Do not add a second entry for the variant.
+
+## 551. Okwu Ya di-ire di ebube
+
+Language: Igbo. Item 145 of Believers Portal Igbo list page 8. His word is good and glorious, the word of Jesus heals the sick.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the healing word lines. Copy from the page, not from memory.
+
+## 552. Ometuru ndu m aka
+
+Language: Igbo. Item 146 of Believers Portal Igbo list page 8. He touched my life and changed it, Jesus touched and changed it.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the changed life lines. Copy from the page, not from memory.
+
+## 553. Omere m mara Ya
+
+Language: Igbo. Item 147 of Believers Portal Igbo list page 8. He made me know Him, I will make the world know Him.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the knowing lines. Copy from the page, not from memory.
+
+## 554. Obu n'aha Jisos
+
+Language: Igbo. Item 148 of Believers Portal Igbo list page 8. In the name of Jesus all gather here, every knee shall bow.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the name gathering lines. Copy from the page, not from memory.
+
+## 555. Onye biakutere Jisos agaghi agba aka nwe laa
+
+Language: Igbo. Item 149 of Believers Portal Igbo list page 8. Whoever comes to Jesus will not go empty handed.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the coming lines. Copy from the page, not from memory.
+
+## 556. Okpu eze m di n'igwe
+
+Language: Igbo. Item 150 of Believers Portal Igbo list page 8. My crown is in heaven waiting for me, if I win well.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the crown lines. Copy from the page, not from memory.
+
+## 557. Obi m-o, muru anya na-eche nche
+
+Language: Igbo. Item 151 of Believers Portal Igbo list page 8. My heart, stay watchful.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the watchful lines. Copy from the page, not from memory.
+
+## 558. Onyenweayi, aghaghi ibia ozo
+
+Language: Igbo. Item 153 of Believers Portal Igbo list page 8. Lord, You must come again, do not let me miss it.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the coming plea lines. Copy from the page, not from memory.
+
+## 559. Oga adoro mkpuru obi
+
+Language: Igbo. Item 154 of Believers Portal Igbo list page 8. He will soothe the soul if I lift Him, Jehovah.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the soothing lines. Copy from the page, not from memory.
+
+## 560. Obughi mmadu, ka otuto m ga adiri
+
+Language: Igbo. Item 155 of Believers Portal Igbo list page 8. Not to man will my praise go, but to God of heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the not man lines. Copy from the page, not from memory.
+
+## 561. Otito diri Chineke anyi
+
+Language: Igbo. Item 156 of Believers Portal Igbo list page 8. All glory and thanks to our God and Jesus our Lord.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the glory lines. Copy from the page, not from memory.
+
+## 562. Odighi enyi o, Odighi enyi oma
+
+Language: Igbo. Item 157 of Believers Portal Igbo list page 8. No friend, no good friend like Jesus my Brother.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the friendship lines. Copy from the page, not from memory.
+
+## 563. Onye Nzoputa, Onye Nzoputa
+
+Language: Igbo. Item 158 of Believers Portal Igbo list page 8. Son of God, Saviour chant.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 276, the come to the Saviour altar call.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the Saviour chant lines. Copy from the page, not from memory.
+
+## 564. Onye Kam ga ezi ga
+
+Language: Igbo. Item 159 of Believers Portal Igbo list page 8. To whom shall I go, to serve our God, send me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the sending lines. Copy from the page, not from memory.
 
 ## Already present, do not re add
 
