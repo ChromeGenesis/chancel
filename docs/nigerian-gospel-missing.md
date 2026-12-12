@@ -5234,6 +5234,42 @@ Verify at:
 - https://audiomack.com/topealabi/album/moriyanu
 Lyrics status: SOURCE NOT YET VERIFIED. The album page proves the track exists. Re-added at the user's request. Find a publisher lyric page before adding. Do not guess the words.
 
+## 604. Kosobabire (Midnight Crew version)
+
+Artists: Midnight Crew. Igbo and Yoruba king praise with Igwe responses.
+Why it matters: distinct from the Psalmos and Tope Alabi versions. Kosobabire, kosi Baba bire, ko ma s'Olorun bi ire, Igwe, with an Igbo bridge naming King of Kings and Agunechemba.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Same phrase rows Kos'oba Bire by Psalmos and Kosi Oba Bii Re by Tope Alabi are different songs.
+Verify at:
+- https://omegalyrics.blogspot.com/2015/02/midnight-crew-kosobabire-lyrics.html?m=1
+Lyrics status: TO VERIFY AT SOURCE. Page carries the full song with translation brackets. Copy with translation brackets. Do not invent verses.
+
+## 605. Osimiri Atata (The Fountain)
+
+Artist: Victoria Orenze. Single on the Truth in Sounds 2022 album.
+Why it matters: river that never runs dry worship. Sung in soaking worship sets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://ogefash.com/victoria-orenze-osimiri-atata-the-fountain-lyrics-in-english
+Lyrics status: TO VERIFY AT SOURCE. Page carries the full song with English translation. Copy with translation brackets. Do not invent verses.
+
+## 606. No Be Say I Dey Craze (Na God I Dey Praise)
+
+Artist: Chioma Jesus. Live praise single.
+Why it matters: unashamed praise anthem named a favourite by fellow artists. No be say I dey craze, na God I dey praise.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/en-us/song/1739624530/no-be-say-i-dey-craze-live
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. Shazam carries the full song. Find one more agreeing publisher page before adding. Do not guess the words.
+
+## 607. If E No Be You Jesus
+
+Artists: Blessings NG ft. Tkeyz and Elijah Daniel Omo Majemu.
+Why it matters: testimony naming Oluwa Tosin, Jesus is more than enough. Carries the Oluwa Tosin line from the user's lineup.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://gospelsongs.com.ng/blessings-ng-if-e-no-be-you-jesus-ft-tkeyz-and-elijah-daniel
+Lyrics status: TO VERIFY AT SOURCE. Page carries the full song. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
