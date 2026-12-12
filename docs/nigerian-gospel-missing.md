@@ -682,13 +682,17 @@ Why it matters: congregational praise collection from the OhEmGee choir movement
 DB status: MISSING. Title LIKE search returns 0 rows.
 Lyrics status: SOURCE NOT YET VERIFIED. Find an EmmaOMG publisher page first.
 
-## 75. Moriyanu
+## 75. Mori'yanu
 
 Artist: Tope Alabi
-Language: Yoruba.
-Why it matters: Tope Alabi is a Yoruba gospel legend and the database holds zero rows for her at all. Moriyanu is one of her most re-sung praises.
-DB status: MISSING. Artist LIKE search for Tope Alabi returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Tope Alabi publisher page first.
+Language: Yoruba. Means I have seen wonders.
+Why it matters: 2005 title track, 1.66 million Audiomack plays. Mo ri iyanu praise, sung in testimony services across Yoruba churches.
+DB status: MISSING. Title LIKE search for Moriyanu returns 0 rows. Note: the database does hold Ta L'o Dabi Re by Tope Alabi plus a Nathaniel Bassey feature, so the artist is not absent, but Mori'yanu itself is missing.
+Verify at:
+- https://www.shazam.com/song/1754680464/moriyanu
+- https://audiomack.com/topealabi/album/moriyanu
+- https://officialtopealabi.com/albums/
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries full chorus and verse 1 in Yoruba. Copy sections exactly.
 
 ## 76. Wetin I Go Give You (Seyi Israel version)
 
@@ -738,11 +742,130 @@ Verify at:
 - https://gospellyricsng.com/riwe-otito-consume-our-praise-salem-cosmos
 Lyrics status: TO VERIFY AT SOURCE. Page carries verses and a four time chorus. Copy sections exactly.
 
+## 81. Nina Yesu Ne
+
+Artist: Chingtok Ishaku
+Language: Hausa. Romans 8:35 to 39.
+Why it matters: number 1 on the gospelafri1 Top 30 Hausa Gospel Songs list. Sung in Arewa services and Hausa hymn sessions.
+DB status: MISSING. Title LIKE search for Nina Yesu returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+- https://open.spotify.com/playlist/2GFEzDvG399zouKVZcBC6r
+Lyrics status: TO VERIFY AT SOURCE. Lists prove use and ranking, not full lyrics. Open the linked song page before adding.
+
+## 82. Mai Girma
+
+Artist: Theophilus Sunday, also cut by Solomon Lange
+Language: Hausa. Means the Great One.
+Why it matters: Top 30 Hausa list entries 11 and 12. Hausa exaltation sung in 1Spirit and Arewa meetings.
+DB status: MISSING. Title LIKE search for Mai Girma returns 0 rows for both versions.
+Verify at:
+- https://gospelafri1.com/mai-girma-by-theophilus-sunday/
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. Confirm which version the choir sings. The two versions are different cuts.
+
+## 83. Babu Wani Kamar Ka
+
+Artist: Apostle Joshua Selman
+Language: Hausa. Means there is none like You.
+Why it matters: Koinonia worship anthem. Sung in communion and deep worship sets across Nigeria, not only in the north.
+DB status: MISSING. Title LIKE search for Babu Wani returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 84. Nagode Allah
+
+Language: Hausa. Means thank You God. Traditional chorus.
+Why it matters: item 6 of the Believers Portal Hausa praise list. Standard thanksgiving response in Arewa services.
+DB status: MISSING. Title LIKE search for Nagode returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-hausa-praise-and-worship-songs-1
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy exactly.
+
+## 85. Ba Wani Tsarki
+
+Language: Hausa. Means no one is holy like God. Traditional chorus.
+Why it matters: item 7 of the Believers Portal Hausa praise list. Consecration response.
+DB status: MISSING. Title LIKE search for Ba Wani Tsarki returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-hausa-praise-and-worship-songs-1
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy exactly.
+
+## 86. Sunan Sa
+
+Artist: Steve Crown
+Language: Hausa. Means His Name.
+Why it matters: carried on the 1000 save Hausa praise and worship playlist alongside Yesu Masoyina and Mai Taimako Na. Name of Jesus exaltation in Hausa.
+DB status: MISSING. Title LIKE search for Sunan Sa returns 0 rows. The database has You Are Great by Steve Crown, but not this song.
+Verify at:
+- https://open.spotify.com/playlist/2GFEzDvG399zouKVZcBC6r
+Lyrics status: SOURCE NOT YET VERIFIED. Playlist proves use, not lyrics. Find a publisher lyric page first.
+
+## 87. Na Gode Pt. 2
+
+Artist: Solomon Lange
+Language: Hausa. Means I thank You.
+Why it matters: thanksgiving sequel on the Hausa praise playlist. Sung in testimony services.
+DB status: MISSING. Title LIKE search for Na Gode returns 0 rows.
+Verify at:
+- https://open.spotify.com/playlist/2GFEzDvG399zouKVZcBC6r
+Lyrics status: SOURCE NOT YET VERIFIED. Playlist proves use, not lyrics. Find a publisher lyric page first.
+
+## 88. Kauna Yesu
+
+Artist: Victoria Orenze
+Language: Hausa. Means love of Jesus.
+Why it matters: Top 30 Hausa list entry 23. Slow love worship ballad.
+DB status: MISSING. Title LIKE search for Kauna Yesu returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding. Do not confuse with My Master, her other missing song at entry 53.
+
+## 89. Zuchiya Ta, My Heart
+
+Artist: Solomon Lange ft. Sheena Lange
+Language: Hausa and English.
+Why it matters: Top 30 Hausa list entry 9. Heart surrender worship.
+DB status: MISSING. Title LIKE search for Zuchiya returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 90. Nakasa
+
+Artist: Victor Apeh
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 2. Sung in Arewa youth praise sets.
+DB status: MISSING. Title LIKE search for Nakasa returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 91. Kabiyesi (Tope Alabi 2023 version)
+
+Artist: Tope Alabi
+Language: Yoruba. Album Mori Iyanu, 2023.
+Why it matters: mo juba re praise with full Shazam lyric sheet. Distinct from entry 30, which is the medley chant phrase, and from Kabiosi by Psalm Ebube, which the database holds.
+DB status: VERSION MISSING. Title plus Tope Alabi returns 0 rows.
+Verify at:
+- https://www.shazam.com/en-us/song/1685079969/kabiyesi
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries chorus, verses and bridge in Yoruba. Copy sections exactly.
+
+## 92. Kosi Oba Bii Re
+
+Artist: Tope Alabi
+Language: Yoruba. Means there is no king like You. Track 3 of the 2005 Mori'yanu album alongside Mori'yanu and Kabiesi.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://audiomack.com/topealabi/album/moriyanu
+Lyrics status: SOURCE NOT YET VERIFIED. Album page proves the track exists. Find a publisher lyric page before adding.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi.
 
 ## How to confirm presence
 
@@ -828,6 +951,18 @@ python3 scripts/search_songs.py "Wetin I Go Give" --table all
 python3 scripts/search_songs.py "Wetin I Gain" --table all
 python3 scripts/search_songs.py "Gbogbo Ogo" --table all
 python3 scripts/search_songs.py "Riwe Otito" --table all
+python3 scripts/search_songs.py "Nina Yesu" --table all
+python3 scripts/search_songs.py "Mai Girma" --table all
+python3 scripts/search_songs.py "Babu Wani" --table all
+python3 scripts/search_songs.py "Nagode" --table all
+python3 scripts/search_songs.py "Ba Wani Tsarki" --table all
+python3 scripts/search_songs.py "Sunan Sa" --table all
+python3 scripts/search_songs.py "Na Gode" --table all
+python3 scripts/search_songs.py "Kauna Yesu" --table all
+python3 scripts/search_songs.py "Zuchiya" --table all
+python3 scripts/search_songs.py "Nakasa" --table all
+python3 scripts/search_songs.py "Kabiyesi" --table all
+python3 scripts/search_songs.py "Kosi Oba" --table all
 python3 scripts/search_songs.py "My Praise" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
