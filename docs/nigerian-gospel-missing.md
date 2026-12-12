@@ -669,9 +669,15 @@ Lyrics status: TO VERIFY AT SOURCE. African Gospel Lyrics and sifalyrics agree o
 ## 67. If E No Be God
 
 Artist: Chinyere Udoma
-Why it matters: testimony song, if it had not been God. Sung after deliverance testimonies.
+Language: pidgin and English. January 2026 single under CGVM. Testimony song, if it had not been God.
+Why it matters: 404 thousand YouTube views and heavy TikTok testimony use in its first year. Sung after deliverance testimonies.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page first.
+Verify at:
+- https://www.shazam.com/song/1866890516/if-e-no-be-god
+- https://www.ceenaija.com/amb-chinyere-udoma-if-e-no-be-god-mp3-lyrics/
+- https://chinyereudoma.com/music
+- https://audiomack.com/officialchinyereudoma/song/if-e-no-be-god
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the lyric tab and CeeNaija plus her official site confirm the single. Open the lyric tab before adding.
 
 ## 68. My Body
 
@@ -1444,11 +1450,117 @@ Verify at:
 - https://gospelsongs.com.ng/theophilus-sunday-odudu-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Page carries the verses with English translation in brackets. Keep the translation brackets as published.
 
+## 148. Correct
+
+Artist: Greatman Takit
+Single, October 2023. Baba do me correct, anointing for head, steady collect.
+Why it matters: Zikoko 2020s best list. Resilience praise sung in youth services.
+DB status: MISSING. Title LIKE search returns 0 rows. The database has ADML by Greatman Takit, but not Correct.
+Verify at:
+- https://www.shazam.com/song/1712061636/correct
+- https://genius.com/Greatman-takit-correct-lyrics
+- https://gospellyricsng.com/correct-greatman-takit
+Lyrics status: TO VERIFY AT SOURCE. Shazam, Genius and gospellyricsng agree on the waka tire verse and the baba do me correct chorus. Copy sections exactly.
+
+## 149. Desperate (Minister GUC version)
+
+Artist: Minister GUC
+Debut worship single, 2018. Lord it is me, I am desperate for You.
+Why it matters: hunger and thirst anthem from Matthew 5. Sung in altar calls and consecration services.
+DB status: VERSION MISSING. The database has Desperate People by Hillsong UNITED only. Title plus GUC returns 0 rows.
+Verify at:
+- https://gospelhotspot.net/music-lyrics-guc-desperate
+- https://www.shazam.com/song/1543712180/desperate
+- https://sifalyrics.com/guc-desperate-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Gospelhotspot, Shazam and sifalyrics agree on the lord it is me chorus. Copy sections exactly. Do not copy the Hillsong song.
+
+## 150. Our God Is Indescribable
+
+Artist: Owie Abutu
+Album Pages of My Heart, 2016. From the pages of my heart worship ballad to Yahweh.
+Why it matters: AllBaze top 25 Nigerian praise list. Deep worship standard sung in Koinonia and intimate worship sets.
+DB status: MISSING. Title LIKE search returns 0 rows. Chris Tomlins Indescribable is a different song.
+Verify at:
+- https://www.shazam.com/song/1497012687/our-god-is-indescribable
+- https://gospelsongs.com.ng/our-god-is-indescribable-lyrics-owie-abutu
+- https://www.ceenaija.com/owie-abutu-our-god-is-indescribable
+- https://www.naijagospel.org/lyrics-our-god-is-indescribable-owie-abutu
+Lyrics status: TO VERIFY AT SOURCE. Shazam, gospelsongs, CeeNaija and Naija Gospel agree on the indescribable verse and the pages of my heart chorus. Copy sections exactly.
+
+## 151. Dagwi Si Gbong Gwom
+
+Language: Berom. Means God is the greatest King. Anthem with solfa sheet music, most downloaded Berom score.
+Why it matters: Berom entrance and celebration anthem sung in COCIN and Catholic congregations across Plateau State.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/berom
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 152. Wot Woh Bere
+
+Artist: Edwin Gambo
+Language: Berom. Recessional and dismissal hymn with solfa sheet music.
+Why it matters: Berom closing hymn sung at dismissal across Plateau congregations.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/berom
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 153. Ma nong Sago Vog di Dagwi
+
+Artist: Edwin Gambo
+Language: Berom. Creed, I believe, with solfa sheet music.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Why it matters: Berom creed hymn sung in confession services.
+Verify at:
+- https://www.choirpdfs.com/language/berom
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 154. Ikwo Idara
+
+Artist: Ini Abasi Ekanem
+Language: Annang. Offertory and recessional anthem with solfa sheet music, most downloaded Annang score.
+Why it matters: Annang thanksgiving anthem sung in Akwa Ibom congregations.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/annang
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 155. Ajen Edong Abasi, Agnus Dei in Annang
+
+Artist: VALHARMONY
+Language: Annang. Lamb of God Mass setting with full score.
+Why it matters: Annang Mass lamb of God sung in Catholic congregations.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/annang
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the full staff and solfa score. Copy from the sheet, not from memory.
+
+## 156. Ajen Erong Abasi
+
+Artist: Valentine Patrick
+Language: Annang. Lamb of God with solfa sheet music.
+Why it matters: Annang Agnus Dei sung in Mass across Akwa Ibom.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/annang
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 157. Akwa'basi Sosongo
+
+Artist: Ini-Abasi Ekanem
+Language: Annang. Offertory and celebration anthem with solfa sheet music.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Why it matters: Annang offertory anthem sung in thanksgiving services.
+Verify at:
+- https://www.choirpdfs.com/language/annang
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi, ADML by Greatman Takit.
 
 ## How to confirm presence
 
@@ -1601,6 +1713,15 @@ python3 scripts/search_songs.py "Ondu leya" --table all
 python3 scripts/search_songs.py "Holy Fire" --table all
 python3 scripts/search_songs.py "My Gaze" --table all
 python3 scripts/search_songs.py "Odudu" --table all
+python3 scripts/search_songs.py "Correct" --table all
+python3 scripts/search_songs.py "Desperate" --table all --lyrics
+python3 scripts/search_songs.py "Indescribable" --table all
+python3 scripts/search_songs.py "Dagwi" --table all
+python3 scripts/search_songs.py "Wot Woh" --table all
+python3 scripts/search_songs.py "Ma nong" --table all
+python3 scripts/search_songs.py "Ikwo Idara" --table all
+python3 scripts/search_songs.py "Ajen" --table all
+python3 scripts/search_songs.py "Akwa" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
 
