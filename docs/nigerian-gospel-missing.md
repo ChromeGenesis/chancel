@@ -9,7 +9,7 @@ Rule: do not copy lyrics from memory. If you add a song, open the source link, c
 
 Lyrics text is not pasted in this file. Full text stays with the publisher or licensed source. This avoids hallucination and respects copyright. Each entry lists where to verify the text.
 
-Coverage note, verified December 2026: the Believers Portal Efik series runs to five list pages only (the hub links pages 1 to 5, and page 6 returns 404), so Efik entries here cover the complete available set, items 1 to 105. The Believers Portal Igbo series runs to ten list pages only (pages link 1 to 10, and page 11 returns 404), so Igbo entries here cover that complete available set, items 1 to 195. The medianigeria 50 song Igbo list copies the same Believers Portal songs (its live page is dead; verified on an archived copy): items 1 to 15, 49 and 50 were already entries, and items 16 to 48 map one to one onto existing entries 261 to 282 and 235 to 242, so nothing new is added for them. Oron has no named congregational gospel songs found anywhere searched: the language lives in evangelism audio and research papers, not in song lists. Oron entries need song names from the user or another source. My Body, Kosi Oba Bii Re and Olore Kanka were removed: repeated searches found no lyric sheets anywhere, only a chant with no transcription, an album track listing and a download listing. The same holds for four Ada Ehi singles verified missing in the database, Like Rivers, Can Only Be You, Ka Mma and Refined: no publisher lyric page was found in the December 2026 searches, so no entries are made for them until sheets or official audio transcription appear.
+Coverage note, verified December 2026: the Believers Portal Efik series runs to five list pages only (the hub links pages 1 to 5, and page 6 returns 404), so Efik entries here cover the complete available set, items 1 to 105. The Believers Portal Igbo series runs to ten list pages only (pages link 1 to 10, and page 11 returns 404), so Igbo entries here cover that complete available set, items 1 to 195. The medianigeria 50 song Igbo list copies the same Believers Portal songs (its live page is dead; verified on an archived copy): items 1 to 15, 49 and 50 were already entries, and items 16 to 48 map one to one onto existing entries 261 to 282 and 235 to 242, so nothing new is added for them. Oron has no named congregational gospel songs found anywhere searched: the language lives in evangelism audio and research papers, not in song lists. Oron entries need song names from the user or another source. My Body and Olore Kanka were removed: repeated searches found no lyric sheets anywhere, only a chant with no transcription and a download listing. Kosi Oba Bii Re was put back at the user's request even though only its album track listing is published. The same holds for four Ada Ehi singles verified missing in the database, Like Rivers, Can Only Be You, Ka Mma and Refined: no publisher lyric page was found in the December 2026 searches, so no entries are made for them until sheets or official audio transcription appear.
 
 ## 1. No Turning Back II
 
@@ -845,7 +845,7 @@ Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song in Yoruba. Copy
 Artist: Psalmos ft. Tope Alabi
 Language: Yoruba and English. Means there is no king like You. 2019 single, second collaboration after Jesu Joba.
 Why it matters: mid tempo praise worship with African percussion. I will shout hosanna, nobody like You.
-DB status: MISSING. Title LIKE search returns 0 rows. Different from the 2005 Tope Alabi solo album track of a similar title (removed: no lyric sheet exists anywhere). Do not merge them.
+DB status: MISSING. Title LIKE search returns 0 rows. Different from entry 603, the 2005 Tope Alabi solo album track of a similar title. Do not merge them.
 Verify at:
 - https://www.shazam.com/song/1513770139/kosoba-bire-feat-tope-alabi
 - https://gospelsongs.com.ng/psalmos-kosoba-bire-ft-tope-alabi-lyrics
@@ -5223,6 +5223,16 @@ DB status: MISSING. Contiguous title phrase search returns 0 rows. Different fro
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the short chorus lines. Copy from the page, not from memory.
+
+## 603. Kosi Oba Bii Re (Tope Alabi 2005 solo)
+
+Artist: Tope Alabi
+Language: Yoruba. Means there is no king like You. Track 3 of the 2005 Mori'yanu album alongside Mori'yanu and Kabiesi.
+Why it matters: early Tope Alabi palace praise, sung in Yoruba thanksgiving sets that use the 2005 album.
+DB status: MISSING. Title LIKE search returns 0 rows. Different from entry 83, the 2019 Psalmos collaboration of a similar title. Do not merge them.
+Verify at:
+- https://audiomack.com/topealabi/album/moriyanu
+Lyrics status: SOURCE NOT YET VERIFIED. The album page proves the track exists. Re-added at the user's request. Find a publisher lyric page before adding. Do not guess the words.
 
 ## Already present, do not re add
 
