@@ -2499,6 +2499,215 @@ Verify at:
 - https://ngmcharts.com/directory/ty-bello/oranmonise-fayati-feat-dunsin-oyekan
 Lyrics status: SOURCE NOT YET VERIFIED. Label catalogue proves the release. Find a publisher lyric page before adding. Do not guess the words.
 
+## 270. Abiakuterem Gi dika nwa na enweghi Nna
+
+Language: Igbo. Item 41 of the Believers Portal Igbo list page 3. Receive me as a child with no mother.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the receive me lines. Copy from the page, not from memory.
+
+## 271. Abu m ulo dara ada, Jisos wee bulie m
+
+Language: Igbo. Item 42 of the Believers Portal Igbo list page 3. I was a broken house, Jesus lifted me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the lifted me lines. Copy from the page, not from memory.
+
+## 272. Bulie Ya-Elu
+
+Language: Igbo. Item 43 of the Believers Portal Igbo list page 3. Lift Him highest, Jehovah is above all men.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near row Bulie Ya Lift Him High by Chioma Jesus is a different song.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the lift Him lines. Copy from the page, not from memory.
+
+## 273. Bianu were obi uto jawa Jehova
+
+Language: Igbo. Item 44 of the Believers Portal Igbo list page 3. Come with a joyful heart to Jehovah.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the joyful heart lines. Copy from the page, not from memory.
+
+## 274. Biakute Jisos bia zuru ike
+
+Language: Igbo. Item 45 of the Believers Portal Igbo list page 3. Come to Jesus to draw strength, you the heavy laden.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the invitation lines. Copy from the page, not from memory.
+
+## 275. Bia lere ima mma Chukwu
+
+Language: Igbo. Item 46 of the Believers Portal Igbo list page 3. Come see the goodness of God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the come and see lines. Copy from the page, not from memory.
+
+## 276. Biakute Onye Nzoputa
+
+Language: Igbo. Item 47 of the Believers Portal Igbo list page 3. Come to the Saviour, He will save you.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the altar call lines. Copy from the page, not from memory.
+
+## 277. Bia lee, Nwaturu Chukwu
+
+Language: Igbo. Item 48 of the Believers Portal Igbo list page 3. Come see, the Lamb of God who takes away the sin of the world.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the behold the Lamb lines. Copy from the page, not from memory.
+
+## 278. Chineke I di nma
+
+Language: Igbo. Item 51 of the Believers Portal Igbo list page 3. God You are good.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the short chorus lines. Copy from the page, not from memory.
+
+## 279. Chineke di mma
+
+Language: Igbo. Item 52 of the Believers Portal Igbo list page 3. God is good, He alone holds my hand.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 280. Chineke kariri mkpa m nile
+
+Language: Igbo. Item 53 of the Believers Portal Igbo list page 3. God is more than all my needs, Father.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the provider chorus lines. Copy from the page, not from memory.
+
+## 281. Chim o n'di nma
+
+Language: Igbo. Item 54 of the Believers Portal Igbo list page 3. My God is good, what He says He does.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the promise chorus lines. Copy from the page, not from memory.
+
+## 282. Chineke N'ke Igwe
+
+Language: Igbo. Item 58 of the Believers Portal Igbo list page 3. God of heaven, there is none like You.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the heaven chorus lines with healer and helper verses. Copy from the page, not from memory.
+
+## 283. Elu uwa mmadu bi, ja Ya mma
+
+Language: Igbo. Item 59 of the Believers Portal Igbo list page 3. People of the world come, praise Him with me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the congregational praise lines. Copy from the page, not from memory.
+
+## 284. N'ile Baba mi, opo ibugbe lo wa
+
+Language: Yoruba. Item 18 on the 200 Yoruba gospel song list. In my Fathers house are many mansions.
+Why it matters: funeral and hope of heaven standard.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the mansion chorus lines. Copy from the page, not from memory.
+
+## 285. Mo ti d'asegun
+
+Language: Yoruba. Item 19 on the 200 Yoruba gospel song list. I am victorious today.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the victory confession lines. Copy from the page, not from memory.
+
+## 286. Yiye l'Odo-agutan
+
+Language: Yoruba. Item 20 on the 200 Yoruba gospel song list. Alive by the water of the Lamb.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the living water chorus lines. Copy from the page, not from memory.
+
+## 287. Oruko mi n be
+
+Language: Yoruba. Item 21 on the 200 Yoruba gospel song list. My name is there, in heaven and in the book of life.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the book of life chorus lines. Copy from the page, not from memory.
+
+## 288. Mo m'oruko Re
+
+Language: Yoruba. Item 22 on the 200 Yoruba gospel song list. I know His name, wonders are His name.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the name wonder lines. Copy from the page, not from memory.
+
+## 289. Apata ayeraye
+
+Language: Yoruba. Item 25 on the 200 Yoruba gospel song list. Everlasting rock, in You is salvation.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the rock chorus lines. Copy from the page, not from memory.
+
+## 290. Gba ti mo ronu oore Jesu
+
+Language: Yoruba. Item 26 on the 200 Yoruba gospel song list. When I think of the grace of Jesus my heart sings hallelujah.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the grace reflection lines. Copy from the page, not from memory.
+
+## 291. Tete ko wa ijoba Olorun
+
+Language: Yoruba. Item 28 on the 200 Yoruba gospel song list. Seek first the kingdom of God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the seek first lines with the ask seek knock bridge. Copy from the page, not from memory.
+
+## 292. Emi yoo f'ayo s'ise Oluwa
+
+Language: Yoruba. Item 30 on the 200 Yoruba gospel song list. I will serve the Lord joyfully to the end, a crown awaits me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the service reward lines. Copy from the page, not from memory.
+
+## 293. Baba fe agbara Re han
+
+Language: Yoruba. Item 31 on the 200 Yoruba gospel song list. Father show Your power so the world may know Jesus reigns.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the show Your power lines. Copy from the page, not from memory.
+
+## 294. Sa ti gbagbo
+
+Language: Yoruba. Item 32 on the 200 Yoruba gospel song list. Since I believed, everything works.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the believer chorus lines. Copy from the page, not from memory.
+
+## 295. Eyi l'ojo ti Oluwa da
+
+Language: Yoruba. Item 33 on the 200 Yoruba gospel song list. This is the day the Lord has made, we shall rejoice.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the rejoice chorus lines. Copy from the page, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
