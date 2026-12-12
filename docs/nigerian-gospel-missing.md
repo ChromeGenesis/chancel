@@ -1292,7 +1292,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy exactly.
 
 Language: Efik and Ibibio. Item 28 of the Believers Portal Efik list. The voice of God is powerful.
 Why it matters: word of God praise chant.
-DB status: MISSING. Title LIKE search returns 0 rows.
+DB status: MISSING AS A STANDALONE CHANT. Phrase search returns 0 rows. Near rows Abasi Anam Akpaniko and Ikot Obong Edi Se only match on substrings and are different songs.
 Verify at:
 - https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy exactly.
