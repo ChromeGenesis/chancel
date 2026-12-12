@@ -5125,6 +5125,28 @@ Verify at:
 - https://africangospellyrics.com/2016/10/10/victory-lyrics-by-eben
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the victory and shakara lines with translation brackets. Copy with translation brackets. Do not invent verses.
 
+## 593. You Are Wonderful
+
+Artists: Onos Ariyo ft. Preye Odede. 2017 single on the Songs From The Place Of Prayer album, One House Music.
+Why it matters: wonderful merciful faithful chant with Igbo response. My God keeps opening doors, Onye Ezi omume, biko nara ekele, with translation brackets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/en-gb/song/1261435015/you-are-wonderful-feat-preye-odede
+- https://www.ceenaija.com/onos-ariyo-you-are-wonderful
+- https://evergospel.com/onos-ariyo-you-are-wonderful
+- https://gospellyricsng.com/wonderful-onos-ft-preye-odede
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the wonderful merciful faithful lines with translation brackets. Copy with translation brackets. Do not invent verses.
+
+## 594. Everything Has Changed
+
+Artist: Onos Ariyo. 2014 Wilson Joel single blending English, Pidgin and Urhobo.
+Why it matters: testimony of turnaround. You no dey fall my hand, no more weeping only blessings all the way, I see increase breakthrough and divine protection.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://evergospel.com/onos-ariyo-everything-has-changed
+- https://www.ceenaija.com/onos-ariyo-everything-has-changed
+Lyrics status: TO VERIFY AT SOURCE. Pages carry the changed and blessings lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
