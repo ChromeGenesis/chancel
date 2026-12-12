@@ -11,6 +11,7 @@ import '../services/companion_service.dart';
 import '../services/deepgram_live_service.dart';
 import '../services/display_service.dart';
 import '../services/display_sync.dart';
+import '../services/extension_service.dart';
 import '../services/idle_return_service.dart';
 import '../services/logger.dart';
 import '../services/schedule_tray_service.dart';
@@ -85,6 +86,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   // AI Speech State
   bool _isListening = false;
   int _snackTestIndex = 0;
+  bool _extensionUpdateNoticeShown = false;
   // Mic meter + interim transcript tick at 10–30 Hz while listening — kept in
   // ValueNotifiers so only the meter / speech-strip widgets rebuild, never the
   // whole console (root setState here would rebuild all 5 IndexedStack tabs).
@@ -165,6 +167,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.addListener(_onSettingsUpdate);
     _displayService.addListener(_onDisplayUpdate);
     _displaySync.addListener(_onDisplayUpdate);
+    ExtensionService.instance.addListener(_onExtensionUpdates);
     // Scripture next/prev needs the workspace's chapter-aware navigation;
     // songs advance through DisplaySyncService directly in the companion.
     CompanionService.instance.bindNavigation(
@@ -294,6 +297,28 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (mounted) setState(() {});
   }
 
+  /// One quiet notice per session when a background extension update starts.
+  /// The settings gear also carries a dot or ring, so nothing depends on this
+  /// snackbar being seen.
+  void _onExtensionUpdates() {
+    if (!mounted || _extensionUpdateNoticeShown) return;
+    final extensions = ExtensionService.instance;
+    if (!extensions.isApplyingUpdates) return;
+    _extensionUpdateNoticeShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      GlassSnackbar.show(
+        context,
+        type: SnackType.info,
+        title: 'Updating song content',
+        message:
+            'New extension songs download in the background. '
+            'You can keep working.',
+        onTap: _openSettingsDialog,
+      );
+    });
+  }
+
   void _onSettingsUpdate() {
     if (!mounted) return;
     if (_activeTranslation != _settings.defaultTranslation) {
@@ -393,6 +418,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     _settings.removeListener(_onSettingsUpdate);
     _displayService.removeListener(_onDisplayUpdate);
     _displaySync.removeListener(_onDisplayUpdate);
+    ExtensionService.instance.removeListener(_onExtensionUpdates);
     CompanionService.instance.unbindNavigation();
     _interlinear.dispose();
     _liveService?.stop();

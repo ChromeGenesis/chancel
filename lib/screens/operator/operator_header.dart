@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../models/models.dart';
 import '../../services/companion_service.dart';
 import '../../services/display_sync.dart';
+import '../../services/extension_service.dart';
 import '../../services/splash_templates.dart';
 import '../../services/theme_service.dart';
 import '../../widgets/glass_widgets.dart';
@@ -245,11 +246,57 @@ class _OperatorHeaderState extends State<OperatorHeader> {
               ),
               const SizedBox(width: 8),
 
-              // Settings Dialog
-              GlassIconButton(
-                icon: Icons.settings,
-                tooltip: 'Chancel Settings',
-                onPressed: widget.onOpenSettings,
+              // Settings Dialog. A quiet dot means an extension update is
+              // waiting; a small ring means content is downloading.
+              ListenableBuilder(
+                listenable: ExtensionService.instance,
+                builder: (context, _) => ValueListenableBuilder(
+                  valueListenable: ExtensionService.instance.syncStatuses,
+                  builder: (context, statuses, _) {
+                    final pending = ExtensionService.instance.updateCount > 0;
+                    final busy = statuses.values.any((status) => status.isBusy);
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        GlassIconButton(
+                          icon: Icons.settings,
+                          tooltip: busy
+                              ? 'Updating extension content'
+                              : pending
+                              ? 'Extension update available'
+                              : 'Chancel Settings',
+                          onPressed: widget.onOpenSettings,
+                        ),
+                        if (pending || busy)
+                          Positioned(
+                            right: 5,
+                            top: 5,
+                            child: busy
+                                ? SizedBox(
+                                    width: 10,
+                                    height: 10,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 1.6,
+                                      color: colors.goldPrimary,
+                                    ),
+                                  )
+                                : Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: colors.goldPrimary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: colors.surface,
+                                        width: 1,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ],
           ),

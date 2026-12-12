@@ -94,8 +94,28 @@ Limits (keep an extension focused — split large collections into several):
 1. User pastes a package URL, chooses a local file, or installs from a registry.
 2. Chancel verifies the package checksum (when the registry supplies one), reads the manifest, and saves only the package file.
 3. Content is fetched in the background on install and on app start. Search never waits on a download.
-4. Changing `source.version` or `source.checksum` invalidates the cache and triggers one re-download.
+4. Changing `source.version` or `source.checksum` invalidates the cache and triggers one update.
 5. Disable, reorder or uninstall from Settings → Extensions. Uninstall deletes the package and its cache.
+
+## Updates
+
+Chancel compares each installed package with its registry entry. A different
+package `sha256` means the publisher shipped new content. Checks run at launch,
+every six hours while the app stays open, and when Settings → Extensions opens
+(throttled). Detection only reads the small registry file; no content downloads
+until an update is applied.
+
+- `Automatic updates` (on by default) downloads new content in the background.
+  The settings gear shows a small ring while content is downloading and a dot
+  when an update is waiting.
+- Turning it off leaves the update available on the package card and under
+  Installed, with an Update button.
+- Applying an update writes only added, changed and removed rows into the
+  existing cache. Unchanged songs, lyrics and verses are not re-indexed, so an
+  additions-only release costs the new rows rather than the whole library.
+- The library reloads when the update finishes; the app does not restart.
+- If an update fails, the previous cache stays usable and the card offers
+  Retry.
 
 ## Registry
 

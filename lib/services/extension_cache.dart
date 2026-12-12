@@ -31,6 +31,11 @@ class ExtensionCache {
   final Map<String, Database> _connections = {};
   final Map<String, String> _syncedKeys = {};
   final Map<String, Future<void>> _syncing = {};
+  final Map<String, String> _syncingKeys = {};
+
+  /// Bumped whenever a cache finishes a first sync or an in-place update.
+  /// [ExtensionService] listens so the song library reloads without a restart.
+  final ValueNotifier<int> contentRevision = ValueNotifier(0);
 
   /// Live download/index state per extension. Settings, the song view and the
   /// scripture view all read this so "installed" never looks like "ready"
@@ -77,6 +82,7 @@ class ExtensionCache {
     _connections.remove(id)?.close();
     _syncedKeys.remove(id);
     _syncing.remove(id);
+    _syncingKeys.remove(id);
     if (statuses.value.containsKey(id)) {
       statuses.value = <String, ExtensionSyncStatus>{...statuses.value}
         ..remove(id);
@@ -170,6 +176,25 @@ class ExtensionCache {
     }
   }
 
+  /// True when a cache file exists, even if it predates the package's current
+  /// checksum. Search and reading keep serving the previous content while an
+  /// update downloads, so an update never blanks the library.
+  Future<bool> _hasUsableCache(String id) async {
+    if (_syncedKeys.containsKey(id)) return true;
+    final file = await _fileFor(id);
+    if (!file.existsSync()) return false;
+    Database? probe;
+    try {
+      probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
+      probe.select('SELECT 1 FROM meta LIMIT 1;');
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      probe?.close();
+    }
+  }
+
   /// Warms caches in the background. Failures are logged, never thrown.
   Future<void> prefetch(Iterable<InstalledExtension> extensions) async {
     for (final extension in extensions) {
@@ -217,10 +242,17 @@ class ExtensionCache {
       return;
     }
     final inFlight = _syncing[extension.id];
-    if (inFlight != null) return inFlight;
+    if (inFlight != null) {
+      if (_syncingKeys[extension.id] == key) return inFlight;
+      // A different source changed while the old content was downloading.
+      // Wait for that transfer, then start one for the current package.
+      await inFlight;
+      if (_syncedKeys[extension.id] == key) return;
+    }
 
     final future = _rebuildCache(extension, key);
     _syncing[extension.id] = future;
+    _syncingKeys[extension.id] = key;
     try {
       await future;
       // A concurrent source change may have invalidated the in-flight sync.
@@ -228,13 +260,17 @@ class ExtensionCache {
         await _rebuildCache(extension, key);
       }
     } finally {
-      _syncing.remove(extension.id);
+      if (identical(_syncing[extension.id], future)) {
+        _syncing.remove(extension.id);
+        _syncingKeys.remove(extension.id);
+      }
     }
   }
 
   Future<void> _rebuildCache(InstalledExtension extension, String key) async {
     final file = await _fileFor(extension.id);
     Database? probe;
+    String? existingDetail;
     try {
       if (file.existsSync()) {
         probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
@@ -242,14 +278,30 @@ class ExtensionCache {
           "SELECT k, v FROM meta WHERE k IN ('version','checksum');",
         );
         final meta = {for (final r in rows) r['k'] as String: r['v'] as String};
-        if (meta['version'] == extension.source.version &&
-            meta['checksum'] == extension.source.checksum) {
+        if (meta['checksum'] == extension.source.checksum) {
+          existingDetail = _describe(probe);
+          if (meta['version'] != extension.source.version) {
+            // Content is unchanged; only the descriptor stamp moved. Write it
+            // in place instead of re-downloading a library that already
+            // matches.
+            probe.close();
+            probe = null;
+            final db = sqlite3.open(file.path);
+            try {
+              db.execute(
+                "INSERT OR REPLACE INTO meta(k, v) VALUES ('version', ?);",
+                [extension.source.version],
+              );
+            } finally {
+              db.close();
+            }
+          }
           _syncedKeys[extension.id] = key;
           _setStatus(
             extension.id,
             ExtensionSyncStatus(
               state: ExtensionSyncState.ready,
-              detail: _describe(probe),
+              detail: existingDetail,
             ),
           );
           return;
@@ -293,12 +345,74 @@ class ExtensionCache {
         extension.id,
         const ExtensionSyncStatus(state: ExtensionSyncState.indexing),
       );
-      // A source change replaces the file, so any open reader must be released
-      // first — otherwise later queries would keep reading the deleted inode.
+      // Any reader must be released before the file changes; otherwise later
+      // queries keep reading the old inode.
       _connections.remove(extension.id)?.close();
-      if (file.existsSync()) await file.delete();
-      final db = sqlite3.open(file.path);
+
       String? detail;
+      var applied = false;
+      if (file.existsSync()) {
+        Database? db;
+        try {
+          db = sqlite3.open(file.path);
+          _applyIncrementally(
+            db,
+            payload,
+            version: extension.source.version,
+            checksum: extension.source.checksum,
+          );
+          detail = _describe(db);
+          applied = true;
+        } catch (e) {
+          // The transaction rolled back, so the previous cache is intact.
+          // Fall through to a full rebuild from a temp file.
+          Logger.warning(
+            'In-place update failed for ${extension.id}, rebuilding: $e',
+          );
+        } finally {
+          db?.close();
+        }
+      }
+
+      if (!applied) {
+        detail = await _buildFreshCache(file, payload, extension);
+      }
+
+      _syncedKeys[extension.id] = key;
+      _versesCache.removeWhere(
+        (cacheKey, _) => cacheKey.startsWith('${extension.id}:'),
+      );
+      _setStatus(
+        extension.id,
+        ExtensionSyncStatus(state: ExtensionSyncState.ready, detail: detail),
+      );
+      contentRevision.value++;
+    } catch (e) {
+      _setStatus(
+        extension.id,
+        ExtensionSyncStatus(
+          state: ExtensionSyncState.failed,
+          error: e.toString(),
+        ),
+      );
+      // Keep a usable old cache. A failed update should leave the operator
+      // with the songs they already had, not an empty library.
+      rethrow;
+    }
+  }
+
+  /// Builds a complete cache beside the live file and swaps it in. The old
+  /// file stays readable if the build fails.
+  static Future<String> _buildFreshCache(
+    File file,
+    ExtensionPayload payload,
+    InstalledExtension extension,
+  ) async {
+    final temp = File('${file.path}.new');
+    try {
+      if (temp.existsSync()) await temp.delete();
+      final db = sqlite3.open(temp.path);
+      String detail;
       try {
         _createSchema(db);
         _populate(db, payload);
@@ -310,30 +424,293 @@ class ExtensionCache {
       } finally {
         db.close();
       }
-      _syncedKeys[extension.id] = key;
-      _setStatus(
-        extension.id,
-        ExtensionSyncStatus(state: ExtensionSyncState.ready, detail: detail),
-      );
-    } catch (e) {
-      _setStatus(
-        extension.id,
-        ExtensionSyncStatus(
-          state: ExtensionSyncState.failed,
-          error: e.toString(),
-        ),
-      );
-      if (file.existsSync()) {
-        try {
-          await file.delete();
-          for (final suffix in ['-wal', '-shm']) {
-            final sidecar = File('${file.path}$suffix');
-            if (sidecar.existsSync()) await sidecar.delete();
-          }
-        } catch (_) {}
+      // Remove sidecars belonging to the old file before the swap, otherwise
+      // a stale WAL could be replayed into the new database.
+      for (final suffix in ['-wal', '-shm']) {
+        final sidecar = File('${file.path}$suffix');
+        if (sidecar.existsSync()) await sidecar.delete();
       }
+      try {
+        await temp.rename(file.path);
+      } catch (_) {
+        // Windows cannot rename over an existing file.
+        if (file.existsSync()) await file.delete();
+        await temp.rename(file.path);
+      }
+      return detail;
+    } catch (e) {
+      try {
+        if (temp.existsSync()) await temp.delete();
+      } catch (_) {}
       rethrow;
     }
+  }
+
+  /// Applies a newer payload to an existing cache in one transaction.
+  ///
+  /// Unlike a rebuild, untouched songs, lyrics and translations stay where
+  /// they are: only added or changed rows are written, and only changed songs
+  /// are re-indexed for search. A typical additions-only release therefore
+  /// costs the new rows, not the whole library.
+  static void _applyIncrementally(
+    Database db,
+    ExtensionPayload payload, {
+    required String version,
+    required String checksum,
+  }) {
+    final tables = db
+        .select(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name IN ('songs','songs_fts','lyrics','translations','meta');",
+        )
+        .map((row) => row['name'] as String)
+        .toSet();
+    if (tables.length != 5) {
+      throw StateError('Cache schema is incomplete');
+    }
+
+    db.execute('BEGIN IMMEDIATE;');
+    try {
+      _applySongs(db, payload);
+      _applyLyrics(db, payload);
+      _applyTranslations(db, payload);
+      db.execute(
+        "INSERT OR REPLACE INTO meta(k, v) VALUES ('version', ?), "
+        "('checksum', ?);",
+        [version, checksum],
+      );
+      db.execute('COMMIT;');
+    } catch (_) {
+      try {
+        db.execute('ROLLBACK;');
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  static void _applySongs(Database db, ExtensionPayload payload) {
+    final existing = <String, String>{};
+    for (final row in db.select(
+      'SELECT id, title, artist, key, ccli, category, sections_json '
+      'FROM songs;',
+    )) {
+      existing[row['id'] as String] = _canonical([
+        row['title'],
+        row['artist'],
+        row['key'],
+        row['ccli'],
+        row['category'],
+        row['sections_json'],
+      ]);
+    }
+    final keep = <String>{};
+    final insert = db.prepare(
+      'INSERT OR REPLACE INTO songs'
+      '(id, title, artist, key, ccli, category, sections_json) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?);',
+    );
+    final ftsDelete = db.prepare('DELETE FROM songs_fts WHERE id = ?;');
+    final ftsInsert = db.prepare(
+      'INSERT INTO songs_fts(id, title, artist, lyrics_text) '
+      'VALUES (?, ?, ?, ?);',
+    );
+    try {
+      for (final raw in payload.list('songs')) {
+        final song = _songRow(raw);
+        if (song == null || !keep.add(song.id)) continue;
+        final digest = _canonical([
+          song.title,
+          song.artist,
+          song.key,
+          song.ccli,
+          song.category,
+          song.sectionsJson,
+        ]);
+        if (existing[song.id] == digest) continue;
+        insert.execute([
+          song.id,
+          song.title,
+          song.artist,
+          song.key,
+          song.ccli,
+          song.category,
+          song.sectionsJson,
+        ]);
+        ftsDelete.execute([song.id]);
+        ftsInsert.execute([song.id, song.title, song.artist, song.searchText]);
+      }
+      for (final id in existing.keys) {
+        if (keep.contains(id)) continue;
+        db.execute('DELETE FROM songs WHERE id = ?;', [id]);
+        ftsDelete.execute([id]);
+      }
+    } finally {
+      insert.close();
+      ftsDelete.close();
+      ftsInsert.close();
+    }
+  }
+
+  static void _applyLyrics(Database db, ExtensionPayload payload) {
+    final existing = <String, String>{};
+    final rowIds = <String, List<int>>{};
+    for (final row in db.select(
+      'SELECT rowid AS rid, title_norm, artist_norm, text FROM lyrics;',
+    )) {
+      final key = '${row['title_norm']}\u0001${row['artist_norm']}';
+      existing.putIfAbsent(key, () => row['text'] as String);
+      rowIds.putIfAbsent(key, () => <int>[]).add((row['rid'] as num).toInt());
+    }
+    final incoming = _lyricsOf(payload);
+    final delete = db.prepare('DELETE FROM lyrics WHERE rowid = ?;');
+    final insert = db.prepare(
+      'INSERT INTO lyrics(title_norm, artist_norm, text) VALUES (?, ?, ?);',
+    );
+    try {
+      for (final entry in incoming.entries) {
+        final lyric = entry.value;
+        if (existing[entry.key] == lyric.text) continue;
+        for (final rid in rowIds[entry.key] ?? const <int>[]) {
+          delete.execute([rid]);
+        }
+        insert.execute([lyric.title, lyric.artist, lyric.text]);
+      }
+      for (final key in existing.keys) {
+        if (incoming.containsKey(key)) continue;
+        for (final rid in rowIds[key] ?? const <int>[]) {
+          delete.execute([rid]);
+        }
+      }
+    } finally {
+      delete.close();
+      insert.close();
+    }
+  }
+
+  /// When a package carries the same normalized title + artist twice, keep the
+  /// longer text: it is the one with the full lyric.
+  static Map<String, ({String title, String artist, String text})> _lyricsOf(
+    ExtensionPayload payload,
+  ) {
+    final result = <String, ({String title, String artist, String text})>{};
+    for (final raw in payload.list('lyrics')) {
+      final lyric = _lyricRow(raw);
+      if (lyric == null) continue;
+      final key = '${lyric.title}\u0001${lyric.artist}';
+      final current = result[key];
+      if (current == null || lyric.text.length > current.text.length) {
+        result[key] = lyric;
+      }
+    }
+    return result;
+  }
+
+  static void _applyTranslations(Database db, ExtensionPayload payload) {
+    final existing = <String, String>{};
+    for (final row in db.select(
+      'SELECT id, name, language, verses_json FROM translations;',
+    )) {
+      existing[row['id'] as String] = _canonical([
+        row['name'],
+        row['language'],
+        row['verses_json'],
+      ]);
+    }
+    final keep = <String>{};
+    final insert = db.prepare(
+      'INSERT OR REPLACE INTO translations(id, name, language, verses_json) '
+      'VALUES (?, ?, ?, ?);',
+    );
+    try {
+      for (final raw in payload.list('translations')) {
+        final translation = _translationRow(raw);
+        if (translation == null || !keep.add(translation.id)) continue;
+        final digest = _canonical([
+          translation.name,
+          translation.language,
+          translation.versesJson,
+        ]);
+        if (existing[translation.id] == digest) continue;
+        insert.execute([
+          translation.id,
+          translation.name,
+          translation.language,
+          translation.versesJson,
+        ]);
+      }
+      for (final id in existing.keys) {
+        if (keep.contains(id)) continue;
+        db.execute('DELETE FROM translations WHERE id = ?;', [id]);
+      }
+    } finally {
+      insert.close();
+    }
+  }
+
+  static String _canonical(Iterable<Object?> values) =>
+      values.map((value) => value?.toString() ?? '\u0000').join('\u0001');
+
+  static ({
+    String id,
+    String title,
+    String artist,
+    String key,
+    String ccli,
+    String category,
+    String sectionsJson,
+    String searchText,
+  })?
+  _songRow(Map<String, dynamic> row) {
+    final id = (row['id'] as String? ?? '').trim();
+    final title = (row['title'] as String? ?? '').trim();
+    if (id.isEmpty || title.isEmpty) return null;
+    final sections = (row['sections'] as List<dynamic>? ?? const [])
+        .whereType<Map>()
+        .map(
+          (s) => {
+            'name': (s['name'] as String? ?? '').toString(),
+            'lines': (s['lines'] as List<dynamic>? ?? const [])
+                .map((line) => line.toString())
+                .toList(),
+          },
+        )
+        .toList();
+    final searchableText = sections
+        .map((s) => '${s['name']} ${(s['lines'] as List<String>).join(' ')}')
+        .join(' ');
+    return (
+      id: id,
+      title: title,
+      artist: (row['artist'] as String? ?? '').toString(),
+      key: (row['key'] as String? ?? 'C').toString(),
+      ccli: (row['ccli'] as String? ?? '').toString(),
+      category: (row['category'] as String? ?? 'Hymn').toString(),
+      sectionsJson: json.encode(sections),
+      searchText: searchableText,
+    );
+  }
+
+  static ({String title, String artist, String text})? _lyricRow(
+    Map<String, dynamic> row,
+  ) {
+    final title = normalize(row['title']?.toString() ?? '');
+    final artist = normalize(row['artist']?.toString() ?? '');
+    final text = (row['text'] as String? ?? '').trim();
+    if (title.isEmpty || text.isEmpty) return null;
+    return (title: title, artist: artist, text: text);
+  }
+
+  static ({String id, String name, String language, String versesJson})?
+  _translationRow(Map<String, dynamic> row) {
+    final id = (row['id'] as String? ?? '').trim();
+    final name = (row['name'] as String? ?? '').trim();
+    if (id.isEmpty || name.isEmpty) return null;
+    return (
+      id: id,
+      name: name,
+      language: (row['language'] as String? ?? 'en').toString(),
+      versesJson: json.encode(row['verses'] as List<dynamic>? ?? const []),
+    );
   }
 
   /// Short, truthful summary of what the cache now contains. Shown next to
@@ -418,55 +795,33 @@ class ExtensionCache {
       db.execute('BEGIN TRANSACTION;');
       final seenSongs = <String>{};
       final seenTranslations = <String>{};
-      for (final row in payload.list('songs')) {
-        final id = (row['id'] as String? ?? '').trim();
-        final title = (row['title'] as String? ?? '').trim();
-        if (id.isEmpty || title.isEmpty || !seenSongs.add(id)) continue;
-        final sections = (row['sections'] as List<dynamic>? ?? const [])
-            .whereType<Map>()
-            .map(
-              (s) => {
-                'name': (s['name'] as String? ?? '').toString(),
-                'lines': (s['lines'] as List<dynamic>? ?? const [])
-                    .map((line) => line.toString())
-                    .toList(),
-              },
-            )
-            .toList();
-        final sectionsJson = json.encode(sections);
-        final artist = (row['artist'] as String? ?? '').toString();
+      for (final raw in payload.list('songs')) {
+        final song = _songRow(raw);
+        if (song == null || !seenSongs.add(song.id)) continue;
         songStmt.execute([
-          id,
-          title,
-          artist,
-          (row['key'] as String? ?? 'C').toString(),
-          (row['ccli'] as String? ?? '').toString(),
-          (row['category'] as String? ?? 'Hymn').toString(),
-          sectionsJson,
+          song.id,
+          song.title,
+          song.artist,
+          song.key,
+          song.ccli,
+          song.category,
+          song.sectionsJson,
         ]);
-        final searchableText = sections
-            .map(
-              (s) => '${s['name']} ${(s['lines'] as List<String>).join(' ')}',
-            )
-            .join(' ');
-        ftsStmt.execute([id, title, artist, searchableText]);
+        ftsStmt.execute([song.id, song.title, song.artist, song.searchText]);
       }
-      for (final row in payload.list('lyrics')) {
-        final title = normalize(row['title']?.toString() ?? '');
-        final artist = normalize(row['artist']?.toString() ?? '');
-        final text = (row['text'] as String? ?? '').trim();
-        if (title.isEmpty || text.isEmpty) continue;
-        lyricStmt.execute([title, artist, text]);
+      for (final lyric in _lyricsOf(payload).values) {
+        lyricStmt.execute([lyric.title, lyric.artist, lyric.text]);
       }
-      for (final row in payload.list('translations')) {
-        final id = (row['id'] as String? ?? '').trim();
-        final name = (row['name'] as String? ?? '').trim();
-        if (id.isEmpty || name.isEmpty || !seenTranslations.add(id)) continue;
+      for (final raw in payload.list('translations')) {
+        final translation = _translationRow(raw);
+        if (translation == null || !seenTranslations.add(translation.id)) {
+          continue;
+        }
         translationStmt.execute([
-          id,
-          name,
-          (row['language'] as String? ?? 'en').toString(),
-          json.encode(row['verses'] as List<dynamic>? ?? const []),
+          translation.id,
+          translation.name,
+          translation.language,
+          translation.versesJson,
         ]);
       }
       db.execute('COMMIT;');
@@ -505,7 +860,7 @@ class ExtensionCache {
         continue;
       }
       try {
-        if (!await isSynced(extension)) continue;
+        if (!await _hasUsableCache(extension.id)) continue;
         final rows = (await _connection(extension.id)).select(
           'SELECT id, title, artist, key, ccli, category FROM songs '
           'ORDER BY title COLLATE NOCASE;',
@@ -554,7 +909,9 @@ class ExtensionCache {
       try {
         // Never download on a keystroke. Caches are warmed in the background;
         // a source that has not synced yet simply contributes no results.
-        if (!await isSynced(extension)) continue;
+        // A cache that is one revision behind still answers from its old
+        // rows while the update downloads.
+        if (!await _hasUsableCache(extension.id)) continue;
         final rows = (await _connection(extension.id)).select(
           'SELECT s.id, s.title, s.artist, s.key, s.ccli, s.category, '
           's.sections_json, bm25(songs_fts) AS score '
@@ -658,7 +1015,7 @@ class ExtensionCache {
         continue;
       }
       try {
-        if (!await isSynced(extension)) continue;
+        if (!await _hasUsableCache(extension.id)) continue;
         final rows = (await _connection(
           extension.id,
         )).select('SELECT id, name, language FROM translations;');
@@ -690,7 +1047,7 @@ class ExtensionCache {
     final result = <({int book, int chapter, int verse, String text})>[];
     final key = '${extension.id}:$translationId';
     try {
-      if (!await isSynced(extension)) return result;
+      if (!await _hasUsableCache(extension.id)) return result;
       var all = _versesCache[key];
       if (all == null) {
         final rows = (await _connection(extension.id)).select(

@@ -39,6 +39,11 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
   void initState() {
     super.initState();
     _service.init();
+    // Opening this pane is also a natural moment to look for a new release.
+    // The service throttles the check, so tabbing through Settings is cheap.
+    _service.refreshRegistriesIfStale().then((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
@@ -148,6 +153,34 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
         message: error,
       );
     }
+  }
+
+  Future<void> _updateAll() async {
+    if (_service.isApplyingUpdates) return;
+    final count = await _service.applyAvailableUpdates();
+    if (!mounted) return;
+    GlassSnackbar.show(
+      context,
+      type: count > 0 ? SnackType.success : SnackType.error,
+      title: count > 0 ? 'Extensions updated' : 'Update failed',
+      message: count > 0
+          ? 'New content is ready. Nothing had to restart.'
+          : 'The previous content still works. Retry from the package card.',
+    );
+  }
+
+  Future<void> _updateOne(String id) async {
+    if (_service.isApplyingUpdates) return;
+    final ok = await _service.updateExtension(id);
+    if (!mounted) return;
+    GlassSnackbar.show(
+      context,
+      type: ok ? SnackType.success : SnackType.error,
+      title: ok ? 'Extension updated' : 'Update failed',
+      message: ok
+          ? 'The new songs and content are available now.'
+          : 'The previous content still works. Retry from the package card.',
+    );
   }
 
   Future<void> _retry(String id) async {
@@ -570,6 +603,12 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                _autoUpdateRow(context),
+                if (_service.updateCount > 0 || _service.isApplyingUpdates) ...[
+                  const SizedBox(height: 8),
+                  _updateBanner(context),
+                ],
                 const SizedBox(height: 12),
                 for (var i = 0; i < installed.length; i++)
                   _installedCard(
@@ -580,6 +619,134 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                   ),
               ],
             ),
+    );
+  }
+
+  Widget _autoUpdateRow(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 7, 5, 7),
+      decoration: BoxDecoration(
+        color: colors.surfaceGlass.withAlpha(context.isDark ? 22 : 52),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.sync_rounded, size: 16, color: colors.goldPrimary),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Automatic updates',
+                  style: OutfitStyle.get(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  'Download new songs at launch, in the background.',
+                  style: OutfitStyle.get(
+                    fontSize: 11.5,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Transform.scale(
+            scale: 0.82,
+            child: Switch(
+              value: _service.autoUpdateExtensions,
+              activeThumbColor: colors.goldPrimary,
+              onChanged: (value) => _service.setAutoUpdateExtensions(value),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _updateBanner(BuildContext context) {
+    final colors = context.colors;
+    final applying = _service.isApplyingUpdates;
+    final count = _service.updateCount;
+    final title = applying
+        ? 'Updating extension content'
+        : '$count package update${count == 1 ? '' : 's'} available';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(11, 9, 7, 9),
+      decoration: BoxDecoration(
+        color: colors.goldPrimary.withAlpha(context.isDark ? 16 : 10),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.goldPrimary.withAlpha(60)),
+      ),
+      child: Row(
+        children: [
+          if (applying)
+            SizedBox(
+              width: 15,
+              height: 15,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.6,
+                color: colors.goldPrimary,
+              ),
+            )
+          else
+            Icon(
+              Icons.new_releases_outlined,
+              size: 16,
+              color: colors.goldPrimary,
+            ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: OutfitStyle.get(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: colors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  applying
+                      ? 'New songs download in the background. Keep working.'
+                      : 'New songs and lyrics are added in place; no restart.',
+                  style: OutfitStyle.get(
+                    fontSize: 11.5,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!applying)
+            TextButton(
+              onPressed: _updateAll,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minimumSize: const Size(0, 28),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                'Update all',
+                style: OutfitStyle.get(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: colors.primary,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -652,6 +819,8 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
   }) {
     final colors = context.colors;
     final description = extension.manifest.description.trim();
+    final update = _service.updates[extension.id];
+    final status = _service.syncStatus(extension.id);
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
@@ -758,6 +927,62 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                   fontSize: 12.5,
                   height: 1.4,
                   color: colors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+          if (update != null && !status.isBusy) ...[
+            const SizedBox(height: 9),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(9, 4, 3, 4),
+                decoration: BoxDecoration(
+                  color: colors.goldPrimary.withAlpha(context.isDark ? 18 : 12),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colors.goldPrimary.withAlpha(60)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.new_releases_outlined,
+                      size: 14,
+                      color: colors.goldPrimary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        update.isNewerVersion
+                            ? 'v${update.version} available'
+                            : 'New content available',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _service.isApplyingUpdates
+                          ? null
+                          : () => _updateOne(extension.id),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        minimumSize: const Size(0, 26),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        _service.isApplyingUpdates ? 'Updating…' : 'Update',
+                        style: OutfitStyle.get(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

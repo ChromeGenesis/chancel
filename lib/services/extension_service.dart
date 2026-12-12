@@ -32,7 +32,14 @@ class ExtensionService extends ChangeNotifier {
   final Map<String, String> _translationLabels = {};
   final Map<String, String> _translationAliases = {};
 
+  /// Newer packages found in the configured registries, keyed by extension id.
+  final Map<String, ExtensionUpdate> _updates = {};
+
   bool _isLoaded = false;
+  bool _autoUpdate = true;
+  bool _applyingUpdates = false;
+  bool _cacheListenerAttached = false;
+  Timer? _contentNotify;
   String? _lastError;
 
   /// The CLI tool can drop `resync.<id>` in the extensions directory after
@@ -40,6 +47,13 @@ class ExtensionService extends ChangeNotifier {
   /// a live reload without driving the UI.
   Timer? _resyncWatcher;
   bool _checkingMarkers = false;
+
+  /// Registries are re-read at most every [registryRefreshInterval] while the
+  /// app stays open, so a long-running console still notices new releases.
+  static const Duration registryRefreshInterval = Duration(hours: 6);
+  Timer? _registryWatcher;
+  DateTime? _lastRegistryRefresh;
+  bool _refreshingRegistries = false;
 
   bool get isLoaded => _isLoaded;
   String? get lastError => _lastError;
@@ -69,6 +83,18 @@ class ExtensionService extends ChangeNotifier {
 
   List<RegistryEntry> registryEntries(String url) =>
       List.unmodifiable(_registryEntries[url] ?? const []);
+
+  /// Packages whose registry checksum no longer matches the installed one.
+  Map<String, ExtensionUpdate> get updates => Map.unmodifiable(_updates);
+
+  int get updateCount => _updates.length;
+
+  /// Downloads new package versions at launch and whenever a registry refresh
+  /// finds one. Turning this off keeps the update available for the operator
+  /// to apply from Settings.
+  bool get autoUpdateExtensions => _autoUpdate;
+
+  bool get isApplyingUpdates => _applyingUpdates;
 
   Future<void>? _initFuture;
 
@@ -118,6 +144,7 @@ class ExtensionService extends ChangeNotifier {
               loadedRegistries.add(url);
             }
           }
+          _autoUpdate = decoded['autoUpdate'] as bool? ?? true;
         }
       }
     } catch (e) {
@@ -129,6 +156,9 @@ class ExtensionService extends ChangeNotifier {
     _registries
       ..clear()
       ..addAll(loadedRegistries);
+    _updates.removeWhere(
+      (id, _) => !_installed.any((extension) => extension.id == id),
+    );
     _isLoaded = true;
     notifyListeners();
   }
@@ -136,16 +166,60 @@ class ExtensionService extends ChangeNotifier {
   Future<void> _doInit() async {
     await reloadState();
 
+    if (!_cacheListenerAttached) {
+      _cacheListenerAttached = true;
+      ExtensionCache.instance.contentRevision.addListener(_onContentReady);
+    }
+
     // Warm caches and registry metadata off the startup path. Search itself
     // never waits on a download.
     unawaited(() async {
       await ExtensionCache.instance.prefetch(_installed);
       await refreshTranslationIndex();
     }());
-    for (final url in _registries) {
-      unawaited(refreshRegistry(url));
-    }
+    unawaited(refreshRegistries());
+    _registryWatcher?.cancel();
+    _registryWatcher = Timer.periodic(
+      registryRefreshInterval,
+      (_) => unawaited(refreshRegistries()),
+    );
     _startResyncWatcher();
+  }
+
+  /// Re-reads every registry, then lets [checkForUpdates] decide what changed.
+  /// Serial rather than parallel: registries are tiny, and one shared check at
+  /// the end avoids several auto-update passes racing each other.
+  Future<void> refreshRegistries() async {
+    if (_refreshingRegistries || _registries.isEmpty) return;
+    _refreshingRegistries = true;
+    _lastRegistryRefresh = DateTime.now();
+    try {
+      for (final url in List<String>.from(_registries)) {
+        await refreshRegistry(url);
+      }
+    } finally {
+      _refreshingRegistries = false;
+    }
+  }
+
+  /// Called when Settings opens: a cheap freshness check without a download
+  /// on every visit.
+  Future<void> refreshRegistriesIfStale({
+    Duration maxAge = const Duration(minutes: 30),
+  }) async {
+    final last = _lastRegistryRefresh;
+    if (last != null && DateTime.now().difference(last) < maxAge) return;
+    await refreshRegistries();
+  }
+
+  /// A cache finished syncing or updating. SongEngine listens to this
+  /// service, so one debounced notification reloads the library without a
+  /// restart even when several packages finish together.
+  void _onContentReady() {
+    _contentNotify?.cancel();
+    _contentNotify = Timer(const Duration(milliseconds: 250), () {
+      notifyListeners();
+    });
   }
 
   void _startResyncWatcher() {
@@ -204,6 +278,7 @@ class ExtensionService extends ChangeNotifier {
     final payload = json.encode({
       'installed': _installed.map((e) => e.toJson()).toList(),
       'registries': _registries,
+      'autoUpdate': _autoUpdate,
     });
     try {
       await tmp.writeAsString(payload, flush: true);
@@ -265,9 +340,11 @@ class ExtensionService extends ChangeNotifier {
       final existing = _installed.indexWhere((e) => e.id == manifest.id);
       if (existing != -1) {
         final old = _installed[existing];
-        if (old.source.version != source.version ||
-            old.source.location != source.location ||
-            old.source.checksum != source.checksum) {
+        // Same location + kind means the same cache can be upgraded in place.
+        // Only a moved source invalidates the file; version and checksum
+        // changes are reconciled by [ExtensionCache.ensureSynced].
+        if (old.source.kind != source.kind ||
+            old.source.location != source.location) {
           await ExtensionCache.instance.remove(manifest.id);
         }
       }
@@ -294,6 +371,8 @@ class ExtensionService extends ChangeNotifier {
         _installed[idx] = ordered[i].copyWith(priority: i);
       }
       await _persist();
+      // The package on disk now matches the registry entry.
+      _updates.remove(manifest.id);
       _setError(null);
       // Show the pending state immediately: the content download is what
       // makes this extension usable, and it can take seconds on a big pack.
@@ -416,11 +495,136 @@ class ExtensionService extends ChangeNotifier {
       }
       _registryEntries[url] = entries;
       _setError(null);
+      unawaited(checkForUpdates());
       return null;
     } catch (e) {
       _setError('Could not read registry: $e');
       return 'Could not read registry: $e';
     }
+  }
+
+  /// Turns background updates on or off. Enabling it immediately checks the
+  /// registries that are already in memory.
+  Future<void> setAutoUpdateExtensions(bool value) async {
+    if (_autoUpdate == value) return;
+    _autoUpdate = value;
+    await _persist();
+    notifyListeners();
+    if (value) unawaited(checkForUpdates());
+  }
+
+  /// Compares installed packages with every configured registry. This is
+  /// cheap: registry metadata is already in memory, and no content downloads
+  /// until an update is applied.
+  Future<int> checkForUpdates() async {
+    if (!_isLoaded) return 0;
+
+    final found = <String, ExtensionUpdate>{};
+    for (final extension in _installed) {
+      if (extension.source.kind != ExtensionSourceKind.url) continue;
+      final matches = <RegistryEntry>[];
+      for (final entries in _registryEntries.values) {
+        for (final entry in entries) {
+          if (entry.manifest.id == extension.id) matches.add(entry);
+        }
+      }
+      if (matches.isEmpty) continue;
+      final checksums = matches
+          .map((entry) => entry.sha256.trim().toLowerCase())
+          .where((sha) => sha.isNotEmpty)
+          .toSet();
+      // Unknown or conflicting hashes are not safe to install automatically.
+      if (checksums.length != 1) continue;
+      final candidate = matches.firstWhere(
+        (entry) => entry.sha256.trim().isNotEmpty,
+      );
+      if (checksums.first == extension.sha256.trim().toLowerCase()) continue;
+      found[extension.id] = ExtensionUpdate(
+        installed: extension,
+        entry: candidate,
+      );
+    }
+
+    final changed =
+        found.length != _updates.length ||
+        found.entries.any(
+          (entry) =>
+              _updates[entry.key]?.entry.sha256 != entry.value.entry.sha256,
+        );
+    _updates
+      ..clear()
+      ..addAll(found);
+    if (changed) notifyListeners();
+
+    if (_autoUpdate && _updates.isNotEmpty) {
+      unawaited(applyAvailableUpdates(auto: true));
+    }
+    return _updates.length;
+  }
+
+  /// Applies every known update. [auto] skips packages the operator disabled:
+  /// a disabled package is not consuming its new songs, so it can wait.
+  Future<int> applyAvailableUpdates({bool auto = false}) async {
+    if (_applyingUpdates || _updates.isEmpty) return 0;
+    _applyingUpdates = true;
+    notifyListeners();
+    var updated = 0;
+    try {
+      final targets = _updates.values
+          .where((update) => !auto || update.installed.enabled)
+          .map((update) => update.id)
+          .toList();
+      for (final id in targets) {
+        if (!_updates.containsKey(id)) continue;
+        if (await _applyUpdate(id)) updated++;
+      }
+    } finally {
+      _applyingUpdates = false;
+      notifyListeners();
+    }
+    return updated;
+  }
+
+  /// Applies one update. Returns false when the download or index fails; the
+  /// previous content stays usable and the update stays available.
+  Future<bool> updateExtension(String id) async {
+    if (_applyingUpdates) return false;
+    _applyingUpdates = true;
+    notifyListeners();
+    try {
+      return await _applyUpdate(id);
+    } finally {
+      _applyingUpdates = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> _applyUpdate(String id) async {
+    final update = _updates[id];
+    if (update == null) return false;
+    final error = await installFromUrl(update.entry.url);
+    if (error != null) {
+      Logger.warning('Extension update failed for $id: $error');
+      return false;
+    }
+    InstalledExtension? installedNow;
+    for (final extension in _installed) {
+      if (extension.id == id) {
+        installedNow = extension;
+        break;
+      }
+    }
+    if (installedNow != null) {
+      try {
+        await ExtensionCache.instance.ensureSynced(installedNow);
+      } catch (e) {
+        Logger.warning('Extension update content failed for $id: $e');
+        return false;
+      }
+    }
+    _updates.remove(id);
+    notifyListeners();
+    return true;
   }
 
   Future<void> removeRegistry(String url) async {
@@ -458,6 +662,7 @@ class ExtensionService extends ChangeNotifier {
 
   Future<void> uninstall(String id) async {
     _installed.removeWhere((e) => e.id == id);
+    _updates.remove(id);
     await ExtensionCache.instance.remove(id);
     final dir = await AppStorage.getExtensionsDirectory();
     final packageDir = Directory(

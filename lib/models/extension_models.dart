@@ -181,6 +181,26 @@ class InstalledExtension {
   }
 }
 
+/// A newer package for an installed extension, found in a registry.
+///
+/// Detection is checksum-based: a registry entry whose package hash differs
+/// from the installed one means the publisher shipped new bytes. The version
+/// is only used for display, because content-only releases often keep the
+/// same manifest version.
+class ExtensionUpdate {
+  final InstalledExtension installed;
+  final RegistryEntry entry;
+
+  const ExtensionUpdate({required this.installed, required this.entry});
+
+  String get id => installed.id;
+
+  String get version => entry.manifest.version;
+
+  bool get isNewerVersion =>
+      entry.manifest.version != installed.manifest.version;
+}
+
 /// Where an extension's content actually lives.
 ///
 /// The package itself is tiny — it only carries this descriptor. Content is

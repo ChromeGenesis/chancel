@@ -25,6 +25,7 @@ void main() {
   late HttpServer server;
   late ExtensionService service;
   late String packageJson;
+  late String contentJson;
   late String checksum;
   late String packageUrl;
   late String contentUrl;
@@ -41,7 +42,7 @@ void main() {
     contentUrl = '$base/content.json';
     registryUrl = '$base/registry.json';
 
-    final content = json.encode({
+    contentJson = json.encode({
       'songs': [
         {
           'id': 'a',
@@ -99,7 +100,7 @@ void main() {
         'kind': 'url',
         'url': contentUrl,
         'version': '1',
-        'checksum': sha256.convert(utf8.encode(content)).toString(),
+        'checksum': sha256.convert(utf8.encode(contentJson)).toString(),
       },
     });
     checksum = sha256.convert(utf8.encode(packageJson)).toString();
@@ -111,7 +112,7 @@ void main() {
         case '/package.json':
           response.write(packageJson);
         case '/content.json':
-          response.write(content);
+          response.write(contentJson);
         case '/registry.json':
           response.write(
             json.encode({
@@ -122,7 +123,9 @@ void main() {
                   'manifest': {
                     'id': 'test-pack',
                     'name': 'Test Pack',
-                    'version': '1.0.0',
+                    'version':
+                        ((json.decode(packageJson) as Map)['manifest']
+                            as Map)['version'],
                     'capabilities': ['song_provider'],
                   },
                 },
@@ -262,6 +265,104 @@ void main() {
     const raw =
         'https://raw.githubusercontent.com/owner/repo/main/registry.json';
     expect(ExtensionService.normalizeRegistryUrl(raw), raw);
+  });
+
+  test('detects a registry change and upgrades the cache in place', () async {
+    await service.setAutoUpdateExtensions(false);
+    final nextContent = json.encode({
+      'songs': [
+        {
+          'id': 'a',
+          'title': 'Song A',
+          'artist': 'Author A',
+          'sections': [
+            {
+              'name': 'Verse 1',
+              'lines': ['Line A1', 'Line A2'],
+            },
+          ],
+        },
+        {
+          'id': 'b',
+          'title': 'Song B',
+          'artist': 'Author B',
+          'sections': [
+            {
+              'name': 'Chorus',
+              'lines': ['Line B1'],
+            },
+          ],
+        },
+        {
+          'id': 'c',
+          'title': 'Song C',
+          'artist': 'Author C',
+          'sections': [
+            {
+              'name': 'Verse 1',
+              'lines': ['Line C1'],
+            },
+          ],
+        },
+      ],
+      'translations': [
+        {
+          'id': 'TEST',
+          'name': 'Test Version',
+          'verses': [
+            {'book': 1, 'chapter': 1, 'verse': 1, 'text': 'Verse text'},
+          ],
+        },
+      ],
+      'lyrics': [
+        {
+          'title': 'Song A',
+          'artist': 'Author A',
+          'text': '[Verse 1]\nFilled lyric',
+        },
+      ],
+    });
+    packageJson = json.encode({
+      'manifest': {
+        'id': 'test-pack',
+        'name': 'Test Pack',
+        'version': '1.0.1',
+        'capabilities': [
+          'song_provider',
+          'scripture_provider',
+          'lyrics_provider',
+        ],
+      },
+      'source': {
+        'kind': 'url',
+        'url': contentUrl,
+        'version': '2',
+        'checksum': sha256.convert(utf8.encode(nextContent)).toString(),
+      },
+    });
+    contentJson = nextContent;
+    checksum = sha256.convert(utf8.encode(packageJson)).toString();
+
+    expect(await service.addRegistry(registryUrl), isNull);
+    await service.checkForUpdates();
+    expect(service.updateCount, 1);
+    expect(service.updates['test-pack']?.version, '1.0.1');
+
+    expect(await service.applyAvailableUpdates(), 1);
+    expect(service.updateCount, 0);
+    expect(service.installed.first.manifest.version, '1.0.1');
+    expect(service.syncStatus('test-pack').state, ExtensionSyncState.ready);
+
+    final results = await service.searchSongs('Song');
+    expect(results.map((song) => song.title).toSet(), {
+      'Song A',
+      'Song B',
+      'Song C',
+    });
+    expect(
+      await service.lyricsFor('Song A', 'Author A'),
+      contains('Filled lyric'),
+    );
   });
 
   test('uninstall removes the package and its cache', () async {
