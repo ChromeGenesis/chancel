@@ -5407,6 +5407,18 @@ Verify at:
 - https://gospellyricsng.com/imaranma-eben/
 Lyrics status: SOURCE NOT YET FULLY VERIFIED. GospelLyricsNG carries the full song. Find two more agreeing publisher pages before adding. Do not guess the words.
 
+## 622. Unchangeable
+
+Artist: Joe Praize. 2015 single on the Most High album, Coast2coast Universal.
+Why it matters: constancy confession sung in trials. Mighty God hallowed be Thy name, unchangeable reliable God, only You can do what no man can do.
+DB status: MISSING. Exact title check returns 0 rows. Same phrase row Unchangeable God by Frank Edwards is a different song.
+Verify at:
+- https://www.shazam.com/en-gb/song/1763968931/unchangeable
+- https://afrikalyrics.com/joe-praize-unchangeable-lyrics
+- https://sifalyrics.com/joe-praize-unchangable-god-lyrics
+- https://genius.com/Joe-praize-unchangeable-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the hallowed and reliable lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
