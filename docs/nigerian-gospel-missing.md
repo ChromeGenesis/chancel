@@ -581,7 +581,11 @@ Lyrics status: SOURCE NOT YET VERIFIED. Video proves use, not full lyrics. Find 
 Artist: Nathaniel Bassey
 Why it matters: joyful hallelujah praise from the Names of God period. Sung in celebration services.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Nathaniel Bassey publisher page first.
+Verify at:
+- https://www.shazam.com/song/1848739869/hallelujah-eh
+- https://sifalyrics.com/nathaniel-bassey-hallelujah-eh-lyrics
+- https://www.musixmatch.com/lyrics/Nathaniel-Bassey/Hallelujah-Eh
+Lyrics status: TO VERIFY AT SOURCE. Shazam, sifalyrics and Musixmatch agree on the victory, breakthrough and freedom rounds. Copy sections exactly.
 
 ## 62. Your Love (Moses Bliss version)
 
@@ -597,14 +601,20 @@ Lyrics status: SOURCE NOT YET VERIFIED. Article proves use and chart run, not ly
 Artist: Moses Bliss
 Why it matters: pidgin declaration of God's faithfulness. Sung in youth and campus fellowships.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Moses Bliss publisher page first.
+Verify at:
+- https://afrikalyrics.com/moses-bliss-e-no-dey-fall-my-hand-lyrics
+- https://www.shazam.com/song/1567828813/e-no-dey-fall-my-hand?tab=lyrics
+- https://sifalyrics.com/moses-bliss-e-no-dey-fall-my-hand-lyrics
+Lyrics status: TO VERIFY AT SOURCE. AfrikaLyrics, Shazam and sifalyrics agree on the waka tire verses and the lai lai bridge. Copy sections exactly.
 
 ## 64. Umbrella
 
 Artist: Moses Bliss and chorus
 Why it matters: 2025 worship collective track with strong playlist and streaming momentum.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first.
+Verify at:
+- https://sifalyrics.com/moses-bliss-umbrella-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics carries verses, chorus and outro. Copy sections exactly.
 
 ## 65. All Sufficient God
 
@@ -654,7 +664,10 @@ Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the other versions. Find a G
 Artist: Victor Thompson
 Why it matters: new year declaration song. Sung in crossover and January thanksgiving services.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Victor Thompson publisher page first.
+Verify at:
+- https://genius.com/Victor-thompson-this-year-blessings-lyrics
+- https://www.songlyrics.com/victor-thompson/this-year-blessings-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Genius and songlyrics agree on the blessing money testimony chorus and the manifesting lines. Copy sections exactly.
 
 ## 72. Adun
 
@@ -981,6 +994,135 @@ Verify at:
 - https://gospelafri1.com/top-30-hausa-gospel-songs
 Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
 
+## 105. Kaunan Ka
+
+Artist: Pst. Chingtok Ishaku
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 6. Sung in Arewa Sunday praise.
+DB status: MISSING. Title LIKE search for Kaunan Ka returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 106. Sau Dari
+
+Artist: Mr Yels and D Kornekt Krew
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 14. Youth praise collaboration.
+DB status: MISSING. Title LIKE search for Sau Dari returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 107. Gyara Parkin, Too Late
+
+Artist: Mallam Razphil
+Language: Hausa and English.
+Why it matters: Top 30 Hausa list entry 15. Repentance themed praise.
+DB status: MISSING. Title LIKE search for Gyara Parkin returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 108. Ba Ruwana Da Rikici
+
+Artist: Sheks Musa JP
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 16. Sung in Arewa praise sets.
+DB status: MISSING. Title LIKE search for Ba Ruwana returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 109. A Cikin Sunan Yesu, Komai Zai Gyaru
+
+Artist: Kespan Yaron Zaki ft. Sounds
+Language: Hausa. Means in the name of Jesus everything shall be fixed.
+Why it matters: Top 30 Hausa list entry 17. Faith declaration praise.
+DB status: MISSING. Title LIKE search for A Cikin Sunan returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 110. Mugunta
+
+Artist: Mycah DanGata
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 18. Sung in Arewa youth praise.
+DB status: MISSING. Title LIKE search for Mugunta returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 111. Saidawa
+
+Artist: Dangata
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 19. Sung in Arewa praise sets.
+DB status: MISSING. Title LIKE search for Saidawa returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 112. Isa Mai Ceto
+
+Artist: VeePee ft. Autan Zaki
+Language: Hausa. Means Jesus the Saviour.
+DB status: MISSING. Title LIKE search for Isa Mai Ceto returns 0 rows.
+Why it matters: Top 30 Hausa list entry 21. Saviour exaltation duet.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 113. Na Tsira
+
+Artist: Bemmy Dansoba
+Language: Hausa. Means I am saved.
+Why it matters: Top 30 Hausa list entry 25. Salvation testimony praise.
+DB status: MISSING. Title LIKE search for Na Tsira returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 114. Mu Sha Ruwa
+
+Artist: Autan Zaki
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 26. Sung in Arewa praise sets.
+DB status: MISSING. Title LIKE search for Mu Sha Ruwa returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 115. Ecwa Anthem, Hausa version
+
+Language: Hausa. Church anthem.
+Why it matters: Top 30 Hausa list entry 29. Sung in ECWA congregations across the north.
+DB status: MISSING. Title LIKE search for Ecwa Anthem returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked anthem page before adding.
+
+## 116. Yabi Allah
+
+Artist: Pastor Vicky and Autan Zaki
+Language: Hausa. Means praise God.
+Why it matters: carried on the Hausa gospel songs page as a notable worship song with a strong spiritual message.
+DB status: MISSING. Title LIKE search for Yabi Allah returns 0 rows.
+Verify at:
+- https://gospelafri1.com/hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. Page proves use. Open the linked song page before adding.
+
+## 117. Ina Marmarin Zumunta Da Kai
+
+Artist: Pastor Chingtok Ishaku
+Language: Hausa.
+Why it matters: Top 30 Hausa list entry 24. Sung in Arewa communion and fellowship sets.
+DB status: MISSING. Title LIKE search for Ina Marmarin returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
@@ -1095,6 +1237,19 @@ python3 scripts/search_songs.py "Taimake" --table all
 python3 scripts/search_songs.py "Rike Ni Ya" --table all
 python3 scripts/search_songs.py "Cece Ni" --table all
 python3 scripts/search_songs.py "Nasara" --table all
+python3 scripts/search_songs.py "Kaunan Ka" --table all
+python3 scripts/search_songs.py "Sau Dari" --table all
+python3 scripts/search_songs.py "Gyara Parkin" --table all
+python3 scripts/search_songs.py "Ba Ruwana" --table all
+python3 scripts/search_songs.py "A Cikin Sunan" --table all
+python3 scripts/search_songs.py "Mugunta" --table all
+python3 scripts/search_songs.py "Saidawa" --table all
+python3 scripts/search_songs.py "Isa Mai Ceto" --table all
+python3 scripts/search_songs.py "Na Tsira" --table all
+python3 scripts/search_songs.py "Mu Sha Ruwa" --table all
+python3 scripts/search_songs.py "Ecwa Anthem" --table all
+python3 scripts/search_songs.py "Yabi Allah" --table all
+python3 scripts/search_songs.py "Ina Marmarin" --table all
 python3 scripts/search_songs.py "My Praise" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
