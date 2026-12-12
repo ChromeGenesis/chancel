@@ -5419,6 +5419,18 @@ Verify at:
 - https://genius.com/Joe-praize-unchangeable-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the hallowed and reliable lines. Copy sections exactly. Do not invent verses.
 
+## 623. Oghene Me
+
+Artist: Onos Ariyo. 2017 single on the Songs From The Place Of Prayer album, One House Music.
+Why it matters: Urhobo worship standard. Mountains high valley low, never seen the righteous forsaken, Oghene me I worship You, my Healer Provider Sustainer Protector.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near rows Oghene Doh by Frank Edwards and Elijah Oyelade are different songs.
+Verify at:
+- https://www.ceenaija.com/onos-ariyo-oghene-me
+- https://gospelsongs.com.ng/oghene-me-download-and-lyrics-onos-ariyo
+- https://gospelsong.com.ng/download-onos-ariyo-oghene-me-mp3-video-lyrics
+- https://gospellyricsng.com/oghene-me-my-god-onos
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the mountain valley and worship lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
