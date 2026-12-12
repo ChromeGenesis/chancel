@@ -9,18 +9,6 @@ Rule: do not copy lyrics from memory. If you add a song, open the source link, c
 
 Lyrics text is not pasted in this file. Full text stays with the publisher or licensed source. This avoids hallucination and respects copyright. Each entry lists where to verify the text.
 
-## Added to the local library 2026-12-11
-
-These two were added to custom_songs in the installed user copy only. The bundled asset in assets/data is untouched and still verifies OK.
-
-1. Nye Ya Ekele by Frank Edwards. Short praise chant. Source lines from Spotify track page and Musixmatch, both agree on the core chorus and verse. Row id nye-ya-ekele-frank-edwards. Category Praise.
-2. The Name of Jesus by Sinach. Verse 1, Chorus and Verse 2 from African Gospel Lyrics. The Bridge on that page carries a transcriber uncertainty mark on line 1, so the Bridge was left out until it is confirmed against the official recording. Row id the-name-of-jesus-sinach. Category Worship.
-
-Verify with:
-
-python3 scripts/search_songs.py "Nye Ya Ekele" --db ~/.local/share/com.genesis.chancel/worship_songs.db --table custom --show
-python3 scripts/search_songs.py "The Name of Jesus" --db ~/.local/share/com.genesis.chancel/worship_songs.db --table custom --show
-
 ## 1. No Turning Back II
 
 Artist: Gaise Baba and Lawrence Oyor
@@ -411,6 +399,25 @@ Why it matters: common one word praise response across Yoruba choirs.
 DB status: MISSING. Modupe returns 0 rows.
 Lyrics status: SOURCE NOT YET VERIFIED. Confirm the exact song before adding. Modupe is also a common word in many titles.
 
+## 41. Nye Ya Ekele
+
+Artist: Frank Edwards
+Why it matters: short praise chant sung in praise sets. Core lines Jesu mi, Elegbami o, To you be praised, and If no be you, where we for dey o.
+DB status: MISSING. Exact match returns 0 rows.
+Verify at:
+- https://open.spotify.com/track/2U1LHTTXJ4JM67t8ahRaZ1
+- https://www.musixmatch.com/lyrics/Frank-Edwards-2/nye-ya-ekele
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the core chorus and verse. Copy only agreed lines.
+
+## 42. The Name of Jesus (Sinach version)
+
+Artist: Sinach
+Why it matters: popular worship ballad. How Majestic is Your Name, higher than other names. The database has The Name of Jesus by Chris Tomlin, but not the Sinach version.
+DB status: VERSION MISSING. Sinach artist plus title returns 0 rows.
+Verify at:
+- https://africangospellyrics.com/2015/07/04/the-name-of-jesus-lyrics-by-sinach
+Lyrics status: TO VERIFY AT SOURCE. Verse 1, Chorus and Verse 2 are clear on the page. The Bridge carries a transcriber uncertainty mark on line 1, so confirm the Bridge against the official recording before adding it.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
@@ -452,6 +459,8 @@ python3 scripts/search_songs.py "Odudu" --table all
 python3 scripts/search_songs.py "Chineke Nna" --table all
 python3 scripts/search_songs.py "Chukwu anyi" --table all
 python3 scripts/search_songs.py "Kabiyesi" --table all
+python3 scripts/search_songs.py "Nye Ya Ekele" --table all
+python3 scripts/search_songs.py "The Name of Jesus" --table all
 python3 scripts/search_songs.py "Kon O Obon" --table all
 python3 scripts/search_songs.py "Enyin Mi Do" --table all
 python3 scripts/search_songs.py "Menyene Emem" --table all
