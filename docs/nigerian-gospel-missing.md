@@ -2355,7 +2355,142 @@ Verify at:
 - https://believersportal.com/list-of-efik-praise-and-worship-songs-5/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the friend chorus lines. Copy from the page, not from memory. If the artist differs, correct the artist line from the page.
 
-## 254. Oranmonise Fayati
+## 254. N Ko Ni Pada, I Will Never Turn Back
+
+Language: Yoruba. Classic altar call hymn, Mo ti pinnu lati tele Jesu.
+Why it matters: number 1 on the 200 Yoruba gospel song list. Sung at altar calls for decades.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries verses 1 to 5 with full lines. Copy from the page, not from memory.
+
+## 255. Jesu Tun N Pada Bo
+
+Language: Yoruba. Jesus is coming again.
+Why it matters: number 2 on the 200 Yoruba gospel song list. Second coming warning chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 256. Bibeli Mimo T'orun
+
+Language: Yoruba. Holy Bible from heaven.
+Why it matters: number 8 on the 200 Yoruba gospel song list. Bible themed chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 257. Yin Oluwa
+
+Language: Yoruba. Praise the Lord, all people.
+Why it matters: number 37 on the 200 Yoruba gospel song list. General praise opener.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 258. O Ti Seun Pupo Fun Mi
+
+Language: Yoruba. He has done me so much good I cannot tell it all.
+Why it matters: numbers 23 and 44 on the 200 Yoruba gospel song list. Testimony standard.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse and taken away my sins lines. Copy from the page, not from memory.
+
+## 259. Jesu Ki I Kuna
+
+Language: Yoruba. Jesus never fails, though heaven and earth may fail.
+Why it matters: number 47 on the 200 Yoruba gospel song list. Faithfulness confession sung in trials.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the never fail verses for heaven, earth, father, mother and child. Copy from the page, not from memory.
+
+## 260. Agbara N Be, Ninu Eje Jesu
+
+Language: Yoruba. Power is in the blood of Jesus.
+Why it matters: number 49 on the 200 Yoruba gospel song list. Blood of Jesus warfare chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the power in the blood lines with blessing healing deliverance peace and forgiveness list. Copy from the page, not from memory.
+
+## 261. Jesu Segun Aye
+
+Language: Yoruba. Jesus conquered the world and gives us victory.
+Why it matters: number 71 on the 200 Yoruba gospel song list. Victory shout chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the segun chant lines. Copy from the page, not from memory.
+
+## 262. A Ti Ra Mi Pada
+
+Language: Yoruba. I am bought back, hallelujah, by the blood of Jesus.
+Why it matters: number 72 on the 200 Yoruba gospel song list. Redemption testimony.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near rows match only on scattered words and are different songs.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the bought back chorus with made holy and set free lines. Copy from the page, not from memory.
+
+## 263. Jesu Oluwa O Ma Se O
+
+Language: Yoruba. Jesus Lord will do it, He bore my judgment and sickness.
+Why it matters: number 99 on the 200 Yoruba gospel song list. Healing and deliverance chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the he will do it lines with judgment and sickness verses. Copy from the page, not from memory.
+
+## 264. Ogo Ni F'Oluwa
+
+Language: Yoruba. Glory be to the Lord, hallelujah.
+Why it matters: number 100 on the 200 Yoruba gospel song list. Glory giving chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the glory chorus lines. Copy from the page, not from memory.
+
+## 265. Iyanu, Iyanu
+
+Language: Yoruba. Wonders, wonders of our God.
+Why it matters: number 180 on the 200 Yoruba gospel song list. Wonder testimony chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. The Onise Iyanu row matches only on the substring and is a different song.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the wonder chorus lines. Copy from the page, not from memory.
+
+## 266. Ko Mi Ba Ti N Gbadura
+
+Language: Yoruba. Teach me how to pray, Lord.
+Why it matters: number 9 on the 200 Yoruba gospel song list. Prayer school chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the teach me lines. Copy from the page, not from memory.
+
+## 267. Emi O Yin Oluwa
+
+Language: Yoruba. I will praise the Lord always with all my heart.
+Why it matters: numbers 79 and 163 on the 200 Yoruba gospel song list. Perpetual praise vow.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the praise vow lines. Copy from the page, not from memory.
+
+## 268. Oruko Jesu L'Agbara
+
+Language: Yoruba. The name of Jesus is powerful, sickness hears and flees.
+Why it matters: number 82 on the 200 Yoruba gospel song list. Name of Jesus healing chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the name power lines. Copy from the page, not from memory.
+
+## 269. Oranmonise Fayati
 
 Artists: TY Bello ft. Dunsin Oyekan. 2024 single on the TY Bello Music label.
 Why it matters: listed in the official TY Bello Music 2024 singles alongside Ire Ti De. Prayer meeting rotation.
