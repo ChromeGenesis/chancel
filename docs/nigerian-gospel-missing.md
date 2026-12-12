@@ -418,6 +418,118 @@ Verify at:
 - https://africangospellyrics.com/2015/07/04/the-name-of-jesus-lyrics-by-sinach
 Lyrics status: TO VERIFY AT SOURCE. Verse 1, Chorus and Verse 2 are clear on the page. The Bridge carries a transcriber uncertainty mark on line 1, so confirm the Bridge against the official recording before adding it.
 
+## 43. Baba (Sonnie Badu version)
+
+Artist: Sonnie Badu
+Why it matters: 2009 revival classic, open the floodgates and let it rain. Sung in consecration and revival services across Nigeria and Ghana.
+DB status: VERSION MISSING. The database has Yoruba traditional Baba songs, but not Sonnie Badu. Title plus Sonnie Badu returns 0 rows.
+Verify at:
+- https://genius.com/Sonnie-badu-baba-lyrics
+- https://www.shazam.com/song/306425474/baba
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the floodgates and let it rain lines.
+
+## 44. Wonder (Mercy Chinwo version)
+
+Artist: Mercy Chinwo
+Release: 2023, Elevated EP
+Why it matters: You dey do wonder, testimony song from the Elevated period. Zikoko lists it among the best Nigerian gospel songs of the 2020s.
+DB status: VERSION MISSING. The database has Wonder by Hillsong Worship only. Title plus Mercy Chinwo returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1673669207/wonder
+- https://www.azlyrics.com/lyrics/mercychinwo/wonder.html
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the wonder and brand new song lines.
+
+## 45. No One Knows
+
+Artist: Sinach
+Why it matters: testimony praise, no one knows like I know what He has done for me. Sung in thanksgiving services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://sinachmusic.com/no-one-knows-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Official artist site. Copy sections exactly.
+
+## 46. Awesome God (Sinach version)
+
+Artist: Sinach
+Why it matters: distinct from the Michael W. Smith and Fred Hammond songs with the same title. Sung in Nigerian services as a Sinach worship anthem.
+DB status: VERSION MISSING. The database has Awesome God by Michael W. Smith and Fred Hammond only. Title plus Sinach returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Michael W. Smith or Fred Hammond lyrics. They are different songs. Find a Sinach publisher page first.
+
+## 47. Hagiazo
+
+Artist: Dunsin Oyekan
+Release: 2025
+Why it matters: consecration anthem, what heaven is singing now. I present myself to you, separated unto you.
+DB status: MISSING. Exact match returns 0 rows.
+Verify at:
+- https://afrikalyrics.com/dunsin-oyekan-hagiazo-lyrics
+- https://gospelsongs.com.ng/dunsin-oyekan-hagiazo-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the hagiazo chorus. Verse 1 and bridge are short. Copy exactly.
+
+## 48. Undignified (Excuse Me)
+
+Artist: Dunsin Oyekan
+Why it matters: testimony praise, excuse me if I get undignified, you do not know like I know. Standard thanksgiving dance song.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://africangospellyrics.com/2024/01/11/undignified
+- https://www.shazam.com/song/1740169480/undignified-excuse-me?tab=lyrics
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the battles, scars and excuse me lines.
+
+## 49. I Will Follow (Dunsin Oyekan version)
+
+Artist: Dunsin Oyekan
+Release: 2019, Kingdom Now album
+Why it matters: consecration song, wherever You go I will go. Sung in dedication and worker services.
+DB status: VERSION MISSING. The database has I Will Follow by Chris Tomlin and Vertical Church Band only. Title plus Dunsin Oyekan returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1485499499/i-will-follow
+- https://sifalyrics.com/dunsin-oyekan-i-will-follow-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the available, dependable, reliable lines.
+
+## 50. Ebube Dike
+
+Artist: Chinyere Udoma
+Why it matters: glorious warrior praise, You are the I AM that I AM. Sung in warfare and testimony services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://africangospellyrics.com/2026/02/06/ebuke-dike
+- https://notjustok.com/lyrics/ebube-dike-lyrics-by-chinyere-udoma
+Lyrics status: TO VERIFY AT SOURCE. Pages carry Igbo with English translation in brackets. Keep the translation brackets as published.
+
+## 51. Oke Orimili
+
+Artist: Chinyere Udoma
+Why it matters: 5.2 million Spotify streams. Great sea praise, orimiri atata.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.ceenaija.com/amb-sis-chinyere-udoma-oke-orimili
+Lyrics status: TO VERIFY AT SOURCE. The page shows the chorus only. Do not guess verses. Find a full publisher page before adding.
+
+## 52. Ikem, God of Power
+
+Artist: Osinachi Nwachukwu
+Why it matters: my strength, my king praise. Sung in choir ministrations for power and healing services.
+DB status: MISSING. Ikem returns 0 rows.
+Verify at:
+- https://africangospellyrics.com/2022/03/18/god-of-power-ikem-lyrics-by-osinachi-nwachukwu
+- https://sifalyrics.com/osinachi-nwachukwu-god-of-all-power-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the ikem, ezem and God of power lines.
+
+## 53. My Master (Victoria Orenze version)
+
+Artist: Victoria Orenze
+Why it matters: listed among top powerful Nigerian worship songs of 2025. Slow worship declaration.
+DB status: VERSION MISSING. The database has My Master by Christy Nockels only. Title plus Victoria Orenze returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Christy Nockels version. They are different songs. Find a Victoria Orenze publisher page first.
+
+## 54. You Are the Same (Sinach version)
+
+Artist: Sinach
+Why it matters: listed among top Nigerian worship songs of 2025. Declaration of the unchanging God.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Sinach publisher page first.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
@@ -461,6 +573,18 @@ python3 scripts/search_songs.py "Chukwu anyi" --table all
 python3 scripts/search_songs.py "Kabiyesi" --table all
 python3 scripts/search_songs.py "Nye Ya Ekele" --table all
 python3 scripts/search_songs.py "The Name of Jesus" --table all
+python3 scripts/search_songs.py "Baba" --table all
+python3 scripts/search_songs.py "Wonder" --table all
+python3 scripts/search_songs.py "No One Knows" --table all
+python3 scripts/search_songs.py "Awesome God" --table all
+python3 scripts/search_songs.py "Hagiazo" --table all
+python3 scripts/search_songs.py "Undignified" --table all
+python3 scripts/search_songs.py "I Will Follow" --table all
+python3 scripts/search_songs.py "Ebube Dike" --table all
+python3 scripts/search_songs.py "Oke Orimili" --table all
+python3 scripts/search_songs.py "Ikem" --table all
+python3 scripts/search_songs.py "My Master" --table all
+python3 scripts/search_songs.py "You Are the Same" --table all
 python3 scripts/search_songs.py "Kon O Obon" --table all
 python3 scripts/search_songs.py "Enyin Mi Do" --table all
 python3 scripts/search_songs.py "Menyene Emem" --table all
