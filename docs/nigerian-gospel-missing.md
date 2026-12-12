@@ -5341,6 +5341,30 @@ Verify at:
 - https://genius.com/artists/Nikki-laoye
 Lyrics status: SOURCE NOT YET VERIFIED. Press coverage proves the release. Find a publisher lyric page before adding. Do not guess the words.
 
+## 616. Open Doors
+
+Artist: Ada Ehi. 2021 single, FreeNation Inc, with 82 thousand Shazam hits.
+Why it matters: victory praise with Igbo chorus. Victory victory, oputaram open doors, na nmeri o, according to Your word, with translation brackets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1585191154/open-doors
+- https://adaehi.com/open-doors
+- https://africangospellyrics.com/2021/10/03/open-doors
+- https://sifalyrics.com/ada-ehi-open-doors-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the victory and open doors lines with translation brackets. Copy with translation brackets. Do not invent verses.
+
+## 617. In Your Name
+
+Artist: Ada Ehi. 2017 single on the Future Now album, FreeNation Inc.
+Why it matters: name of Jesus authority chant. Every time we pray in Your name, every knee must bow, every tongue confess, when we pray there is power.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1566027699/in-your-name
+- https://genius.com/Ada-ehi-in-your-name-annotated
+- https://sifalyrics.com/ada-ehi-in-your-name-lyrics
+- https://afrikalyrics.com/ada-ehi-in-your-name-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the pray and bow lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
