@@ -139,9 +139,16 @@ Lyrics status: TO VERIFY AT SOURCE. Genius, Shazam and African Gospel Lyrics agr
 ## 13. No Me Without You
 
 Artist: Dunsin Oyekan
-Why it matters: 56 weeks on Apple Nigeria Christian and Gospel chart, peak No. 18.
+Why it matters: 56 weeks on Apple Nigeria Christian and Gospel chart, peak No. 18. No throne without the cross.
 DB status: MISSING. Exact match returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+Verify at:
+- https://www.shazam.com/song/1740169472/no-me-without-you
+- https://www.musixmatch.com/lyrics/Dunsin-Oyekan/No-Me-Without-You
+- https://genius.com/Dunsin-oyekan-no-me-without-you-lyrics
+- https://notjustok.com/lyrics/no-me-without-you-lyrics-by-dunsin-oyekan
+- https://sifalyrics.com/dunsin-oyekan-no-me-without-you-lyrics
+- https://zionlyrics.com/song/dunsin-oyekan-no-me-without-you-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Shazam, Musixmatch, Genius, Notjustok, sifalyrics and ZionLyrics agree on the no throne without the cross chorus. Copy sections exactly.
 
 ## 14. My Lover (Live)
 
@@ -173,8 +180,10 @@ Artist: Panam Percy Paul
 Why it matters: title track of Bring Down the Glory series. Standard altar and consecration song in older choirs.
 DB status: MISSING. Title LIKE search returns 0 rows.
 Verify at:
-- https://music.youtube.com/channel/UC_zVnftCD71IsO3KXIgFjrg
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until a publisher lyric page is found. YouTube auto captions are not a source.
+- https://www.shazam.com/song/766207452/bring-down-your-glory
+- https://genius.com/Panam-percy-paul-bring-down-your-glory-lyrics
+- https://www.songlyrics.com/panam-percy-paul/bring-down-your-glory-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Shazam, Genius and songlyrics agree on the we have turned around repentance verse and the bring down chorus. Copy sections exactly. YouTube auto captions are not a source.
 
 ## 17. Master of the Universe
 
@@ -639,16 +648,23 @@ Lyrics status: TO VERIFY AT SOURCE. Sifalyrics carries verses, chorus and outro.
 ## 65. All Sufficient God
 
 Artist: Chinyere Udoma
+Language: Igbo and English. Easter 2025 single.
 Why it matters: sufficiency praise from the Odudu woman catalog. Sung in provision and testimony services.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page first.
+Verify at:
+- https://www.shazam.com/song/1816361806/all-sufficient-god
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song in Igbo. Copy sections exactly.
 
 ## 66. Ihe Di Gi Mma
 
 Artist: Chinyere Udoma
-Why it matters: what pleases You praise. Sung in thanksgiving sets.
+Language: Igbo and English. Means what pleases You. Consecration ballad.
+Why it matters: do unto me as You please surrender song. Sung in altar calls.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page first.
+Verify at:
+- https://africangospellyrics.com/2026/02/17/ihe-di-gi-mma
+- https://sifalyrics.com/amb-sis-chinyere-udoma-ihe-di-gi-mma-lyrics
+Lyrics status: TO VERIFY AT SOURCE. African Gospel Lyrics and sifalyrics agree on the take my life consecration verse and the were mere ihe di gi mma chant. Copy sections exactly with translation brackets.
 
 ## 67. If E No Be God
 
@@ -671,12 +687,10 @@ Why it matters: prayer meeting staple in the 1Spirit movement.
 DB status: MISSING. Title LIKE search returns 0 rows. Adua is listed as a 2022 single in his catalog, but no published lyric sheet was found in the December 2026 search.
 Lyrics status: SOURCE NOT YET VERIFIED. Only transcription from official audio will do. Do not invent lines.
 
-## 70. God is Good (Minister GUC version)
+## 70. Good God (Minister GUC ft. Sunmisola Agbebi) found present
 
-Artist: Minister GUC ft. Sunmisola Agbebi
-Why it matters: counting blessings anthem from the Good God period. Sung in thanksgiving services.
-DB status: VERSION MISSING. The database has two other songs titled God is Good, but not the GUC version. Title plus GUC returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the other versions. Find a GUC publisher page first.
+Correction: the exact title check finds Good God by Minister GUC ft. Sunmisola Agbebi in the database. An earlier revision of this entry used the wrong title God is Good and the wrong missing claim. Both are corrected here.
+DB status: PRESENT. Do not re add.
 
 ## 71. This Year, Blessings
 
@@ -1434,7 +1448,7 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the verses with English transla
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi.
 
 ## How to confirm presence
 
