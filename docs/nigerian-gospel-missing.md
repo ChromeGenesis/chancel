@@ -5173,6 +5173,37 @@ Verify at:
 - https://sifalyrics.com/ada-ehi-the-final-say-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the universe King and never fail lines. Copy sections exactly. Do not invent verses.
 
+## 600. Mighty God
+
+Artist: Joe Praize with Soweto Gospel Choir. 2016 single on the My Praise album. Originally South African, adopted as a Nigerian praise anthem.
+Why it matters: cross continental praise standard. You are the great and mighty King, You are the joy of the whole world, with Zulu lines in brackets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows for the Joe Praize song. Same title row Mighty God by Smokie Norful is a different American gospel song. Near rows Almighty God by All Sons and Daughters, Tim Hughes and Don Moen are also different songs.
+Verify at:
+- https://www.musixmatch.com/lyrics/Joepraize/Mighty-God
+- https://www.boomplay.com/lyrics/EQv5m6CzzkliP2wwP9ZcFB7X
+- https://zionlyrics.com/song/mighty-god
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the glory beauty and Zulu worship lines with translation brackets. Copy with translation brackets. Do not invent verses.
+
+## 601. Miracle Papa
+
+Artist: Joe Praize. 2016 single, Coast2coast Universal.
+Why it matters: testimony praise calling God powerful and mighty. You can call Him a miracle, miracle papa.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://afrikalyrics.com/joe-praize-miracle-papa-lyrics
+- https://www.shazam.com/en-gb/song/1622304491/miracle-papa
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the powerful mighty and papa lines. Copy sections exactly. Do not invent verses.
+
+## 602. Alpha Omega
+
+Artist: Joe Praize. 2012 single on the All the Praise album.
+Why it matters: worship opener naming God the beginning and end. Lion of the tribe of Judah, great and mighty God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.boomplay.com/lyrics/EQuQjFPnajchfvVnSWDZOHJz
+- https://gospellyricsng.com/alpha-omega-joe-praize/
+Lyrics status: TO VERIFY AT SOURCE. Pages carry the Alpha worship lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
