@@ -1556,11 +1556,249 @@ Verify at:
 - https://www.choirpdfs.com/language/annang
 Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
 
+## 158. Aka Jehova n'eme mma
+
+Language: Igbo. Item 1 of the medianigeria 50 song Igbo list. The arm of the Lord does good.
+Why it matters: opening Igbo praise standard.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 159. Anyi ekele Gi Nna
+
+Language: Igbo. Item 2 of the medianigeria 50 song Igbo list. We thank You Father.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 160. Agbaputawom n'ala apiti
+
+Language: Igbo. Item 3 of the medianigeria 50 song Igbo list. He brought me out of the miry clay.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 161. Abum nke Jisos
+
+Language: Igbo. Item 4 of the medianigeria 50 song Igbo list. I belong to Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 162. Agam asopuru Jihova mgbe nile
+
+Language: Igbo. Item 5 of the medianigeria 50 song Igbo list. I will praise Jehovah at all times.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 163. Agam n'aga n'iru n'amara Jisos
+
+Language: Igbo. Item 6 of the medianigeria 50 song Igbo list. I go forward by the grace of Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 164. Anam anuri na Jisos hurum n'anya
+
+Language: Igbo. Item 7 of the medianigeria 50 song Igbo list. I rejoice for Jesus loves me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 165. Asacharam n'obara nke nwa aturu
+
+Language: Igbo. Item 8 of the medianigeria 50 song Igbo list. Washed in the blood of the Lamb.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 166. A di m ka onye n'aro nro
+
+Language: Igbo. Item 9 of the medianigeria 50 song Igbo list. Like a dreamer, for God has done me great things.
+Why it matters: testimony praise sung after deliverance testimonies.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 167. Anyi agaghi efe kwa ha ozo
+
+Language: Igbo. Item 10 of the medianigeria 50 song Igbo list. We will serve idols no more, Jesus only.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy from the page, not from memory.
+
+## 168. Aham, Aham, Aham di na ya
+
+Language: Igbo. Item 11 of the medianigeria 50 song Igbo list. My name is in the holy book.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near rows Lord God Of Abraham and Rahama match only on the abraham substring and are different songs.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy from the page, not from memory.
+
+## 169. Agam ewere onwe m nye
+
+Language: Igbo. Item 12 of the medianigeria 50 song Igbo list. I give myself wholly to Jehovah.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 170. Aha Jehova di mma
+
+Language: Igbo. Item 13 of the medianigeria 50 song Igbo list. The name of Jehovah is good.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 171. Anyi abia wo, Anyi abia wo
+
+Language: Igbo. Item 14 of the medianigeria 50 song Igbo list. We have come before You King Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 172. Agam ebulie Aha ya elu
+
+Language: Igbo. Item 15 of the medianigeria 50 song Igbo list. I will lift His name on high.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.medianigeria.com/list-of-igbo-praise-and-worship-songs
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 173. Olore Kanka
+
+Artist: Bukola Olubona
+Language: Yoruba. AllBaze top 20 praise list entry 22.
+Why it matters: thanksgiving praise sung in Yoruba testimony services.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.allbaze.com/list-of-nigerian-praise-and-worship-songs
+Lyrics status: SOURCE NOT YET VERIFIED. The AllBaze page carries a download listing, not full lyrics. Find a publisher lyric page before adding.
+
+## 174. Atukwasara m gi obi
+
+Language: Igbo. Trust chorus from the Believers Portal different languages praise list.
+Why it matters: short trust response sung in Igbo congregations.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-nigerian-praise-and-worship-songs-in-different-languages/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 175. Yoho kop mi
+
+Language: Efik and Ibibio. Item 3 of the Believers Portal Efik list page 1. Hear my cry, my God.
+Why it matters: cry for help praise from the Efik hymn tradition.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 176. Duk k'esit mi
+
+Language: Efik and Ibibio. Item 4 of the Believers Portal Efik list page 1. Song of heaven, Lord Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 177. O nte mmade Jesus
+
+Language: Efik and Ibibio. Item 5 of the Believers Portal Efik list page 1. You called Jesus and He answered.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 178. Enye k'afiak edi
+
+Language: Efik and Ibibio. Item 6 of the Believers Portal Efik list page 1. The true and faithful One.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 179. K'enyin Obon Jesus
+
+Language: Efik and Ibibio. Item 7 of the Believers Portal Efik list page 1. Praise the Lord Jesus, Satan is defeated.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the warfare chorus lines. Copy from the page, not from memory.
+
+## 180. Tat mi enyin Obon
+
+Language: Efik and Ibibio. Item 14 of the Believers Portal Efik list page 1. Lift up the Lord.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy from the page, not from memory.
+
+## 181. Eyekot enye utibe
+
+Language: Efik and Ibibio. Item 15 of the Believers Portal Efik list page 1. Call Him wonder, call Him praise.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy from the page, not from memory.
+
+## 182. Ke usenubok eriset
+
+Language: Efik and Ibibio. Item 16 of the Believers Portal Efik list page 1. Morning by morning call on God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the morning prayer lines. Copy from the page, not from memory.
+
+## 183. Jesus utibe
+
+Language: Efik and Ibibio. Item 17 of the Believers Portal Efik list page 1. Jesus is wonder, all His works are wonder.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy from the page, not from memory.
+
+## 184. Ami nkereke se ndikutde, Aleluya
+
+Language: Efik and Ibibio. Item 18 of the Believers Portal Efik list page 1. Thanksgiving hallelujah.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the hallelujah chorus lines. Copy from the page, not from memory.
+
+## 185. Da akpaniko Fo dianare nnyin
+
+Language: Efik and Ibibio. Item 19 of the Believers Portal Efik list page 1. Your truth surrounds us.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the confession lines. Copy from the page, not from memory.
+
+## 186. Ama oyom eti emem
+
+Language: Efik and Ibibio. Item 20 of the Believers Portal Efik list page 1. I long for true peace, Jesus gives peace to my soul.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-1/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the peace prayer lines. Copy from the page, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi, ADML by Greatman Takit.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan, Good God by Minister GUC ft. Sunmisola Agbebi, ADML by Greatman Takit, More Than a Song by Dunsin Oyekan.
 
 ## How to confirm presence
 
@@ -1722,6 +1960,35 @@ python3 scripts/search_songs.py "Ma nong" --table all
 python3 scripts/search_songs.py "Ikwo Idara" --table all
 python3 scripts/search_songs.py "Ajen" --table all
 python3 scripts/search_songs.py "Akwa" --table all
+python3 scripts/search_songs.py "Aka Jehova" --table all
+python3 scripts/search_songs.py "Anyi ekele" --table all
+python3 scripts/search_songs.py "Agbaputawom" --table all
+python3 scripts/search_songs.py "Abum nke" --table all
+python3 scripts/search_songs.py "Agam asopuru" --table all
+python3 scripts/search_songs.py "Agam naga" --table all
+python3 scripts/search_songs.py "Anam anuri" --table all
+python3 scripts/search_songs.py "Asacharam" --table all
+python3 scripts/search_songs.py "A di m" --table all
+python3 scripts/search_songs.py "Anyi agaghi" --table all
+python3 scripts/search_songs.py "Aham" --table all
+python3 scripts/search_songs.py "Agam ewere" --table all
+python3 scripts/search_songs.py "Aha Jehova" --table all
+python3 scripts/search_songs.py "Anyi abia" --table all
+python3 scripts/search_songs.py "Agam ebulie" --table all
+python3 scripts/search_songs.py "Olore Kanka" --table all
+python3 scripts/search_songs.py "Atukwasara" --table all
+python3 scripts/search_songs.py "Yoho kop" --table all
+python3 scripts/search_songs.py "Duk kesit" --table all
+python3 scripts/search_songs.py "O nte mmade" --table all
+python3 scripts/search_songs.py "Enye kafiak" --table all
+python3 scripts/search_songs.py "Kenyin Obon" --table all
+python3 scripts/search_songs.py "Tat mi enyin" --table all
+python3 scripts/search_songs.py "Eyekot" --table all
+python3 scripts/search_songs.py "Ke usenubok" --table all
+python3 scripts/search_songs.py "Jesus utibe" --table all
+python3 scripts/search_songs.py "Ami nkereke" --table all
+python3 scripts/search_songs.py "Da akpaniko" --table all
+python3 scripts/search_songs.py "Ama oyom" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
 
