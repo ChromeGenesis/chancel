@@ -5197,7 +5197,7 @@ Why it matters: faith focus charge sung in Festival of Grace concerts.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
-Lyrics status: SOURCE NOT YET FULLY VERIFIED. The catalogue page links its audio video and lyrics. Find a second agreeing publisher page before adding. Do not guess the words.
+Lyrics status: SOURCE NOT YET VERIFIED. The catalogue page carries no lyrics and its linked subpage failed to load in December 2026. Only official audio transcription will do until a publisher sheet appears. Do not guess the words.
 
 ## 600. Worthy To Be Praised
 
