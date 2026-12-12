@@ -9,6 +9,8 @@ Rule: do not copy lyrics from memory. If you add a song, open the source link, c
 
 Lyrics text is not pasted in this file. Full text stays with the publisher or licensed source. This avoids hallucination and respects copyright. Each entry lists where to verify the text.
 
+Coverage note, verified December 2026: the Believers Portal Efik series runs to five list pages only (the hub links pages 1 to 5, and page 6 returns 404), so Efik entries here cover the complete available set, items 1 to 105. Oron has no named congregational gospel songs found anywhere searched: the language lives in evangelism audio and research papers, not in song lists. Oron entries need song names from the user or another source. My Body, Kosi Oba Bii Re and Olore Kanka likewise have no published lyric sheets after repeated searches; their entries say so and only official audio transcription will do.
+
 ## 1. No Turning Back II
 
 Artist: Gaise Baba and Lawrence Oyor
@@ -689,13 +691,17 @@ Artist: Theophilus Sunday
 Why it matters: consecration chant from the Hallelujah Challenge period. My body is Your temple. Sung in prayer meetings and vigils.
 DB status: MISSING. Title LIKE search returns 0 rows. Searched December 2026, no published lyric sheet found. Theophilus Sunday sounds are largely spontaneous chants, so the only faithful path is transcription from his official audio. Do not invent lines. Do not use auto captions.
 
-## 69. Adua
+## 69. Adua Ke O
 
-Artist: Theophilus Sunday
-Language: Efik leaning prayer chant. Adua means prayer.
-Why it matters: prayer meeting staple in the 1Spirit movement.
-DB status: MISSING. Title LIKE search returns 0 rows. Adua is listed as a 2022 single in his catalog, but no published lyric sheet was found in the December 2026 search.
-Lyrics status: SOURCE NOT YET VERIFIED. Only transcription from official audio will do. Do not invent lines.
+Artist: Theophilus Sunday, 1Spirit. 2022 single. Igala for prayer.
+Why it matters: prayer meeting staple in the 1Spirit movement. It is only prayers, let us pray always.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://gospelsongs.com.ng/theophilus-sunday-adua-ke-o-lyrics
+- https://gospelvibes.com.ng/theophilus-sunday-adua-prayer
+- https://www.shazam.com/song/1885653616/adua
+- https://www.ceenaija.com/1spirit-theophilus-sunday-adua
+Lyrics status: TO VERIFY AT SOURCE. Gospelsongs carries the full chant with English translation in brackets, agreed by gospelvibes, Shazam and CeeNaija. Corrects the earlier note that no sheet existed. Copy with translation brackets. Do not invent verses.
 
 ## 70. Good God (Minister GUC ft. Sunmisola Agbebi) found present
 
@@ -1007,7 +1013,8 @@ Why it matters: mid tempo praise worship with African percussion. I will shout h
 DB status: MISSING. Title LIKE search returns 0 rows. Different from entry 92, the 2005 Tope Alabi solo album track. Do not merge them.
 Verify at:
 - https://www.shazam.com/song/1513770139/kosoba-bire-feat-tope-alabi
-Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song. Copy sections exactly.
+- https://gospelsongs.com.ng/psalmos-kosoba-bire-ft-tope-alabi-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Shazam and gospelsongs agree on the mo ro o titi verse and the kosoba bire chorus. Copy sections exactly.
 
 ## 101. Taimake Ni
 
