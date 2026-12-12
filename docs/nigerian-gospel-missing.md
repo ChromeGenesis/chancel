@@ -1363,7 +1363,7 @@ Lyrics status: TO VERIFY AT SOURCE. Sifalyrics, Genius and Shazam agree on the n
 Artist: Peterson Okopi
 Language: Idoma and English. Off the Osuba album, 2025.
 Why it matters: contemporary Idoma praise and worship medley on a current award winning album. Sung in Idoma fellowship praise.
-DB status: MISSING. Title LIKE search returns 0 rows.
+DB status: MISSING. Title LIKE search for Idoma Medley returns 0 rows. The database holds one Bobby Friga row featuring Peterson Okopi, but not this medley.
 Verify at:
 - https://gospelafri1.com/idoma-medley-by-peterson-okopi
 Lyrics status: TO VERIFY AT SOURCE. Page proves the medley and album. Open the linked song page before adding. Do not guess the medley parts.
