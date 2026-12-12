@@ -5226,6 +5226,36 @@ Verify at:
 - https://tooxclusive.com/lyrics/prinx-emmanuel-pst-emmanuel-iren-bo-ta-joor-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the get out and gutter lines. Copy sections exactly. Do not invent verses.
 
+## 605. Definitely
+
+Artist: Ada Ehi. 2024 single on the Consecrated album, FreeNation Inc.
+Why it matters: dominion confession sung in testimony services. Definitely my testimonies overflow, nothing broken nothing missing, seated far above with Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1762746048/definitely
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. Shazam carries the full song. Find two more agreeing publisher pages before adding. Do not guess the words.
+
+## 606. My Leader
+
+Artist: Ada Ehi. 2026 single, FreeNation Inc.
+Why it matters: new release followership anthem. Oh my Leader I will follow You wherever You go.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/6831587272/my-leader
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. Shazam carries the full song. Find two more agreeing publisher pages before adding. Do not guess the words.
+
+## 607. Jesus (You Are Able)
+
+Artist: Ada Ehi. 2017 single on the Future Now album, FreeNation Inc.
+Why it matters: 246 thousand Shazam hits, Creator confession sung in trust services. What can You do, name above every other name, nothing You cannot turn around.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Near row You Are Able by Christy Nockels is a different song.
+Verify at:
+- https://www.shazam.com/song/1566027335/jesus-you-are-able
+- https://sifalyrics.com/ada-jesus-you-are-able-lyrics
+- https://www.musixmatch.com/lyrics/Ada-Ehi/Jesus-You-Are-Able
+- https://gospelsongs.com.ng/ada-ehi-jesus-you-are-able-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the Creator and able lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
