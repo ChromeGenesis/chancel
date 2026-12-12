@@ -5233,6 +5233,22 @@ Verify at:
 - https://www.nglyrics.net/yoruba-songs-lyrics.html
 Lyrics status: TO VERIFY AT SOURCE. Page carries the forever lines. Copy from the page, not from memory.
 
+## 604. Chineke Nna Emeworo M Ihe O Jiri Bu Chi M
+
+Language: Igbo. Item 56 of Believers Portal Igbo list page 3. Father God has done for me what makes Him my God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the testimony lines. Copy from the page, not from memory.
+
+## 605. Chineke Anyi Dimma
+
+Language: Igbo. Item 57 of Believers Portal Igbo list page 3. Our God is good, one-word chorus variant.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 35, the spaced Chineke Anyi Di Nma chorus. Do not merge them.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-3/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the short chorus lines. Copy from the page, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
