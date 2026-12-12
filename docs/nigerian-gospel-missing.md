@@ -5431,6 +5431,19 @@ Verify at:
 - https://gospellyricsng.com/oghene-me-my-god-onos
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the mountain valley and worship lines. Copy sections exactly. Do not invent verses.
 
+## 624. Victory
+
+Artist: Eben. 2017 title single on the Victory album, Hammer House of Rock, with 480 thousand Shazam hits.
+Why it matters: Afro Rock victory praise. He has given me victory, Jehovah Rapha Jehovah Nissi Lion of Judah, everyday na shakara I dey do, double double blessings, with translation brackets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows for the Eben song. Same title rows Victory by Highlands Worship and Yolanda Adams are different songs. Near rows Jesus My Victory, My Victory and Song Of Victory are also different songs.
+Verify at:
+- https://www.shazam.com/song/1341695847/victory
+- https://afrikalyrics.com/eben-victory-lyrics
+- https://sifalyrics.com/eba-victory-he-has-given-me-victory-lyrics
+- https://zionlyrics.com/song/eba-victory-he-has-given-me-victory-lyrics
+- https://africangospellyrics.com/2016/10/10/victory-lyrics-by-eben
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the victory and shakara lines with translation brackets. Copy with translation brackets. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
