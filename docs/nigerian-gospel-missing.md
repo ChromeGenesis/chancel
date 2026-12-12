@@ -530,11 +530,171 @@ Why it matters: listed among top Nigerian worship songs of 2025. Declaration of 
 DB status: MISSING. Title LIKE search returns 0 rows.
 Lyrics status: SOURCE NOT YET VERIFIED. Find a Sinach publisher page first.
 
+## 55. No One Knows
+
+Artist: Sinach
+Why it matters: testimony praise, no one knows like I know what He has done for me. Sung in thanksgiving services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://sinachmusic.com/no-one-knows-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Official artist site. Copy sections exactly.
+
+## 56. Onye Mmeri
+
+Artist: Frank Edwards
+Why it matters: victor praise, onye mmeri means the victorious one. Sung in victory and testimony services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Frank Edwards publisher page first.
+
+## 57. The Anthem (Dunsin Oyekan version)
+
+Artist: Dunsin Oyekan ft. Jerry Eze
+Why it matters: consecration anthem from the Great Commission period. Sung in worker and ordination services.
+DB status: VERSION MISSING. The database has two other songs titled The Anthem, but not the Dunsin Oyekan version. Title plus Dunsin returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the other versions. They are different songs.
+
+## 58. Yah (Dunsin Oyekan version)
+
+Artist: Dunsin Oyekan
+Why it matters: short exaltation chant from the Kingdom Now period. Sung in high praise transitions.
+DB status: VERSION MISSING. The database has Yahweh songs and Exalted Yahweh, but no Yah by Dunsin. Title plus Dunsin returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Yahweh songs. Find a Dunsin publisher page first.
+
+## 59. Most High (Dunsin Oyekan version)
+
+Artist: Dunsin Oyekan
+Why it matters: 2019 worship single. Sung in slow worship sets.
+DB status: VERSION MISSING. The database has Most High by Hillsong UNITED only. Title plus Dunsin returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Hillsong version. Find a Dunsin publisher page first.
+
+## 60. God of All Possibilities
+
+Artist: Dunsin Oyekan x TY Bello
+Why it matters: collaboration worship anthem. Sung in faith and miracle services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.youtube.com/watch?v=ABQODVazfzg
+Lyrics status: SOURCE NOT YET VERIFIED. Video proves use, not full lyrics. Find a publisher lyric page first.
+
+## 61. Hallelujah Eh
+
+Artist: Nathaniel Bassey
+Why it matters: joyful hallelujah praise from the Names of God period. Sung in celebration services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Nathaniel Bassey publisher page first.
+
+## 62. Your Love (Moses Bliss version)
+
+Artist: Moses Bliss ft. Chandler Moore
+Why it matters: Number 1 on Apple Nigeria Christian and Gospel chart in 2025 with double digit weeks. Transatlantic worship anthem.
+DB status: VERSION MISSING. The database has Your Love by David Phelps, Fred Hammond, Reuben Morgan and Michael W. Smith, but not the Moses Bliss version. Title plus Moses returns 0 rows.
+Verify at:
+- https://worshipchronicle.com/the-10-most-played-worship-songs-in-nigeria-2025/
+Lyrics status: SOURCE NOT YET VERIFIED. Article proves use and chart run, not lyrics. Find a publisher lyric page first.
+
+## 63. E No Dey Fall My Hand
+
+Artist: Moses Bliss
+Why it matters: pidgin declaration of God's faithfulness. Sung in youth and campus fellowships.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Moses Bliss publisher page first.
+
+## 64. Umbrella
+
+Artist: Moses Bliss and chorus
+Why it matters: 2025 worship collective track with strong playlist and streaming momentum.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first.
+
+## 65. All Sufficient God
+
+Artist: Chinyere Udoma
+Why it matters: sufficiency praise from the Odudu woman catalog. Sung in provision and testimony services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page first.
+
+## 66. Ihe Di Gi Mma
+
+Artist: Chinyere Udoma
+Why it matters: what pleases You praise. Sung in thanksgiving sets.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page first.
+
+## 67. If E No Be God
+
+Artist: Chinyere Udoma
+Why it matters: testimony song, if it had not been God. Sung after deliverance testimonies.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Chinyere Udoma publisher page first.
+
+## 68. My Body
+
+Artist: Theophilus Sunday
+Why it matters: consecration chant from the Hallelujah Challenge period. My body is Your temple. Sung in prayer meetings and vigils.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first. Do not use auto captions.
+
+## 69. Adua
+
+Artist: Theophilus Sunday
+Language: Efik leaning prayer chant. Adua means prayer.
+Why it matters: prayer meeting staple in the 1Spirit movement.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a publisher lyric page first.
+
+## 70. God is Good (Minister GUC version)
+
+Artist: Minister GUC ft. Sunmisola Agbebi
+Why it matters: counting blessings anthem from the Good God period. Sung in thanksgiving services.
+DB status: VERSION MISSING. The database has two other songs titled God is Good, but not the GUC version. Title plus GUC returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the other versions. Find a GUC publisher page first.
+
+## 71. This Year, Blessings
+
+Artist: Victor Thompson
+Why it matters: new year declaration song. Sung in crossover and January thanksgiving services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Victor Thompson publisher page first.
+
+## 72. Adun
+
+Artist: Yinka Okeleye ft. Sunmisola Agbebi
+Why it matters: Number 5 on Apple Nigeria Christian and Gospel chart with 27 weeks. Sweetness praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.top-charts.com/songs/christian-gospel/nigeria/apple-music/2025-W17
+Lyrics status: SOURCE NOT YET VERIFIED. Chart page proves use and chart run, not lyrics. Find a publisher lyric page first.
+
+## 73. Holy Spirit (Sunmisola Agbebi version)
+
+Artist: Sunmisola Agbebi
+Why it matters: Number 8 on Apple Nigeria Christian and Gospel chart with 34 weeks. Invitation worship ballad.
+DB status: VERSION MISSING. The database has two other songs titled Holy Spirit, but not the Sunmisola version. Title plus Sunmisola returns 0 rows.
+Verify at:
+- https://www.top-charts.com/songs/christian-gospel/nigeria/apple-music/2025-W17
+Lyrics status: SOURCE NOT YET VERIFIED. Chart page proves use and chart run, not lyrics. Do not copy the other versions.
+
+## 74. Ko'rin Iyin, Songs of Praise
+
+Artist: EmmaOMG
+Language: Yoruba praise medley.
+Why it matters: congregational praise collection from the OhEmGee choir movement. Sung in high praise sets.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find an EmmaOMG publisher page first.
+
+## 75. Moriyanu
+
+Artist: Tope Alabi
+Language: Yoruba.
+Why it matters: Tope Alabi is a Yoruba gospel legend and the database holds zero rows for her at all. Moriyanu is one of her most re-sung praises.
+DB status: MISSING. Artist LIKE search for Tope Alabi returns 0 rows.
+Lyrics status: SOURCE NOT YET VERIFIED. Find a Tope Alabi publisher page first.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan.
 
 ## How to confirm presence
 
@@ -595,6 +755,27 @@ python3 scripts/search_songs.py "Chineke I Di Nma" --table all
 python3 scripts/search_songs.py "Olorun To Tobi" --table all
 python3 scripts/search_songs.py "Ogo Ni Fun" --table all
 python3 scripts/search_songs.py "Modupe" --table all
+python3 scripts/search_songs.py "Onye Mmeri" --table all
+python3 scripts/search_songs.py "The Anthem" --table all
+python3 scripts/search_songs.py "Yah" --table all --lyrics
+python3 scripts/search_songs.py "Most High" --table all
+python3 scripts/search_songs.py "God of All Possibilities" --table all
+python3 scripts/search_songs.py "Hallelujah Eh" --table all
+python3 scripts/search_songs.py "Your Love" --table all
+python3 scripts/search_songs.py "E No Dey Fall My Hand" --table all
+python3 scripts/search_songs.py "Umbrella" --table all
+python3 scripts/search_songs.py "All Sufficient God" --table all
+python3 scripts/search_songs.py "Ihe Di Gi Mma" --table all
+python3 scripts/search_songs.py "If E No Be God" --table all
+python3 scripts/search_songs.py "My Body" --table all
+python3 scripts/search_songs.py "Adua" --table all
+python3 scripts/search_songs.py "God is Good" --table all
+python3 scripts/search_songs.py "This Year" --table all
+python3 scripts/search_songs.py "Adun" --table all
+python3 scripts/search_songs.py "Holy Spirit" --table all
+python3 scripts/search_songs.py "Korin Iyin" --table all
+python3 scripts/search_songs.py "Moriyanu" --table all
+python3 scripts/search_songs.py "Tope Alabi" --artist --table all
 
 Exit code 0 means present. Exit code 1 means missing.
 
