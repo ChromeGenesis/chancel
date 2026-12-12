@@ -4279,6 +4279,166 @@ Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-4/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the glorious lines. Copy from the page, not from memory.
 
+## 492. Imela Imela Imela Okaka
+
+Language: Igbo. Item 81 of Believers Portal Igbo list page 5. Thank You good God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the thanks lines. Copy from the page, not from memory.
+
+## 493. Imela zoputam, Imela O
+
+Language: Igbo. Item 82 of Believers Portal Igbo list page 5. Thank You for saving me.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the saved lines. Copy from the page, not from memory.
+
+## 494. I nwere nkpa kosara Jisos
+
+Language: Igbo. Item 83 of Believers Portal Igbo list page 5. You lack nothing but Jesus, only He cleanses.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the cleansing lines. Copy from the page, not from memory.
+
+## 495. I di nma, I di ukwu, O Chineke
+
+Language: Igbo. Item 84 of Believers Portal Igbo list page 5. You are good, You are great, Creator God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the greatness lines. Copy from the page, not from memory.
+
+## 496. Ihe oma nile nke Chukwu
+
+Language: Igbo. Item 85 of Believers Portal Igbo list page 5. All the good God does, only thanks and praise can repay.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the repayment lines. Copy from the page, not from memory.
+
+## 497. I Bu Dike
+
+Language: Igbo. Item 86 of Believers Portal Igbo list page 5. You are mighty, You are King, nothing impossible, beginning and end.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the mighty chorus. Copy from the page, not from memory.
+
+## 498. Imela ezi Chim O
+
+Language: Igbo. Item 87 of Believers Portal Igbo list page 5. Thank You my true God.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the thanks lines. Copy from the page, not from memory.
+
+## 499. Ike ekwensu adawo, Chim eguzoro la
+
+Language: Igbo. Item 88 of Believers Portal Igbo list page 5. Satan's power has fallen, my God stands.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the fallen power lines. Copy from the page, not from memory.
+
+## 500. Idimma, Ezi Chineke
+
+Language: Igbo. Item 89 of Believers Portal Igbo list page 5. Goodness, true God, heaven and earth agree.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the goodness lines. Copy from the page, not from memory.
+
+## 501. Ibu Onye dike n'agha
+
+Language: Igbo. Item 90 of Believers Portal Igbo list page 5. You are the mighty in battle, El Shaddai, Jehovah Nissi.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the battle lines. Copy from the page, not from memory.
+
+## 502. Imela, Onye nwe anyi Imela
+
+Language: Igbo. Item 91 of Believers Portal Igbo list page 5. Thank You, our Owner, thank You.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the thanks lines. Copy from the page, not from memory.
+
+## 503. Ike o, Ike nile bu nke Nna
+
+Language: Igbo. Item 92 of Believers Portal Igbo list page 5. Power, all power belongs to the Father, healing power.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the power lines. Copy from the page, not from memory.
+
+## 504. Imela Jisos, Imela Chim o
+
+Language: Igbo. Item 93 of Believers Portal Igbo list page 5. Thank You Jesus, all is by Your grace.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the grace lines. Copy from the page, not from memory.
+
+## 505. I buru enyi Jisos kuwara Ya aka
+
+Language: Igbo. Item 94 of Believers Portal Igbo list page 5. If you are a friend of Jesus clap for Him.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the clap lines. Copy from the page, not from memory.
+
+## 506. Ihe nile bayere m n'emetu Chukwu n'Obi
+
+Language: Igbo. Item 95 of Believers Portal Igbo list page 5. All about me touches God's heart, thoughts of peace.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the peace thought lines. Copy from the page, not from memory.
+
+## 507. Ihe g'eme kam jawa Chineke nma
+
+Language: Igbo. Item 96 of Believers Portal Igbo list page 5. What will make me please God, the honest person sees.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the pleasing lines. Copy from the page, not from memory.
+
+## 508. Ike agwul'unu
+
+Language: Igbo. Item 97 of Believers Portal Igbo list page 5. Power is not finished, I rest on the Father, the Comforter comes.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the Comforter lines. Copy from the page, not from memory.
+
+## 509. Ibu Chukwu Onyedike
+
+Language: Igbo. Item 98 of Believers Portal Igbo list page 5. You are God the mighty, Alpha and Omega.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the Alpha lines. Copy from the page, not from memory.
+
+## 510. Jehova I di ebube n'ebe m no
+
+Language: Igbo. Item 99 of Believers Portal Igbo list page 5. Jehovah You are glorious where I am, King in heaven and earth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the glorious lines. Copy from the page, not from memory.
+
+## 511. Jehovah bu Eze
+
+Language: Igbo. Item 100 of Believers Portal Igbo list page 5. Let nations know, Jehovah is King.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-5/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the King lines. Copy from the page, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
