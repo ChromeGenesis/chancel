@@ -852,20 +852,140 @@ Verify at:
 - https://www.shazam.com/en-us/song/1685079969/kabiyesi
 Lyrics status: TO VERIFY AT SOURCE. Shazam carries chorus, verses and bridge in Yoruba. Copy sections exactly.
 
-## 92. Kosi Oba Bii Re
+## 92. Kosi Oba Bii Re (Tope Alabi 2005 solo)
 
 Artist: Tope Alabi
 Language: Yoruba. Means there is no king like You. Track 3 of the 2005 Mori'yanu album alongside Mori'yanu and Kabiesi.
-DB status: MISSING. Title LIKE search returns 0 rows.
+DB status: MISSING. Title LIKE search returns 0 rows. Different from entry 100, the 2019 Psalmos collaboration of a similar title. Do not merge them.
 Verify at:
 - https://audiomack.com/topealabi/album/moriyanu
 Lyrics status: SOURCE NOT YET VERIFIED. Album page proves the track exists. Find a publisher lyric page before adding.
+
+## 93. Kabiosi, Medley (Tope Alabi 2005 version)
+
+Artist: Tope Alabi
+Language: Yoruba. Track 2 of the 2005 Mori'yanu album.
+Why it matters: kaabi e o si eledumare praise with the awa alarojile response. Sung in Yoruba high praise sets for two decades.
+DB status: VERSION MISSING. The database has Kabiosi by Psalm Ebube only. Title plus Tope Alabi returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1754680462/kabiosi-medley
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full medley in Yoruba. Copy sections exactly. Do not copy the Psalm Ebube version.
+
+## 94. Iyin Ye O
+
+Artist: Tope Alabi
+Language: Yoruba. Means praise befits You, O King that loves me.
+Why it matters: iyin ye o oba to femi praise from the Yes and Amen period. Sung in thanksgiving and testimony services.
+DB status: MISSING. Title LIKE search for Iyin Ye O returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1692854964/iyin-ye-o
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song in Yoruba. Copy sections exactly.
+
+## 95. Zamu Basu Mamaki
+
+Artist: Moxie Yaro
+Language: Hausa.
+Why it matters: Top 30 Hausa Gospel Songs list. Sung in Arewa praise sets.
+DB status: MISSING. Title LIKE search for Zamu Basu returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 96. Sojoji
+
+Artist: Pam Monday
+Language: Hausa. Means soldiers.
+Why it matters: Top 30 Hausa list. Spiritual warfare praise sung in youth services.
+DB status: MISSING. Title LIKE search for Sojoji returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 97. Kaunar Isa
+
+Artist: Andex
+Language: Hausa. Means love of Jesus.
+Why it matters: Top 30 Hausa list. Love worship ballad.
+DB status: MISSING. Title LIKE search for Kaunar Isa returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 98. Yesu Yaso Mu
+
+Artist: Job Manja
+Language: Hausa.
+Why it matters: Top 30 Hausa list. Sung in Arewa Sunday praise.
+DB status: MISSING. Title LIKE search for Yesu Yaso returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 99. Karfi Na, My Strength
+
+Artist: Nene Olajide
+Language: Hausa and English.
+Why it matters: Top 30 Hausa list. Strength of God worship.
+DB status: MISSING. Title LIKE search for Karfi Na returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 100. Kos'oba Bire (Psalmos version)
+
+Artist: Psalmos ft. Tope Alabi
+Language: Yoruba and English. Means there is no king like You. 2019 single, second collaboration after Jesu Joba.
+Why it matters: mid tempo praise worship with African percussion. I will shout hosanna, nobody like You.
+DB status: MISSING. Title LIKE search returns 0 rows. Different from entry 92, the 2005 Tope Alabi solo album track. Do not merge them.
+Verify at:
+- https://www.shazam.com/song/1513770139/kosoba-bire-feat-tope-alabi
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song. Copy sections exactly.
+
+## 101. Taimake Ni
+
+Artist: Ester Osaji
+Language: Hausa.
+Why it matters: Top 30 Hausa list. Sung in Arewa women fellowship praise.
+DB status: MISSING. Title LIKE search for Taimake returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 102. Rike Ni Ya Yesu
+
+Artist: Bidemi Treasure
+Language: Hausa.
+Why it matters: Top 30 Hausa list. Hold on to Jesus charge.
+DB status: MISSING. Title LIKE search for Rike Ni Ya returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 103. Cece Ni
+
+Artist: Yadah ft. Solomon Lange
+Language: Hausa.
+Why it matters: Top 30 Hausa list. Exaltation duet.
+DB status: MISSING. Title LIKE search for Cece Ni returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
+
+## 104. Nasara
+
+Artist: Jaymikee
+Language: Hausa. Means victory.
+Why it matters: Top 30 Hausa list closing track. Victory praise for crossover services.
+DB status: MISSING. Title LIKE search for Nasara returns 0 rows.
+Verify at:
+- https://gospelafri1.com/top-30-hausa-gospel-songs
+Lyrics status: TO VERIFY AT SOURCE. List proves use and ranking. Open the linked song page before adding.
 
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange.
 
 ## How to confirm presence
 
@@ -963,6 +1083,18 @@ python3 scripts/search_songs.py "Zuchiya" --table all
 python3 scripts/search_songs.py "Nakasa" --table all
 python3 scripts/search_songs.py "Kabiyesi" --table all
 python3 scripts/search_songs.py "Kosi Oba" --table all
+python3 scripts/search_songs.py "Kabiosi" --table all
+python3 scripts/search_songs.py "Iyin Ye O" --table all
+python3 scripts/search_songs.py "Zamu Basu" --table all
+python3 scripts/search_songs.py "Sojoji" --table all
+python3 scripts/search_songs.py "Kaunar Isa" --table all
+python3 scripts/search_songs.py "Yesu Yaso" --table all
+python3 scripts/search_songs.py "Karfi Na" --table all
+python3 scripts/search_songs.py "Kosoba Bire" --table all
+python3 scripts/search_songs.py "Taimake" --table all
+python3 scripts/search_songs.py "Rike Ni Ya" --table all
+python3 scripts/search_songs.py "Cece Ni" --table all
+python3 scripts/search_songs.py "Nasara" --table all
 python3 scripts/search_songs.py "My Praise" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
