@@ -147,9 +147,16 @@ Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publishe
 
 Artist: Mercy Chinwo
 Release: Dec 2024
-Why it matters: charted No. 32 on Apple Nigeria Christian and Gospel chart.
+Why it matters: charted No. 32 on Apple Nigeria Christian and Gospel chart. Overwhelming Victory album.
 DB status: MISSING. Title LIKE search returns 0 rows for the Mercy Chinwo version.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+Verify at:
+- https://afrikalyrics.com/mercy-chinwo-my-lover-lyrics
+- https://notjustok.com/lyrics/my-lover-lyrics-by-mercy-chinwo
+- https://africangospellyrics.com/2025/02/25/my-lover
+- https://sifalyrics.com/mercy-chinwo-my-lover-lyrics
+- https://www.shazam.com/song/1710980719/my-lover-live?tab=lyrics
+- https://www.ceenaija.com/mercy-chinwo-my-lover-mp3-lyrics/
+Lyrics status: TO VERIFY AT SOURCE. AfrikaLyrics, Notjustok, African Gospel Lyrics, sifalyrics, Shazam and CeeNaija agree on the you be my lover never fail verse and the na your own chorus. Copy sections exactly.
 
 ## 15. Come, Let Us Praise the Lord
 
@@ -204,11 +211,11 @@ Lyrics status: TO VERIFY AT SOURCE. Sifalyrics, Genius and Shazam agree on the n
 Artist: TY Bello ft. Dunsin Oyekan
 Release: 2024, chart run into 2025
 Why it matters: prayer poetry worship. Listed in 2025 most played worship roundups.
-DB status: MISSING. Exact match returns 0 rows.
+DB status: MISSING. Exact match returns 0 rows. Note: Shazam carries an older TY Bello song titled Ire from the Heaven Has Come album, a different song from the 2024 Ire Ti De single with Dunsin. Do not merge them.
 Verify at:
 - https://trendybeatz.com/download-mp3/37364/ty-bello-ire-ft-dunsin-oyekan
 - https://music.apple.com/bf/artist/dunsin-oyekan/1082662055
-Lyrics status: SOURCE NOT YET VERIFIED. Streaming pages confirm the song exists but do not carry full verified lyrics. Find a publisher lyric page first.
+Lyrics status: SOURCE NOT YET VERIFIED. Streaming pages confirm the song exists but do not carry full verified lyrics. Find a publisher lyric page for the 2024 single first.
 
 ## 21. Koriyin (I Will Praise You)
 
@@ -1395,6 +1402,34 @@ Verify at:
 - https://www.choirpdfs.com/language/idoma
 Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
 
+## 145. Holy Fire (Theophilus Sunday version)
+
+Artist: Theophilus Sunday
+Why it matters: holy fire burn upon my altar consecration chant. Sung in prayer meetings and vigils.
+DB status: VERSION MISSING. The database has Holy Fire by Paul Wilbur only, a different song. Title plus Theophilus returns 0 rows.
+Verify at:
+- https://gospelsongs.com.ng/theophilus-sunday-holy-fire-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant with tongues markers and the burn upon my altar chorus. Copy the lines, keep tongues parts as sung. Do not copy the Paul Wilbur version.
+
+## 146. My Gaze
+
+Artist: Theophilus Sunday
+Why it matters: until my only gaze is You consecration ballad. Sung in deep worship sets.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://gospelsongs.com.ng/theophilus-sunday-my-gaze-mp3-video-and-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Page carries the until my only gaze verses and the Yahweh call. Copy sections exactly.
+
+## 147. Odudu (Theophilus Sunday version)
+
+Artist: Theophilus Sunday
+Language: Igala and English. Odudu Dabu Jesus no, no name like the Name of Jesus.
+Why it matters: name of Jesus exaltation with lame walk and blind see testimonies. Sung in miracle services.
+DB status: VERSION MISSING. The database has no Theophilus Odudu at all. Different from entry 26, the Efik Odudu Pentecost chant. Do not merge them.
+Verify at:
+- https://gospelsongs.com.ng/theophilus-sunday-odudu-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verses with English translation in brackets. Keep the translation brackets as published.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
@@ -1549,6 +1584,9 @@ python3 scripts/search_songs.py "Idoma Medley" --table all
 python3 scripts/search_songs.py "Aa gobu" --table all
 python3 scripts/search_songs.py "Alo ga ee" --table all
 python3 scripts/search_songs.py "Ondu leya" --table all
+python3 scripts/search_songs.py "Holy Fire" --table all
+python3 scripts/search_songs.py "My Gaze" --table all
+python3 scripts/search_songs.py "Odudu" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
 
