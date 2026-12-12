@@ -5232,7 +5232,8 @@ Why it matters: early Tope Alabi palace praise, sung in Yoruba thanksgiving sets
 DB status: MISSING. Title LIKE search returns 0 rows. Different from entry 83, the 2019 Psalmos collaboration of a similar title. Do not merge them.
 Verify at:
 - https://audiomack.com/topealabi/album/moriyanu
-Lyrics status: SOURCE NOT YET VERIFIED. The album page proves the track exists. Re-added at the user's request. Find a publisher lyric page before adding. Do not guess the words.
+- https://music.apple.com/bj/song/kosi-oba-bii-re/1754680463
+Lyrics status: PARTLY VERIFIED. The album page proves the track exists and Apple Music carries licensed lyrics (preview opens "E gbo oun yin soke si Olorun orun"), but the full text needs the Apple Music app to transcribe. Re-added at the user's request. Do not guess the words.
 
 ## 604. Kosobabire (Midnight Crew version)
 
