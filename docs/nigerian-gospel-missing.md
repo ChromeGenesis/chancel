@@ -550,23 +550,31 @@ Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the angels victory choru
 ## 57. The Anthem (Dunsin Oyekan version)
 
 Artist: Dunsin Oyekan ft. Jerry Eze
-Why it matters: consecration anthem from the Great Commission period. Sung in worker and ordination services.
+Why it matters: what God cannot do does not exist. Consecration anthem from the Gospel of the Kingdom period. Sung in worker and ordination services.
 DB status: VERSION MISSING. The database has two other songs titled The Anthem, but not the Dunsin Oyekan version. Title plus Dunsin returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the other versions. They are different songs.
+Verify at:
+- https://www.shazam.com/song/1547970233/the-anthem-feat-pst-jerry-eze
+- https://zionlyrics.com/song/dunsin-oyekan-the-anthem-lyrics
+- https://sifalyrics.com/dunsin-oyekan-the-anthem-lyrics
+- https://gospelhotspot.net/lyrics-the-anthem-dunsin-oyekan-ft-pastor-jerry-eze
+- https://www.ceenaija.com/dunsin-oyekan-the-anthem-ft-pastor-jerry-eze
+Lyrics status: TO VERIFY AT SOURCE. Shazam, ZionLyrics, sifalyrics, gospelhotspot and CeeNaija agree on the rewarder verse and the cannot fix chorus. Copy sections exactly. Do not copy the other versions.
 
-## 58. Yah (Dunsin Oyekan version)
+## 58. Yah (Dunsin Oyekan version) found present
 
 Artist: Dunsin Oyekan
-Why it matters: short exaltation chant from the Kingdom Now period. Sung in high praise transitions.
-DB status: VERSION MISSING. The database has Yahweh songs and Exalted Yahweh, but no Yah by Dunsin. Title plus Dunsin returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Yahweh songs. Find a Dunsin publisher page first.
+Correction December 2026: the exact check finds YAH (Yahweh, King of Zion) by Dunsin Oyekan in the database. The short title Yah alone is not a separate missing song.
+DB status: PRESENT. Do not re add.
 
 ## 59. Most High (Dunsin Oyekan version)
 
 Artist: Dunsin Oyekan
 Why it matters: 2019 worship single. Sung in slow worship sets.
 DB status: VERSION MISSING. The database has Most High by Hillsong UNITED only. Title plus Dunsin returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Hillsong version. Find a Dunsin publisher page first.
+Verify at:
+- https://www.shazam.com/song/1485498783/most-high
+- https://evergospel.com/tag/dunsin-oyekan/
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the track and EverGospel carries a Most High lyric page. Confirm the lyrics match the Dunsin recording before adding. Do not copy the Hillsong version.
 
 ## 60. God of All Possibilities
 
@@ -594,8 +602,12 @@ Artist: Moses Bliss ft. Chandler Moore
 Why it matters: Number 1 on Apple Nigeria Christian and Gospel chart in 2025 with double digit weeks. Transatlantic worship anthem.
 DB status: VERSION MISSING. The database has Your Love by David Phelps, Fred Hammond, Reuben Morgan and Michael W. Smith, but not the Moses Bliss version. Title plus Moses returns 0 rows.
 Verify at:
-- https://worshipchronicle.com/the-10-most-played-worship-songs-in-nigeria-2025/
-Lyrics status: SOURCE NOT YET VERIFIED. Article proves use and chart run, not lyrics. Find a publisher lyric page first.
+- https://www.shazam.com/song/1792850226/your-love
+- https://afrikalyrics.com/moses-bliss-your-love-lyrics
+- https://sifalyrics.com/moses-bliss-your-love-lyrics
+- https://www.ceenaija.com/moses-bliss-your-love-mp3-lyrics/
+- https://notjustok.com/lyrics/your-love-lyrics-by-moses-bliss-ft-chandler-moore/
+Lyrics status: TO VERIFY AT SOURCE. Shazam, AfrikaLyrics, sifalyrics, CeeNaija and Notjustok agree on the i no know wetin I do verse and the this your love chorus. Copy sections exactly.
 
 ## 63. E No Dey Fall My Hand
 
@@ -675,8 +687,12 @@ Artist: Yinka Okeleye ft. Sunmisola Agbebi
 Why it matters: Number 5 on Apple Nigeria Christian and Gospel chart with 27 weeks. Sweetness praise.
 DB status: MISSING. Title LIKE search returns 0 rows.
 Verify at:
-- https://www.top-charts.com/songs/christian-gospel/nigeria/apple-music/2025-W17
-Lyrics status: SOURCE NOT YET VERIFIED. Chart page proves use and chart run, not lyrics. Find a publisher lyric page first.
+- https://notjustok.com/lyrics/adun-lyrics-by-sunmisola-agbebi-yinka-okeleye
+- https://sifalyrics.com/sunmisola-agbebi-adun-lyrics
+- https://www.shazam.com/song/1792407538/adun
+- https://www.ceenaija.com/sunmisola-agbebi-adun-mp3-lyrics/
+- https://africangospellyrics.com/2025/01/21/adun/
+Lyrics status: TO VERIFY AT SOURCE. Notjustok, sifalyrics, Shazam, CeeNaija and African Gospel Lyrics agree on the beautify sustain chorus. Copy sections exactly.
 
 ## 73. Holy Spirit (Sunmisola Agbebi version)
 
@@ -684,8 +700,10 @@ Artist: Sunmisola Agbebi
 Why it matters: Number 8 on Apple Nigeria Christian and Gospel chart with 34 weeks. Invitation worship ballad.
 DB status: VERSION MISSING. The database has two other songs titled Holy Spirit, but not the Sunmisola version. Title plus Sunmisola returns 0 rows.
 Verify at:
-- https://www.top-charts.com/songs/christian-gospel/nigeria/apple-music/2025-W17
-Lyrics status: SOURCE NOT YET VERIFIED. Chart page proves use and chart run, not lyrics. Do not copy the other versions.
+- https://www.shazam.com/song/1792407543/holy-spirit
+- https://sifalyrics.com/sunmisola-agbebi-holy-spirit-lyrics
+- https://afrikalyrics.com/sunmisola-agbebi-holy-spirit-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Shazam, sifalyrics and AfrikaLyrics agree on the teacher and friend verse and the before I knew you chorus. Copy sections exactly. Do not copy the other versions.
 
 ## 74. Ko'rin Iyin, Songs of Praise
 
@@ -1309,11 +1327,79 @@ Verify at:
 - https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy exactly.
 
+## 138. You Do Mighty Things, I Stand Amazed
+
+Artist: Sinach
+Why it matters: i stand amazed praise from the Sinach catalog. Sung in testimony services.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://sifalyrics.com/sinach-you-do-mighty-things-i-stand-amazed-in-your-presense-lyrics
+- https://genius.com/albums/Sinach/Chapter-one
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics carries the full song and the Chapter One track list confirms it. Copy sections exactly.
+
+## 139. Mighty Is Your Name
+
+Artist: Sinach
+Why it matters: mightiness praise from the Sinach catalog.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1694306175/mighty-is-your-name
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the track. Open the lyric tab and copy sections exactly.
+
+## 140. I Glorify Your Name
+
+Artist: Sinach
+Album From Glory to Glory, 2012.
+Why it matters: there is none like You slow worship ballad. Sung in deep worship sets.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://sifalyrics.com/sinach-i-glorify-your-name-lyrics
+- https://genius.com/Sinach-i-glorify-your-name-lyrics
+- https://www.shazam.com/en-us/song/1699132594/i-glorify-your-name
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics, Genius and Shazam agree on the none like You verse and the glorify magnify chorus. Copy sections exactly.
+
+## 141. Idoma Medley
+
+Artist: Peterson Okopi
+Language: Idoma and English. Off the Osuba album, 2025.
+Why it matters: contemporary Idoma praise and worship medley on a current award winning album. Sung in Idoma fellowship praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://gospelafri1.com/idoma-medley-by-peterson-okopi
+Lyrics status: TO VERIFY AT SOURCE. Page proves the medley and album. Open the linked song page before adding. Do not guess the medley parts.
+
+## 142. Aa g'obu k'Owoicho
+
+Language: Idoma. Entrance hymn with solfa sheet music.
+Why it matters: Idoma entrance hymn sung at Mass entrance across Otukpo congregations.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/idoma
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 143. Alo ga ee
+
+Language: Idoma. Entrance and dismissal hymn with solfa sheet music.
+Why it matters: the most downloaded Idoma choir sheet in the list. Sung at entrance and dismissal.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/idoma
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
+## 144. Ondu leya gwam'e
+
+Language: Idoma. Celebration and offertory hymn with solfa sheet music.
+Why it matters: Idoma celebration hymn sung at offertory and recessional.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://www.choirpdfs.com/language/idoma
+Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses, YAH Yahweh King of Zion by Dunsin Oyekan.
 
 ## How to confirm presence
 
@@ -1456,6 +1542,13 @@ python3 scripts/search_songs.py "Eka eketin" --table all
 python3 scripts/search_songs.py "Baba ufan" --table all
 python3 scripts/search_songs.py "Iko Abasi" --table all
 python3 scripts/search_songs.py "My Praise" --table all
+python3 scripts/search_songs.py "You Do Mighty Things" --table all
+python3 scripts/search_songs.py "Mighty Is Your Name" --table all
+python3 scripts/search_songs.py "I Glorify Your Name" --table all
+python3 scripts/search_songs.py "Idoma Medley" --table all
+python3 scripts/search_songs.py "Aa gobu" --table all
+python3 scripts/search_songs.py "Alo ga ee" --table all
+python3 scripts/search_songs.py "Ondu leya" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
 
