@@ -5171,8 +5171,9 @@ Artist: Prospa Ochimana. Single listed in his official song catalogue.
 Why it matters: faith focus charge sung in Festival of Grace concerts.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
-- https://gospelsongs.com.ng/list-of-songs-by-prospa-ochimana-mp3-download-and-lyrics/
-Lyrics status: SOURCE NOT YET VERIFIED. The catalogue page carries no lyrics and its linked subpage failed to load in December 2026. Only official audio transcription will do until a publisher sheet appears. Do not guess the words.
+- https://www.ceenaija.com/prospa-ochimana-never-look-around-yahweh-2
+- https://www.musixmatch.com/lyrics/Prospa-Ochimana/Never-Look-Around-Yahweh
+Lyrics status: TO VERIFY AT SOURCE. CeeNaija carries the full song; maintainer cross-checked every line. Lyrics are in the local lyrics library. Copy sections exactly. Do not invent verses.
 
 ## 597. Worthy To Be Praised
 
@@ -5242,7 +5243,7 @@ Why it matters: distinct from the Psalmos and Tope Alabi versions. Kosobabire, k
 DB status: MISSING. Contiguous title phrase search returns 0 rows. Same phrase rows Kos'oba Bire by Psalmos and Kosi Oba Bii Re by Tope Alabi are different songs.
 Verify at:
 - https://omegalyrics.blogspot.com/2015/02/midnight-crew-kosobabire-lyrics.html?m=1
-Lyrics status: TO VERIFY AT SOURCE. Page carries the full song with translation brackets. Copy with translation brackets. Do not invent verses.
+Lyrics status: TO VERIFY AT SOURCE. Page carries the full song with translation brackets; lyrics are in the local lyrics library. Copy with translation brackets. Do not invent verses.
 
 ## 605. Osimiri Atata (The Fountain)
 
