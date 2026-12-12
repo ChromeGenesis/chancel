@@ -5365,6 +5365,30 @@ Verify at:
 - https://afrikalyrics.com/ada-ehi-in-your-name-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the pray and bow lines. Copy sections exactly. Do not invent verses.
 
+## 618. Joy Overflow
+
+Artist: Joe Praize. Joy chant single with counting blessings bridge.
+Why it matters: dance praise standard. I got joy joy joy overflow in my life, I come from a kingdom with no sorrow, counting my blessings one by one.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1622491616/joy-overflow
+- https://genius.com/Joe-praize-joy-overflow-lyrics
+- https://www.boomplay.com/lyrics/EQuXAwcswIfrz0RXKHS1JtmA
+- https://sifalyrics.com/joe-praize-joy-overflow-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the joy and kingdom lines. Copy sections exactly. Do not invent verses.
+
+## 619. Powerful Jesus
+
+Artist: Joe Praize. Miracle testimony single.
+Why it matters: healing confession. Powerful Jesus You have done what no man could do, You made the lame walk and the blind see, it shall be permanent.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1622491505/powerful-jesus
+- https://sifalyrics.com/joe-praize-powerful-jesus-lyrics
+- https://www.ceenaija.com/joe-praize-powerful-jesus
+- https://www.boomplay.com/lyrics/EQudFGLdYoBZ_p4A92EUi-VP
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the no man and permanent lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
