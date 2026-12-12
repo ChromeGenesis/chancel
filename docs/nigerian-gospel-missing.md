@@ -4703,9 +4703,11 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the heaven going lines. Copy fr
 ## 544. Obara Jisos emewo m mma
 
 Language: Igbo. Item 138 of Believers Portal Igbo list page 7. The blood of Jesus has made me good, believe and it does you good.
+Why it matters: item 162 of page 9 repeats the same song, so no second entry is made for it.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-7/
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the blood lines. Copy from the page, not from memory.
 
 ## 545. O buru wo nmehie m la
@@ -4785,9 +4787,11 @@ Lyrics status: TO VERIFY AT SOURCE. Page carries the knowing lines. Copy from th
 ## 554. Obu n'aha Jisos
 
 Language: Igbo. Item 148 of Believers Portal Igbo list page 8. In the name of Jesus all gather here, every knee shall bow.
+Why it matters: item 166 of page 9 repeats the same song with Jesu spelling variant, so no second entry is made for it.
 DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the name gathering lines. Copy from the page, not from memory.
 
 ## 555. Onye biakutere Jisos agaghi agba aka nwe laa
@@ -4869,6 +4873,150 @@ DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-8/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the sending lines. Copy from the page, not from memory.
+
+## 565. Onye ga akwu m'ugwo olu m
+
+Language: Igbo. Item 161 of Believers Portal Igbo list page 9. When I work they ask, who will pay my wages, Jehovah will pay.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the wages lines. Copy from the page, not from memory.
+
+## 566. Obim sara mbara ito Ya
+
+Language: Igbo. Item 163 of Believers Portal Igbo list page 9. My heart is wide to praise Him, God who does good.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the wide heart lines. Copy from the page, not from memory.
+
+## 567. Omewo m nma e
+
+Language: Igbo. Item 164 of Believers Portal Igbo list page 9. He has done me good, King Jesus, since I believed His word.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the done good lines. Copy from the page, not from memory.
+
+## 568. Olile Anya Anyi
+
+Language: Igbo. Item 165 of Believers Portal Igbo list page 9. Our hope is not on earth, but on God of heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the hope lines. Copy from the page, not from memory.
+
+## 569. Onum juru n'ekele
+
+Language: Igbo. Item 167 of Believers Portal Igbo list page 9. My mouth is full of thanks, since You gave me life.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the full mouth lines. Copy from the page, not from memory.
+
+## 570. O n'abia n'ebube
+
+Language: Igbo. Item 168 of Believers Portal Igbo list page 9. He comes in glory, Son of God comes in glory.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the coming glory lines. Copy from the page, not from memory.
+
+## 571. Odugwu n'agha
+
+Language: Igbo. Item 169 of Believers Portal Igbo list page 9. Champion in battle, mighty in battle, Jehovah, helper.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the champion lines. Copy from the page, not from memory.
+
+## 572. Odighi ihe O napughi ime
+
+Language: Igbo. Item 170 of Believers Portal Igbo list page 9. Nothing He cannot do, in the name of Jesus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the nothing impossible lines. Copy from the page, not from memory.
+
+## 573. Odighi agbanwe agbanwe
+
+Language: Igbo. Item 171 of Believers Portal Igbo list page 9. He does not change, same as before.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the unchanging lines. Copy from the page, not from memory.
+
+## 574. Omeri wo n'agha
+
+Language: Igbo. Item 172 of Believers Portal Igbo list page 9. He has won in battle, maker of heaven and earth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the won lines. Copy from the page, not from memory.
+
+## 575. Obu ndi Asara Uwe ha
+
+Language: Igbo. Item 173 of Believers Portal Igbo list page 9. Those who washed their garments, washed their hearts, redeemed.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the washed lines. Copy from the page, not from memory.
+
+## 576. Obodo ndi nso zoro ukwu ha
+
+Language: Igbo. Item 174 of Believers Portal Igbo list page 9. City where saints marched, hallelujah sounds, saints dwelling.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the city lines. Copy from the page, not from memory.
+
+## 577. Omechiri odum onu n'olulu
+
+Language: Igbo. Item 175 of Believers Portal Igbo list page 9. He shut the lion's mouth in the pit, Jehovah Shammah, Jehovah Nissi.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the lion mouth lines. Copy from the page, not from memory.
+
+## 578. Obu ndi asawo Obi ha
+
+Language: Igbo. Item 176 of Believers Portal Igbo list page 9. Those who washed their hearts in blood, redeemed from sin, shall inherit the kingdom.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the washed heart lines. Copy from the page, not from memory.
+
+## 579. Onye nwere Chineke
+
+Language: Igbo. Item 177 of Believers Portal Igbo list page 9. Whoever has God has good, whoever has Jesus has good.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the having lines. Copy from the page, not from memory.
+
+## 580. Omere ihe nile k'odi nfe nye mkpuru obi m o
+
+Language: Igbo. Item 178 of Believers Portal Igbo list page 9. He made all easy for my soul, my mouth cannot tell His goodness.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the easy lines. Copy from the page, not from memory.
+
+## 581. Oke nkume nke m nwere
+
+Language: Igbo. Item 179 of Believers Portal Igbo list page 9. The rock I have, my God does not sleep.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the rock lines. Copy from the page, not from memory.
+
+## 582. Onye dika Chukwu?
+
+Language: Igbo. Item 180 of Believers Portal Igbo list page 9. Who is like God, who is like Father God, hallelujah.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-igbo-praise-and-worship-songs-9/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the likeness question lines. Copy from the page, not from memory.
 
 ## Already present, do not re add
 
