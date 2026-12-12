@@ -5204,6 +5204,28 @@ Verify at:
 - https://gospellyricsng.com/alpha-omega-joe-praize/
 Lyrics status: TO VERIFY AT SOURCE. Pages carry the Alpha worship lines. Copy sections exactly. Do not invent verses.
 
+## 603. God No Go Shame Us
+
+Artist: Prinx Emmanuel. 2020 single on the ThisIsPrinx EP, coRekt Music.
+Why it matters: Port Harcourt street anthem of hope in Pidgin. The blessing go loud e go worry the neighbors.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1557771118/god-no-go-shame-us
+- https://afrikalyrics.com/prinx-emmanuel-god-no-go-shame-us-lyrics
+- https://www.ceenaija.com/prinx-emmanuel-god-no-go-shame-us
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the brother phone call and blessing lines. Copy sections exactly. Do not invent verses.
+
+## 604. Bo Ta Joor
+
+Artists: Prinx Emmanuel ft. Pastor Emmanuel Iren. 2023 single, Corekt Music Global.
+Why it matters: warfare command driving out sickness and spirits. I come in the name of Jesus, you must to, bo ta joor.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1687556198/bo-ta-joor-feat-pastor-emmanuel-iren
+- https://notjustok.com/lyrics/bo-ta-joor-lyrics-by-prinx-emmanuel-ft-pst-emmanuel-iren
+- https://tooxclusive.com/lyrics/prinx-emmanuel-pst-emmanuel-iren-bo-ta-joor-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the get out and gutter lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
