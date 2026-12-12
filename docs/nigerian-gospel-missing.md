@@ -120,14 +120,21 @@ Lyrics status: TO VERIFY AT SOURCE. Includes Igbo lines. Keep translation bracke
 Artist: Mercy Chinwo
 Why it matters: No. 1 gospel track July 2025 on TrendyBeatz list.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+Verify at:
+- https://www.shazam.com/song/1815124557/when-you-say-a-thing
+- https://sifalyrics.com/mercy-chinwo-when-you-say-a-thing-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Shazam and sifalyrics agree on the Ekueme chorus and the promise keeper verse. From the In His Will album, September 2025. Copy sections exactly.
 
 ## 12. Doing of the Lord
 
 Artist: Nathaniel Bassey and Moses Bliss
-Why it matters: 2025 collaboration listed across year end gospel charts.
+Why it matters: 2025 collaboration listed across year end gospel charts. The Expression album, March 2025.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not add until an official or publisher page is found.
+Verify at:
+- https://genius.com/Moses-bliss-and-nathaniel-bassey-doing-of-the-lord-lyrics
+- https://www.shazam.com/song/1784616470/doing-of-the-lord
+- https://africangospellyrics.com/2025/01/10/doing-of-the-lord/
+Lyrics status: TO VERIFY AT SOURCE. Genius, Shazam and African Gospel Lyrics agree on the doing of the Lord refrain and the changed story verse. Copy sections exactly.
 
 ## 13. No Me Without You
 
@@ -180,12 +187,17 @@ Verify at:
 - https://www.shazam.com/en-gb/song/1555355031/onaga
 Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song in English and pidgin. Copy sections exactly.
 
-## 19. How Great Is Your Name (Sinach version)
+## 19. I Glorify Your Name (Sinach version)
 
 Artist: Sinach
-Why it matters: distinct from the Passion song with the same title. Sung in Nigerian services as a Sinach worship ballad.
-DB status: MISSING. The Passion version is not in the database either, but do not mix the two. The Sinach version returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not confuse with How Great Is Your Name by Passion. Find a Sinach publisher page first.
+Album From Glory to Glory, 2012.
+Why it matters: there is none like You slow worship ballad. Sung in deep worship sets.
+DB status: MISSING. Title LIKE search returns 0 rows. Replaces the former entry 19, which named a Sinach song called How Great Is Your Name that no source could confirm. That title belongs to a different writers song, so the entry was wrong and is withdrawn here.
+Verify at:
+- https://sifalyrics.com/sinach-i-glorify-your-name-lyrics
+- https://genius.com/Sinach-i-glorify-your-name-lyrics
+- https://www.shazam.com/en-us/song/1699132594/i-glorify-your-name
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics, Genius and Shazam agree on the none like You verse and glorify chorus. Copy sections exactly.
 
 ## 20. Ire Ti De
 
