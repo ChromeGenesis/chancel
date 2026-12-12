@@ -174,9 +174,11 @@ Lyrics status: TO VERIFY AT SOURCE. Confirm verse lines from the Boomplay lyric 
 ## 18. Onaga
 
 Artist: Eben
-Why it matters: energetic praise anthem. Listed across Nigerian praise mix pages as a get on your feet song about the sovereignty of God.
-DB status: MISSING. Title LIKE search returns 0 rows. Searched December 2026, no dedicated lyric page found for this title.
-Lyrics status: SOURCE NOT YET VERIFIED. Do not invent lines. Eben alternatives with full sheets are entries 119 to 123.
+Why it matters: Tim Godfrey praise single from the Already Won album, 2021. Things are breaking, mountains moving, walls falling for my sake. Sung in high praise sets.
+DB status: MISSING. Title LIKE search returns 0 rows. The database holds no Tim Godfrey Onaga at all.
+Verify at:
+- https://www.shazam.com/en-gb/song/1555355031/onaga
+Lyrics status: TO VERIFY AT SOURCE. Shazam carries the full song in English and pidgin. Copy sections exactly.
 
 ## 19. How Great Is Your Name (Sinach version)
 
@@ -507,8 +509,12 @@ Lyrics status: SOURCE NOT YET VERIFIED. Do not copy the Christy Nockels version.
 
 Artist: Sinach
 Why it matters: listed among top Nigerian worship songs of 2025. Declaration of the unchanging God.
-DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Sinach publisher page first.
+DB status: MISSING. Title LIKE search returns 0 rows. Exact title check in the database returns zero rows.
+Verify at:
+- https://sifalyrics.com/sinach-you-are-the-same-lyrics
+- https://genius.com/Sinach-you-are-the-same-live-lyrics
+- https://www.shazam.com/song/1700710755/you-are-the-same-live
+Lyrics status: TO VERIFY AT SOURCE. Sifalyrics, Genius and Shazam agree on the yesterday today forever lines. Copy sections exactly.
 
 ## 55. No One Knows
 
@@ -524,7 +530,10 @@ Lyrics status: TO VERIFY AT SOURCE. Official artist site. Copy sections exactly.
 Artist: Frank Edwards
 Why it matters: victor praise, onye mmeri means the victorious one. Sung in victory and testimony services.
 DB status: MISSING. Title LIKE search returns 0 rows.
-Lyrics status: SOURCE NOT YET VERIFIED. Find a Frank Edwards publisher page first.
+Verify at:
+- https://gospellyricsng.com/onye-mmeri-frank-edwards
+- https://www.ceenaija.com/frank-edwards-onye-mmeri
+Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the angels victory chorus and the onye mmeri chant. Copy sections exactly.
 
 ## 57. The Anthem (Dunsin Oyekan version)
 
@@ -1198,11 +1207,101 @@ Verify at:
 - https://www.choirpdfs.com/language/tiv
 Lyrics status: TO VERIFY AT SOURCE. Choir PDFs carries the solfa sheet. Copy from the sheet, not from memory.
 
+## 128. Nkpo emi akande gold
+
+Language: Efik and Ibibio. Item 21 of the Believers Portal Efik list.
+Why it matters: what is beyond gold congregational praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy exactly.
+
+## 129. Ketin no mmo
+
+Language: Efik and Ibibio. Item 32 of the Believers Portal Efik list. Christ died and rose.
+Why it matters: resurrection confession praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy exactly.
+
+## 130. Jesus edi Otu Ekon mi
+
+Language: Efik and Ibibio. Item 33 of the Believers Portal Efik list. Jesus is my one and only.
+Why it matters: personal testimony praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy exactly.
+
+## 131. Ubon, ubon Aleluya
+
+Language: Efik and Ibibio. Item 37 of the Believers Portal Efik list.
+Why it matters: king of kings hallelujah chant for high praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy exactly.
+
+## 132. Ukpon mi kom Jehovah
+
+Language: Efik and Ibibio. Item 23 of the Believers Portal Efik list. My mouth praises Jehovah.
+Why it matters: tongue of praise consecration song.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the verse lines. Copy exactly.
+
+## 133. Nka iso nkut Jesus
+
+Language: Efik and Ibibio. Item 35 of the Believers Portal Efik list.
+Why it matters: name of Jesus exaltation praise.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy exactly.
+
+## 134. Woro k'ufok ifun
+
+Language: Efik and Ibibio. Item 40 of the Believers Portal Efik list.
+Why it matters: church focused praise closer.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the lines. Copy exactly.
+
+## 135. Eka eketin eno ekondu
+
+Language: Efik and Ibibio. Item 39 of the Believers Portal Efik list.
+Why it matters: congregational praise from the Efik hymn tradition.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the lines. Copy exactly.
+
+## 136. Baba ufan nnyin ibietke
+
+Language: Efik and Ibibio. Item 34 of the Believers Portal Efik list. Father we bow to You.
+Why it matters: bowing worship song for altar calls.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chorus lines. Copy exactly.
+
+## 137. Iko, o
+
+Language: Efik and Ibibio. Item 28 of the Believers Portal Efik list. The voice of God is powerful.
+Why it matters: word of God praise chant.
+DB status: MISSING. Title LIKE search returns 0 rows.
+Verify at:
+- https://believersportal.com/list-of-efik-praise-and-worship-songs-2/
+Lyrics status: TO VERIFY AT SOURCE. Page carries the chant lines. Copy exactly.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
 
-Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange.
+Ekwueme by Prospa Ochimana ft. Osinachi, Igwe by Midnight Crew, Nara Ekele as Nara by Tim Godfrey ft. Travis Greene, Agidigba by Tim Godfrey, Alagbara by Onos Ariyo, Ami Mebiere as Ami Mebiere Nditiene Jesus by Traditional Efik and Ibibio Hymn, Capable God by Judikay, Too Faithful by Moses Bliss, I Know Who I Am by Sinach, Oghene Doh by Frank Edwards, Give Thanks by Don Moen, God Will Make A Way by Don Moen, Jesus Is Alive by Ron Kenoly, Jesus See Me by Theophilus Sunday, More Than Gold by Judikay, Ebenezer by Nathaniel Bassey ft. Victoria Orenze, Iba as Iba Live by Nathaniel Bassey, Confidence by Mercy Chinwo, Incredible God by Mercy Chinwo, You Are God by Nathaniel Bassey, Rahama by Kaestrings, Akpoaza by Chioma Jesus, Eze Ndi Eze by Chioma Jesus, No Turning Back by Gaise Baba, Imole De by Dunsin Oyekan, My Praise by Gabriel Eziashi with full lyrics in the lyrics extension, Ta L'o Dabi Re by Tope Alabi, Ka Isa Yabo as Ka Isa Yabo by Solomon Lange, Yak Nnyin Ikpono Abasi Shadrach, Emenere, and Etoro Jehovah as Traditional Efik and Ibibio choruses.
 
 ## How to confirm presence
 
@@ -1334,6 +1433,16 @@ python3 scripts/search_songs.py "Ter Ngu Heen" --table all
 python3 scripts/search_songs.py "Wan Yongu" --table all
 python3 scripts/search_songs.py "Mough Nen" --table all
 python3 scripts/search_songs.py "Ngohol Yua" --table all
+python3 scripts/search_songs.py "Nkpo emi" --table all
+python3 scripts/search_songs.py "Ketin no mmo" --table all
+python3 scripts/search_songs.py "Otu Ekon" --table all
+python3 scripts/search_songs.py "Ubon ubon" --table all
+python3 scripts/search_songs.py "Ukpon mi kom" --table all
+python3 scripts/search_songs.py "Nka iso nkut" --table all
+python3 scripts/search_songs.py "Woro" --table all
+python3 scripts/search_songs.py "Eka eketin" --table all
+python3 scripts/search_songs.py "Baba ufan" --table all
+python3 scripts/search_songs.py "Iko Abasi" --table all
 python3 scripts/search_songs.py "My Praise" --table all
 
 Exit code 0 means present. Exit code 1 means missing.
