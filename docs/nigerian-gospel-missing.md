@@ -2886,6 +2886,110 @@ Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-2/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the soldier lines. Copy from the page, not from memory.
 
+## 318. Agbara, Agbara, Agbara Pentikost
+
+Language: Yoruba. Item 34 on the 200 Yoruba gospel song list. Power of Pentecost chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the power chorus lines. Copy from the page, not from memory.
+
+## 319. Mo fe Jesu ti Nasareti
+
+Language: Yoruba. Item 35 on the 200 Yoruba gospel song list. I love Jesus of Nazareth.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the love confession lines. Copy from the page, not from memory.
+
+## 320. Ka jumo gbe po
+
+Language: Yoruba. Item 36 on the 200 Yoruba gospel song list. Let us join together to carry it.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the joint labour lines. Copy from the page, not from memory.
+
+## 321. O ti to fun mi
+
+Language: Yoruba. Item 38 on the 200 Yoruba gospel song list. It is enough for me, testimony of sufficiency.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the sufficiency lines. Copy from the page, not from memory.
+
+## 322. Baba wa, Baba wa
+
+Language: Yoruba. Item 39 on the 200 Yoruba gospel song list. Our Father chorus.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the Father chorus lines. Copy from the page, not from memory.
+
+## 323. Baba wa ni orun
+
+Language: Yoruba. Item 40 on the 200 Yoruba gospel song list. Our Father in heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Different from entry 322, the short Baba wa chorus.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the heaven Father lines. Copy from the page, not from memory.
+
+## 324. O ha mo pe dapo miiran n be ni orun
+
+Language: Yoruba. Item 41 on the 200 Yoruba gospel song list. Do you know there is another rest in heaven.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the rest question lines. Copy from the page, not from memory.
+
+## 325. Je ki iri orun se s'okan mi
+
+Language: Yoruba. Item 42 on the 200 Yoruba gospel song list. Let heavenly dew fall on my heart while the bell rings.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the dew lines. Copy from the page, not from memory.
+
+## 326. O dara k'a yin Oluwa
+
+Language: Yoruba. Item 43 on the 200 Yoruba gospel song list. It is good to praise the Lord.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the praise goodness lines. Copy from the page, not from memory.
+
+## 327. Mo n g'oke lo nipa gbagbo
+
+Language: Yoruba. Item 45 on the 200 Yoruba gospel song list. I go up by faith.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the upward faith lines. Copy from the page, not from memory.
+
+## 328. La mi l'oju, Oluwa
+
+Language: Yoruba. Item 46 on the 200 Yoruba gospel song list. Open my eyes, Lord.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the open eyes lines. Copy from the page, not from memory.
+
+## 329. F'epo s'atupa mi k'o maa jo lo
+
+Language: Yoruba. Item 48 on the 200 Yoruba gospel song list. Put oil in my lamp so it keeps burning.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the lamp oil lines. Copy from the page, not from memory.
+
+## 330. A ba mi l'enu ihinrere
+
+Language: Yoruba. Item 50 on the 200 Yoruba gospel song list. We met at the mouth of the gospel, salvation call.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.nglyrics.net/yoruba-songs-lyrics.html
+Lyrics status: TO VERIFY AT SOURCE. Page carries the gospel meeting lines. Copy from the page, not from memory.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
