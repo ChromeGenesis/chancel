@@ -5271,6 +5271,24 @@ Verify at:
 - https://gospelsongs.com.ng/blessings-ng-if-e-no-be-you-jesus-ft-tkeyz-and-elijah-daniel
 Lyrics status: TO VERIFY AT SOURCE. Page carries the full song. Copy sections exactly. Do not invent verses.
 
+## 608. Afro High Praise
+
+Artist: Blessing Ali. Praise medley single.
+Why it matters: high praise compilation sung in celebration sets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.musixmatch.com/lyrics/Blessing-Ali/Afro-High-Praise
+Lyrics status: TO VERIFY AT SOURCE. Lyrics transcription from the page is in progress. Copy sections exactly. Do not invent verses.
+
+## 609. Oloruko Aperire
+
+Artist: Dunsin Oyekan. Chant from The Sound of Revival 2025, Day 2 Evening Session, Koinonia Canada.
+Why it matters: name of Jesus opener. Oloruko Aperire, the One whose name opens the way to good things, with translation brackets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- Koinonia Global ministration post, August 2025 (user-supplied transcription)
+Lyrics status: TRANSCRIBED FROM USER SOURCE. Eight lines with translation brackets are in the lyrics library. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
