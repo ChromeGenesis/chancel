@@ -5389,6 +5389,24 @@ Verify at:
 - https://www.boomplay.com/lyrics/EQudFGLdYoBZ_p4A92EUi-VP
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the no man and permanent lines. Copy sections exactly. Do not invent verses.
 
+## 620. Dis Kind God
+
+Artist: Eben. Signature single on the Justified album, Hammer House of Rock.
+Why it matters: Pidgin praise standard. Thank God say God e no be man o, this kind God e oh, I never see your kind, always on my mind.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://evergospel.com/eben-dis-kind-god
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. Ever Gospel carries the full song. Find two more agreeing publisher pages before adding. Do not guess the words.
+
+## 621. Imaranma
+
+Artist: Eben. 2005 breakthrough single on the On The Rock debut album.
+Why it matters: the song that introduced Eben and Afro Rock. When two or three believers gather in one accord, imara nma papa, where You are is where I wanna be.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://gospellyricsng.com/imaranma-eben/
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. GospelLyricsNG carries the full song. Find two more agreeing publisher pages before adding. Do not guess the words.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
