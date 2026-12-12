@@ -5290,6 +5290,72 @@ Verify at:
 - Koinonia Global ministration post, August 2025 (user-supplied transcription)
 Lyrics status: TRANSCRIBED FROM USER SOURCE. Eight lines with translation brackets are in the lyrics library. Do not invent verses.
 
+## 610. Yahweh Kumama
+
+Traditional chant. Eh Yahweh kumama, kumama kumama kumama.
+Why it matters: cross generational kumama praise sung in francophone and Nigerian praise sets, Adorons l'Eternel, Fiston Mbuyi and Grace Lokwa versions.
+DB status: MISSING. Contiguous title phrase search returns 0 rows. Same word row Kumama Papa by Grace Lokwa ft. Moses Bliss and Prinx Emmanuel is a different Lingala song. Do not merge them.
+Verify at:
+- https://africangospellyrics.com/2012/07/04/eh-yahweh-kumama/
+- https://genius.com/Adorons-leternel-gael-music-eh-yahwe-live-lyrics
+Lyrics status: TO VERIFY AT SOURCE. Lyrics are in the local lyrics library from the user-supplied medley text. Copy sections exactly. Do not invent verses.
+
+## 611. Jehovah We Praise Your Name
+
+Traditional chant. Repeating Jehovah we praise Your name.
+Why it matters: short praise chant used in celebration sets, AMB Abasiono Uko and Funmi Afolarin versions.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://audiomack.com/abasionouko8/song/jehovah-we-praise-your-name-by-amb-abasiono-uko
+Lyrics status: SOURCE NOT YET FULLY VERIFIED. Only chant-level releases found, no major lyric page. Lyrics are in the local lyrics library from the user-supplied medley text. Find one more agreeing source before adding. Do not invent verses.
+
+## 612. Everybody Look
+
+Traditional congregational chant. Everybody looku looku see what the Lord has done for me, see how the Lord has turned you around.
+Why it matters: testimony chant sung in thanksgiving sets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- User-supplied Afro High Praise medley text (no standalone release found anywhere searched)
+Lyrics status: TRANSCRIBED FROM USER SUPPLY. Full section text in the local lyrics library. Attested only as a medley section. Do not invent verses.
+
+## 613. Obi A Hi Ne Angeju
+
+Traditional chant with Iye refrain. Obi a hi ne angeju.
+Why it matters: Igbo exclamation praise chant.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- User-supplied Afro High Praise medley text (no standalone release found anywhere searched)
+Lyrics status: TRANSCRIBED FROM USER SUPPLY. Full section text in the local lyrics library. Attested only as a medley section. Do not invent verses.
+
+## 614. Oma Mme
+
+Traditional praise. Oma mme, Uri ya ke re, Oyo yiri kokroko.
+Why it matters: goodness of God chant; Mr M and Revelation and Olulee Nwa Ichi versions.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.youtube.com/watch?v=IyALWoiWD6I
+Lyrics status: TO VERIFY AT SOURCE. Lyrics are in the local lyrics library from the user-supplied medley text. Copy sections exactly. Do not invent verses.
+
+## 615. Umu Chineke Imela
+
+Traditional thanksgiving chant. Umu Chineke soro bia, Imela, OdiroyedikaChi.
+Why it matters: children of God thanksgiving response.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- User-supplied Afro High Praise medley text (no standalone titled track found anywhere searched)
+Lyrics status: TRANSCRIBED FROM USER SUPPLY. Full section text in the local lyrics library. Attested only as a medley section. Do not invent verses.
+
+## 616. Jehovah Idi Elu
+
+Traditional chant. Jehovah idi elu repeated exaltation.
+Why it matters: short exaltation chant in high praise sets.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- User-supplied Afro High Praise medley text (only untitled snippets elsewhere, no named-artist release)
+Lyrics status: TRANSCRIBED FROM USER SUPPLY. Full section text in the local lyrics library. Attested only as a medley section. Do not invent verses.
+
+## Already present, do not re add
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
