@@ -9,7 +9,7 @@ Rule: do not copy lyrics from memory. If you add a song, open the source link, c
 
 Lyrics text is not pasted in this file. Full text stays with the publisher or licensed source. This avoids hallucination and respects copyright. Each entry lists where to verify the text.
 
-Coverage note, verified December 2026: the Believers Portal Efik series runs to five list pages only (the hub links pages 1 to 5, and page 6 returns 404), so Efik entries here cover the complete available set, items 1 to 105. Oron has no named congregational gospel songs found anywhere searched: the language lives in evangelism audio and research papers, not in song lists. Oron entries need song names from the user or another source. My Body, Kosi Oba Bii Re and Olore Kanka likewise have no published lyric sheets after repeated searches; their entries say so and only official audio transcription will do.
+Coverage note, verified December 2026: the Believers Portal Efik series runs to five list pages only (the hub links pages 1 to 5, and page 6 returns 404), so Efik entries here cover the complete available set, items 1 to 105. The Believers Portal Igbo series runs to ten list pages only (pages link 1 to 10, and page 11 returns 404), so Igbo entries here cover that complete available set, items 1 to 195. Oron has no named congregational gospel songs found anywhere searched: the language lives in evangelism audio and research papers, not in song lists. Oron entries need song names from the user or another source. My Body, Kosi Oba Bii Re and Olore Kanka likewise have no published lyric sheets after repeated searches; their entries say so and only official audio transcription will do.
 
 ## 1. No Turning Back II
 
