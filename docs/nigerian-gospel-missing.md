@@ -5147,6 +5147,19 @@ Verify at:
 - https://www.ceenaija.com/onos-ariyo-everything-has-changed
 Lyrics status: TO VERIFY AT SOURCE. Pages carry the changed and blessings lines. Copy sections exactly. Do not invent verses.
 
+## 595. God All By Yourself
+
+Artist: Eben. 2017 single on the Victory album, Hammer House of Rock, with 55 thousand Shazam hits.
+Why it matters: uniqueness worship. Mighty God I bless Your name, age to age still the same, for who You are I bless Your name.
+DB status: MISSING. Contiguous title phrase search returns 0 rows.
+Verify at:
+- https://www.shazam.com/song/1341695844/god-all-by-yourself
+- https://afrikalyrics.com/eben-god-all-by-yourself-lyrics
+- https://sifalyrics.com/eben-god-all-by-yourself-lyrics
+- https://zionlyrics.com/song/eben-god-all-by-yourself-lyrics
+- https://gospellyricsng.com/you-are-god-all-by-yourself-eben
+Lyrics status: TO VERIFY AT SOURCE. Pages agree on the mighty holy and bless lines. Copy sections exactly. Do not invent verses.
+
 ## Already present, do not re add
 
 These choir staples return rows today, verified 2026-12-11:
