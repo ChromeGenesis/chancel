@@ -756,6 +756,17 @@ class ExtensionService extends ChangeNotifier {
     return [...songs, ...visible];
   }
 
+  /// Lyric text matches from every enabled lyrics provider. Used for phrases
+  /// that the bundled catalog cannot search because it stores metadata only.
+  Future<List<({String title, String artist, String text})>> searchLyricText(
+    String query, {
+    int limit = 40,
+  }) => ExtensionCache.instance.searchLyricText(
+    _enabled(ExtensionCapability.lyricsProvider),
+    query,
+    limit: limit,
+  );
+
   // --- Lyric-only songs: offer, accept, dismiss -----------------------------
 
   /// Accepted lyric-only song keys, per extension id.

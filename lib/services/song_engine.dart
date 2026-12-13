@@ -147,6 +147,7 @@ class SongEngine {
     _titleIndexSource = null;
     _songsViewSource = null;
     _libraryLyricKeysDirty = true;
+    _libraryByLyricKeyCache = null;
   }
 
   void _ensureTitleIndex() {
@@ -453,6 +454,24 @@ class SongEngine {
       ExtensionCache.lyricKey(song.title, song.artist),
   };
 
+  /// Library songs by the same key a lyrics extension uses, so a lyric-text
+  /// hit can be resolved to the song the operator already owns. Built lazily
+  /// and dropped whenever the library changes.
+  Map<String, SongItem>? _libraryByLyricKeyCache;
+
+  Map<String, SongItem> get _libraryByLyricKey {
+    final cached = _libraryByLyricKeyCache;
+    if (cached != null) return cached;
+    final map = <String, SongItem>{};
+    for (final song in _songs) {
+      map.putIfAbsent(
+        ExtensionCache.lyricKey(song.title, song.artist),
+        () => song,
+      );
+    }
+    return _libraryByLyricKeyCache = map;
+  }
+
   Future<void>? _loadSongsFuture;
 
   /// Loads the library once. Three call sites (startup splash, the operator
@@ -580,6 +599,7 @@ class SongEngine {
       if (seen.add(s.id)) _songMap[s.id] = s;
     }
     _songs = _songMap.values.toList();
+    _libraryByLyricKeyCache = null;
   }
 
   /// SQLite error strings for a corrupt database image. The sqlite3 Dart
@@ -1090,6 +1110,40 @@ class SongEngine {
     );
   }
 
+  /// Maps lyric-text hits to songs the library already owns, hydrating the
+  /// bundled metadata row with the extension's text.
+  ///
+  /// Pure and testable: [base] is the search result list already found, and
+  /// [libraryByKey] is keyed by [ExtensionCache.lyricKey]. Hits that do not
+  /// match a library song, or whose song is already in [base], are ignored.
+  @visibleForTesting
+  static List<SongItem> mergeLyricTextHits({
+    required Iterable<SongItem> base,
+    required Iterable<({String title, String artist, String text})> hits,
+    required Map<String, SongItem> libraryByKey,
+  }) {
+    final seen = <String>{for (final song in base) song.id};
+    final result = <SongItem>[];
+    for (final hit in hits) {
+      final song = libraryByKey[ExtensionCache.lyricKey(hit.title, hit.artist)];
+      if (song == null || !seen.add(song.id)) continue;
+      result.add(
+        song.sections.isEmpty
+            ? SongItem(
+                id: song.id,
+                title: song.title,
+                artist: song.artist,
+                key: song.key,
+                ccli: song.ccli,
+                category: song.category,
+                sections: parseLyricsToSections(hit.text),
+              )
+            : song,
+      );
+    }
+    return result;
+  }
+
   /// Extension songs live in per-extension SQLite caches, so only the rows a
   /// query matches are loaded — never the whole library into memory.
   Future<List<SongItem>> _mergeExtensionResults(
@@ -1100,17 +1154,39 @@ class SongEngine {
     required Set<String> languageKeys,
   }) async {
     if (filter == 'custom') return base;
+
+    // The bundled catalog is metadata-only, so its own search cannot see a
+    // lyric phrase. Ask the lyrics extensions for text matches and map the
+    // ones that belong to a song already in the library back to that song.
+    final lyricHits = await ExtensionService.instance.searchLyricText(query);
+    final lyricMatches = mergeLyricTextHits(
+      base: base,
+      hits: lyricHits,
+      libraryByKey: _libraryByLyricKey,
+    );
+    for (final song in lyricMatches) {
+      _songMap[song.id] = song;
+    }
+
     final extensionResults = await ExtensionService.instance.searchSongs(
       query,
       excludeLibrary: _currentLibraryLyricKeys,
     );
-    if (extensionResults.isEmpty) return base;
+    final seen = <String>{
+      for (final song in base) song.id,
+      for (final song in lyricMatches) song.id,
+    };
+    final uniqueExtensionResults = <SongItem>[];
+    for (final song in extensionResults) {
+      if (seen.add(song.id)) uniqueExtensionResults.add(song);
+    }
+    if (uniqueExtensionResults.isEmpty && lyricMatches.isEmpty) return base;
     // Extension hits go first so they compete in the capped head. The old
     // call re-scored the whole 250-row library window on the UI isolate on
     // every keystroke that an extension matched; the worker already ranked
     // that window (kMaxReRankedRows) and the tail keeps its SQL order.
     final ranked = SongSearchRanker.rankSongs(
-      [...extensionResults, ...base],
+      [...uniqueExtensionResults, ...lyricMatches, ...base],
       query,
       usage: _usageCounts,
       cap: kMaxReRankedRows,

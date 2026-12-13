@@ -239,6 +239,17 @@ void main() {
     expect((await service.searchSongs('Song A')).length, 2);
   });
 
+  test('lyric text search finds entries that fill bundled songs', () async {
+    final hits = await service.searchLyricText('filled lyric');
+    final song = hits.firstWhere((hit) => hit.title == 'Song A');
+    expect(song.artist, 'Author A');
+    expect(song.text, contains('Filled lyric'));
+
+    // FTS must ignore case and punctuation, matching how an operator types.
+    final punctuated = await service.searchLyricText('FILLED, lyric!');
+    expect(punctuated.map((hit) => hit.title), contains('Song A'));
+  });
+
   test('GitHub repo URLs resolve to registry.json', () {
     expect(
       ExtensionService.normalizeRegistryUrl(
@@ -293,17 +304,7 @@ void main() {
             },
           ],
         },
-        {
-          'id': 'c',
-          'title': 'Song C',
-          'artist': 'Author C',
-          'sections': [
-            {
-              'name': 'Verse 1',
-              'lines': ['Line C1'],
-            },
-          ],
-        },
+        {'id': 'c', 'title': 'Song C', 'artist': 'Author C', 'sections': []},
       ],
       'translations': [
         {
@@ -319,6 +320,11 @@ void main() {
           'title': 'Song A',
           'artist': 'Author A',
           'text': '[Verse 1]\nFilled lyric',
+        },
+        {
+          'title': 'Song C',
+          'artist': 'Author C',
+          'text': '[Verse 1]\nSong C lyric',
         },
         {
           'title': 'New Song',
@@ -368,6 +374,14 @@ void main() {
       await service.lyricsFor('Song A', 'Author A'),
       contains('Filled lyric'),
     );
+    // The incremental update must also refresh the lyrics FTS index.
+    final lyricHits = await service.searchLyricText('brand new line');
+    expect(lyricHits.map((hit) => hit.title), contains('New Song'));
+
+    // A metadata-only song row still opens with the text from its matching
+    // lyrics entry instead of a blank lyric view.
+    final songC = await service.getSong('test-pack', 'c');
+    expect(songC?.sections.single.lines.single, 'Song C lyric');
   });
 
   test('offers lyric-only songs, then adds them on acceptance', () async {
@@ -380,6 +394,10 @@ void main() {
 
     var library = await service.librarySongs();
     expect(library.map((song) => song.title), isNot(contains('New Song')));
+    expect(
+      (await service.searchSongs('Brand new line')).map((song) => song.title),
+      isNot(contains('New Song')),
+    );
 
     // "Not now" silences the banner but keeps the offer reachable in Settings.
     await service.dismissLyricSongOffer('test-pack');

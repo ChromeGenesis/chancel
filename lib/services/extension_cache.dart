@@ -210,7 +210,24 @@ class ExtensionCache {
           .select('PRAGMA table_info(lyrics);')
           .map((row) => row['name'] as String)
           .toSet();
-      return columns.contains('title') && columns.contains('artist');
+      if (!columns.contains('title') || !columns.contains('artist')) {
+        return false;
+      }
+      // The lyrics FTS index and its sync triggers are part of the schema:
+      // without them a cache can hold text that search will never see.
+      final objects = db
+          .select(
+            "SELECT name FROM sqlite_master WHERE name IN "
+            "('lyrics_fts','lyrics_ai','lyrics_ad','lyrics_au');",
+          )
+          .map((row) => row['name'] as String)
+          .toSet();
+      return objects.containsAll(const {
+        'lyrics_fts',
+        'lyrics_ai',
+        'lyrics_ad',
+        'lyrics_au',
+      });
     } catch (_) {
       return false;
     }
@@ -878,6 +895,25 @@ class ExtensionCache {
       );
       CREATE INDEX IF NOT EXISTS lyrics_norm
         ON lyrics(title_norm, artist_norm);
+      CREATE VIRTUAL TABLE lyrics_fts USING fts5(
+        title, artist, text,
+        content='lyrics', content_rowid='rowid',
+        tokenize='unicode61 remove_diacritics 2'
+      );
+      CREATE TRIGGER IF NOT EXISTS lyrics_ai AFTER INSERT ON lyrics BEGIN
+        INSERT INTO lyrics_fts(rowid, title, artist, text)
+        VALUES (new.rowid, new.title, new.artist, new.text);
+      END;
+      CREATE TRIGGER IF NOT EXISTS lyrics_ad AFTER DELETE ON lyrics BEGIN
+        INSERT INTO lyrics_fts(lyrics_fts, rowid, title, artist, text)
+        VALUES ('delete', old.rowid, old.title, old.artist, old.text);
+      END;
+      CREATE TRIGGER IF NOT EXISTS lyrics_au AFTER UPDATE ON lyrics BEGIN
+        INSERT INTO lyrics_fts(lyrics_fts, rowid, title, artist, text)
+        VALUES ('delete', old.rowid, old.title, old.artist, old.text);
+        INSERT INTO lyrics_fts(rowid, title, artist, text)
+        VALUES (new.rowid, new.title, new.artist, new.text);
+      END;
       CREATE TABLE translations (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -1042,18 +1078,8 @@ class ExtensionCache {
     required Set<String> exclude,
     int limit = 20,
   }) async {
-    final tokens = normalize(
-      query,
-    ).split(' ').where((token) => token.length >= 2).take(4).toList();
-    if (tokens.isEmpty) return const [];
-    final clause = List.filled(
-      tokens.length,
-      '(title_norm LIKE ? OR artist_norm LIKE ? OR text LIKE ?)',
-    ).join(' AND ');
-    final params = <Object>[
-      for (final token in tokens) ...['%$token%', '%$token%', '%$token%'],
-      limit,
-    ];
+    final ftsQuery = SongSearchRanker.prepareQuery(query).ftsTokens;
+    if (ftsQuery.isEmpty) return const [];
     final result = <SongItem>[];
     for (final extension in extensions) {
       if (!extension.manifest.provides(ExtensionCapability.lyricsProvider)) {
@@ -1064,9 +1090,10 @@ class ExtensionCache {
           continue;
         }
         final rows = (await _connection(extension.id)).select(
-          'SELECT title_norm, artist_norm, title, artist FROM lyrics '
-          'WHERE $clause LIMIT ?;',
-          params,
+          'SELECT l.title_norm, l.artist_norm, l.title, l.artist '
+          'FROM lyrics_fts JOIN lyrics l ON l.rowid = lyrics_fts.rowid '
+          'WHERE lyrics_fts MATCH ? ORDER BY bm25(lyrics_fts) LIMIT ?;',
+          [ftsQuery, limit],
         );
         for (final row in rows) {
           final titleNorm = row['title_norm'] as String;
@@ -1092,6 +1119,54 @@ class ExtensionCache {
       }
     }
     return result;
+  }
+
+  /// Text of every lyrics entry that matches [query], including entries that
+  /// fill a bundled song rather than stand alone.
+  ///
+  /// The app's bundled catalog is metadata-only, so its own search cannot see
+  /// a lyric phrase like "when peace like a river". This returns the matched
+  /// text with its title/artist; the caller maps it back to the song it
+  /// already owns. Results are capped and de-duplicated across extensions.
+  Future<List<({String title, String artist, String text})>> searchLyricText(
+    Iterable<InstalledExtension> extensions,
+    String query, {
+    int limit = 40,
+  }) async {
+    final ftsQuery = SongSearchRanker.prepareQuery(query).ftsTokens;
+    if (ftsQuery.isEmpty) return const [];
+    final result = <({String title, String artist, String text})>[];
+    final seen = <String>{};
+    for (final extension in extensions) {
+      if (!extension.manifest.provides(ExtensionCapability.lyricsProvider)) {
+        continue;
+      }
+      try {
+        if (!await _hasUsableCache(extension.id, requireLyricSchema: true)) {
+          continue;
+        }
+        final rows = (await _connection(extension.id)).select(
+          'SELECT l.title, l.artist, l.text '
+          'FROM lyrics_fts JOIN lyrics l ON l.rowid = lyrics_fts.rowid '
+          'WHERE lyrics_fts MATCH ? ORDER BY bm25(lyrics_fts) LIMIT ?;',
+          [ftsQuery, limit],
+        );
+        for (final row in rows) {
+          final title = (row['title'] as String? ?? '').trim();
+          final artist = (row['artist'] as String? ?? '').trim();
+          final text = (row['text'] as String? ?? '').trim();
+          if (title.isEmpty || text.isEmpty) continue;
+          if (!seen.add(lyricKey(title, artist))) continue;
+          result.add((title: title, artist: artist, text: text));
+        }
+      } catch (e) {
+        Logger.error(
+          'Extension lyric text search failed for ${extension.id}: $e',
+        );
+      }
+      if (result.length >= limit) break;
+    }
+    return result.length > limit ? result.sublist(0, limit) : result;
   }
 
   /// Key shared by the app library and a lyrics entry. The same fold is used
@@ -1216,9 +1291,10 @@ class ExtensionCache {
   ) async {
     try {
       await ensureSynced(extension);
+      final db = await _connection(extension.id);
       final lyricKeyParts = parseLyricSongLocalId(localId);
       if (lyricKeyParts != null) {
-        final rows = (await _connection(extension.id)).select(
+        final rows = db.select(
           'SELECT title, artist, text FROM lyrics '
           'WHERE title_norm = ? AND artist_norm = ? LIMIT 1;',
           [lyricKeyParts.title, lyricKeyParts.artist],
@@ -1235,21 +1311,38 @@ class ExtensionCache {
           sections: parseLyricsIntoSections(row['text'] as String? ?? ''),
         );
       }
-      final rows = (await _connection(extension.id)).select(
+      final rows = db.select(
         'SELECT id, title, artist, key, ccli, category, sections_json '
         'FROM songs WHERE id = ? LIMIT 1;',
         [localId],
       );
       if (rows.isEmpty) return null;
       final row = rows.first;
+      final title = row['title'] as String;
+      final artist = row['artist'] as String? ?? '';
+      var sections = _sections(row['sections_json'] as String? ?? '[]');
+      if (sections.isEmpty) {
+        // A song row may carry only metadata while its text lives in a
+        // matching lyrics entry. Never open a blank lyric view for it.
+        final lyricRows = db.select(
+          'SELECT text FROM lyrics '
+          'WHERE title_norm = ? AND artist_norm = ? LIMIT 1;',
+          [normalize(title), normalize(artist)],
+        );
+        if (lyricRows.isNotEmpty) {
+          sections = parseLyricsIntoSections(
+            lyricRows.first['text'] as String? ?? '',
+          );
+        }
+      }
       return SongItem(
         id: '${extension.id}:${row['id'] as String}',
-        title: row['title'] as String,
-        artist: row['artist'] as String? ?? '',
+        title: title,
+        artist: artist,
         key: row['key'] as String? ?? 'C',
         ccli: row['ccli'] as String? ?? '',
         category: row['category'] as String? ?? 'Hymn',
-        sections: _sections(row['sections_json'] as String? ?? '[]'),
+        sections: sections,
       );
     } catch (e) {
       Logger.error('Extension song read failed: $e');

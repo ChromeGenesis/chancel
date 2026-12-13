@@ -136,6 +136,27 @@ This means an author can add a song with only a `lyrics` entry (title, artist,
 sectioned text) and the operator still gets it, without the app flooding a
 library with a whole lyrics pack unasked.
 
+## Search
+
+Every song search surface — the Songs screen, service-order song picker, and
+companion app — calls `SongEngine.searchSongsAsync`. Do not query the worker,
+the extension cache, or the bundled database directly; doing so bypasses one or
+more of these sources and is how a lyric phrase can work in one place and
+return nothing in another.
+
+- Bundled catalog rows are metadata-only. Their lyrics live in the extension
+  cache, which keeps a `lyrics_fts` index updated by SQLite triggers on every
+  insert, update and delete.
+- A lyric-text hit is mapped back to a bundled or custom song by normalized
+  title + artist, then hydrated with the extension text before ranking. This is
+  what makes a phrase search return the song that owns it.
+- An extension song row with empty `sections` falls back to its matching
+  lyrics entry when opened, so a metadata-only row never shows a blank lyric
+  view.
+- Lyric-only entries remain gated by the offer flow; search does not bypass it.
+- The cache schema check requires the lyrics FTS table and its triggers. A
+  cache from an older build is rebuilt once rather than searched half-indexed.
+
 ## Registry
 
 A registry is a JSON file with an `entries` array. Each entry includes the
