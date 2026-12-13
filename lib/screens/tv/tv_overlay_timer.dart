@@ -67,8 +67,9 @@ class TvOverlayTimer extends StatelessWidget {
     required OverlayTimer timer,
     required bool alertOnAir,
     required bool isPreview,
+    double stageHeight = 0,
   }) => timer.corner.isBottom && alertOnAir
-      ? TvAlertTicker.heightOf(isPreview: isPreview)
+      ? TvAlertTicker.heightOf(isPreview: isPreview, stageHeight: stageHeight)
       : 0.0;
 
   @override

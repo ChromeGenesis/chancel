@@ -20,7 +20,15 @@ class TvAlertTicker extends StatefulWidget {
   /// Other lower-third overlays (the corner countdown) have to stay clear of
   /// it, so the number is published here rather than re-typed at each of those
   /// call sites — two of which had already drifted into bare 34/64 px literals.
-  static double heightOf({required bool isPreview}) => isPreview ? 34.0 : 64.0;
+  ///
+  /// On the projector the band scales with the stage: a fixed 64 px strip was
+  /// unreadable from the back row on a 1080p or 4K screen. [stageHeight] is the
+  /// projector's logical height; the preview keeps its compact fixed metrics.
+  static double heightOf({required bool isPreview, double stageHeight = 0}) {
+    if (isPreview) return 34.0;
+    final basis = stageHeight > 0 ? stageHeight : 720.0;
+    return (basis * 0.14).clamp(72.0, 240.0);
+  }
 
   @override
   State<TvAlertTicker> createState() => _TvAlertTickerState();
@@ -56,6 +64,14 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     }
   }
 
+  double _bandHeightFor(BuildContext context) => TvAlertTicker.heightOf(
+    isPreview: widget.isPreview,
+    stageHeight: MediaQuery.sizeOf(context).height,
+  );
+
+  double _textSizeFor(BuildContext context) =>
+      widget.isPreview ? 13.0 : _bandHeightFor(context) * 0.44;
+
   void _handleAnimationStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       _completedLoops++;
@@ -71,7 +87,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   void _setupMarquee() {
     if (!mounted || _lastContainerWidth <= 0) return;
 
-    final fontSize = widget.isPreview ? 13.0 : 26.0;
+    final fontSize = _textSizeFor(context);
     final textStyle = OutfitStyle.get(
       fontSize: fontSize,
       fontWeight: FontWeight.w700,
@@ -127,10 +143,14 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   Widget build(BuildContext context) {
     final colors = AlertThemeColors.forStyle(widget.alert.style);
     final isPreview = widget.isPreview;
-    final height = TvAlertTicker.heightOf(isPreview: isPreview);
-    final iconSize = isPreview ? 14.0 : 26.0;
-    final badgeFontSize = isPreview ? 10.5 : 16.0;
-    final textFontSize = isPreview ? 13.0 : 26.0;
+    final height = _bandHeightFor(context);
+    final iconSize = isPreview ? 14.0 : height * 0.36;
+    final badgeFontSize = isPreview ? 10.5 : height * 0.20;
+    final textFontSize = _textSizeFor(context);
+    final badgePadH = isPreview ? 10.0 : height * 0.28;
+    final badgePadV = isPreview ? 4.0 : height * 0.08;
+    final badgeGap = isPreview ? 6.0 : height * 0.07;
+    final borderWidth = isPreview ? 1.2 : (height * 0.018).clamp(2.0, 4.0);
 
     return AnimatedSlide(
       offset: Offset.zero,
@@ -146,7 +166,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
             colors: [colors.bgStart, colors.bgEnd],
           ),
           border: Border(
-            top: BorderSide(color: colors.border, width: isPreview ? 1.2 : 2.0),
+            top: BorderSide(color: colors.border, width: borderWidth),
           ),
         ),
         child: Row(
@@ -155,8 +175,8 @@ class _TvAlertTickerState extends State<TvAlertTicker>
             Container(
               height: double.infinity,
               padding: EdgeInsets.symmetric(
-                horizontal: isPreview ? 10 : 22,
-                vertical: isPreview ? 4 : 8,
+                horizontal: badgePadH,
+                vertical: badgePadV,
               ),
               decoration: BoxDecoration(color: colors.badgeBg),
               child: Row(
@@ -167,7 +187,7 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                     size: iconSize,
                     color: colors.badgeText,
                   ),
-                  SizedBox(width: isPreview ? 6 : 10),
+                  SizedBox(width: badgeGap),
                   Text(
                     widget.alert.category.toUpperCase(),
                     style: OutfitStyle.get(
@@ -229,8 +249,11 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                               shadows: [
                                 Shadow(
                                   color: Colors.black.withAlpha(220),
-                                  blurRadius: isPreview ? 3 : 6,
-                                  offset: const Offset(0, 1.5),
+                                  blurRadius: isPreview ? 3 : height * 0.05,
+                                  offset: Offset(
+                                    0,
+                                    isPreview ? 1.5 : height * 0.012,
+                                  ),
                                 ),
                               ],
                             ),

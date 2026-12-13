@@ -593,6 +593,7 @@ class _TvDisplayScreenState extends State<TvDisplayScreen> {
                             timer: overlay,
                             alertOnAir: state.isAlertOnAir,
                             isPreview: false,
+                            stageHeight: MediaQuery.sizeOf(context).height,
                           ),
                         ),
                       ),

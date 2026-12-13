@@ -189,6 +189,7 @@ class MonitorScreenPreview extends StatelessWidget {
                 timer: overlay,
                 alertOnAir: hasAlert,
                 isPreview: isPreview,
+                stageHeight: MediaQuery.sizeOf(context).height,
               ),
             ),
           ),
