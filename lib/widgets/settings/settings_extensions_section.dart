@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/extension_models.dart';
 import '../../services/extension_service.dart';
+import '../../services/extension_source_groups.dart';
 import '../../services/song_engine.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
@@ -15,10 +16,12 @@ enum _PackageAction { raise, lower, uninstall }
 /// Install and manage user-supplied extension packages and registries.
 ///
 /// The pane is built around one job: bringing a package in without making the
-/// operator decode a form. A single install hero accepts a link or a file;
-/// installed packages then become cards with their capabilities, live download
-/// state and the controls that matter. Registries stay in their own column so
-/// browsing a catalog never mixes with the packages already on the machine.
+/// operator decode a form. A single install hero accepts a link or a file.
+/// Below it, every source is one parent card — a configured registry, a direct
+/// link, or this device — and the packages it supplied sit inside it with their
+/// capabilities, live download state and the controls that matter. A package
+/// card therefore never floats beside its registry: the nesting itself says
+/// where the bytes came from.
 class SettingsExtensionsSection extends StatefulWidget {
   const SettingsExtensionsSection({super.key});
 
@@ -123,7 +126,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
         context,
         type: SnackType.success,
         title: 'Registry added',
-        message: 'Its packages are listed under Registries.',
+        message: 'Its packages appear under it in Sources.',
       );
     } else {
       GlassSnackbar.show(
@@ -321,49 +324,33 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
             final busy = installed
                 .where((e) => _service.syncStatus(e.id).isBusy)
                 .length;
+            final groups = groupExtensionsBySource(
+              installed: installed,
+              registries: _service.registries,
+              entriesByRegistry: {
+                for (final url in _service.registries)
+                  url: _service.registryEntries(url),
+              },
+            );
+            final installedIndex = {
+              for (var i = 0; i < installed.length; i++) installed[i].id: i,
+            };
 
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final wide = constraints.maxWidth >= 780;
-                final sources = _installHero(context);
-                final installedColumn = _installedSection(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _installHero(context),
+                const SizedBox(height: 30),
+                _sourcesSection(
                   context,
                   installed,
+                  groups,
                   busy,
-                );
-                final registries = _registriesSection(context);
-
-                if (!wide) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      sources,
-                      const SizedBox(height: 30),
-                      installedColumn,
-                      const SizedBox(height: 30),
-                      registries,
-                    ],
-                  );
-                }
-
-                // The install hero spans the pane; the two lists below get
-                // their own measure instead of four cramped half-columns.
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    sources,
-                    const SizedBox(height: 30),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 3, child: installedColumn),
-                        const SizedBox(width: 30),
-                        Expanded(flex: 2, child: registries),
-                      ],
-                    ),
-                  ],
-                );
-              },
+                  installedIndex,
+                ),
+                const SizedBox(height: 30),
+                _addRegistrySection(context),
+              ],
             );
           },
         );
@@ -550,20 +537,22 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     );
   }
 
-  Widget _installedSection(
+  Widget _sourcesSection(
     BuildContext context,
     List<InstalledExtension> installed,
+    List<ExtensionSourceGroup> groups,
     int busy,
+    Map<String, int> installedIndex,
   ) {
     final colors = context.colors;
     final enabled = installed.where((e) => e.enabled).length;
     return SettingsGroup(
-      title: 'Installed',
-      description: installed.isEmpty
+      title: 'Sources and packages',
+      description: groups.isEmpty
           ? 'Nothing installed yet.'
-          : '${installed.length} package'
-                '${installed.length == 1 ? '' : 's'} · '
-                'priority runs top to bottom.',
+          : 'Every registry, link or local package is listed once, with '
+                'what it supplies underneath it. Provider priority runs top '
+                'to bottom.',
       trailing: TextButton(
         onPressed: _syncingAll || installed.isEmpty ? null : _syncAll,
         style: TextButton.styleFrom(
@@ -580,7 +569,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
           ),
         ),
       ),
-      child: installed.isEmpty
+      child: groups.isEmpty
           ? _emptyInstalled(context)
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -612,18 +601,307 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                   const SizedBox(height: 8),
                   _updateBanner(context),
                 ],
-                const SizedBox(height: 12),
-                for (var i = 0; i < installed.length; i++)
-                  _installedCard(
+                const SizedBox(height: 14),
+                for (var i = 0; i < groups.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  _sourceCard(
                     context,
-                    installed[i],
-                    canRaise: i > 0,
-                    canLower: i < installed.length - 1,
+                    groups[i],
+                    installedIndex,
+                    installed.length,
                   ),
+                ],
               ],
             ),
     );
   }
+
+  /// One parent card: the source, everything it offers, and the packages it
+  /// supplied. Registry catalogs that are not installed appear in the same
+  /// card, so a newly added registry shows its contents in place.
+  Widget _sourceCard(
+    BuildContext context,
+    ExtensionSourceGroup group,
+    Map<String, int> installedIndex,
+    int installedTotal,
+  ) {
+    final colors = context.colors;
+    final isRegistry = group.kind == ExtensionSourceGroupKind.registry;
+    final isDevice = group.kind == ExtensionSourceGroupKind.device;
+    final url = group.url;
+    final refreshing = url != null && _refreshingRegistries.contains(url);
+    final catalogMissing = isRegistry && group.catalogCount == 0;
+    final icon = switch (group.kind) {
+      ExtensionSourceGroupKind.registry => Icons.public_rounded,
+      ExtensionSourceGroupKind.direct => Icons.link_rounded,
+      ExtensionSourceGroupKind.device => Icons.computer_rounded,
+    };
+    final subtitle = switch (group.kind) {
+      ExtensionSourceGroupKind.registry => url ?? 'Registry catalog',
+      ExtensionSourceGroupKind.direct => url ?? 'Installed from a direct link',
+      ExtensionSourceGroupKind.device =>
+        'Packages from a file, or bundled with Chancel.',
+    };
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceVariant.withAlpha(context.isDark ? 30 : 66),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(13, 11, isRegistry ? 5 : 13, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: colors.goldPrimary.withAlpha(
+                      context.isDark ? 24 : 16,
+                    ),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: colors.goldPrimary.withAlpha(55)),
+                  ),
+                  child: Icon(icon, size: 19, color: colors.goldPrimary),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        group.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: colors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: OutfitStyle.get(
+                          fontSize: 11,
+                          height: 1.35,
+                          color: colors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (isRegistry) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: refreshing
+                        ? SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.5,
+                              color: colors.goldPrimary,
+                            ),
+                          )
+                        : const Icon(Icons.refresh_rounded, size: 16),
+                    tooltip: 'Refresh registry',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: refreshing
+                        ? null
+                        : () => url == null ? null : _refreshRegistry(url),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    tooltip: 'Remove registry',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: url == null
+                        ? null
+                        : () => _service.removeRegistry(url),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 0, 13, 11),
+            child: Wrap(
+              spacing: 5,
+              runSpacing: 5,
+              children: [
+                if (group.installed.isNotEmpty)
+                  _StatPill(
+                    icon: Icons.check_circle_outline,
+                    label:
+                        '${group.installed.length} installed '
+                        '· ${group.installed.where((e) => e.enabled).length} active',
+                    color: colors.live,
+                  ),
+                if (group.available.isNotEmpty)
+                  _StatPill(
+                    icon: Icons.download_outlined,
+                    label: '${group.available.length} available',
+                  ),
+                for (final capability in group.capabilities)
+                  _MetaPill(
+                    icon: _capabilityIcon(capability),
+                    label: _capabilityLabel(capability),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(13, 0, 13, 12),
+            child: Container(
+              padding: const EdgeInsets.only(left: 11),
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(
+                    color: colors.goldPrimary.withAlpha(
+                      context.isDark ? 55 : 45,
+                    ),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (group.installed.isNotEmpty) ...[
+                    _childLabel(context, 'Installed'),
+                    for (var i = 0; i < group.installed.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _installedCard(
+                        context,
+                        group.installed[i],
+                        canRaise:
+                            (installedIndex[group.installed[i].id] ?? 0) > 0,
+                        canLower:
+                            (installedIndex[group.installed[i].id] ?? 0) <
+                            installedTotal - 1,
+                        showSource: isDevice,
+                      ),
+                    ],
+                  ],
+                  if (group.available.isNotEmpty) ...[
+                    if (group.installed.isNotEmpty) const SizedBox(height: 12),
+                    _childLabel(
+                      context,
+                      isRegistry
+                          ? 'Available from this registry'
+                          : 'Available from this source',
+                    ),
+                    for (var i = 0; i < group.available.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 8),
+                      _availableEntry(context, group.available[i]),
+                    ],
+                  ],
+                  if (catalogMissing) ...[
+                    if (group.installed.isNotEmpty) const SizedBox(height: 12),
+                    _catalogNote(
+                      context,
+                      url,
+                      refreshing,
+                      hasInstalled: group.installed.isNotEmpty,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _childLabel(BuildContext context, String label) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Text(
+        label,
+        style: OutfitStyle.get(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.1,
+          color: colors.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  /// Empty catalog state, kept inside the registry it belongs to. The refresh
+  /// action sits here because this is where the operator notices the gap.
+  Widget _catalogNote(
+    BuildContext context,
+    String? url,
+    bool refreshing, {
+    required bool hasInstalled,
+  }) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 5, 8),
+      decoration: BoxDecoration(
+        color: colors.surfaceGlass.withAlpha(context.isDark ? 20 : 46),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: colors.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.inventory_2_outlined,
+            size: 15,
+            color: colors.textSecondary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              hasInstalled
+                  ? 'The catalog has not loaded. Refresh to check for newer '
+                        'packages.'
+                  : 'No packages listed yet. Refresh to load this catalog.',
+              style: OutfitStyle.get(
+                fontSize: 11.5,
+                height: 1.35,
+                color: colors.textSecondary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: refreshing || url == null
+                ? null
+                : () => _refreshRegistry(url),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              minimumSize: const Size(0, 26),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              refreshing ? 'Refreshing…' : 'Refresh',
+              style: OutfitStyle.get(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: colors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static IconData _capabilityIcon(ExtensionCapability capability) =>
+      switch (capability) {
+        ExtensionCapability.songProvider => Icons.library_music_outlined,
+        ExtensionCapability.scriptureProvider => Icons.menu_book_outlined,
+        ExtensionCapability.lyricsProvider => Icons.lyrics_outlined,
+      };
 
   Widget _autoUpdateRow(BuildContext context) {
     final colors = context.colors;
@@ -819,13 +1097,13 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     InstalledExtension extension, {
     required bool canRaise,
     required bool canLower,
+    bool showSource = false,
   }) {
     final colors = context.colors;
     final description = extension.manifest.description.trim();
     final update = _service.updates[extension.id];
     final status = _service.syncStatus(extension.id);
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       decoration: BoxDecoration(
         color: colors.surfaceVariant.withAlpha(context.isDark ? 36 : 78),
@@ -1000,24 +1278,18 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               children: [
                 for (final capability in extension.manifest.capabilities)
                   _MetaPill(
-                    icon: switch (capability) {
-                      ExtensionCapability.songProvider =>
-                        Icons.library_music_outlined,
-                      ExtensionCapability.scriptureProvider =>
-                        Icons.menu_book_outlined,
-                      ExtensionCapability.lyricsProvider =>
-                        Icons.lyrics_outlined,
-                    },
+                    icon: _capabilityIcon(capability),
                     label: _capabilityLabel(capability),
                   ),
-                _MetaPill(
-                  icon: switch (extension.source.kind) {
-                    ExtensionSourceKind.asset => Icons.inventory_2_outlined,
-                    ExtensionSourceKind.file => Icons.description_outlined,
-                    ExtensionSourceKind.url => Icons.link_rounded,
-                  },
-                  label: _sourceLabel(extension),
-                ),
+                if (showSource)
+                  _MetaPill(
+                    icon: switch (extension.source.kind) {
+                      ExtensionSourceKind.asset => Icons.inventory_2_outlined,
+                      ExtensionSourceKind.file => Icons.description_outlined,
+                      ExtensionSourceKind.url => Icons.link_rounded,
+                    },
+                    label: _sourceLabel(extension),
+                  ),
               ],
             ),
           ),
@@ -1269,17 +1541,16 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
     }
   }
 
-  Widget _registriesSection(BuildContext context) {
+  Widget _addRegistrySection(BuildContext context) {
     final colors = context.colors;
     return SettingsGroup(
-      title: 'Registries',
+      title: 'Add a registry',
       description:
-          'A registry is a catalog of packages. Add one to browse what is '
-          'available — only add sources you trust.',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
+          'A registry is a catalog of packages. Its packages appear under it '
+          'in Sources once the catalog loads. Only add sources you trust.',
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final field = TextField(
             controller: _registryController,
             onSubmitted: (_) => _addRegistry(),
             style: OutfitStyle.get(fontSize: 13.5, color: colors.textPrimary),
@@ -1292,178 +1563,59 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 color: colors.goldPrimary,
               ),
             ),
-          ),
-          const SizedBox(height: 9),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SizedBox(
-              height: 36,
-              child: GlassButton(
-                label: _addingRegistry ? 'Adding…' : 'Add registry',
-                fontSize: 12.5,
-                onPressed: _addingRegistry ? null : _addRegistry,
-              ),
+          );
+          final button = SizedBox(
+            height: 38,
+            child: GlassButton(
+              label: _addingRegistry ? 'Adding…' : 'Add registry',
+              fontSize: 12.5,
+              onPressed: _addingRegistry ? null : _addRegistry,
             ),
-          ),
-          if (_service.registries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: colors.surfaceVariant.withAlpha(
-                    context.isDark ? 34 : 72,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.borderSubtle),
-                ),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.travel_explore_rounded,
-                      size: 26,
-                      color: colors.textSecondary,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'No registries yet',
-                      style: OutfitStyle.get(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Add a catalog URL above to see installable packages here.',
-                      textAlign: TextAlign.center,
-                      style: OutfitStyle.get(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else ...[
-            const SizedBox(height: 6),
-            for (final url in _service.registries) ...[
-              const SizedBox(height: 10),
-              _registryCard(context, url),
+          );
+          if (constraints.maxWidth < 540) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                field,
+                const SizedBox(height: 10),
+                Align(alignment: Alignment.centerLeft, child: button),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: field),
+              const SizedBox(width: 10),
+              button,
             ],
-          ],
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _registryCard(BuildContext context, String url) {
+  /// A catalog package that is not installed yet. It stays inside its registry
+  /// card, with the same capability language as installed packages.
+  Widget _availableEntry(BuildContext context, RegistryEntry entry) {
     final colors = context.colors;
-    final entries = _service.registryEntries(url);
-    final uri = Uri.tryParse(url);
-    final title = uri == null || uri.host.isEmpty ? url : uri.host;
-    final refreshing = _refreshingRegistries.contains(url);
+    final installing = _installingEntries.contains(entry.url);
+    final description = entry.manifest.description.trim();
     return Container(
-      padding: const EdgeInsets.fromLTRB(13, 11, 6, 11),
+      padding: const EdgeInsets.fromLTRB(11, 9, 6, 9),
       decoration: BoxDecoration(
-        color: colors.surfaceVariant.withAlpha(context.isDark ? 34 : 72),
-        borderRadius: BorderRadius.circular(12),
+        color: colors.surfaceGlass.withAlpha(context.isDark ? 18 : 44),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: colors.borderSubtle),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.public_rounded, size: 15, color: colors.goldPrimary),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OutfitStyle.get(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      url,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: OutfitStyle.get(
-                        fontSize: 10.5,
-                        color: colors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                icon: refreshing
-                    ? SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
-                          color: colors.goldPrimary,
-                        ),
-                      )
-                    : const Icon(Icons.refresh_rounded, size: 16),
-                tooltip: 'Refresh registry',
-                visualDensity: VisualDensity.compact,
-                onPressed: refreshing ? null : () => _refreshRegistry(url),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, size: 16),
-                tooltip: 'Remove registry',
-                visualDensity: VisualDensity.compact,
-                onPressed: () => _service.removeRegistry(url),
-              ),
-            ],
-          ),
-          if (entries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(23, 6, 8, 2),
-              child: Text(
-                'No packages listed. Refresh to try again.',
-                style: OutfitStyle.get(fontSize: 11.5, color: colors.textMuted),
-              ),
-            )
-          else ...[
-            const SizedBox(height: 7),
-            for (final entry in entries) ...[
-              Divider(height: 1, color: colors.divider),
-              _registryEntry(context, entry),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _registryEntry(BuildContext context, RegistryEntry entry) {
-    final colors = context.colors;
-    final installed = _service.installed.any((e) => e.id == entry.manifest.id);
-    final installing = _installingEntries.contains(entry.url);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 2, left: 7),
+            padding: const EdgeInsets.only(top: 2),
             child: Icon(
               Icons.extension_outlined,
-              size: 14,
-              color: installed ? colors.live : colors.textSecondary,
+              size: 15,
+              color: colors.textSecondary,
             ),
           ),
           const SizedBox(width: 8),
@@ -1483,7 +1635,8 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  entry.manifest.capabilities.map(_capabilityLabel).join(' · '),
+                  'v${entry.manifest.version}'
+                  '${entry.manifest.capabilities.isEmpty ? '' : ' · ${entry.manifest.capabilities.map(_capabilityLabel).join(' · ')}'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: OutfitStyle.get(
@@ -1491,54 +1644,25 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                     color: colors.textSecondary,
                   ),
                 ),
-              ],
-            ),
-          ),
-          if (installed)
-            Padding(
-              padding: const EdgeInsets.only(right: 8, top: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 12,
-                    color: colors.live,
-                  ),
-                  const SizedBox(width: 4),
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 3),
                   Text(
-                    'Installed',
+                    description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: OutfitStyle.get(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: colors.live,
+                      height: 1.35,
+                      color: colors.textMuted,
                     ),
                   ),
                 ],
-              ),
-            )
-          else
-            TextButton(
-              onPressed: installing
-                  ? null
-                  : () => _installRegistryEntry(entry.url, entry.manifest.name),
-              style: TextButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 7),
-                minimumSize: const Size(0, 28),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                installing ? 'Adding…' : 'Install',
-                style: OutfitStyle.get(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
-                  color: colors.primary,
-                ),
-              ),
+              ],
             ),
+          ),
           if (entry.sha256.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 5, right: 3),
+              padding: const EdgeInsets.only(top: 5, left: 4),
               child: Tooltip(
                 message: 'Checksum verified from the registry',
                 child: Icon(
@@ -1548,6 +1672,24 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
                 ),
               ),
             ),
+          TextButton(
+            onPressed: installing
+                ? null
+                : () => _installRegistryEntry(entry.url, entry.manifest.name),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              installing ? 'Adding…' : 'Install',
+              style: OutfitStyle.get(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: colors.primary,
+              ),
+            ),
+          ),
         ],
       ),
     );
