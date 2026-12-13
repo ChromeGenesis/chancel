@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 
 import 'app_storage.dart';
@@ -16,6 +18,7 @@ class VideoThumbnailManager extends ChangeNotifier {
 
   final Map<String, String> _cache = {};
   final List<String> _queue = [];
+  final Set<String> _queued = {};
   // Thumbnail paths already stat-verified on disk this session. Card builds
   // consult this set instead of a fresh existsSync per rebuild — N cards ×
   // rebuilds × 4 Hz was hammering the disk with synchronous stats.
@@ -40,7 +43,12 @@ class VideoThumbnailManager extends ChangeNotifier {
     }
   }
 
-  /// Preloads cached thumbnails from disk for all saved videos so they are immediately available on start.
+  /// Preloads cached thumbnails from disk for saved videos.
+  ///
+  /// Verification only: a missing thumbnail is NOT queued here. The queue is
+  /// fed by [getOrGenerateThumbnail] from cards that actually reached the
+  /// screen, so opening the deck no longer starts an mpv pass over the whole
+  /// video library (minutes of decode on a CPU-only machine).
   Future<void> initCache(List<String> videoPaths) async {
     if (videoPaths.isEmpty) return;
     try {
@@ -48,16 +56,14 @@ class VideoThumbnailManager extends ChangeNotifier {
       for (final videoPath in videoPaths) {
         if (videoPath.isEmpty) continue;
         final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
-        // Async stat forms: this loop runs at startup for the whole library,
-        // and sync existsSync/lengthSync per video blocked the UI isolate.
+        // Async stat forms: this loop runs for the whole library, and sync
+        // existsSync/lengthSync per video blocked the UI isolate.
         if (await thumbFile.exists() && await thumbFile.length() > 0) {
           _markVerified(thumbFile.path);
           if (_cache[videoPath] != thumbFile.path) {
             _cache[videoPath] = thumbFile.path;
             changed = true;
           }
-        } else if (!_queue.contains(videoPath)) {
-          _queue.add(videoPath);
         }
       }
       if (changed) {
@@ -75,11 +81,34 @@ class VideoThumbnailManager extends ChangeNotifier {
     return _cache[videoPath];
   }
 
+  /// Screenshots land at the video's native decode size. Re-encode them
+  /// downscaled here so every writer (queue worker, live preview) stores the
+  /// same ~640 px file instead of a 4K JPEG that the grid then decodes.
+  static const int thumbnailWidth = 640;
+
+  Future<Uint8List> _prepareThumbnailBytes(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: thumbnailWidth,
+      );
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      frame.image.dispose();
+      codec.dispose();
+      return data?.buffer.asUint8List() ?? bytes;
+    } catch (e) {
+      Logger.warning('Thumbnail downscale failed: $e');
+      return bytes;
+    }
+  }
+
   Future<void> saveThumbnailBytes(String videoPath, Uint8List bytes) async {
     if (bytes.isEmpty) return;
     try {
+      final prepared = await _prepareThumbnailBytes(bytes);
       final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
-      await thumbFile.writeAsBytes(bytes);
+      await thumbFile.writeAsBytes(prepared);
       _cache[videoPath] = thumbFile.path;
       _markVerified(thumbFile.path);
       notifyListeners();
@@ -90,10 +119,14 @@ class VideoThumbnailManager extends ChangeNotifier {
 
   Future<String?> getOrGenerateThumbnail(String videoPath) async {
     if (videoPath.isEmpty) return null;
-    if (_cache.containsKey(videoPath)) {
-      final path = _cache[videoPath]!;
-      if (await File(path).exists() && await File(path).length() > 0) {
-        return path;
+    final cached = _cache[videoPath];
+    if (cached != null) {
+      // Previously this stat ran twice per card per rebuild even after the
+      // path had been verified in this session.
+      if (_verifiedPaths.contains(cached)) return cached;
+      if (await File(cached).exists() && await File(cached).length() > 0) {
+        _markVerified(cached);
+        return cached;
       }
     }
 
@@ -106,7 +139,7 @@ class VideoThumbnailManager extends ChangeNotifier {
       return thumbFile.path;
     }
 
-    if (!_queue.contains(videoPath)) {
+    if (_queued.add(videoPath)) {
       _queue.add(videoPath);
       if (_worker != null && !_isProcessing) {
         _processQueue();
@@ -120,6 +153,7 @@ class VideoThumbnailManager extends ChangeNotifier {
     final removed = _cache.remove(videoPath);
     if (removed != null) _verifiedPaths.remove(removed);
     _queue.remove(videoPath);
+    _queued.remove(videoPath);
     try {
       final thumbFile = await AppStorage.getVideoThumbnailFile(videoPath);
       if (await thumbFile.exists()) {
@@ -142,12 +176,14 @@ class VideoThumbnailManager extends ChangeNotifier {
           _cache[videoPath] = thumbFile.path;
           _markVerified(thumbFile.path);
           _queue.removeAt(0);
+          _queued.remove(videoPath);
           notifyListeners();
           continue;
         }
 
-        final bytes = await _worker!(videoPath);
-        if (bytes != null && bytes.isNotEmpty) {
+        final raw = await _worker!(videoPath);
+        if (raw != null && raw.isNotEmpty) {
+          final bytes = await _prepareThumbnailBytes(raw);
           await thumbFile.writeAsBytes(bytes);
           _cache[videoPath] = thumbFile.path;
           _markVerified(thumbFile.path);
@@ -159,6 +195,7 @@ class VideoThumbnailManager extends ChangeNotifier {
         if (_queue.isNotEmpty && _queue.first == videoPath) {
           _queue.removeAt(0);
         }
+        _queued.remove(videoPath);
       }
       await Future.delayed(const Duration(milliseconds: 60));
     }

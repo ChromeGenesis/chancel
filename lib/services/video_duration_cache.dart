@@ -30,11 +30,37 @@ class VideoDurationCache extends ChangeNotifier {
 
   Map<String, int> get cache => Map.unmodifiable(_cache);
 
+  bool _loaded = false;
+
   Future<void> init(List<String> videoPaths) async {
-    await _loadPersisted();
-    for (final path in videoPaths) {
-      probeDuration(path);
+    if (!_loaded) {
+      await _loadPersisted();
+      _loaded = true;
     }
+    pruneToPaths(videoPaths);
+    // No bulk probing here: the grid enqueues a probe only for the cards it
+    // actually builds. Probing every saved video opened a throwaway mpv per
+    // file as soon as the deck appeared.
+  }
+
+  /// Drops persisted durations for files no longer in the library.
+  ///
+  /// The map was append-only: removed or relinked videos left an entry in
+  /// memory and in prefs forever, so the JSON blob grew across seasons.
+  void pruneToPaths(Iterable<String> videoPaths) {
+    final keep = videoPaths.toSet();
+    final before = _cache.length;
+    _cache.removeWhere((path, _) => !keep.contains(path));
+    if (_cache.length != before) {
+      notifyListeners();
+      _persistSoon();
+    }
+  }
+
+  void removePath(String path) {
+    if (_cache.remove(path) == null) return;
+    notifyListeners();
+    _persistSoon();
   }
 
   int? getDurationMs(String videoPath) => _cache[videoPath];

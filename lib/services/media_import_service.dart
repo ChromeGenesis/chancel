@@ -84,16 +84,26 @@ class MediaImportService extends ChangeNotifier {
     notifyListeners();
 
     try {
+      final existing = mediaType == 'photo'
+          ? _engine.photoList
+          : _engine.videoList;
+      // Seed lengths for files already in the library. Without this the
+      // length filter in _isContentDuplicate skipped every existing file on
+      // the first import of a session, so re-importing a folder created
+      // duplicate cards instead of counting duplicates.
+      await _seedKnownLengths(existing);
       for (final path in targets) {
         _currentName = path.split(Platform.pathSeparator).last;
         notifyListeners();
         try {
-          final existing = mediaType == 'photo'
+          // The engine list grows as this import adds files, so read it fresh
+          // for the membership check; content dedupe scans it per candidate.
+          final liveExisting = mediaType == 'photo'
               ? _engine.photoList
               : _engine.videoList;
-          if (existing.contains(path)) {
+          if (liveExisting.contains(path)) {
             _duplicates++;
-          } else if (await _isContentDuplicate(path, existing)) {
+          } else if (await _isContentDuplicate(path, liveExisting)) {
             _duplicates++;
           } else {
             if (mediaType == 'photo') {
@@ -122,6 +132,20 @@ class MediaImportService extends ChangeNotifier {
     }
 
     return (imported: _imported, duplicates: _duplicates, failed: _failed);
+  }
+
+  /// One async stat per library file at the start of a pass, so the content
+  /// dedupe below can compare lengths instead of fingerprinting every file.
+  Future<void> _seedKnownLengths(Iterable<String> existing) async {
+    for (final path in existing) {
+      // Refresh every pass: a file can be replaced on disk since the last
+      // import, and a stale length would hide or invent a duplicate.
+      try {
+        _knownLengths[path] = await File(path).length();
+      } catch (_) {
+        // Missing/unreadable files stay unknown; the length filter skips them.
+      }
+    }
   }
 
   /// True when [path]'s content already exists among [existing].

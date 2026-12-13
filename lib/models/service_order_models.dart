@@ -110,6 +110,10 @@ class ServiceCueItem {
   String? get translation => payload['translation'] as String? ?? 'KJV';
   String? get mediaId => payload['mediaId'] as String?;
   String? get mediaPath => payload['mediaPath'] as String?;
+
+  /// What the cue was stored as ('video' or 'photo'). Older cues have none;
+  /// fall back to the path suffix.
+  String? get mediaType => payload['mediaType'] as String?;
   String? get countdownId => payload['countdownId'] as String?;
   int? get countdownSeconds => payload['countdownSeconds'] as int?;
   String? get alertText => payload['alertText'] as String?;

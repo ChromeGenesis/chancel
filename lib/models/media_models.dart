@@ -70,6 +70,32 @@ class MediaFileMeta {
   );
 }
 
+/// Video containers the import picker accepts. Lower-case, with dots, so a
+/// case-insensitive suffix test is enough.
+const Set<String> kVideoMediaExtensions = {
+  '.mp4',
+  '.mov',
+  '.avi',
+  '.mkv',
+  '.webm',
+  '.wmv',
+  '.m4v',
+};
+
+/// SSOT for "does this path point at a video?".
+///
+/// The drag-to-schedule path, the drop path and cue firing each had their own
+/// extension list, and they disagreed: a dropped .mkv or .webm was stored as a
+/// photo cue and fired as a still image.
+bool isVideoMediaPath(String? path) {
+  if (path == null || path.isEmpty) return false;
+  final lower = path.toLowerCase();
+  for (final ext in kVideoMediaExtensions) {
+    if (lower.endsWith(ext)) return true;
+  }
+  return false;
+}
+
 /// Normalizes one operator-typed tag list: trimmed, lowercased, deduped, and
 /// with empties dropped. The SSOT for what a tag is, shared by the editor and
 /// the database write path.

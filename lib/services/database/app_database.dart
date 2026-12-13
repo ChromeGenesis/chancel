@@ -31,10 +31,25 @@ class AppDatabase {
     return _db!;
   }
 
-  /// Initializes the SQLite application database and runs seeding/migrations.
-  Future<void> init() async {
-    if (_isInitialized) return;
+  Future<void>? _initFuture;
 
+  /// Initializes the SQLite application database and runs seeding/migrations.
+  ///
+  /// Idempotent and single-flight: several engines call this during startup,
+  /// and without the shared future they could open/migrate the same file
+  /// twice before `_isInitialized` flips.
+  Future<void> init() {
+    if (_isInitialized) return Future.value();
+    final inFlight = _initFuture;
+    if (inFlight != null) return inFlight;
+    final future = _initDatabase();
+    _initFuture = future.whenComplete(() {
+      if (!_isInitialized) _initFuture = null;
+    });
+    return _initFuture!;
+  }
+
+  Future<void> _initDatabase() async {
     try {
       final docDir = await getApplicationDocumentsDirectory();
       final dbFile = File('${docDir.path}/chancel_app.db');
@@ -459,7 +474,8 @@ class AppDatabase {
     if (_db == null) return [];
     try {
       final result = _db!.select(
-        'SELECT path FROM media_file_paths WHERE media_type = ? ORDER BY added_at DESC;',
+        'SELECT path FROM media_file_paths WHERE media_type = ? '
+        'ORDER BY added_at DESC, rowid DESC;',
         [mediaType],
       );
       return result.map((r) => r['path'] as String).toList();
@@ -580,6 +596,36 @@ class AppDatabase {
     } catch (e) {
       _db!.execute('ROLLBACK;');
       Logger.error('AppDatabase.saveMediaFilePaths error: $e');
+    }
+  }
+
+  /// Single-path writes for the common add/remove flow.
+  ///
+  /// [saveMediaFilePaths] rewrites the whole list, which made importing N
+  /// files O(N²) row writes (and launched an N-row transaction per file).
+  /// The ordered list is rebuilt from added_at, so one row is enough.
+  void addMediaFilePath(String mediaType, String path) {
+    if (_db == null) return;
+    try {
+      _db!.execute(
+        'INSERT OR REPLACE INTO media_file_paths (path, media_type, added_at) '
+        'VALUES (?, ?, ?);',
+        [path, mediaType, DateTime.now().millisecondsSinceEpoch],
+      );
+    } catch (e) {
+      Logger.error('AppDatabase.addMediaFilePath error: $e');
+    }
+  }
+
+  void removeMediaFilePath(String mediaType, String path) {
+    if (_db == null) return;
+    try {
+      _db!.execute(
+        'DELETE FROM media_file_paths WHERE media_type = ? AND path = ?;',
+        [mediaType, path],
+      );
+    } catch (e) {
+      Logger.error('AppDatabase.removeMediaFilePath error: $e');
     }
   }
 

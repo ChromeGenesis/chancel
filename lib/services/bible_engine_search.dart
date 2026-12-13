@@ -385,8 +385,16 @@ class _BibleSearch {
     // One full-corpus vector scan per utterance unit (the joined text),
     // not one per candidate phrase — each scan is a serialized
     // 11.9M-MAC inference over the whole corpus (~100–450 ms).
+    //
+    // Skip it when a verbatim or explicit reference is already on the board:
+    // an 8,500+ match cannot be overtaken by a 6,000 semantic score, and this
+    // is the common case in live speech detection. The scan used to run even
+    // then, costing 100–450 ms per final transcript segment.
+    final hasDecisiveMatch = candidateMatches.values.any(
+      (m) => m.score >= SearchIntentTier.verbatimExactPhrase.baseScore,
+    );
     final semanticQuery = unit.join(' ').trim();
-    if (semanticQuery.length >= minPhraseLength) {
+    if (!hasDecisiveMatch && semanticQuery.length >= minPhraseLength) {
       final vectorMatches = await _BibleVectorSearch.searchSemanticVectors(
         semanticQuery,
         topK: 5,

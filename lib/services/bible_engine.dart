@@ -259,11 +259,17 @@ class BibleEngine {
     if (code != 'KJV') {
       await _BibleDataset.loadBibleDataset('KJV');
     }
-    // Pre-build the inverted indexes for the active translation + KJV in a
-    // background isolate so the first spoken-content detection doesn't pay
-    // the ~31k-verse index build on the UI isolate mid-service.
-    await _BibleDataset.preWarmIndex(code);
-    if (code != 'KJV') await _BibleDataset.preWarmIndex('KJV');
+    // Pre-build the inverted index for the active translation only.
+    //
+    // KJV used to be indexed here as well "for speech", which meant every
+    // install retained two ~31k-verse indexes (text + ~620k postings) even
+    // when the AI mic was never used. Speech now builds its index on first
+    // use through _ensureIndexed; the eviction policy keeps it alongside the
+    // active one afterwards.
+    //
+    // Not awaited: the build is 1–2.5 s of isolate CPU plus a tens-of-MB
+    // result copy, and nothing on the first screen needs it.
+    unawaited(_BibleDataset.preWarmIndex(code));
     unawaited(_BibleTopics._ensureTopicsLoaded());
     // Build the Aho-Corasick fast-path automaton once. Idempotent — safe to
     // call repeatedly; subsequent calls are no-ops.

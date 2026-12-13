@@ -33,13 +33,35 @@ class MediaEngine extends ChangeNotifier {
 
   bool _usageListenerAttached = false;
 
+  /// Bumps on every library/metadata change. Widgets that derive sorted or
+  /// filtered views use it as a cache key instead of re-sorting the whole
+  /// library on each rebuild (display ticks, hover, thumbnail arrivals).
+  int _revision = 0;
+  int get revision => _revision;
+
+  @override
+  void notifyListeners() {
+    _revision++;
+    super.notifyListeners();
+  }
+
   List<MediaItem> get mediaList => _mediaList;
-  List<String> get videoList => List.unmodifiable(_videoList);
-  List<String> get photoList => List.unmodifiable(_photoList);
+
+  // Identity-stable wrappers. These getters run inside builds and were
+  // allocating a fresh unmodifiable copy per read; a view is enough because
+  // the underlying lists are only mutated in place (the load path resets the
+  // wrappers after replacing the list).
+  List<String>? _videoView;
+  List<String>? _photoView;
+  Set<String>? _missingView;
+
+  List<String> get videoList => _videoView ??= List.unmodifiable(_videoList);
+  List<String> get photoList => _photoView ??= List.unmodifiable(_photoList);
   bool get isLoaded => _isLoaded;
 
   /// Library entries whose file is gone from disk.
-  Set<String> get missingPaths => Set.unmodifiable(_missingPaths);
+  Set<String> get missingPaths =>
+      _missingView ??= Set.unmodifiable(_missingPaths);
   bool get hasMissingFiles => _missingPaths.isNotEmpty;
   bool get isVerifyingFiles => _isVerifying;
 
@@ -134,7 +156,10 @@ class MediaEngine extends ChangeNotifier {
       var checked = 0;
       for (final path in allPaths) {
         if (path.isEmpty) continue;
-        if (!File(path).existsSync()) missing.add(path);
+        // Async stat: a dead USB stick or network share blocks the UI isolate
+        // for as long as the OS takes to time out, and a yield between files
+        // cannot rescue a single blocking existsSync.
+        if (!await File(path).exists()) missing.add(path);
         if (++checked % 25 == 0) {
           await Future<void>.delayed(Duration.zero);
         }
@@ -171,6 +196,7 @@ class MediaEngine extends ChangeNotifier {
       newPath: newPath,
       mediaType: mediaType,
     );
+    if (mediaType == 'video') VideoDurationCache.instance.removePath(oldPath);
 
     final carried = _meta.remove(oldPath);
     if (carried != null) {
@@ -259,16 +285,17 @@ class MediaEngine extends ChangeNotifier {
 
       _videoList = db.getMediaFilePaths('video');
       _photoList = db.getMediaFilePaths('photo');
+      _videoView = null;
+      _photoView = null;
       _meta
         ..clear()
         ..addAll(db.getAllMediaFileMeta());
       attachUsageTracking();
       unawaited(verifyFiles());
 
-      if (_videoList.isNotEmpty) {
-        unawaited(VideoThumbnailManager.instance.initCache(_videoList));
-        unawaited(VideoDurationCache.instance.init(_videoList));
-      }
+      // Thumbnail verification and duration probing are deferred until the
+      // Videos deck is actually opened (prepareVideoCaches). At startup they
+      // only competed with the songs DB copy for disk and mpv decoders.
     } catch (e) {
       Logger.error('Error loading media from SQLite: $e');
     } finally {
@@ -277,11 +304,29 @@ class MediaEngine extends ChangeNotifier {
     }
   }
 
+  bool _videoCachesPrepared = false;
+
+  /// One-shot preparation of video thumbnails and durations.
+  ///
+  /// Called when the Videos deck first opens. Verifies cached thumbnails and
+  /// queues duration probes for saved videos. Previously this ran from
+  /// [_loadSavedMedia] at launch, spawning up to two mpv probes and a
+  /// thumbnail pass for a deck nobody had opened.
+  Future<void> prepareVideoCaches() async {
+    if (_videoCachesPrepared) return;
+    _videoCachesPrepared = true;
+    await init();
+    final videos = videoList;
+    if (videos.isEmpty) return;
+    await VideoThumbnailManager.instance.initCache(videos);
+    await VideoDurationCache.instance.init(videos);
+  }
+
   void addVideo(String path) {
     if (path.isEmpty) return;
     if (!_videoList.contains(path)) {
       _videoList.insert(0, path);
-      AppDatabase.instance.saveMediaFilePaths('video', _videoList);
+      AppDatabase.instance.addMediaFilePath('video', path);
       notifyListeners();
       unawaited(VideoThumbnailManager.instance.initCache([path]));
     }
@@ -289,10 +334,11 @@ class MediaEngine extends ChangeNotifier {
 
   void removeVideo(String path) {
     _videoList.remove(path);
-    AppDatabase.instance.saveMediaFilePaths('video', _videoList);
+    AppDatabase.instance.removeMediaFilePath('video', path);
     _forgetMeta(path);
     notifyListeners();
     unawaited(VideoThumbnailManager.instance.deleteThumbnail(path));
+    VideoDurationCache.instance.removePath(path);
   }
 
   /// Metadata is dropped with the library entry; keeping a favourite flag for
@@ -307,14 +353,14 @@ class MediaEngine extends ChangeNotifier {
     if (path.isEmpty) return;
     if (!_photoList.contains(path)) {
       _photoList.insert(0, path);
-      AppDatabase.instance.saveMediaFilePaths('photo', _photoList);
+      AppDatabase.instance.addMediaFilePath('photo', path);
       notifyListeners();
     }
   }
 
   void removePhoto(String path) {
     _photoList.remove(path);
-    AppDatabase.instance.saveMediaFilePaths('photo', _photoList);
+    AppDatabase.instance.removeMediaFilePath('photo', path);
     _forgetMeta(path);
     notifyListeners();
   }

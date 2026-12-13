@@ -630,10 +630,7 @@ class ServiceOrderService extends ChangeNotifier {
       case ServiceCueType.media:
         if (cue.mediaPath != null && cue.mediaPath!.isNotEmpty) {
           final path = cue.mediaPath!;
-          final isVideo =
-              path.endsWith('.mp4') ||
-              path.endsWith('.mov') ||
-              path.endsWith('.avi');
+          final isVideo = cue.mediaType == 'video' || isVideoMediaPath(path);
           if (isVideo) {
             displaySync.setLiveVideo(path);
           } else {

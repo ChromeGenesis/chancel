@@ -234,16 +234,21 @@ class ExtensionService extends ChangeNotifier {
 
   Future<void> _checkResyncMarkers() async {
     if (_checkingMarkers || !_isLoaded) return;
+    // No extension content yet: there is nothing to resync, and the console
+    // should not wake every four seconds for the whole service just to find
+    // that out.
+    if (_installed.isEmpty && _registries.isEmpty) return;
     _checkingMarkers = true;
     try {
       final dir = await AppStorage.getExtensionsDirectory();
-      for (final entity in dir.listSync()) {
+      // Async listing: listSync blocked the UI isolate on slow volumes.
+      await for (final entity in dir.list()) {
         if (entity is! File) continue;
         final name = entity.uri.pathSegments.last;
         if (!name.startsWith('resync.')) continue;
         final id = name.substring('resync.'.length);
         try {
-          entity.deleteSync();
+          await entity.delete();
         } catch (_) {}
         if (id.isNotEmpty) {
           await reloadState();

@@ -119,11 +119,25 @@ abstract final class ArtistDirectory {
     for (final token in splitArtists(artist)) foldArtist(token),
   };
 
+  /// Folded artist keys per immutable [SongItem]. Splitting + folding ran for
+  /// every song on every filter pass and per candidate in the search worker.
+  static final Expando<Set<String>> _artistKeysBySong = Expando(
+    'ArtistDirectory.artistMatchKeys',
+  );
+
+  static Set<String> _artistKeysForSong(SongItem song) {
+    final cached = _artistKeysBySong[song];
+    if (cached != null) return cached;
+    final keys = Set<String>.unmodifiable(artistMatchKeys(song.artist));
+    _artistKeysBySong[song] = keys;
+    return keys;
+  }
+
   /// True when [song] credits at least one artist in [artistKeys] (keys are
   /// already folded+lowercased). An empty [artistKeys] means "no filter".
   static bool songMatchesArtists(SongItem song, Set<String> artistKeys) {
     if (artistKeys.isEmpty) return true;
-    return artistMatchKeys(song.artist).any(artistKeys.contains);
+    return _artistKeysForSong(song).any(artistKeys.contains);
   }
 
   /// True when [artistName] is a generic label hidden from the picker.

@@ -108,7 +108,10 @@ class DisplayService extends ChangeNotifier with ScreenListener {
         'DisplayService: Failed to add screenRetriever listener: $e',
       );
     }
-    await refreshDisplays();
+    // Startup is not a hot-plug: nothing was just attached, so the stable
+    // topology scan would add its fixed 400 ms settle wait to the splash for
+    // no benefit. Hot-plug paths keep the stable scan.
+    await refreshDisplays(waitForStable: false);
   }
 
   @override
@@ -140,9 +143,9 @@ class DisplayService extends ChangeNotifier with ScreenListener {
   /// plugged in moments earlier is often still being re-probed by the X
   /// server, so a single scan can miss it — the #1 "my projector screen
   /// disappeared" report on Ubuntu.
-  Future<void> refreshDisplays() async {
+  Future<void> refreshDisplays({bool waitForStable = true}) async {
     try {
-      final all = Platform.isLinux
+      final all = Platform.isLinux && waitForStable
           ? await _waitForStableDisplays()
           : await screenRetriever.getAllDisplays();
       Display? primary;

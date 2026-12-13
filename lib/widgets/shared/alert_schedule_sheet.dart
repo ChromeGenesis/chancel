@@ -183,11 +183,7 @@ class _ScheduledAlertsStripState extends State<ScheduledAlertsStrip> {
   void initState() {
     super.initState();
     _scheduler.addListener(_onChanged);
-    // One-second tick so the remaining time counts down live; the service
-    // itself only wakes when something is actually due.
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && _scheduler.pending.isNotEmpty) setState(() {});
-    });
+    _syncTicker();
   }
 
   @override
@@ -197,8 +193,31 @@ class _ScheduledAlertsStripState extends State<ScheduledAlertsStrip> {
     super.dispose();
   }
 
+  /// One-second tick only while something is actually scheduled. A periodic
+  /// timer for the whole session woke the isolate 3,600 times an hour with an
+  /// empty queue.
+  void _syncTicker() {
+    final hasPending = _scheduler.pending.isNotEmpty;
+    if (!hasPending) {
+      _ticker?.cancel();
+      _ticker = null;
+      return;
+    }
+    _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_scheduler.pending.isEmpty) {
+        _ticker?.cancel();
+        _ticker = null;
+        return;
+      }
+      setState(() {});
+    });
+  }
+
   void _onChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    _syncTicker();
+    setState(() {});
   }
 
   @override

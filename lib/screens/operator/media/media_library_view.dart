@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../services/media_import_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
+import '../../../widgets/shared/lazy_indexed_stack.dart';
 import '../../../widgets/shared/media_library_banners.dart';
 import 'media_photos_grid.dart';
 import 'media_tab_bar.dart';
@@ -231,7 +232,7 @@ class _MediaLibraryViewState extends State<MediaLibraryView> {
 
                 // ── Content area ──────────────────────────────────────────────
                 Expanded(
-                  child: IndexedStack(
+                  child: LazyIndexedStack(
                     index: _activeTab.index,
                     children: [
                       MediaPhotosGrid(searchFocusNode: _photosFocus),

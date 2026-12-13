@@ -60,8 +60,31 @@ class ExtensionCache {
     };
   }
 
+  /// Decoded verse lists per extension translation, insertion-ordered.
+  ///
+  /// A full Bible extension translation is tens of MB of strings. The map used
+  /// to grow for every translation ever read and was only cleared on a resync,
+  /// so a session that browsed two or three translations kept them all. Bound
+  /// it to the most recent two; revisiting an evicted translation re-decodes
+  /// its JSON once.
   final Map<String, List<({int book, int chapter, int verse, String text})>>
   _versesCache = {};
+  static const int _maxVersesCacheEntries = 2;
+
+  void _rememberVerses(
+    String key,
+    List<({int book, int chapter, int verse, String text})> verses,
+  ) {
+    _versesCache.remove(key);
+    _versesCache[key] = verses;
+    while (_versesCache.length > _maxVersesCacheEntries) {
+      _versesCache.remove(_versesCache.keys.first);
+    }
+  }
+
+  void _forgetVerses(String id) {
+    _versesCache.removeWhere((key, _) => key.startsWith('$id:'));
+  }
 
   Future<File> _fileFor(String id) async {
     final dir = await AppStorage.getExtensionsDirectory();
@@ -87,7 +110,7 @@ class ExtensionCache {
       statuses.value = <String, ExtensionSyncStatus>{...statuses.value}
         ..remove(id);
     }
-    _versesCache.removeWhere((key, _) => key.startsWith('$id:'));
+    _forgetVerses(id);
     final file = await _fileFor(id);
     try {
       if (file.existsSync()) await file.delete();
@@ -381,6 +404,12 @@ class ExtensionCache {
         Database? db;
         try {
           db = sqlite3.open(file.path);
+          // Caches built before this index existed would otherwise keep doing
+          // full scans for lyricsFor / lyricSongSummaries forever.
+          db.execute(
+            'CREATE INDEX IF NOT EXISTS lyrics_norm '
+            'ON lyrics(title_norm, artist_norm);',
+          );
           _applyIncrementally(
             db,
             payload,
@@ -405,9 +434,7 @@ class ExtensionCache {
       }
 
       _syncedKeys[extension.id] = key;
-      _versesCache.removeWhere(
-        (cacheKey, _) => cacheKey.startsWith('${extension.id}:'),
-      );
+      _forgetVerses(extension.id);
       _setStatus(
         extension.id,
         ExtensionSyncStatus(state: ExtensionSyncState.ready, detail: detail),
@@ -849,6 +876,8 @@ class ExtensionCache {
         artist TEXT NOT NULL DEFAULT '',
         text TEXT NOT NULL
       );
+      CREATE INDEX IF NOT EXISTS lyrics_norm
+        ON lyrics(title_norm, artist_norm);
       CREATE TABLE translations (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -1332,7 +1361,7 @@ class ExtensionCache {
             text: value['text']?.toString() ?? '',
           ));
         }
-        _versesCache[key] = all;
+        _rememberVerses(key, all);
       }
       for (final v in all) {
         if (book != null && v.book != book) continue;

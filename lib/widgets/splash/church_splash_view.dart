@@ -151,7 +151,13 @@ class ChurchSplashView extends StatelessWidget {
         child: Image.file(
           File(logo.imagePath),
           fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
+          // Decode at twice the slot (down to a sane floor): the same file is
+          // drawn at 28 px in a cue tile, 48 px in a template card and up to
+          // ~150 px on the projector. Without cacheWidth a phone photo logo
+          // decoded at full resolution per surface, filling the image cache and
+          // evicting every other thumbnail.
+          cacheWidth: (size * 2).round().clamp(64, 1024),
+          filterQuality: FilterQuality.medium,
           errorBuilder: (_, _, _) => fallback,
         ),
       ),

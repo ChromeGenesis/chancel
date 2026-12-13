@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'app_assets.dart';
 import 'asset_db_bootstrap.dart';
@@ -136,6 +137,16 @@ class SongEngine {
     }
     _titleIndexSource = null;
     _songsViewSource = null;
+  }
+
+  /// Library rows were inserted/updated/removed in place. The title index and
+  /// the empty-query view cache by list identity, and the list identity does
+  /// not change on mutation — without this a new custom song was invisible to
+  /// title resolution and to the unfiltered shelf until the next full load.
+  void _invalidateLibraryViews() {
+    _titleIndexSource = null;
+    _songsViewSource = null;
+    _libraryLyricKeysDirty = true;
   }
 
   void _ensureTitleIndex() {
@@ -379,7 +390,7 @@ class SongEngine {
   Future<void> _reloadExtensionLibrary() async {
     await ExtensionService.instance.init();
     _extensionLibrary = await ExtensionService.instance.librarySongs(
-      excludeLibrary: _libraryLyricKeys,
+      excludeLibrary: _currentLibraryLyricKeys,
     );
     _rebuildIndex([..._bundledSongsForRebuild, ..._extensionLibrary]);
     await _refreshExtensionOffers();
@@ -391,7 +402,7 @@ class SongEngine {
     try {
       extensionOffers.value = await ExtensionService.instance
           .pendingLyricSongOffers(
-            excludeLibrary: _libraryLyricKeys,
+            excludeLibrary: _currentLibraryLyricKeys,
             includePrompted: true,
           );
     } catch (e) {
@@ -403,7 +414,7 @@ class SongEngine {
   Future<int> includeExtensionOffer(ExtensionLibraryOffer offer) async {
     final added = await ExtensionService.instance.includeLyricSongs(
       offer.extensionId,
-      excludeLibrary: _libraryLyricKeys,
+      excludeLibrary: _currentLibraryLyricKeys,
     );
     await _reloadExtensionLibrary();
     return added;
@@ -424,14 +435,41 @@ class SongEngine {
   /// Cached: search rebuilds its filters on every keystroke, and normalizing
   /// the whole catalog each time would cost more than the query.
   Set<String> _libraryLyricKeys = const {};
+  bool _libraryLyricKeysDirty = true;
+
+  /// Library lyric keys for extension exclusion, recomputed only when the
+  /// library actually changed. Eager recomputation on every custom-song save
+  /// normalized 4,453 songs' lyrics inside the save tap.
+  Set<String> get _currentLibraryLyricKeys {
+    if (_libraryLyricKeysDirty) {
+      _libraryLyricKeys = _computeLibraryLyricKeys();
+      _libraryLyricKeysDirty = false;
+    }
+    return _libraryLyricKeys;
+  }
 
   Set<String> _computeLibraryLyricKeys() => {
     for (final song in [..._customSongs, ..._bundledSongsForRebuild])
       ExtensionCache.lyricKey(song.title, song.artist),
   };
 
-  Future<void> loadSongsAsync() async {
-    if (_isLoaded) return;
+  Future<void>? _loadSongsFuture;
+
+  /// Loads the library once. Three call sites (startup splash, the operator
+  /// console and the Songs view) can race; they used to start overlapping
+  /// database loads and extension inits.
+  Future<void> loadSongsAsync() {
+    if (_isLoaded) return Future.value();
+    final inFlight = _loadSongsFuture;
+    if (inFlight != null) return inFlight;
+    final future = _loadSongs();
+    _loadSongsFuture = future.whenComplete(() {
+      if (!_isLoaded) _loadSongsFuture = null;
+    });
+    return _loadSongsFuture!;
+  }
+
+  Future<void> _loadSongs() async {
     try {
       await _initDatabase();
 
@@ -504,16 +542,14 @@ class SongEngine {
           }
         }
         _bundledSongsForRebuild = bundled;
-        _libraryLyricKeys = _computeLibraryLyricKeys();
         _extensionLibrary = await ExtensionService.instance.librarySongs(
-          excludeLibrary: _libraryLyricKeys,
+          excludeLibrary: _currentLibraryLyricKeys,
         );
         _rebuildIndex([...bundled, ..._extensionLibrary]);
       } else {
         _bundledSongsForRebuild = const [];
-        _libraryLyricKeys = _computeLibraryLyricKeys();
         _extensionLibrary = await ExtensionService.instance.librarySongs(
-          excludeLibrary: _libraryLyricKeys,
+          excludeLibrary: _currentLibraryLyricKeys,
         );
         _rebuildIndex(_extensionLibrary);
       }
@@ -521,9 +557,8 @@ class SongEngine {
       await _refreshExtensionOffers();
     } catch (e) {
       Logger.error('Error loading songs SQLite database: $e');
-      _libraryLyricKeys = _computeLibraryLyricKeys();
       _extensionLibrary = await ExtensionService.instance.librarySongs(
-        excludeLibrary: _libraryLyricKeys,
+        excludeLibrary: _currentLibraryLyricKeys,
       );
       _rebuildIndex(_extensionLibrary);
       _isLoaded = true;
@@ -536,7 +571,6 @@ class SongEngine {
   /// Note: [defaultSongs] is deliberately NOT merged post-load — the
   /// bundled DB is the library's content SSOT once it's loaded.
   void _rebuildIndex([List<SongItem> extra = const []]) {
-    _libraryLyricKeys = _computeLibraryLyricKeys();
     _songMap.clear();
     // Custom rows come first and win on id collisions: the v57 catalog has
     // metadata-only twins of older custom songs, and those must not shadow
@@ -825,18 +859,23 @@ class SongEngine {
           // Cheap corruption probe on warm launches: touch the FTS root
           // pages AND a real custom_songs read so garbage pages surface
           // here, where we can heal, instead of at query time where the
-          // UI silently degrades to seed data.
+          // UI silently degrades to seed data. Root pages can stay readable
+          // while table leaf pages rot (seen 2026-09).
           _db!.select('SELECT rowid FROM songs_fts LIMIT 1;');
           _db!.select('SELECT id FROM custom_songs LIMIT 1;');
-          // Root pages can stay readable while table leaf pages rot (seen
-          // 2026-09: malformed songs/custom/fts tables, probe above green,
-          // bundled decode empty). PRAGMA quick_check walks the btree
-          // structure and is far cheaper than a full integrity-check; any
-          // non-ok row throws into the heal path below.
-          final qc = _db!.select('PRAGMA quick_check;');
-          for (final r in qc) {
-            final msg = r.values.first.toString();
-            if (msg != 'ok') throw StateError('songs quick_check: $msg');
+
+          // The full btree walk (PRAGMA quick_check) measured 1.2 s warm and
+          // 2.5 s cold on the 34 MB database. It does not need to run on
+          // every launch: run it once a day, still healing through the same
+          // path if it finds anything. The per-query corruption handler
+          // remains the backstop in between.
+          if (await _shouldDeepCheck()) {
+            final qc = _db!.select('PRAGMA quick_check;');
+            for (final r in qc) {
+              final msg = r.values.first.toString();
+              if (msg != 'ok') throw StateError('songs quick_check: $msg');
+            }
+            await _markDeepChecked();
           }
         }
         _db!.execute(kEnsureSongUsageSql);
@@ -967,6 +1006,32 @@ class SongEngine {
     }
   }
 
+  static const String _deepCheckKey = 'chancel_song_db_deep_checked_at';
+  static const Duration _deepCheckInterval = Duration(hours: 24);
+
+  /// True when the daily btree check is due. A missing timestamp means a fresh
+  /// install (which already runs the FTS integrity check on the copied DB).
+  Future<bool> _shouldDeepCheck() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final last = prefs.getInt(_deepCheckKey) ?? 0;
+      if (last <= 0) return true;
+      return DateTime.now().millisecondsSinceEpoch - last >
+          _deepCheckInterval.inMilliseconds;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> _markDeepChecked() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_deepCheckKey, DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {
+      // Best effort; a failed write only means the check runs again next start.
+    }
+  }
+
   /// Asynchronous song search executed in persistent background isolate (0ms UI thread overhead).
   Future<List<SongItem>> searchSongsAsync(
     String query, {
@@ -1037,13 +1102,18 @@ class SongEngine {
     if (filter == 'custom') return base;
     final extensionResults = await ExtensionService.instance.searchSongs(
       query,
-      excludeLibrary: _libraryLyricKeys,
+      excludeLibrary: _currentLibraryLyricKeys,
     );
     if (extensionResults.isEmpty) return base;
+    // Extension hits go first so they compete in the capped head. The old
+    // call re-scored the whole 250-row library window on the UI isolate on
+    // every keystroke that an extension matched; the worker already ranked
+    // that window (kMaxReRankedRows) and the tail keeps its SQL order.
     final ranked = SongSearchRanker.rankSongs(
-      [...base, ...extensionResults],
+      [...extensionResults, ...base],
       query,
       usage: _usageCounts,
+      cap: kMaxReRankedRows,
     );
     if (artistKeys.isEmpty && languageKeys.isEmpty) return ranked;
     return ranked
@@ -1165,11 +1235,14 @@ class SongEngine {
     // matchedIds set dedupes against the FTS/custom candidates above.
     for (final s in _songs) {
       if (!matchedIds.contains(s.id)) {
+        final text = SongSearchRanker.normalizedTitleArtist(s);
         final score = SongSearchRanker.scoreSong(
           title: s.title,
           artist: s.artist,
           sections: s.sections,
           queryLower: qPrep.queryLower,
+          preparedTitle: text.title,
+          preparedArtist: text.artist,
           rawTokens: qPrep.rawTokens,
           evalTokens: qPrep.evalTokens,
         );
@@ -1318,6 +1391,7 @@ class SongEngine {
     _customSongs.insert(0, newSong);
     _songs.insert(0, newSong);
     _songMap[newSong.id] = newSong;
+    _invalidateLibraryViews();
 
     _persistCustomSongRow(newSong, now);
 
@@ -1363,6 +1437,7 @@ class SongEngine {
     }
 
     _songMap[id] = updated;
+    _invalidateLibraryViews();
 
     _persistCustomSongRow(updated, now);
 
@@ -1407,6 +1482,7 @@ class SongEngine {
     _customSongs.removeWhere((s) => s.id == songId);
     _songs.removeWhere((s) => s.id == songId);
     _songMap.remove(songId);
+    _invalidateLibraryViews();
 
     if (_db != null) {
       try {

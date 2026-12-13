@@ -147,6 +147,11 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
 
     final k = widget.intensity;
 
+    // The child is static; only the transform changes each frame. A repaint
+    // boundary lets the compositor move a cached layer instead of re-rasterizing
+    // the full splash (text + logo) 60 times a second on the software renderer.
+    final child = RepaintBoundary(child: widget.child);
+
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
@@ -157,10 +162,7 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
         switch (widget.style) {
           case SplashMotionStyle.float:
             final dy = math.sin(rad) * 12.0 * k;
-            return Transform.translate(
-              offset: Offset(0, dy),
-              child: widget.child,
-            );
+            return Transform.translate(offset: Offset(0, dy), child: child);
 
           case SplashMotionStyle.breathe:
             // The old 0.008 amplitude was sub-pixel in thumbnails, which is
@@ -168,30 +170,27 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
             // emblem-pulse style falls back to breathe on text-only
             // templates). ±3.5% at 1.0 reads clearly without distortion.
             final scale = 1.0 + math.sin(rad) * 0.035 * k;
-            return Transform.scale(scale: scale, child: widget.child);
+            return Transform.scale(scale: scale, child: child);
 
           case SplashMotionStyle.sway:
             final angle = math.sin(rad) * 0.0175 * k; // ~±1° max
-            return Transform.rotate(angle: angle, child: widget.child);
+            return Transform.rotate(angle: angle, child: child);
 
           case SplashMotionStyle.drift:
             final dx = math.sin(rad) * 12.0 * k;
             final dy = math.sin(rad * 2) * 6.0 * k;
-            return Transform.translate(
-              offset: Offset(dx, dy),
-              child: widget.child,
-            );
+            return Transform.translate(offset: Offset(dx, dy), child: child);
 
           case SplashMotionStyle.bounce:
             return _bounce(
               elapsedSec: t * 6.0,
               k: k,
-              child: KeyedSubtree(key: _contentKey, child: widget.child),
+              child: KeyedSubtree(key: _contentKey, child: child),
             );
 
           case SplashMotionStyle.emblemPulse:
           case SplashMotionStyle.heartbeat:
-            return widget.child;
+            return child;
         }
       },
     );

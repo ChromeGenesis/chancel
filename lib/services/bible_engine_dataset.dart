@@ -22,9 +22,34 @@ class _BibleDataset {
   static final Map<String, String> _verseTextCache = {};
   static final Map<String, List<VerseItem>> _chapterCache = {};
 
+  /// Search indexes are large (~31k verses + ~620k postings per translation).
+  /// Keep the active one plus KJV (speech detection) and evict the rest, or a
+  /// session that visits several translations retains tens of MB each.
+  static const int _maxIndexedTranslations = 2;
+  static final List<String> _indexOrder = [];
+
+  static void _rememberIndex(String code) {
+    _indexOrder.remove(code);
+    _indexOrder.add(code);
+    while (_indexOrder.length > _maxIndexedTranslations) {
+      // Never evict KJV: speech detection relies on it and rebuilding it
+      // mid-service is the exact 1–2.5 s stall the prewarm exists to avoid.
+      final evictAt = _indexOrder.indexWhere((c) => c != 'KJV' && c != code);
+      if (evictAt == -1) return;
+      final evicted = _indexOrder.removeAt(evictAt);
+      _indexedByTranslation.remove(evicted);
+      _invertedIndexes.remove(evicted);
+      _rootPrefixMaps.remove(evicted);
+    }
+  }
+
   static void clearTranslationCaches() {
     _verseTextCache.clear();
     _chapterCache.clear();
+    _indexedByTranslation.clear();
+    _invertedIndexes.clear();
+    _rootPrefixMaps.clear();
+    _indexOrder.clear();
     _BibleSearch.clearSearchCache();
   }
 
@@ -111,6 +136,7 @@ class _BibleDataset {
         _invertedIndexes[code] = result.$2;
         _rootPrefixMaps[code] = result.$3;
       }
+      _rememberIndex(code);
     } catch (e) {
       Logger.error('Background index build failed ($code): $e');
     }

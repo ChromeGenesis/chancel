@@ -225,10 +225,11 @@ class DisplaySyncService extends ChangeNotifier {
   String _cacheEnvelope(DisplayState state) {
     final stateJson = state.toJson();
     _cachedStateJson = json.encode(stateJson);
-    _stateEnvelope = json.encode({
-      'state': stateJson,
-      'generation': _stateGeneration,
-    });
+    // Compose the envelope around the already-encoded state instead of
+    // re-encoding the same map (with its interlinear word lists) a second
+    // time just to wrap it in one key.
+    _stateEnvelope =
+        '{"state":$_cachedStateJson,"generation":$_stateGeneration}';
     _envelopeGeneration = _stateGeneration;
     return _stateEnvelope!;
   }
@@ -242,7 +243,7 @@ class DisplaySyncService extends ChangeNotifier {
     final persistedJson = _cachedStateJson!;
     // Start the projector IPC before rebuilding the (much larger) operator
     // window. The old order made the TV wait for every listener's setState.
-    _broadcastToSubWindows(envelope);
+    _broadcastCoalesced(envelope);
     notifyListeners();
     // Debounce the disk write: rapid mutations (slide changes, countdown
     // tweaks, alert updates) would otherwise serialize + write prefs on every
@@ -269,6 +270,28 @@ class DisplaySyncService extends ChangeNotifier {
       await prefs.setString(_storageKey, jsonStr);
     } catch (e) {
       Logger.error('Error saving display state: $e');
+    }
+  }
+
+  Timer? _broadcastWindow;
+  String? _pendingBroadcast;
+
+  /// Sends the first commit immediately, then at most one per ~frame.
+  ///
+  /// Image-focus dragging commits per pointer move (120+ Hz on some mice),
+  /// and each commit used to cross IPC with a 10–30 KB envelope. The projector
+  /// only needs the latest state.
+  void _broadcastCoalesced(String envelope) {
+    if (_broadcastWindow == null) {
+      _broadcastToSubWindows(envelope);
+      _broadcastWindow = Timer(const Duration(milliseconds: 16), () {
+        _broadcastWindow = null;
+        final pending = _pendingBroadcast;
+        _pendingBroadcast = null;
+        if (pending != null) _broadcastCoalesced(pending);
+      });
+    } else {
+      _pendingBroadcast = envelope;
     }
   }
 

@@ -35,9 +35,22 @@ class _MediaCountdownsDeckState extends State<MediaCountdownsDeck> {
     super.initState();
     _displaySync.addListener(_onSyncChange);
     _store.addListener(_onStoreChanged);
+    _lastSyncSignature = _syncSignature();
+  }
+
+  // Only what the deck paints — not the whole display state.
+  String _lastSyncSignature = '';
+
+  String _syncSignature() {
+    final s = _displaySync.state;
+    return '${s.contentType.name}|${s.isLive}|${s.isClear}|'
+        '${s.activeCountdown?.id}|${s.overlayTimer?.id}';
   }
 
   void _onSyncChange() {
+    final sig = _syncSignature();
+    if (sig == _lastSyncSignature) return;
+    _lastSyncSignature = sig;
     if (mounted) setState(() {});
   }
 

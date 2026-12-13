@@ -232,6 +232,24 @@ abstract final class SongSearchRanker {
 
   static final Expando<_SongLyricNorm> _lyricNormCache = Expando();
 
+  /// Folded title/artist per immutable [SongItem]. Only lyrics were memoized
+  /// before, so every keystroke re-folded the title and artist of every
+  /// candidate (two diacritic passes + two regex passes each).
+  static final Expando<({String title, String artist})> _songTextCache =
+      Expando('SongSearchRanker.songText');
+
+  /// Folded title/artist for [song], cached for the song's lifetime.
+  static ({String title, String artist}) normalizedTitleArtist(SongItem song) {
+    final cached = _songTextCache[song];
+    if (cached != null) return cached;
+    final text = (
+      title: phraseText(song.title),
+      artist: phraseText(song.artist),
+    );
+    _songTextCache[song] = text;
+    return text;
+  }
+
   /// Returns the cached normalized lyric data for [sections], computing it on
   /// first sight of that list. Keyed by identity — song edits build a new
   /// sections list, so stale entries are never reused and Expando entries
@@ -410,6 +428,8 @@ abstract final class SongSearchRanker {
     List<String>? rawTokens,
     List<String>? evalTokens,
     String? preparedPhrase,
+    String? preparedTitle,
+    String? preparedArtist,
   }) {
     if (queryLower.isEmpty) return 0.0;
     // Punctuation-free form: phrase matching must survive lyric punctuation
@@ -421,8 +441,8 @@ abstract final class SongSearchRanker {
         : (evalTokens ?? const <String>[]);
     if (tokens.isEmpty) return 0.0;
 
-    final tLower = phraseText(title);
-    final aLower = phraseText(artist);
+    final tLower = preparedTitle ?? phraseText(title);
+    final aLower = preparedArtist ?? phraseText(artist);
     double score = 0.0;
 
     final tWords = tLower
@@ -670,12 +690,15 @@ abstract final class SongSearchRanker {
 
     final scored = <({SongItem song, double score})>[];
     for (final song in songs) {
+      final text = normalizedTitleArtist(song);
       final score = scoreSong(
         title: song.title,
         artist: song.artist,
         sections: song.sections,
         queryLower: prep.queryLower,
         preparedPhrase: prep.phraseQuery,
+        preparedTitle: text.title,
+        preparedArtist: text.artist,
         rawTokens: prep.rawTokens,
         evalTokens: prep.evalTokens,
       );
@@ -726,12 +749,15 @@ abstract final class SongSearchRanker {
     // comparison (4 lookups per pair used to mean ~2,700 probes per keystroke).
     final scored = <({SongItem song, double score, int count, int lastUsed})>[];
     for (final song in head) {
+      final text = normalizedTitleArtist(song);
       final score = scoreSong(
         title: song.title,
         artist: song.artist,
         sections: song.sections,
         queryLower: prep.queryLower,
         preparedPhrase: prep.phraseQuery,
+        preparedTitle: text.title,
+        preparedArtist: text.artist,
         rawTokens: prep.rawTokens,
         evalTokens: prep.evalTokens,
       );

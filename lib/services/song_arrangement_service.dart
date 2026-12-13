@@ -15,6 +15,21 @@ class SongArrangementService {
 
   final Map<String, SongArrangement?> _cache = {};
 
+  /// Paginated slides per song, keyed by song instance + arrangement instance
+  /// + lines-per-slide. Every section-pane rebuild (one per slide change)
+  /// used to re-expand every repeated line and rebuild every slide payload.
+  static const int _maxSlideCacheEntries = 32;
+  final Map<
+    String,
+    ({
+      SongItem song,
+      int linesPerSlide,
+      SongArrangement? arrangement,
+      List<LiveSongSlidePayload> slides,
+    })
+  >
+  _slidesCache = {};
+
   SongArrangement? get(String songId) {
     if (_cache.containsKey(songId)) return _cache[songId];
     if (!AppDatabase.instance.isInitialized) return null;
@@ -74,6 +89,7 @@ class SongArrangementService {
       Logger.error('Could not reset arrangement for $songId: $e');
     }
     _cache.remove(songId);
+    _slidesCache.remove(songId);
   }
 
   /// SSOT: every projection/preview path that fires a song should ask here
@@ -82,10 +98,29 @@ class SongArrangementService {
     SongItem song, {
     required int maxLinesPerSlide,
   }) {
-    return LiveSongSlidePayload.slidesForSong(
+    final arrangement = get(song.id);
+    final cached = _slidesCache[song.id];
+    if (cached != null &&
+        identical(cached.song, song) &&
+        cached.linesPerSlide == maxLinesPerSlide &&
+        identical(cached.arrangement, arrangement)) {
+      return cached.slides;
+    }
+
+    final slides = LiveSongSlidePayload.slidesForSong(
       song,
       maxLinesPerSlide: maxLinesPerSlide,
-      arrangement: get(song.id),
+      arrangement: arrangement,
     );
+    _slidesCache[song.id] = (
+      song: song,
+      linesPerSlide: maxLinesPerSlide,
+      arrangement: arrangement,
+      slides: slides,
+    );
+    while (_slidesCache.length > _maxSlideCacheEntries) {
+      _slidesCache.remove(_slidesCache.keys.first);
+    }
+    return slides;
   }
 }

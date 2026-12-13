@@ -11,7 +11,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
   window_manager: ^0.5.2
   # Vendored with window_set_bounds / window_set_fullscreen support for the
   # TV display sub-window (window_manager can't run in sub-window engines).
@@ -20,7 +19,6 @@ dependencies:
   screen_retriever: ^0.2.2
   web_socket_channel: ^3.0.3
   record: ^7.1.1
-  audioplayers: ^6.8.1
   shared_preferences: ^2.5.5
   path_provider: ^2.1.6
   path_provider_platform_interface: ^2.1.0
@@ -28,7 +26,6 @@ dependencies:
   # Extension package checksums (sha256 of the downloaded bytes).
   crypto: ^3.0.7
   google_fonts: ^8.2.1
-  intl: ^0.20.3
   onnxruntime: ^1.4.1
   ffi: ^2.2.0
   flutter_secure_storage: ^11.0.0

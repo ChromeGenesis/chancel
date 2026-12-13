@@ -14,6 +14,7 @@ import '../../../widgets/glass_widgets.dart';
 class FileProbe {
   static final Map<String, (bool, DateTime)> _cache = {};
   static const _ttl = Duration(seconds: 5);
+  static const _maxEntries = 256;
 
   static bool exists(String path) {
     final now = DateTime.now();
@@ -23,6 +24,14 @@ class FileProbe {
     }
     final ok = File(path).existsSync();
     _cache[path] = (ok, now);
+    // Paths from every plan ever opened used to stay for the whole session;
+    // the TTL only decided freshness, not retention.
+    if (_cache.length > _maxEntries) {
+      _cache.removeWhere((_, stamp) => now.difference(stamp.$2) >= _ttl);
+      while (_cache.length > _maxEntries) {
+        _cache.remove(_cache.keys.first);
+      }
+    }
     return ok;
   }
 }

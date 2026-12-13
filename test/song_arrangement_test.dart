@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:chancel/models/models.dart';
+import 'package:chancel/services/song_arrangement_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SongItem _song() => SongItem(
@@ -43,6 +44,31 @@ void main() {
       'Verse 2',
     ]);
     expect(slides.first.partCount, 2);
+  });
+
+  test('paginated slides are reused until the song or line count changes', () {
+    final service = SongArrangementService.instance;
+    final song = _song();
+
+    final first = service.slides(song, maxLinesPerSlide: 5);
+    final again = service.slides(song, maxLinesPerSlide: 5);
+    expect(identical(first, again), isTrue);
+
+    final denser = service.slides(song, maxLinesPerSlide: 2);
+    expect(identical(first, denser), isFalse);
+
+    // A new song instance (an edit) is a cache miss, not a stale result.
+    final edited = SongItem(
+      id: song.id,
+      title: song.title,
+      artist: song.artist,
+      sections: const [
+        SongSection(name: 'Verse 1', lines: ['changed']),
+      ],
+    );
+    final rebuilt = service.slides(edited, maxLinesPerSlide: 5);
+    expect(identical(first, rebuilt), isFalse);
+    expect(rebuilt.first.lines, ['changed']);
   });
 
   test('arrangement survives JSON round-trip', () {

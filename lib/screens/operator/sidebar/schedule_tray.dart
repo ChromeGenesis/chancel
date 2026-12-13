@@ -108,14 +108,7 @@ abstract final class ScheduleItemConverter {
     }
 
     if (data is MediaItem) {
-      final isVideo =
-          data.type == 'video' ||
-          (data.imagePath != null &&
-              (data.imagePath!.endsWith('.mp4') ||
-                  data.imagePath!.endsWith('.mov') ||
-                  data.imagePath!.endsWith('.avi') ||
-                  data.imagePath!.endsWith('.mkv') ||
-                  data.imagePath!.endsWith('.webm')));
+      final isVideo = data.type == 'video' || isVideoMediaPath(data.imagePath);
       final id = 'cue_media_${DateTime.now().millisecondsSinceEpoch}';
       final subtitle = _mediaSubtitle(data.imagePath, isVideo, data.category);
       return ServiceCueItem(
@@ -136,12 +129,7 @@ abstract final class ScheduleItemConverter {
 
     if (data is String && (data.contains('/') || data.contains('\\'))) {
       final fileName = data.split(Platform.pathSeparator).last;
-      final isVideo =
-          data.endsWith('.mp4') ||
-          data.endsWith('.mov') ||
-          data.endsWith('.avi') ||
-          data.endsWith('.mkv') ||
-          data.endsWith('.webm');
+      final isVideo = isVideoMediaPath(data);
       final id = 'cue_media_${DateTime.now().millisecondsSinceEpoch}';
       final subtitle = _mediaSubtitle(data, isVideo, '');
       return ServiceCueItem(

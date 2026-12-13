@@ -40,7 +40,7 @@ class ServiceRunClockState extends State<ServiceRunClock> {
   @override
   void initState() {
     super.initState();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    _scheduleNextMinute();
   }
 
   @override
@@ -49,17 +49,33 @@ class ServiceRunClockState extends State<ServiceRunClock> {
     super.dispose();
   }
 
+  /// Wake at the next minute roll instead of every second. The readout has
+  /// minute resolution, and this widget lives for the whole session inside the
+  /// workspace stack; sixty times fewer wakeups for identical text.
+  void _scheduleNextMinute() {
+    final now = widget.clock?.call() ?? DateTime.now();
+    final next = DateTime(
+      now.year,
+      now.month,
+      now.day,
+      now.hour,
+      now.minute,
+    ).add(const Duration(minutes: 1));
+    _ticker?.cancel();
+    _ticker = Timer(next.difference(now), _tick);
+  }
+
   void _tick() {
     if (!mounted) return;
     // A covered subtree (an inactive tab in the operator console) keeps its
     // timer armed but does no work while it is muted.
-    if (!TickerMode.valuesOf(context).enabled) return;
-
-    final now = widget.clock?.call() ?? DateTime.now();
-    // The readout is minute resolution, so 59 of every 60 ticks would repaint
-    // identical text — the ticker stays cheap and only the minute roll rebuilds.
-    if (now.hour == _now.hour && now.minute == _now.minute) return;
-    setState(() => _now = now);
+    if (TickerMode.valuesOf(context).enabled) {
+      final now = widget.clock?.call() ?? DateTime.now();
+      if (now.hour != _now.hour || now.minute != _now.minute) {
+        setState(() => _now = now);
+      }
+    }
+    _scheduleNextMinute();
   }
 
   @override

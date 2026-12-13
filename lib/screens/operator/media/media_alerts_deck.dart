@@ -39,9 +39,26 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     _store.addListener(_onStoreChanged);
     _scheduler.addListener(_onStoreChanged);
     _scheduler.init();
+    _lastSyncSignature = _syncSignature();
+  }
+
+  // Only the fields this deck renders. DisplaySync notifies for every slide,
+  // alert, zoom and transport change; rebuilding the whole preset grid for all
+  // of them (even while hidden) was pure waste.
+  String _lastSyncSignature = '';
+
+  String _syncSignature() {
+    final s = _displaySync.state;
+    final a = s.activeAlert;
+    return '${s.contentType.name}|${s.isLive}|${s.isClear}|'
+        '${a?.id}|${a?.text}|${a?.category}|${a?.style}|'
+        '${a?.loopCount}|${a?.isLive}';
   }
 
   void _onSyncChange() {
+    final sig = _syncSignature();
+    if (sig == _lastSyncSignature) return;
+    _lastSyncSignature = sig;
     if (mounted) setState(() {});
   }
 
@@ -165,6 +182,9 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     final isDark = context.isDark;
     final activeAlert = _displaySync.state.activeAlert;
     final isAlertLive = activeAlert != null && activeAlert.isLive;
+    // One snapshot per build: the pending getter allocated a fresh
+    // unmodifiable list for every card, every rebuild.
+    final scheduledTexts = {for (final s in _scheduler.pending) s.alert.text};
 
     return SingleChildScrollView(
       child: Column(
@@ -237,9 +257,7 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
                     onTap: () => _broadcastAlert(preset),
                     onEdit: () => _openAlertEditor(initial: preset),
                     onSchedule: () => _scheduleAlert(preset),
-                    isScheduled: _scheduler.pending.any(
-                      (s) => s.alert.text == preset.text,
-                    ),
+                    isScheduled: scheduledTexts.contains(preset.text),
                   );
 
                   return Draggable<AlertItem>(

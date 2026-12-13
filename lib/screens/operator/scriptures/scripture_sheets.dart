@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
-
 import '../../../models/models.dart';
 import '../../../services/bible_engine_interlinear.dart';
 import '../../../services/deepgram_live_service.dart';
@@ -49,7 +47,9 @@ void showTranscriptSheet(
           ),
         ],
         child: SelectableRegion(
-          focusNode: FocusNode(),
+          // No explicit focusNode: SelectableRegion owns and disposes its
+          // default. Creating one per build leaked an unattached node each
+          // time this sheet rebuilt.
           selectionControls: materialTextSelectionControls,
           child: history.isEmpty && interim.isEmpty
               ? Center(
@@ -157,7 +157,7 @@ void showStrongsSheet(
                       Center(
                         child: Text(
                           entry.lemma,
-                          style: GoogleFonts.notoSans(
+                          style: NotoSansStyle.get(
                             fontSize: 32,
                             fontWeight: FontWeight.bold,
                             color: entry.isHebrew

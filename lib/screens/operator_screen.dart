@@ -28,6 +28,7 @@ import '../widgets/keyboard_shortcut_guide.dart';
 import '../widgets/sanctuary_background.dart';
 import '../widgets/settings/settings_modal.dart';
 import '../widgets/settings/settings_search_index.dart';
+import '../widgets/shared/lazy_indexed_stack.dart';
 import '../widgets/video_thumbnail_worker.dart';
 
 import 'operator/interlinear_controller.dart';
@@ -165,8 +166,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
         activeSong ??
         (_songEngine.songs.isNotEmpty ? _songEngine.songs.first : null);
     _settings.addListener(_onSettingsUpdate);
-    _displayService.addListener(_onDisplayUpdate);
-    _displaySync.addListener(_onDisplayUpdate);
+    _displayService.addListener(_onDisplayServiceUpdate);
+    _displaySync.addListener(_onDisplaySyncUpdate);
     ExtensionService.instance.addListener(_onExtensionUpdates);
     // Scripture next/prev needs the workspace's chapter-aware navigation;
     // songs advance through DisplaySyncService directly in the companion.
@@ -204,9 +205,22 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     });
   }
 
-  void _onDisplayUpdate() {
+  /// Physical display / projector state changed (rescan, target selection,
+  /// projector open or closed). The console chrome reads this directly, so it
+  /// needs a rebuild.
+  void _onDisplayServiceUpdate() {
     if (!mounted) return;
     setState(() {});
+  }
+
+  /// Display content changed. The header, Live Monitor, sidebar tray, decks
+  /// and order of service all listen to [DisplaySyncService] themselves; the
+  /// only console-level state a commit moves is the live song/verse selection,
+  /// and those syncs call setState only when the selection actually changes.
+  /// The old unconditional setState rebuilt all five workspaces for every
+  /// slide change, zoom tick and alert update.
+  void _onDisplaySyncUpdate() {
+    if (!mounted) return;
     _syncWorkspaceToLiveVerse();
     _syncWorkspaceToLiveSong();
   }
@@ -338,7 +352,9 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   Future<void> _loadInitialScriptures() async {
     final dbCode = _scriptureDbCode;
-    await BibleEngine.preWarmTranslations(priority: dbCode);
+    // Open the chapter first. Prewarming the search index is a background
+    // job; it used to hold the verse pane hostage for 1–2.5 s at launch.
+    unawaited(BibleEngine.preWarmTranslations(priority: dbCode));
     await _loadBrowseChapter();
     unawaited(_songEngine.loadSongsAsync());
 
@@ -416,8 +432,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     windowManager.removeListener(this);
     HardwareKeyboard.instance.removeHandler(_handleGlobalKeyEvent);
     _settings.removeListener(_onSettingsUpdate);
-    _displayService.removeListener(_onDisplayUpdate);
-    _displaySync.removeListener(_onDisplayUpdate);
+    _displayService.removeListener(_onDisplayServiceUpdate);
+    _displaySync.removeListener(_onDisplaySyncUpdate);
     ExtensionService.instance.removeListener(_onExtensionUpdates);
     CompanionService.instance.unbindNavigation();
     _interlinear.dispose();
@@ -1326,8 +1342,11 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     if (subTab != null) {
       // The deck keeps its own sub-tab state, so revealing the workspace alone
       // would drop the operator on whichever tab they last used — the splash
-      // tab, for a live countdown.
-      _serviceDeckViewKey.currentState?.selectTab(subTab);
+      // tab, for a live countdown. The workspace may be building for the
+      // first time (lazy tabs), so wait one frame before talking to it.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _serviceDeckViewKey.currentState?.selectTab(subTab);
+      });
     }
   }
 
@@ -1388,7 +1407,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   Widget _buildCenterWorkspace() {
-    return IndexedStack(
+    return LazyIndexedStack(
       index: _activeTab.index,
       children: [
         ScripturesView(

@@ -28,18 +28,27 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
   final MediaEngine _mediaEngine = MediaEngine.instance;
   final TextEditingController _searchController = TextEditingController();
 
+  // Rebuild gates. DisplaySync commits arrive for every slide, alert and
+  // transport change; the photo deck only renders a handful of fields, and the
+  // media revision covers library/metadata changes.
+  String _stateSignature = '';
+  String _templateSignature = '';
+
+  // Filtered/sorted view cache. queryMediaPaths copies and sorts the whole
+  // library; rebuilding the grid (thumbnail arrival, hover, display tick) must
+  // not redo that unless an input actually changed.
+  String _queryKey = '';
+  List<String> _queryResult = const [];
+
   @override
   void initState() {
     super.initState();
     _displaySync.addListener(_onStateChanged);
     _mediaEngine.addListener(_onStateChanged);
-    final store = SplashTemplateStore.instance;
-    store.addListener(_onStateChanged);
-    for (final tpl in store.templates) {
-      if (tpl.hasPhoto) {
-        _mediaEngine.addPhoto(tpl.imagePath);
-      }
-    }
+    SplashTemplateStore.instance.addListener(_onStateChanged);
+    _addTemplatePhotos();
+    _stateSignature = _currentStateSignature();
+    _templateSignature = _currentTemplateSignature();
   }
 
   @override
@@ -51,12 +60,66 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
     super.dispose();
   }
 
+  String _currentStateSignature() {
+    final s = _displaySync.state;
+    return '${s.contentType.name}|${s.isLive}|${s.isClear}|'
+        '${s.activePhotoPath}|${s.mediaFit.name}|${s.imageZoom}|'
+        '${_mediaEngine.revision}';
+  }
+
+  String _currentTemplateSignature() => [
+    for (final tpl in SplashTemplateStore.instance.templates)
+      if (tpl.hasPhoto) tpl.imagePath,
+  ].join('|');
+
+  void _addTemplatePhotos() {
+    for (final tpl in SplashTemplateStore.instance.templates) {
+      if (tpl.hasPhoto) _mediaEngine.addPhoto(tpl.imagePath);
+    }
+  }
+
   void _onStateChanged() {
+    var changed = false;
+
     final path = _displaySync.state.activePhotoPath;
     if (path.isNotEmpty && !_mediaEngine.photoList.contains(path)) {
       _mediaEngine.addPhoto(path);
+      changed = true;
     }
-    if (mounted) setState(() {});
+
+    // A template saved while this deck is open brings its logo into the photo
+    // library; only react when that set actually changes.
+    final templateSig = _currentTemplateSignature();
+    if (templateSig != _templateSignature) {
+      _templateSignature = templateSig;
+      _addTemplatePhotos();
+      changed = true;
+    }
+
+    final stateSig = _currentStateSignature();
+    if (stateSig != _stateSignature) {
+      _stateSignature = stateSig;
+      changed = true;
+    }
+
+    if (changed && mounted) setState(() {});
+  }
+
+  /// Filtered + sorted photos, recomputed only when the library, search,
+  /// sort or filter changes.
+  List<String> _photos() {
+    final key = '${_mediaEngine.revision}|$_searchQuery|$_sortBy|$_filter';
+    if (key == _queryKey) return _queryResult;
+    _queryKey = key;
+    _queryResult = queryMediaPaths(
+      paths: List<String>.from(_mediaEngine.photoList),
+      searchQuery: _searchQuery,
+      sortBy: _sortBy,
+      filter: _filter,
+      metaFor: _mediaEngine.metaFor,
+      missingPaths: _mediaEngine.missingPaths,
+    );
+    return _queryResult;
   }
 
   String _sortBy = MediaGridSort.newest;
@@ -65,19 +128,12 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final photos = queryMediaPaths(
-      paths: List<String>.from(_mediaEngine.photoList),
-      searchQuery: _searchQuery,
-      sortBy: _sortBy,
-      filter: _filter,
-      metaFor: _mediaEngine.metaFor,
-      missingPaths: _mediaEngine.missingPaths,
-    );
+    final photos = _photos();
+    final photoList = _mediaEngine.photoList;
+    final missing = _mediaEngine.missingPaths;
     final state = _displaySync.state;
     final colors = context.colors;
-    final favouriteCount = _mediaEngine.photoList
-        .where(_mediaEngine.isFavourite)
-        .length;
+    final favouriteCount = photoList.where(_mediaEngine.isFavourite).length;
 
     return Column(
       children: [
@@ -90,9 +146,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
           filter: _filter,
           availableTags: _mediaEngine.allTags,
           favouriteCount: favouriteCount,
-          missingCount: _mediaEngine.photoList
-              .where(_mediaEngine.missingPaths.contains)
-              .length,
+          missingCount: photoList.where(missing.contains).length,
           onFilterChanged: (v) => setState(() => _filter = v),
           onSearchChanged: (v) => setState(() => _searchQuery = v),
           onSortChanged: (v) => setState(() => _sortBy = v),
@@ -125,53 +179,65 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
                       ? 'Click "Add Photo" above to add one'
                       : 'Clear the filter chips above to see the whole library',
                 )
-              : GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 1.45,
-                  ),
-                  itemCount: photos.length,
-                  itemBuilder: (ctx, idx) {
-                    final path = photos[idx];
-                    final fileName = mediaFileName(path);
-                    final isLive =
-                        state.isLive &&
-                        !state.isClear &&
-                        state.contentType == ContentType.photo &&
-                        state.activePhotoPath == path;
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    // Two device pixels per card pixel is already crisp for a
+                    // photo tile; the old fixed 800 px decoded a full camera
+                    // frame for every visible card and filled the image cache.
+                    final cellWidth = (constraints.maxWidth - 30) / 4;
+                    final cacheWidth = (cellWidth * 2).round().clamp(320, 1024);
 
-                    final mediaItem = MediaItem(
-                      id: 'photo_${path.hashCode}',
-                      title: fileName,
-                      category: 'Photo',
-                      type: 'photo',
-                      imagePath: path,
-                    );
+                    return GridView.builder(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                            childAspectRatio: 1.45,
+                          ),
+                      itemCount: photos.length,
+                      itemBuilder: (ctx, idx) {
+                        final path = photos[idx];
+                        final fileName = mediaFileName(path);
+                        final isLive =
+                            state.isLive &&
+                            !state.isClear &&
+                            state.contentType == ContentType.photo &&
+                            state.activePhotoPath == path;
 
-                    return Draggable<MediaItem>(
-                      data: mediaItem,
-                      dragAnchorStrategy:
-                          ScheduleDragFeedback.anchorBelowPointer,
-                      feedback: ScheduleDragFeedback(
-                        icon: Icons.image_outlined,
-                        title: fileName,
-                        color: colors.primary,
-                      ),
-                      child: _PhotoCardItem(
-                        path: path,
-                        isLive: isLive,
-                        isMissing: _mediaEngine.missingPaths.contains(path),
-                        isFavourite: _mediaEngine.isFavourite(path),
-                        onTap: () => _displaySync.setLivePhoto(path),
-                        onEditTags: () => showMediaTagsModal(context, path),
-                        onDelete: () {
-                          setState(() {
-                            _mediaEngine.removePhoto(path);
-                          });
-                        },
-                      ),
+                        final mediaItem = MediaItem(
+                          id: 'photo_${path.hashCode}',
+                          title: fileName,
+                          category: 'Photo',
+                          type: 'photo',
+                          imagePath: path,
+                        );
+
+                        return Draggable<MediaItem>(
+                          data: mediaItem,
+                          dragAnchorStrategy:
+                              ScheduleDragFeedback.anchorBelowPointer,
+                          feedback: ScheduleDragFeedback(
+                            icon: Icons.image_outlined,
+                            title: fileName,
+                            color: colors.primary,
+                          ),
+                          child: _PhotoCardItem(
+                            path: path,
+                            cacheWidth: cacheWidth,
+                            isLive: isLive,
+                            isMissing: missing.contains(path),
+                            isFavourite: _mediaEngine.isFavourite(path),
+                            onTap: () => _displaySync.setLivePhoto(path),
+                            onEditTags: () => showMediaTagsModal(context, path),
+                            onDelete: () {
+                              setState(() {
+                                _mediaEngine.removePhoto(path);
+                              });
+                            },
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -183,6 +249,7 @@ class _MediaPhotosGridState extends State<MediaPhotosGrid> {
 
 class _PhotoCardItem extends StatelessWidget {
   final String path;
+  final int cacheWidth;
   final bool isLive;
   final bool isMissing;
   final bool isFavourite;
@@ -192,6 +259,7 @@ class _PhotoCardItem extends StatelessWidget {
 
   const _PhotoCardItem({
     required this.path,
+    required this.cacheWidth,
     required this.isLive,
     required this.isMissing,
     required this.isFavourite,
@@ -237,15 +305,14 @@ class _PhotoCardItem extends StatelessWidget {
                   if (isMissing)
                     MediaMissingFileOverlay(path: path, mediaType: 'photo'),
                   // Ambient blurred backdrop so the container always matches the
-                  // image tones. Decoded at 200 px — blurred past recognition,
-                  // a thumbnail decode is visually identical to the 48 MB
-                  // camera original but costs ~0.1% of the memory.
+                  // image tones. A 96 px decode is visually identical behind a
+                  // 16 px blur but costs a fraction of the foreground tile.
                   ImageFiltered(
                     imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                     child: Image.file(
                       File(path),
                       fit: BoxFit.cover,
-                      cacheWidth: 200,
+                      cacheWidth: 96,
                       gaplessPlayback: true,
                       color: Colors.black.withAlpha(context.isDark ? 90 : 40),
                       colorBlendMode: BlendMode.darken,
@@ -257,7 +324,7 @@ class _PhotoCardItem extends StatelessWidget {
                     child: Image.file(
                       File(path),
                       fit: BoxFit.contain,
-                      cacheWidth: 800,
+                      cacheWidth: cacheWidth,
                       gaplessPlayback: true,
                       errorBuilder: (_, e, s) => Container(
                         color: colors.surface,

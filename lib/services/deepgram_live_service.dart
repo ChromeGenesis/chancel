@@ -95,10 +95,16 @@ class DeepgramLiveService {
       final recorder = AudioRecorder();
       _audioRecorder = recorder;
       final hasPermission = await recorder.hasPermission();
-      if (_stopRequested) return;
+      if (_stopRequested) {
+        // stop() ran while we were awaiting permission; it could not see this
+        // recorder yet. Route the cleanup through it now.
+        await stop();
+        return;
+      }
       if (!hasPermission) {
         onError('Microphone permission not granted.');
         onStatus('error');
+        await stop();
         return;
       }
 
@@ -203,7 +209,10 @@ class DeepgramLiveService {
         Logger.error('Deepgram handshake failed', e);
         fail('Deepgram connection failed. Check API key and internet.');
       }
-      if (failureReported || _stopRequested) return;
+      if (failureReported || _stopRequested) {
+        if (_stopRequested) await stop();
+        return;
+      }
 
       // Capture settings come from the operator's saved preferences: a desk
       // with two mics and a room with a quiet pulpit need different inputs and
@@ -231,7 +240,10 @@ class DeepgramLiveService {
           Logger.warning('Could not enumerate input devices: $e');
         }
       }
-      if (_stopRequested) return;
+      if (_stopRequested) {
+        await stop();
+        return;
+      }
 
       final recordConfig = RecordConfig(
         encoder: AudioEncoder.pcm16bits,
@@ -244,9 +256,11 @@ class DeepgramLiveService {
       final audioStream = await recorder.startStream(recordConfig);
       if (_stopRequested) {
         // stop() disposed the recorder while the mic stream was coming up —
-        // discard the stream and let stop() finish the cleanup.
+        // discard the stream and run the cleanup again for the recorder and
+        // socket this attempt created after stop() took its snapshot.
         final sub = audioStream.listen((_) {});
         await sub.cancel();
+        await stop();
         return;
       }
       _recordingStarted = true;

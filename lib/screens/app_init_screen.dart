@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/backup_service.dart';
 import '../services/bible_engine.dart';
+import '../services/settings_service.dart';
 import '../services/companion_service.dart';
 import '../services/database/app_database.dart';
 import '../services/display_service.dart';
@@ -73,7 +74,11 @@ class _AppInitScreenState extends State<AppInitScreen>
       });
       await Future.wait([
         SongEngine.instance.init(),
-        BibleEngine.preWarmTranslations(priority: 'KJV'),
+        // Warm the translation the operator will actually see, not a
+        // hard-coded KJV that the console then has to prewarm again.
+        BibleEngine.preWarmTranslations(
+          priority: SettingsService.instance.defaultTranslation,
+        ),
         DisplayService.instance.init(),
         ServiceOrderService.instance.init(),
         MediaEngine.instance.init(),

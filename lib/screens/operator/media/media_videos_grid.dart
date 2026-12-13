@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:async';
+
+import 'package:flutter/material.dart';
 
 import '../../../models/models.dart';
 import '../../../services/display_sync.dart';
@@ -36,8 +38,9 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     _displaySync.addListener(_onStateChanged);
     _thumbnailManager.addListener(_onThumbnailLoaded);
     _durationCache.addListener(_onThumbnailLoaded);
-    _thumbnailManager.initCache(_mediaEngine.videoList);
-    _durationCache.init(_mediaEngine.videoList);
+    // One shared preparation pass (engine-owned), not a second full-library
+    // stat/init run on every visit to this deck.
+    unawaited(_mediaEngine.prepareVideoCaches());
     _lastRenderSignature = _renderSignature();
     final activePath = _displaySync.state.activeVideoPath;
     if (activePath.isNotEmpty) {
@@ -47,6 +50,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
 
   @override
   void dispose() {
+    _thumbRefresh?.cancel();
     _searchController.dispose();
     _displaySync.removeListener(_onStateChanged);
     _thumbnailManager.removeListener(_onThumbnailLoaded);
@@ -78,17 +82,32 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
     }
   }
 
+  Timer? _thumbRefresh;
+
   void _onThumbnailLoaded() {
-    if (mounted) setState(() {});
+    // Thumbnails and probed durations land one at a time. Rebuilding the grid
+    // per arrival produced an O(N) rebuild storm while the queue drained;
+    // coalesce to one refresh per 120 ms.
+    if (_thumbRefresh?.isActive ?? false) return;
+    _thumbRefresh = Timer(const Duration(milliseconds: 120), () {
+      if (mounted) setState(() {});
+    });
   }
 
   String _sortBy = MediaGridSort.newest;
   String _filter = MediaGridFilter.all;
   String _searchQuery = '';
 
-  @override
-  Widget build(BuildContext context) {
-    final videos = queryMediaPaths(
+  String _queryKey = '';
+  List<String> _queryResult = const [];
+
+  /// Sort/filter once per real change, not once per rebuild (display ticks,
+  /// hover, each thumbnail arrival).
+  List<String> _videos() {
+    final key = '${_mediaEngine.revision}|$_searchQuery|$_sortBy|$_filter';
+    if (key == _queryKey) return _queryResult;
+    _queryKey = key;
+    _queryResult = queryMediaPaths(
       paths: List<String>.from(_mediaEngine.videoList),
       searchQuery: _searchQuery,
       sortBy: _sortBy,
@@ -96,11 +115,17 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
       metaFor: _mediaEngine.metaFor,
       missingPaths: _mediaEngine.missingPaths,
     );
+    return _queryResult;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final videos = _videos();
+    final videoList = _mediaEngine.videoList;
+    final missing = _mediaEngine.missingPaths;
     final state = _displaySync.state;
     final colors = context.colors;
-    final favouriteCount = _mediaEngine.videoList
-        .where(_mediaEngine.isFavourite)
-        .length;
+    final favouriteCount = videoList.where(_mediaEngine.isFavourite).length;
 
     return Column(
       children: [
@@ -113,9 +138,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
           filter: _filter,
           availableTags: _mediaEngine.allTags,
           favouriteCount: favouriteCount,
-          missingCount: _mediaEngine.videoList
-              .where(_mediaEngine.missingPaths.contains)
-              .length,
+          missingCount: videoList.where(missing.contains).length,
           onFilterChanged: (v) => setState(() => _filter = v),
           onSearchChanged: (v) => setState(() => _searchQuery = v),
           onSortChanged: (v) => setState(() => _sortBy = v),
@@ -174,7 +197,13 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                       _thumbnailManager.getOrGenerateThumbnail(path);
                     }
 
-                    final probedDurMs = _durationCache.getDurationMs(path) ?? 0;
+                    final probedMs = _durationCache.getDurationMs(path);
+                    if (probedMs == null) {
+                      // Probe only cards the operator can see; the full
+                      // library used to be probed at launch.
+                      unawaited(_durationCache.probeDuration(path));
+                    }
+                    final probedDurMs = probedMs ?? 0;
 
                     final mediaItem = MediaItem(
                       id: 'video_${path.hashCode}',
@@ -198,7 +227,7 @@ class _MediaVideosGridState extends State<MediaVideosGrid> {
                         extension: extension,
                         thumbPath: thumbPath,
                         isLive: isLive,
-                        isMissing: _mediaEngine.missingPaths.contains(path),
+                        isMissing: missing.contains(path),
                         isFavourite: _mediaEngine.isFavourite(path),
                         isPlaying: state.isVideoPlaying,
                         posMs: posMs,
