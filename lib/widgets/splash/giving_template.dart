@@ -241,20 +241,14 @@ class GivingTemplate extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(nameFontSize * 0.45),
         border: Border.all(
-          color: GivingPalette.gold.withAlpha(180),
-          width: 2.2,
+          color: GivingPalette.gold.withAlpha(120),
+          width: 1.6,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(240),
             blurRadius: 50,
             offset: const Offset(0, 20),
-          ),
-          BoxShadow(
-            color: GivingPalette.gold.withAlpha(55),
-            blurRadius: 60,
-            spreadRadius: 4,
-            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -448,20 +442,25 @@ class GivingTemplate extends StatelessWidget {
   }) {
     final isNigeria = giving.bankRegion == BankRegion.nigeria;
     final isUs = giving.bankRegion == BankRegion.unitedStates;
-    final lines = <(String, String)>[
-      ('ACCOUNT NAME', giving.accountName),
+    final lines = <({String label, String value, bool hero})>[
+      (label: 'ACCOUNT NAME', value: giving.accountName, hero: false),
       if (isNigeria)
         (
-          'ACCOUNT NUMBER',
-          GivingDetails.formatAccountNumber(giving.accountNumber),
+          label: 'ACCOUNT NUMBER',
+          value: GivingDetails.formatAccountNumber(giving.accountNumber),
+          hero: true,
         ),
       if (isUs) ...[
-        ('ACH ROUTING', giving.cleanRoutingNumber),
-        ('ACCOUNT NUMBER', giving.cleanAccountNumber),
+        (label: 'ACH ROUTING', value: giving.cleanRoutingNumber, hero: false),
+        (label: 'ACCOUNT NUMBER', value: giving.cleanAccountNumber, hero: true),
       ],
       if (!isNigeria && !isUs) ...[
-        ('IBAN', GivingDetails.formatIban(giving.cleanIban)),
-        ('SWIFT / BIC', giving.cleanSwiftCode),
+        (
+          label: 'IBAN',
+          value: GivingDetails.formatIban(giving.cleanIban),
+          hero: true,
+        ),
+        (label: 'SWIFT / BIC', value: giving.cleanSwiftCode, hero: false),
       ],
     ];
     final overline = isNigeria
@@ -496,39 +495,30 @@ class GivingTemplate extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: OutfitStyle.get(
-            fontSize: linkSize * 1.05,
-            fontWeight: FontWeight.w900,
+            fontSize: linkSize * 0.82,
+            fontWeight: FontWeight.w800,
             color: Colors.white,
           ),
         ),
         SizedBox(height: labelSize * 0.8),
-        Container(
+        SizedBox(
           width: math.min(
             (linkSize * 18).clamp(420.0, 760.0),
             stageWidth * 0.72,
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal: labelSize * 1.1,
-            vertical: labelSize * 0.9,
-          ),
-          decoration: BoxDecoration(
-            color: Colors.white.withAlpha(12),
-            borderRadius: BorderRadius.circular(labelSize * 0.7),
-            border: Border.all(color: goldLight.withAlpha(55)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < lines.length; i++) ...[
-                if (i > 0) SizedBox(height: labelSize * 0.75),
+                if (i > 0) SizedBox(height: labelSize * 0.95),
                 _bankLine(
-                  lines[i].$1,
-                  lines[i].$2,
+                  lines[i].label,
+                  lines[i].value,
                   labelSize,
-                  valueLetterSpacing: i == 0 ? 0 : 1.4,
-                  compact:
-                      (lines[i].$1 == 'IBAN' || lines[i].$1 == 'SWIFT / BIC'),
-                  maxWidth: stageWidth * 0.66,
+                  hero: lines[i].hero,
+                  valueLetterSpacing: lines[i].hero ? 2.2 : 1.2,
+                  compact: lines[i].label == 'IBAN',
+                  maxWidth: stageWidth * 0.7,
                 ),
               ],
             ],
@@ -541,7 +531,7 @@ class GivingTemplate extends StatelessWidget {
           style: OutfitStyle.get(
             fontSize: labelSize * 0.8,
             fontWeight: FontWeight.w600,
-            color: GivingPalette.slate,
+            color: Colors.white.withAlpha(155),
           ),
         ),
       ],
@@ -552,6 +542,7 @@ class GivingTemplate extends StatelessWidget {
     String label,
     String value,
     double labelSize, {
+    bool hero = false,
     double valueLetterSpacing = 0,
     bool compact = false,
     double? maxWidth,
@@ -564,11 +555,11 @@ class GivingTemplate extends StatelessWidget {
           style: OutfitStyle.get(
             fontSize: labelSize * 0.7,
             fontWeight: FontWeight.w700,
-            letterSpacing: 2.4,
-            color: GivingPalette.slate,
+            letterSpacing: 1.8,
+            color: Colors.white.withAlpha(190),
           ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 4),
         ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: maxWidth ?? (labelSize * 20).clamp(380.0, 760.0),
@@ -579,8 +570,14 @@ class GivingTemplate extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: OutfitStyle.get(
-              fontSize: labelSize * (compact ? 0.95 : 1.15),
-              fontWeight: FontWeight.w800,
+              fontSize:
+                  labelSize *
+                  (hero
+                      ? (compact ? 1.55 : 1.95)
+                      : compact
+                      ? 1.05
+                      : 1.3),
+              fontWeight: hero ? FontWeight.w900 : FontWeight.w800,
               letterSpacing: valueLetterSpacing,
               color: Colors.white,
             ),

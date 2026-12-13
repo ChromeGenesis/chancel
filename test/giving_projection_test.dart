@@ -231,5 +231,39 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(GivingQr), findsOneWidget);
     });
+
+    testWidgets('bank details fit a 720p stage', (tester) async {
+      await _pumpGiving(
+        tester,
+        const GivingDetails(
+          bankRegion: BankRegion.unitedStates,
+          bankName: 'Grace Bank',
+          accountName: 'Grace Chapel International',
+          accountNumber: '123456789',
+          routingNumber: '021000021',
+        ),
+        size: const Size(1280, 720),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('123456789'), findsOneWidget);
+    });
+
+    testWidgets('international details fit a 720p stage', (tester) async {
+      await _pumpGiving(
+        tester,
+        const GivingDetails(
+          bankRegion: BankRegion.international,
+          bankName: 'West Bank',
+          accountName: 'Grace Chapel International',
+          iban: 'GB82WEST12345698765432',
+          swiftCode: 'WESTGB2L',
+        ),
+        size: const Size(1280, 720),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('GB82 WEST 1234 5698 7654 32'), findsOneWidget);
+    });
   });
 }
