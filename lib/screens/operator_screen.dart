@@ -1427,7 +1427,10 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           selectedSong: _selectedSong,
           searchFocusNode: _songsSearchFocusNode,
           onSelectSong: (song) {
-            if (_selectedSong?.id == song.id) return;
+            // Same id is not a no-op: extension rows resolve their lyrics
+            // after selection, and dropping that copy leaves the pane blank
+            // until the operator switches songs and comes back.
+            if (!SongEngine.shouldAdoptSelection(_selectedSong, song)) return;
             setState(() {
               _selectedSong = song;
               // A hand-picked song is a decision; the live-follow rule must

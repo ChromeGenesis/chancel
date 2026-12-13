@@ -200,6 +200,20 @@ class SongEngine {
   final ValueNotifier<List<ExtensionLibraryOffer>> extensionOffers =
       ValueNotifier(const []);
 
+  /// Whether the song shelf should adopt [incoming] as its selection.
+  ///
+  /// Selection is id based, but an extension row resolves its lyrics
+  /// asynchronously under the same id. Dropping those updates left the
+  /// sections pane blank (title plus a "0" badge) until the operator selected
+  /// a different song and came back, because only the second update arrived
+  /// while another id was current. A content-less update must still never
+  /// replace a row that already has lyrics.
+  static bool shouldAdoptSelection(SongItem? current, SongItem incoming) {
+    if (current == null || current.id != incoming.id) return true;
+    if (identical(current, incoming)) return false;
+    return incoming.sections.isNotEmpty;
+  }
+
   /// Extension library rows carry only metadata; load their full lyrics from
   /// the local cache when the operator actually opens one.
   Future<SongItem> resolveForDisplay(SongItem song) async {
