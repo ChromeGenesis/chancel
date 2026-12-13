@@ -23,13 +23,16 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.pump();
 
     expect(
       tester.getSize(find.byType(TvAlertTicker)).height,
       closeTo(151.2, 0.5),
     );
-    final text = tester.widget<Text>(find.text(alert.text));
-    expect(text.style!.fontSize, greaterThan(55));
+    // The projector pre-rasterizes the text; previews keep the live Text.
+    final image = tester.widget<RawImage>(find.byType(RawImage)).image;
+    expect(image, isNotNull);
+    expect(image!.height, greaterThan(60));
   });
 
   testWidgets('preview alert band keeps its compact height', (tester) async {

@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/models.dart';
 import '../../widgets/glass_widgets.dart';
@@ -39,7 +42,17 @@ class _TvAlertTickerState extends State<TvAlertTicker>
   late AnimationController _controller;
   int _completedLoops = 0;
   double _measuredTextWidth = 0.0;
+  double _measuredTextHeight = 0.0;
   double _lastContainerWidth = 0.0;
+  double _lastContainerHeight = 0.0;
+
+  /// Projector text pre-rasterized once per alert. The projector window uses
+  /// the software renderer on Linux, where replaying a long glyph run every
+  /// frame drops frames; translating a ready image keeps the marquee smooth.
+  ui.Image? _textImage;
+  double _textImageScale = 1.0;
+  String _textImageKey = '';
+  bool _fontRefreshScheduled = false;
 
   /// Every TextPainter created by [_setupMarquee]; disposed all at once in
   /// [dispose] since marquee re-setup creates a fresh measurement each time.
@@ -57,10 +70,13 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.alert.id != widget.alert.id ||
         oldWidget.alert.text != widget.alert.text ||
+        oldWidget.alert.style != widget.alert.style ||
         oldWidget.alert.speed != widget.alert.speed ||
         oldWidget.alert.loopCount != widget.alert.loopCount) {
       _completedLoops = 0;
-      _setupMarquee();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _setupMarquee();
+      });
     }
   }
 
@@ -110,6 +126,31 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     _measurementPainters.add(textPainter);
 
     _measuredTextWidth = textPainter.width;
+    _measuredTextHeight = textPainter.height;
+
+    if (!widget.isPreview) {
+      // A first frame can land before the bundled Outfit font is ready. The
+      // pre-rasterized image would then hold fallback glyphs forever, so
+      // re-measure once the pending fonts settle.
+      if (!_fontRefreshScheduled) {
+        _fontRefreshScheduled = true;
+        GoogleFonts.pendingFonts().whenComplete(() {
+          if (mounted) {
+            // Force the image to be rebuilt with the real font.
+            _textImageKey = '';
+            _setupMarquee();
+          }
+        });
+      }
+      final imageKey =
+          '${widget.alert.text}\u0001${widget.alert.style}\u0001$fontSize'
+          '\u0001${MediaQuery.devicePixelRatioOf(context)}';
+      if (imageKey != _textImageKey) {
+        _textImageKey = imageKey;
+        _renderTextImage(textPainter);
+      }
+    }
+
     final totalDistance = _lastContainerWidth + _measuredTextWidth + 40;
 
     // Base speed in px/sec
@@ -127,6 +168,53 @@ class _TvAlertTickerState extends State<TvAlertTicker>
     _controller.forward(from: 0.0);
   }
 
+  /// Rasterizes the measured alert text once so the projector can translate
+  /// an image instead of replaying a long glyph run on the software renderer.
+  ///
+  /// The image is rendered at device resolution (capped at 2x) and displayed
+  /// at logical size, so it stays crisp without re-rasterizing per frame.
+  void _renderTextImage(TextPainter painter) {
+    final dpr = MediaQuery.devicePixelRatioOf(context).clamp(1.0, 2.0);
+    final pixelWidth = (painter.width * dpr).ceil();
+    final pixelHeight = (painter.height * dpr).ceil();
+    // A very long alert can exceed practical texture sizes; fall back to the
+    // live Text path rather than allocating an enormous bitmap.
+    if (pixelWidth <= 0 || pixelHeight <= 0 || pixelWidth > 16384) {
+      _clearTextImage();
+      return;
+    }
+
+    ui.Image? image;
+    try {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.scale(dpr);
+      painter.paint(canvas, Offset.zero);
+      final picture = recorder.endRecording();
+      image = picture.toImageSync(pixelWidth, pixelHeight);
+      picture.dispose();
+    } catch (_) {
+      _clearTextImage();
+      return;
+    }
+
+    final old = _textImage;
+    setState(() {
+      _textImage = image;
+      _textImageScale = dpr;
+    });
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+  }
+
+  void _clearTextImage() {
+    final old = _textImage;
+    if (old == null) return;
+    setState(() => _textImage = null);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
   @override
   void dispose() {
     // _setupMarquee re-runs on width changes and alert updates, so every
@@ -135,6 +223,8 @@ class _TvAlertTickerState extends State<TvAlertTicker>
       painter.dispose();
     }
     _measurementPainters.clear();
+    _textImage?.dispose();
+    _textImage = null;
     _controller.dispose();
     super.dispose();
   }
@@ -205,8 +295,10 @@ class _TvAlertTickerState extends State<TvAlertTicker>
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  if (_lastContainerWidth != constraints.maxWidth) {
+                  if (_lastContainerWidth != constraints.maxWidth ||
+                      _lastContainerHeight != constraints.maxHeight) {
                     _lastContainerWidth = constraints.maxWidth;
+                    _lastContainerHeight = constraints.maxHeight;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
                       if (mounted) _setupMarquee();
                     });
@@ -225,38 +317,51 @@ class _TvAlertTickerState extends State<TvAlertTicker>
                           final currentX =
                               _lastContainerWidth -
                               (_controller.value * totalDistance);
+                          // The projector moves a pre-rasterized image. Snap
+                          // it to the image's pixel grid so the software
+                          // renderer can blit instead of resampling every
+                          // frame; the Text fallback keeps smooth subpixels.
+                          final x = _textImage != null
+                              ? (currentX * _textImageScale).roundToDouble() /
+                                    _textImageScale
+                              : currentX;
 
                           return Transform.translate(
-                            offset: Offset(currentX, 0),
+                            offset: Offset(x, 0),
                             child: child,
                           );
                         },
-                        child: OverflowBox(
-                          alignment: Alignment.centerLeft,
-                          minWidth: 0.0,
-                          maxWidth: double.infinity,
-                          minHeight: 0.0,
-                          maxHeight: double.infinity,
-                          child: Text(
-                            widget.alert.text,
-                            maxLines: 1,
-                            softWrap: false,
-                            style: OutfitStyle.get(
-                              fontSize: textFontSize,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
-                              color: colors.textColor,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black.withAlpha(220),
-                                  blurRadius: isPreview ? 3 : height * 0.05,
-                                  offset: Offset(
-                                    0,
-                                    isPreview ? 1.5 : height * 0.012,
+                        // The text is pre-rasterized on the projector, so
+                        // each frame only translates an image. The Text
+                        // fallback covers previews and very long alerts.
+                        child: RepaintBoundary(
+                          child: OverflowBox(
+                            alignment: Alignment.centerLeft,
+                            minWidth: 0.0,
+                            maxWidth: double.infinity,
+                            minHeight: 0.0,
+                            maxHeight: double.infinity,
+                            child: _textImage != null
+                                ? RawImage(
+                                    image: _textImage,
+                                    width: _measuredTextWidth,
+                                    height: _measuredTextHeight,
+                                    scale: _textImageScale,
+                                    fit: BoxFit.fill,
+                                    filterQuality: FilterQuality.none,
+                                    alignment: Alignment.centerLeft,
+                                  )
+                                : Text(
+                                    widget.alert.text,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: OutfitStyle.get(
+                                      fontSize: textFontSize,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.5,
+                                      color: colors.textColor,
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
                           ),
                         ),
                       ),
