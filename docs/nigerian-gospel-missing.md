@@ -506,12 +506,15 @@ Lyrics status: TO VERIFY AT SOURCE. Both pages agree on the available, dependabl
 ## 50. Ebube Dike
 
 Artist: Chinyere Udoma
+Release: 5 Jan 2026 single. The 2026 blog posts titled The I Am That I Am refer to this song, not a separate release.
 Why it matters: glorious warrior praise, You are the I AM that I AM. Sung in warfare and testimony services.
 DB status: MISSING. Title LIKE search returns 0 rows.
 Verify at:
 - https://africangospellyrics.com/2026/02/06/ebuke-dike
 - https://notjustok.com/lyrics/ebube-dike-lyrics-by-chinyere-udoma
-Lyrics status: TO VERIFY AT SOURCE. Pages carry Igbo with English translation in brackets. Keep the translation brackets as published.
+- https://naijagospel.org/lyrics-ebube-dike-chinyere-udoma/?amp=1
+- https://www.ceenaija.com/amb-sis-chinyere-udoma-the-i-am-that-i-am/
+Lyrics status: VERIFIED. Full text taken from Notjustok, compared line by line with African Gospel Lyrics and the Naijagospel AMP page. Every Igbo line now carries an English translation checked against African Gospel Lyrics and Just Gospel Lyrics; where their rendering was loose, the literal meaning was used. Lyrics are in the local library and the live lyrics extension.
 
 ## 51. Oke Orimili
 
