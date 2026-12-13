@@ -25,6 +25,7 @@ class _BibleDataset {
   static void clearTranslationCaches() {
     _verseTextCache.clear();
     _chapterCache.clear();
+    _BibleSearch.clearSearchCache();
   }
 
   // Caches stay bounded

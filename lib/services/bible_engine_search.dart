@@ -724,6 +724,42 @@ class _BibleSearch {
     return scored.map((s) => s.item).toList();
   }
 
+  /// Finished typing-path searches, keyed by query + both translation codes +
+  /// testament + limit. Insertion-ordered, oldest evicted first.
+  ///
+  /// Typing re-sends prefixes the operator already passed through ("rev" and
+  /// "rev " are the same trimmed query; backspacing re-walks every prefix) and
+  /// the FTS branch costs 10–30 ms plus up to 50 result tiles of downstream
+  /// work per run. A hit here returns in microseconds instead. Only non-empty
+  /// results are stored, so a transient failure (worker still booting, DB not
+  /// open) can never be frozen in.
+  static final Map<String, List<VerseItem>> _searchCache = {};
+  static const int _maxSearchCacheEntries = 24;
+
+  static String _searchCacheKey(
+    String trimmed,
+    String searchCode,
+    String displayCode,
+    BibleTestamentFilter testament,
+    int limit,
+  ) =>
+      // Case-folded: the FTS tokenizer and the reference parser are both
+      // case-insensitive, so "Rev 12:11" and "rev 12:11" must share a slot.
+      '${trimmed.toLowerCase()}|$searchCode|$displayCode|'
+      '${testament.name}|$limit';
+
+  static void _cacheResults(String key, List<VerseItem> results) {
+    _searchCache.remove(key);
+    _searchCache[key] = List<VerseItem>.unmodifiable(results);
+    while (_searchCache.length > _maxSearchCacheEntries) {
+      _searchCache.remove(_searchCache.keys.first);
+    }
+  }
+
+  /// Drops cached searches. Translation installs/uninstalls change what a
+  /// query returns, and a cached set would otherwise survive them.
+  static void clearSearchCache() => _searchCache.clear();
+
   /// Full-text search with relevance ranking, exact-phrase prioritization, and testament filtering.
   /// Uses native SQLite FTS5 index for instant sub-millisecond query performance.
   static Future<List<VerseItem>> searchBible(
@@ -738,6 +774,39 @@ class _BibleSearch {
     final searchCode = translation.toUpperCase();
     final displayCode = (targetTranslation ?? translation).toUpperCase();
 
+    final cacheKey = _searchCacheKey(
+      trimmed,
+      searchCode,
+      displayCode,
+      testament,
+      limit,
+    );
+    // Remove + re-insert refreshes recency on a plain insertion-ordered Map.
+    final cached = _searchCache.remove(cacheKey);
+    if (cached != null) {
+      _searchCache[cacheKey] = cached;
+      // Copied out so a caller cannot mutate the shared cached list.
+      return List<VerseItem>.of(cached);
+    }
+
+    final results = await _searchBibleUncached(
+      trimmed,
+      searchCode: searchCode,
+      displayCode: displayCode,
+      testament: testament,
+      limit: limit,
+    );
+    if (results.isNotEmpty) _cacheResults(cacheKey, results);
+    return results;
+  }
+
+  static Future<List<VerseItem>> _searchBibleUncached(
+    String trimmed, {
+    required String searchCode,
+    required String displayCode,
+    required BibleTestamentFilter testament,
+    required int limit,
+  }) async {
     // 1. Direct reference lookup (Instant Tier 1: 10,000)
     final parsed = BibleEngine.parseReferenceString(trimmed);
     if (parsed != null && testament.matchesBookIndex(parsed.bookMeta.index)) {

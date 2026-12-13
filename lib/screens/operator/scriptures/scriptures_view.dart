@@ -184,9 +184,27 @@ class ScripturesViewState extends State<ScripturesView> {
     r'^([HG])\d{1,5}$',
     caseSensitive: false,
   );
-  // Variable-interval debounce: 30ms for direct references (e.g. "John 3:16")
-  // vs 100ms for keyword/phrase queries. DebouncedSearchField only supports a
-  // fixed delay, so we manage this timer manually.
+  /// Query that [_searchResults] actually answer.
+  ///
+  /// Results are no longer torn down on every keystroke (see
+  /// [_onSearchChanged]), so a list on screen can belong to text the operator
+  /// has already moved past. Anything that *consumes* results — Enter above
+  /// all — has to check this first instead of taking `_searchResults.first`.
+  String _resultsQuery = '';
+
+  // Variable-interval debounce: a little shorter for direct references (e.g.
+  // "John 3:16"), which resolve in 1–2 ms, than for keyword/phrase queries
+  // (10–30 ms of FTS). DebouncedSearchField only supports a fixed delay, so we
+  // manage this timer manually.
+  //
+  // Both tiers used to be far tighter (30 ms / 100 ms), which fired a full
+  // search cycle on essentially every keystroke while a reference was being
+  // typed — and the intermediate prefixes ("rev", "rev 12:") are not
+  // references yet, so each one paid the whole FTS path and rebuilt the
+  // results list. At ~120 ms the search waits for a natural pause between
+  // keys, which is what makes typing a verse address feel smooth again.
+  static const Duration _kDirectRefDebounce = Duration(milliseconds: 120);
+  static const Duration _kQueryDebounce = Duration(milliseconds: 150);
   Timer? _debounceTimer;
 
   // ── Auto-scroll to live verse ────────────────────────────────────────
@@ -471,6 +489,7 @@ class ScripturesViewState extends State<ScripturesView> {
       _activeScriptureRef.value = liveRef;
       _isSearchMode = false;
       _searchResults = [];
+      _resultsQuery = '';
       _isSearching = false;
       // A live push parks the view in a chapter; the abandoned search must
       // stop being a Ctrl+Z target.
@@ -548,11 +567,15 @@ class ScripturesViewState extends State<ScripturesView> {
   void _onSearchChanged(String query, {bool userInitiated = true}) {
     if (userInitiated) {
       _chapterContextResolved = false;
-      // Enter during the debounce window must not act on the previous query's
-      // results.
-      if (_searchResults.isNotEmpty && mounted) {
-        setState(() => _searchResults = []);
-      }
+      // Supersede any search still in flight so it cannot land on the state
+      // the operator is typing towards. (The timer below bumps the sequence
+      // again when it actually runs; both bumps are needed — this one covers
+      // the debounce window, where no new search exists yet.)
+      _searchSeq++;
+      // The list on screen is deliberately left alone. Clearing it here cost a
+      // full rebuild and an empty flash on every keystroke, and the previous
+      // tiles are replaced ~120 ms later anyway. [_resultsQuery] keeps Enter
+      // from acting on tiles that no longer answer the field.
       // A real edit means the operator has moved on from the search they
       // abandoned, so that search is no longer an undo target. This is also
       // what keeps Ctrl+Z working as text undo while they type: the operator
@@ -569,6 +592,7 @@ class ScripturesViewState extends State<ScripturesView> {
           _strongsResults.isNotEmpty) {
         setState(() {
           _searchResults = [];
+          _resultsQuery = '';
           _isSearching = false;
           _isSearchMode = false;
           _strongsResults = [];
@@ -585,24 +609,58 @@ class ScripturesViewState extends State<ScripturesView> {
 
     _isSearchMode = true;
     final isDirectRef = BibleEngine.parseReferenceString(trimmed) != null;
-    final debounceDuration = isDirectRef
-        ? const Duration(milliseconds: 30)
-        : const Duration(milliseconds: 100);
 
-    _debounceTimer = Timer(debounceDuration, () async {
-      final seq = ++_searchSeq;
-      if (mounted) setState(() => _isSearching = true);
-      final results = await _runSearch(trimmed);
-      if (mounted && seq == _searchSeq) {
+    _debounceTimer = Timer(
+      isDirectRef ? _kDirectRefDebounce : _kQueryDebounce,
+      () async {
+        final seq = ++_searchSeq;
+        // No "searching" setState here on purpose: a verse search finishes in
+        // 1–30 ms, so a spinner frame is a repaint the operator never gets
+        // value from — and on a low-end GPU a full-window repaint is the most
+        // expensive thing per keystroke. The results themselves are the
+        // feedback.
+        final results = await _runSearch(trimmed);
+        if (!mounted || seq != _searchSeq) return;
+        _resultsQuery = trimmed;
+        // Identical results mean identical tiles: skip the repaint entirely
+        // (a cached or repeated query would otherwise redraw the whole list).
+        final unchanged = _isSameResults(_searchResults, results);
+        if (unchanged && !_isSearching) return;
         setState(() {
-          _searchResults = results;
+          if (!unchanged) _searchResults = results;
           _isSearching = false;
         });
+        if (unchanged) return;
         // Hydrate interlinear data for the fresh results so their tiles
         // show Strong's numbers without needing a tap first.
-        widget.onResultsHydrate?.call(results);
-      }
-    });
+        _hydrateResults(results);
+      },
+    );
+  }
+
+  /// True when [next] would render exactly the tiles already on screen —
+  /// same count, same references, same order. Verse text is derived from the
+  /// same reference + translation, so the references fully identify a tile.
+  static bool _isSameResults(List<VerseItem> current, List<VerseItem> next) {
+    if (current.length != next.length) return false;
+    for (var i = 0; i < current.length; i++) {
+      if (current[i].reference != next[i].reference) return false;
+    }
+    return true;
+  }
+
+  /// Requests interlinear data for the given verses — only when the operator
+  /// can actually see it.
+  ///
+  /// The parent hydrates unconditionally on every result set, which meant an
+  /// ordinary KJV/ASV search paid one synchronous SQLite query per result
+  /// (≈1 ms each, up to 50 per keystroke) plus a full operator-screen rebuild
+  /// when the controller notified — for annotations this view then threw away
+  /// (see [_interlinearFor]). In Strong's mode the request is a no-op for
+  /// engines/tiles that already hold the words.
+  void _hydrateResults(List<VerseItem> verses) {
+    if (!_isStrongs) return;
+    widget.onResultsHydrate?.call(verses);
   }
 
   /// Strong's-mode search: a "H430"/"G2316" query jumps straight to that
@@ -659,6 +717,7 @@ class ScripturesViewState extends State<ScripturesView> {
       _isSearchMode = false;
       _isSearching = false;
       _searchResults = [];
+      _resultsQuery = '';
       _strongsResults = [];
     });
     final text = _searchController.text.trim();
@@ -676,6 +735,7 @@ class ScripturesViewState extends State<ScripturesView> {
     _chapterContextResolved = true;
     _isSearchMode = false;
     _searchResults = [];
+    _resultsQuery = '';
     _isSearching = false;
     _searchController.text = item.reference;
     _searchController.selection = TextSelection(
@@ -701,7 +761,10 @@ class ScripturesViewState extends State<ScripturesView> {
   /// "restores" an empty shell.
   void _captureSearchState() {
     final query = _searchController.text.trim();
-    if (!_isSearchMode || query.isEmpty) {
+    // A results list that no longer answers the field (it survived the edit
+    // that superseded it) is not a search worth restoring: Ctrl+Z would put
+    // back tiles labelled with a query they were never ranked for.
+    if (!_isSearchMode || query.isEmpty || _resultsQuery != query) {
       _searchSnapshot = null;
       return;
     }
@@ -746,6 +809,7 @@ class ScripturesViewState extends State<ScripturesView> {
     _isSearchMode = true;
     _isSearching = false;
     _searchResults = snapshot.results;
+    _resultsQuery = snapshot.query;
     _strongsResults = snapshot.strongsResults;
     _searchController.text = snapshot.query;
     // Caret at the end rather than selected: this is a query the operator
@@ -776,7 +840,7 @@ class ScripturesViewState extends State<ScripturesView> {
     }
     // The interlinear cache is capped and may have evicted these while the
     // chapter was on screen; re-requesting is idempotent.
-    widget.onResultsHydrate?.call(snapshot.results);
+    _hydrateResults(snapshot.results);
     return true;
   }
 
@@ -805,7 +869,9 @@ class ScripturesViewState extends State<ScripturesView> {
       _runStrongsSearch(query);
       return;
     }
-    if (_searchResults.isNotEmpty) {
+    // Only tiles that answer the text in the field may be confirmed: results
+    // survive the keystrokes that superseded them.
+    if (_searchResults.isNotEmpty && _resultsQuery == query) {
       _onVerseChosen(_searchResults.first);
       return;
     }
@@ -819,9 +885,10 @@ class ScripturesViewState extends State<ScripturesView> {
       if (!mounted || seq != _searchSeq) return;
       setState(() {
         _searchResults = results;
+        _resultsQuery = query;
         _isSearching = false;
       });
-      widget.onResultsHydrate?.call(results);
+      _hydrateResults(results);
       if (results.isNotEmpty) {
         _onVerseChosen(results.first);
       }
