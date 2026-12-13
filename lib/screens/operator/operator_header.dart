@@ -220,19 +220,41 @@ class _OperatorHeaderState extends State<OperatorHeader> {
               ),
               const SizedBox(width: 8),
 
-              // Stage & Remote companion. A quiet phone icon that turns gold
-              // while the local server is accepting devices.
+              // Stage & Remote companion. The icon turns gold while the local
+              // server is ready; a filled button and a count badge appear once
+              // at least one phone is paired, so "connected" is visible from
+              // across the room.
               ListenableBuilder(
                 listenable: CompanionService.instance,
                 builder: (context, _) {
-                  final running = CompanionService.instance.isRunning;
-                  return GlassIconButton(
-                    icon: Icons.phone_iphone_rounded,
-                    tooltip: running
-                        ? 'Stage & Remote (live on your Wi-Fi)'
-                        : 'Stage & Remote',
-                    iconColor: running ? colors.goldPrimary : null,
-                    onPressed: widget.onOpenCompanion,
+                  final companion = CompanionService.instance;
+                  final running = companion.isRunning;
+                  final connected = companion.connectedCount;
+                  final connectedLabel = connected == 1
+                      ? '1 device connected'
+                      : '$connected devices connected';
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      GlassIconButton(
+                        icon: Icons.phone_iphone_rounded,
+                        tooltip: connected > 0
+                            ? 'Stage & Remote · $connectedLabel'
+                            : running
+                            ? 'Stage & Remote (live on your Wi-Fi)'
+                            : 'Stage & Remote',
+                        isActive: connected > 0,
+                        activeColor: colors.goldPrimary,
+                        iconColor: running ? colors.goldPrimary : null,
+                        onPressed: widget.onOpenCompanion,
+                      ),
+                      if (connected > 0)
+                        Positioned(
+                          right: -4,
+                          top: -4,
+                          child: _CompanionCountBadge(count: connected),
+                        ),
+                    ],
                   );
                 },
               ),
@@ -501,6 +523,39 @@ class _MicControlState extends State<_MicControl>
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Paired-device count on the Stage & Remote button. Hidden at zero, so the
+/// badge itself means "a phone is connected right now".
+class _CompanionCountBadge extends StatelessWidget {
+  final int count;
+
+  const _CompanionCountBadge({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 17),
+      height: 17,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colors.live,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: colors.surface, width: 1.5),
+      ),
+      child: Text(
+        '$count',
+        style: OutfitStyle.get(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+          height: 1,
+          color: colors.liveBadgeText,
+        ),
+      ),
     );
   }
 }
