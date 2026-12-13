@@ -427,34 +427,49 @@ class MonitorScreenPreview extends StatelessWidget {
       );
     }
 
+    // The splash is composed against the projector's own 1920x1080 stage at
+    // projector font sizes, then scaled into this pane. Laying it out on the
+    // preview's 720x405 stage instead made every lockup ~2.6x larger than the
+    // projector's, so long names hard-wrapped mid-word ("Mcfan / Sanctuar /
+    // y"). One stage here means the pane cannot disagree with the wall.
     return Center(
       key: ValueKey(
         'prev_splash_${state.churchSplash.id}_${state.churchSplash.template}',
       ),
-      child: _fitSurface(
-        ClipRRect(
-          borderRadius: BorderRadius.circular(13),
-          child: ChurchSplashView(
-            logo: state.churchSplash,
-            fontFamily: theme.fontFamily,
-            nameFontSize: tvHeaderFont,
-            taglineFontSize: tvHeaderFont * 0.5,
-            // Match the projector's default emblem (100) so the cross and
-            // crest read at the same weight in the preview. 44 was tuned for
-            // the old preview-small glyphs and left the cross a speck.
-            emblemSize: 100,
-            fullscreenPhoto: true,
-            zoom: state.imageZoom,
-            animate: true,
-            // The logical stage the splash is laid out against (see
-            // _fitSurface) — the panel scales it, so whole-splash motion
-            // measures the same free margin here as on the projector.
-            stageSize: isPreview
-                ? const Size(720, 405)
-                : const Size(1920, 1080),
+      child: FittedBox(
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: 1920,
+          height: 1080,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 96, vertical: 56),
+            child: ProjectionContentFit(
+              fill: true,
+              maxWidth: 1728,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: ChurchSplashView(
+                  logo: state.churchSplash,
+                  fontFamily: theme.fontFamily,
+                  nameFontSize: tvHeaderFont,
+                  taglineFontSize: tvHeaderFont * 0.5,
+                  // Match the projector's default emblem (100) so the cross
+                  // and crest read at the same weight in the preview. 44 was
+                  // tuned for the old preview-small glyphs and left the
+                  // cross a speck.
+                  emblemSize: 100,
+                  fullscreenPhoto: true,
+                  zoom: state.imageZoom,
+                  animate: true,
+                  // The logical stage the splash is laid out against, so the
+                  // tagline wraps where the projector wraps it.
+                  stageSize: const Size(1920, 1080),
+                ),
+              ),
+            ),
           ),
         ),
-        fill: true,
       ),
     );
   }

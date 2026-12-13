@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -11,6 +12,12 @@ import '../../services/theme_service.dart';
 import '../shared/text_style_cache.dart';
 import 'giving_template.dart';
 import 'splash_ambient_animation.dart';
+
+/// Stage-side gold. The splash always sits on a dark projector theme, so its
+/// ornament must not follow the operator UI's light-theme accent (which is a
+/// darker amber tuned for white surfaces).
+const Color _stageGold = Color(0xFFF59E0B);
+const Color _stageGoldLight = Color(0xFFFBBF24);
 
 /// Single render path for the church splash screen, shared by the TV projector,
 /// the live-monitor preview, the Settings preview and the Media template cards.
@@ -156,19 +163,19 @@ class ChurchSplashView extends StatelessWidget {
 
     switch (template.id) {
       case 'clean':
-        return _clean(context);
+        return _editorial(context);
       case 'horizon':
-        return _horizon(context);
+        return _facade(context);
       case 'cross_clean':
         return _crossClean(context);
       case 'crest_diamond':
-        return _crestDiamond(context);
+        return _seal(context);
       case 'frame_box':
         return _frameBox(context);
       case 'radiant':
         return _radiant(context);
       case 'bold':
-        return _bold(context);
+        return _broadcast(context);
       case 'modern_split':
         return _modernSplit(context);
       case 'emblem':
@@ -184,7 +191,7 @@ class ChurchSplashView extends StatelessWidget {
           giving: DisplaySyncService.instance.state.giving,
         );
       default:
-        return _clean(context);
+        return _editorial(context);
     }
   }
 
@@ -196,28 +203,33 @@ class ChurchSplashView extends StatelessWidget {
   /// the fit box scaled the whole lockup DOWN until the name was tiny. Wrapping
   /// the text against the stage lets the name scale UP to the height instead.
   /// 52% leaves room for the editorial rules and emblem beside the words.
-  double? get _textWrapWidth {
+  ///
+  /// Previews (deck cards, editor tiles) have no stage to measure, so they fall
+  /// back to the projector's own ratio of stage width to name size. Without it
+  /// a long tagline stretched those lockups until the name shrank below the
+  /// surrounding card chrome.
+  double get _textWrapWidth {
     final stage = stageSize;
-    if (stage == null || stage.width <= 0) return null;
+    if (stage == null || stage.width <= 0) {
+      return math.max(nameFontSize * 11.5, 120.0);
+    }
     return stage.width * 0.52;
   }
 
   Widget _wrapText(Widget child) {
-    final width = _textWrapWidth;
-    if (width == null) return child;
     return ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: width),
+      constraints: BoxConstraints(maxWidth: _textWrapWidth),
       child: child,
     );
   }
 
-  /// Editorial lockup: everything hangs off a vertical gold rule on the
-  /// left and reads left-aligned. It is the only template that breaks the
-  /// centred stack, so the five layouts no longer differ only in the small
-  /// ornament between name and tagline.
-  Widget _clean(BuildContext context) {
-    final colors = context.colors;
-    final ruleW = (nameFontSize * 0.1).clamp(3.0, 8.0);
+  /// Editorial masthead: the last word of the name carries the scale, the
+  /// words before it become a gold overline, and a full-height rule anchors
+  /// the left edge. Splitting the real name gives a two-tier masthead without
+  /// inventing a label, and keeps long names from shrinking into one line.
+  Widget _editorial(BuildContext context) {
+    final parts = _splitName(logo.name);
+    final ruleW = (nameFontSize * 0.085).clamp(3.0, 7.0);
     return IntrinsicHeight(
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -227,44 +239,60 @@ class ChurchSplashView extends StatelessWidget {
             width: ruleW,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFBBF24), Color(0xFFD97706)],
+                colors: [_stageGoldLight, Color(0xFFB45309)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: BorderRadius.circular(ruleW / 2),
               boxShadow: [
-                BoxShadow(color: Colors.amber.withAlpha(100), blurRadius: 12),
+                BoxShadow(color: _stageGold.withAlpha(90), blurRadius: 14),
               ],
             ),
           ),
-          SizedBox(width: nameFontSize * 0.45),
+          SizedBox(width: nameFontSize * 0.42),
           Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (parts.lead.isNotEmpty) ...[
+                _wrapText(
+                  Text(
+                    parts.lead.toUpperCase(),
+                    textAlign: TextAlign.left,
+                    style: OutfitStyle.get(
+                      fontSize: taglineFontSize * 1.05,
+                      letterSpacing: taglineFontSize * 0.26,
+                      fontWeight: FontWeight.w700,
+                      color: _stageGold,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+                SizedBox(height: nameFontSize * 0.1),
+              ],
               _wrapText(
                 Text(
-                  logo.name,
+                  parts.focus,
                   textAlign: TextAlign.left,
                   style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: nameFontSize,
-                    fontWeight: FontWeight.bold,
+                    fontSize: nameFontSize * 1.12,
+                    fontWeight: FontWeight.w700,
                     color: Colors.white,
                     fontFamily: fontFamily,
-                    lineHeight: 1.15,
+                    lineHeight: 1.02,
                   ),
                 ),
               ),
-              SizedBox(height: nameFontSize * 0.18),
+              SizedBox(height: nameFontSize * 0.24),
               _wrapText(
                 Text(
                   logo.tagline.toUpperCase(),
                   textAlign: TextAlign.left,
                   style: OutfitStyle.get(
                     fontSize: taglineFontSize,
-                    letterSpacing: taglineFontSize * 0.28,
-                    fontWeight: FontWeight.bold,
-                    color: colors.goldPrimary,
+                    letterSpacing: taglineFontSize * 0.24,
+                    fontWeight: FontWeight.w600,
+                    color: _stageGoldLight,
                     shadows: const [
                       Shadow(
                         offset: Offset(0, 2),
@@ -282,82 +310,30 @@ class ChurchSplashView extends StatelessWidget {
     );
   }
 
-  /// The beam is the hero: the name sits above a full-width horizon line
-  /// with a glowing diamond pip at its centre, like a sun on the horizon,
-  /// and the tagline drops below it. The line is deliberately the widest
-  /// element in the lockup — everything else is centred under it.
-  Widget _horizon(BuildContext context) {
-    final beamW = nameFontSize * 5.6;
-    final pip = (nameFontSize * 0.3).clamp(5.0, 20.0);
+  /// The church itself is the picture: a front elevation drawn in fine gold
+  /// lines (gable, rose window, arched door, aisles and a cross at the apex),
+  /// with the name and tagline set beneath it. No photograph and no generic
+  /// icon — the line drawing is the layout's identity and scales with the
+  /// stage.
+  Widget _facade(BuildContext context) {
+    final drawingW = nameFontSize * 3.8;
+    final drawingH = drawingW * 0.6;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _name(context),
-        SizedBox(height: nameFontSize * 0.34),
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            // Glow band behind the beam so the horizon reads as light
-            // spilling along the line, not a 2px rule on black.
-            Container(
-              width: beamW,
-              height: nameFontSize * 0.5,
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    const Color(0xFFF59E0B).withAlpha(55),
-                    Colors.transparent,
-                  ],
-                ),
-              ),
+        SizedBox(
+          width: drawingW,
+          height: drawingH,
+          child: CustomPaint(
+            painter: _ChurchFacadePainter(
+              color: _stageGold,
+              strokeWidth: (drawingW * 0.006).clamp(1.0, 2.4),
             ),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: beamW / 2,
-                  height: 2.5,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Colors.transparent, Color(0xFFF59E0B)],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: nameFontSize * 0.14,
-                  ),
-                  child: Transform.rotate(
-                    angle: 0.785398,
-                    child: Container(
-                      width: pip,
-                      height: pip,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFBBF24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.amber.withAlpha(150),
-                            blurRadius: 14,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Container(
-                  width: beamW / 2,
-                  height: 2.5,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFF59E0B), Colors.transparent],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
-        SizedBox(height: nameFontSize * 0.3),
+        SizedBox(height: nameFontSize * 0.24),
+        _name(context),
+        SizedBox(height: nameFontSize * 0.14),
         _tagline(context),
       ],
     );
@@ -399,77 +375,86 @@ class ChurchSplashView extends StatelessWidget {
     );
   }
 
-  /// Double-diamond crest: a bold outer diamond ringed by a fine inner
-  /// one, gold cross upright at the centre. The name is set letterspaced
-  /// uppercase — the only template that changes the name's case and
-  /// tracking, which is what separates it from the cross at a glance.
-  Widget _crestDiamond(BuildContext context) {
-    final dSize = (emblemSize * 0.7).clamp(30.0, 96.0);
-    return Column(
+  /// A church seal, not a crest: two fine concentric rings with radial ticks,
+  /// the cross (or the operator's logo) at the centre, and the wordmark set
+  /// beside it in a horizontal lockup. The ring reads as an engraved stamp
+  /// from the back of the room and gives the name a different axis from the
+  /// centred layouts.
+  Widget _seal(BuildContext context) {
+    final dSize = (emblemSize * 1.16).clamp(44.0, 150.0);
+    return Row(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         _emblemMotion(
-          Stack(
-            alignment: Alignment.center,
-            children: [
-              Transform.rotate(
-                angle: 0.785398,
-                child: Container(
-                  width: dSize,
-                  height: dSize,
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: const Color(0xFFF59E0B),
-                      width: (dSize * 0.05).clamp(1.5, 3.5),
+          SizedBox(
+            width: dSize,
+            height: dSize,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _SealPainter(
+                      color: _stageGold,
+                      strokeWidth: (dSize * 0.012).clamp(1.0, 2.4),
                     ),
-                    borderRadius: BorderRadius.circular(dSize * 0.14),
-                    color: const Color(0xFF0A0A0A),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.amber.withAlpha(70),
-                        blurRadius: 20,
-                      ),
-                    ],
                   ),
                 ),
-              ),
-              Transform.rotate(
-                angle: 0.785398,
-                child: Container(
-                  width: dSize * 0.7,
-                  height: dSize * 0.7,
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: const Color(0xFFF59E0B).withAlpha(170),
-                      width: 1.2,
-                    ),
-                    borderRadius: BorderRadius.circular(dSize * 0.1),
-                  ),
+                _logoEmblem(
+                  size: dSize * 0.42,
+                  fallback: _CrossGlyph(height: dSize * 0.5, glow: true),
+                ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(width: nameFontSize * 0.5),
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _wrapText(
+              Text(
+                logo.name,
+                textAlign: TextAlign.left,
+                style: DisplayThemeRenderer.getTextStyle(
+                  fontSize: nameFontSize,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                  fontFamily: fontFamily,
+                  lineHeight: 1.1,
                 ),
               ),
-              _logoEmblem(
-                size: dSize * 0.58,
-                fallback: _CrossGlyph(height: dSize * 0.46, glow: true),
+            ),
+            SizedBox(height: nameFontSize * 0.16),
+            Container(
+              width: nameFontSize * 1.35,
+              height: (nameFontSize * 0.035).clamp(1.5, 3.0),
+              color: _stageGold,
+            ),
+            SizedBox(height: nameFontSize * 0.16),
+            _wrapText(
+              Text(
+                logo.tagline.toUpperCase(),
+                textAlign: TextAlign.left,
+                style: OutfitStyle.get(
+                  fontSize: taglineFontSize,
+                  letterSpacing: taglineFontSize * 0.24,
+                  fontWeight: FontWeight.w600,
+                  color: _stageGoldLight,
+                  shadows: const [
+                    Shadow(
+                      offset: Offset(0, 2),
+                      blurRadius: 8,
+                      color: Colors.black87,
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        SizedBox(height: nameFontSize * 0.32),
-        _wrapText(
-          Text(
-            logo.name.toUpperCase(),
-            textAlign: TextAlign.center,
-            style: DisplayThemeRenderer.getTextStyle(
-              fontSize: nameFontSize,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-              fontFamily: fontFamily,
-              lineHeight: 1.15,
-            ).copyWith(letterSpacing: nameFontSize * 0.09),
-          ),
-        ),
-        SizedBox(height: nameFontSize * 0.16),
-        _tagline(context),
       ],
     );
   }
@@ -578,93 +563,68 @@ class ChurchSplashView extends StatelessWidget {
     );
   }
 
-  /// Marquee: the glowing gold headline is framed top and bottom by
-  /// matched rules — a star centred in the top rule, a diamond pip in the
-  /// bottom one. The name is the whole design; the tagline sits outside
-  /// the frame, the only template that separates the two that way.
-  Widget _bold(BuildContext context) {
-    final ruleW = nameFontSize * 2.0;
-
-    Widget leftRule() => Container(
-      width: ruleW,
-      height: 1.5,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.transparent, Color(0xFFF59E0B)],
-        ),
-      ),
-    );
-
-    Widget rightRule() => Container(
-      width: ruleW,
-      height: 1.5,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFFF59E0B), Colors.transparent],
-        ),
-      ),
-    );
-
-    final pip = (nameFontSize * 0.26).clamp(4.0, 16.0);
+  /// Broadcast ident: a small cross and rule set the eyebrow, the church name
+  /// is the largest type in the suite, and the tagline reverses out of a solid
+  /// gold band underneath. Gold becomes the background here instead of the
+  /// ink, which is what separates this lockup from the other five.
+  Widget _broadcast(BuildContext context) {
+    final crossH = (nameFontSize * 0.4).clamp(14.0, 38.0);
     return Column(
       mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            leftRule(),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: nameFontSize * 0.18),
-              child: Icon(
-                Icons.star_rate_rounded,
-                color: const Color(0xFFFBBF24),
-                size: nameFontSize * 0.42,
-              ),
+            _CrossGlyph(height: crossH, color: _stageGold),
+            SizedBox(width: nameFontSize * 0.18),
+            Container(
+              width: nameFontSize * 1.8,
+              height: (nameFontSize * 0.035).clamp(1.5, 3.0),
+              color: _stageGold.withAlpha(170),
             ),
-            rightRule(),
           ],
         ),
-        SizedBox(height: nameFontSize * 0.24),
+        SizedBox(height: nameFontSize * 0.26),
         _wrapText(
           Text(
             logo.name.toUpperCase(),
-            textAlign: TextAlign.center,
-            style:
-                DisplayThemeRenderer.getTextStyle(
-                  fontSize: nameFontSize * 1.1,
-                  fontWeight: FontWeight.w900,
-                  color: const Color(0xFFFBBF24),
-                  fontFamily: fontFamily,
-                  lineHeight: 1.15,
-                ).copyWith(
-                  letterSpacing: nameFontSize * 0.1,
-                  shadows: [
-                    Shadow(color: Colors.amber.withAlpha(150), blurRadius: 18),
-                  ],
-                ),
+            textAlign: TextAlign.left,
+            style: DisplayThemeRenderer.getTextStyle(
+              fontSize: nameFontSize * 1.14,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+              fontFamily: fontFamily,
+              lineHeight: 0.98,
+            ).copyWith(letterSpacing: nameFontSize * 0.02),
           ),
         ),
-        SizedBox(height: nameFontSize * 0.24),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            leftRule(),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: nameFontSize * 0.18),
-              child: Transform.rotate(
-                angle: 0.785398,
-                child: Container(
-                  width: pip,
-                  height: pip,
-                  decoration: const BoxDecoration(color: Color(0xFFFBBF24)),
-                ),
+        SizedBox(height: nameFontSize * 0.26),
+        Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: nameFontSize * 0.26,
+            vertical: nameFontSize * 0.13,
+          ),
+          decoration: BoxDecoration(
+            color: _stageGold,
+            borderRadius: BorderRadius.circular(
+              (nameFontSize * 0.06).clamp(2.0, 6.0),
+            ),
+          ),
+          child: _wrapText(
+            Text(
+              logo.tagline.toUpperCase(),
+              textAlign: TextAlign.left,
+              style: OutfitStyle.get(
+                fontSize: taglineFontSize,
+                letterSpacing: taglineFontSize * 0.2,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF151006),
+                height: 1.2,
               ),
             ),
-            rightRule(),
-          ],
+          ),
         ),
-        SizedBox(height: nameFontSize * 0.22),
-        _tagline(context),
       ],
     );
   }
@@ -872,6 +832,15 @@ class ChurchSplashView extends StatelessWidget {
 
   // ── Shared pieces ────────────────────────────────────────────────────────
 
+  /// Splits "Mcfan Sanctuary" into ("Mcfan", "Sanctuary") for the masthead.
+  /// A one-word name keeps the whole word as the focus and drops the overline.
+  ({String lead, String focus}) _splitName(String value) {
+    final name = value.trim();
+    final split = name.lastIndexOf(' ');
+    if (split <= 0) return (lead: '', focus: name);
+    return (lead: name.substring(0, split), focus: name.substring(split + 1));
+  }
+
   Widget _name(BuildContext context) {
     return _wrapText(
       Text(
@@ -906,6 +875,167 @@ class ChurchSplashView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Front elevation of a church drawn as thin gold line work: gable, cross,
+/// rose window, arched door, side aisles and lancet windows. Deliberately
+/// diagrammatic rather than a filled illustration, so it stays crisp from a
+/// 40px template thumbnail up to a full projection.
+class _ChurchFacadePainter extends CustomPainter {
+  const _ChurchFacadePainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Ground line and steps.
+    canvas.drawLine(
+      Offset(w * 0.02, h * 0.965),
+      Offset(w * 0.98, h * 0.965),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.40, h * 0.985),
+      Offset(w * 0.60, h * 0.985),
+      paint,
+    );
+
+    // Nave body and gable.
+    final nave = Path()
+      ..moveTo(w * 0.30, h * 0.40)
+      ..lineTo(w * 0.30, h * 0.94)
+      ..moveTo(w * 0.70, h * 0.40)
+      ..lineTo(w * 0.70, h * 0.94)
+      ..moveTo(w * 0.30, h * 0.40)
+      ..lineTo(w * 0.27, h * 0.40)
+      ..lineTo(w * 0.50, h * 0.16)
+      ..lineTo(w * 0.73, h * 0.40)
+      ..lineTo(w * 0.70, h * 0.40);
+    canvas.drawPath(nave, paint);
+
+    // Cross at the apex.
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.035),
+      Offset(w * 0.50, h * 0.145),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.44, h * 0.075),
+      Offset(w * 0.56, h * 0.075),
+      paint,
+    );
+
+    // Rose window.
+    final rose = Offset(w * 0.50, h * 0.455);
+    canvas.drawCircle(rose, w * 0.05, paint);
+    canvas.drawLine(
+      Offset(rose.dx, rose.dy - w * 0.035),
+      Offset(rose.dx, rose.dy + w * 0.035),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(rose.dx - w * 0.035, rose.dy),
+      Offset(rose.dx + w * 0.035, rose.dy),
+      paint,
+    );
+
+    // Arched door.
+    final door = Path()
+      ..moveTo(w * 0.44, h * 0.94)
+      ..lineTo(w * 0.44, h * 0.68)
+      ..quadraticBezierTo(w * 0.44, h * 0.565, w * 0.50, h * 0.565)
+      ..quadraticBezierTo(w * 0.56, h * 0.565, w * 0.56, h * 0.68)
+      ..lineTo(w * 0.56, h * 0.94);
+    canvas.drawPath(door, paint);
+
+    // Side aisles and their sloping roofs.
+    for (final left in [true, false]) {
+      final x0 = left ? 0.16 : 0.70;
+      final x1 = left ? 0.30 : 0.84;
+      final roofHigh = left ? 0.30 : 0.70;
+      final roofLow = left ? 0.16 : 0.84;
+      canvas.drawRect(Rect.fromLTRB(w * x0, h * 0.64, w * x1, h * 0.94), paint);
+      canvas.drawLine(
+        Offset(w * roofLow, h * 0.64),
+        Offset(w * roofHigh, h * 0.555),
+        paint,
+      );
+    }
+
+    // Two lancet windows per aisle.
+    for (final x in [0.185, 0.235, 0.745, 0.795]) {
+      final window = Path()
+        ..moveTo(w * x, h * 0.88)
+        ..lineTo(w * x, h * 0.735)
+        ..quadraticBezierTo(
+          w * (x + 0.0125),
+          h * 0.695,
+          w * (x + 0.025),
+          h * 0.735,
+        )
+        ..lineTo(w * (x + 0.025), h * 0.88);
+      canvas.drawPath(window, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChurchFacadePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// Engraved church seal: an outer and inner ring with radial ticks, leaving
+/// the centre clear for the cross or the operator's logo. Ticks fade at small
+/// sizes instead of thickening, so the seal still looks like a stamp in the
+/// template grid.
+class _SealPainter extends CustomPainter {
+  const _SealPainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = math.min(size.width, size.height) / 2 - strokeWidth;
+    final ring = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    canvas.drawCircle(center, radius, ring);
+    canvas.drawCircle(center, radius * 0.78, ring);
+
+    final tick = Paint()
+      ..color = color.withAlpha(185)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (strokeWidth * 0.55).clamp(0.7, 1.4)
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 32; i++) {
+      final angle = (math.pi * 2 * i) / 32 - math.pi / 2;
+      final long = i % 8 == 0;
+      final inner = radius * (long ? 0.83 : 0.87);
+      final outer = radius * 0.96;
+      canvas.drawLine(
+        center + Offset(math.cos(angle) * inner, math.sin(angle) * inner),
+        center + Offset(math.cos(angle) * outer, math.sin(angle) * outer),
+        tick,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SealPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }
 
 /// Liturgical cross drawn from two bars, sized by [height].

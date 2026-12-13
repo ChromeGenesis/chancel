@@ -108,6 +108,21 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
     _broadcastAlert(item);
   }
 
+  AlertCategoryOption get _selectedCategory {
+    for (final category in AlertItem.defaultCategories) {
+      if (category.name == _quickCategory) return category;
+    }
+    return AlertItem.defaultCategories.first;
+  }
+
+  void _selectCategory(AlertCategoryOption category) {
+    setState(() {
+      _quickCategory = category.name;
+      _quickIcon = category.icon;
+      _quickStyle = category.style;
+    });
+  }
+
   /// Both editor actions persist. "Broadcast Live" additionally puts the alert
   /// on air — but whatever was just edited is still saved.
   Future<void> _openAlertEditor({AlertItem? initial}) async {
@@ -155,221 +170,314 @@ class _MediaAlertsDeckState extends State<MediaAlertsDeck> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // â”€â”€ 1. Live Alert Status & Master Transport Strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          // Live transport stays first when an alert is on air; it is the
+          // one thing the operator must be able to stop without scrolling.
           if (isAlertLive) ...[
             LiveAlertTransportStrip(
               activeAlert: activeAlert,
               displaySync: _displaySync,
               onEdit: () => _openAlertEditor(initial: activeAlert),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
 
-          // â”€â”€ 2. Quick-Fire Custom Alert Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: colors.surface.withAlpha(isDark ? 110 : 150),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: colors.border.withAlpha(isDark ? 40 : 25),
-                width: 1.0,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.flash_on, size: 15, color: colors.goldPrimary),
-                    const SizedBox(width: 6),
-                    const SectionLabel('QUICK-FIRE LIVE ALERT'),
-                    const Spacer(),
-                    // Quick Category Badges
-                    ...AlertItem.defaultCategories.map((cat) {
-                      final isSel = _quickCategory == cat.name;
-                      return GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _quickCategory = cat.name;
-                            _quickIcon = cat.icon;
-                            _quickStyle = cat.style;
-                          });
-                        },
-                        child: Container(
-                          margin: const EdgeInsets.only(left: 4),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSel
-                                ? colors.primary.withAlpha(isDark ? 50 : 60)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: isSel
-                                  ? colors.primary
-                                  : colors.border.withAlpha(25),
-                            ),
-                          ),
-                          child: Text(
-                            cat.name,
-                            style: OutfitStyle.get(
-                              fontSize: 10,
-                              fontWeight: isSel
-                                  ? FontWeight.bold
-                                  : FontWeight.w500,
-                              color: isSel
-                                  ? colors.primary
-                                  : colors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Input + Broadcast Button Row
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _quickTextController,
-                        focusNode: widget.searchFocusNode,
-                        onSubmitted: (_) => _fireQuickAlert(),
-                        style: OutfitStyle.get(
-                          fontSize: 12.5,
-                          color: colors.foreground,
-                        ),
-                        decoration: glassInputDecoration(
-                          context: context,
-                          hintText:
-                              'Type instant alert (e.g. "Parent of Child #204 to Nursery", "License plate ABC-123 lights on")...',
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-
-                    // Loops Selector (1x, 2x, âˆž)
-                    PopupMenuButton<int>(
-                      tooltip: 'Repeat Loop Count',
-                      initialValue: _quickLoopCount,
-                      onSelected: (val) =>
-                          setState(() => _quickLoopCount = val),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.surface.withAlpha(isDark ? 80 : 120),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: colors.border.withAlpha(50),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.repeat,
-                              size: 14,
-                              color: colors.textSecondary,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              _quickLoopCount == 0
-                                  ? 'Loop âˆž'
-                                  : '${_quickLoopCount}x',
-                              style: OutfitStyle.get(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      itemBuilder: (context) => [
-                        const PopupMenuItem(value: 1, child: Text('1x Loop')),
-                        const PopupMenuItem(value: 2, child: Text('2x Loops')),
-                        const PopupMenuItem(value: 3, child: Text('3x Loops')),
-                        const PopupMenuItem(
-                          value: 0,
-                          child: Text('Continuous (âˆž)'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 8),
-
-                    // Fire Button
-                    GlassButton(
-                      icon: const Icon(Icons.bolt, size: 14),
-                      label: 'GO LIVE',
-                      isPrimary: true,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
-                      onPressed: _fireQuickAlert,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          // Schedules waiting to fire: what is coming, when, and a way out.
+          // One-row composer. The category and loop pickers are menus, not
+          // seven chips and a second row, so the whole control is 56px tall
+          // and the presets keep the rest of the pane.
+          _quickFireComposer(context, isDark),
           const ScheduledAlertsStrip(),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          // ── 3. Preset Library Section Header ──────────────────────────
-          const SectionLabel('CHURCH ALERT & NOTICE PRESETS'),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final showHint = constraints.maxWidth >= 560;
+              return Row(
+                children: [
+                  const SectionLabel('ALERT PRESETS'),
+                  if (showHint) ...[
+                    const Spacer(),
+                    Text(
+                      'Tap a card to broadcast',
+                      style: OutfitStyle.get(
+                        fontSize: 10.5,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
           const SizedBox(height: 10),
 
-          // â”€â”€ 4. Presets Grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.45,
-            ),
-            itemCount: _store.templates.length,
-            itemBuilder: (context, index) {
-              final preset = _store.templates[index];
-              final isCurrent = isAlertLive && activeAlert.id == preset.id;
-
-              final card = AlertPresetCard(
-                preset: preset,
-                isCurrent: isCurrent,
-                onTap: () => _broadcastAlert(preset),
-                onEdit: () => _openAlertEditor(initial: preset),
-                onSchedule: () => _scheduleAlert(preset),
-                isScheduled: _scheduler.pending.any(
-                  (s) => s.alert.text == preset.text,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              // Give cards more width before squeezing another column in:
+              // alert copy is a full sentence, not a two-word title. A fixed
+              // row height keeps the grid dense — an aspect ratio made the
+              // cards grow into empty space on a wide deck.
+              final columns = (constraints.maxWidth / 260).floor().clamp(1, 4);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  mainAxisExtent: 168,
                 ),
-              );
+                itemCount: _store.templates.length,
+                itemBuilder: (context, index) {
+                  final preset = _store.templates[index];
+                  final isCurrent = isAlertLive && activeAlert.id == preset.id;
 
-              return Draggable<AlertItem>(
-                data: preset,
-                dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
-                feedback: ScheduleDragFeedback(
-                  icon: Icons.campaign_outlined,
-                  title: preset.category,
-                  color: const Color(0xFFEF4444),
-                ),
-                childWhenDragging: Opacity(opacity: 0.4, child: card),
-                child: card,
+                  final card = AlertPresetCard(
+                    preset: preset,
+                    isCurrent: isCurrent,
+                    onTap: () => _broadcastAlert(preset),
+                    onEdit: () => _openAlertEditor(initial: preset),
+                    onSchedule: () => _scheduleAlert(preset),
+                    isScheduled: _scheduler.pending.any(
+                      (s) => s.alert.text == preset.text,
+                    ),
+                  );
+
+                  return Draggable<AlertItem>(
+                    data: preset,
+                    dragAnchorStrategy: ScheduleDragFeedback.anchorBelowPointer,
+                    feedback: ScheduleDragFeedback(
+                      icon: Icons.campaign_outlined,
+                      title: preset.category,
+                      color: const Color(0xFFEF4444),
+                    ),
+                    childWhenDragging: Opacity(opacity: 0.4, child: card),
+                    child: card,
+                  );
+                },
               );
             },
           ),
           const SizedBox(height: 72),
         ],
       ),
+    );
+  }
+
+  Widget _quickFireComposer(BuildContext context, bool isDark) {
+    final colors = context.colors;
+    final category = _selectedCategory;
+    final accent = AlertItem.colorForStyle(category.style);
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: colors.surface.withAlpha(isDark ? 110 : 150),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: colors.border.withAlpha(isDark ? 40 : 25),
+          width: 1.0,
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 620;
+          return Row(
+            children: [
+              PopupMenuButton<AlertCategoryOption>(
+                tooltip: 'Alert category',
+                onSelected: _selectCategory,
+                itemBuilder: (context) => [
+                  for (final option in AlertItem.defaultCategories)
+                    PopupMenuItem<AlertCategoryOption>(
+                      value: option,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            AlertItem.iconForName(option.icon),
+                            size: 15,
+                            color: AlertItem.colorForStyle(option.style),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            option.name,
+                            style: OutfitStyle.get(
+                              fontSize: 12,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                          if (option.name == category.name) ...[
+                            const SizedBox(width: 8),
+                            Icon(
+                              Icons.check_rounded,
+                              size: 14,
+                              color: colors.goldPrimary,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+                child: Container(
+                  height: 40,
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 10),
+                  decoration: BoxDecoration(
+                    color: accent.withAlpha(isDark ? 26 : 20),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: accent.withAlpha(isDark ? 90 : 60),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        AlertItem.iconForName(category.icon),
+                        size: 15,
+                        color: accent,
+                      ),
+                      if (!compact) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          category.name,
+                          style: OutfitStyle.get(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: colors.textPrimary,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        size: 15,
+                        color: colors.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: _quickTextController,
+                  focusNode: widget.searchFocusNode,
+                  onSubmitted: (_) => _fireQuickAlert(),
+                  textInputAction: TextInputAction.send,
+                  style: OutfitStyle.get(
+                    fontSize: 12.5,
+                    color: colors.foreground,
+                  ),
+                  decoration: glassInputDecoration(
+                    context: context,
+                    hintText:
+                        'Instant alert: parent to nursery, car lights on, ...',
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 9,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              PopupMenuButton<int>(
+                tooltip: 'Repeat count',
+                initialValue: _quickLoopCount,
+                onSelected: (value) => setState(() => _quickLoopCount = value),
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 0,
+                    child: _loopMenuRow(
+                      context,
+                      'Continuous',
+                      Icons.all_inclusive_rounded,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 1,
+                    child: _loopMenuRow(
+                      context,
+                      'Once',
+                      Icons.repeat_one_rounded,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 2,
+                    child: _loopMenuRow(
+                      context,
+                      '2 loops',
+                      Icons.repeat_rounded,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 3,
+                    child: _loopMenuRow(
+                      context,
+                      '3 loops',
+                      Icons.repeat_rounded,
+                    ),
+                  ),
+                ],
+                child: Container(
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: colors.surface.withAlpha(isDark ? 80 : 120),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: colors.border.withAlpha(50)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.repeat_rounded,
+                        size: 14,
+                        color: colors.textSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _quickLoopCount == 0 ? '∞' : '${_quickLoopCount}x',
+                        style: OutfitStyle.get(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              GlassButton(
+                icon: const Icon(Icons.bolt, size: 15),
+                label: 'GO LIVE',
+                isPrimary: true,
+                tooltip: 'Broadcast this alert now',
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                onPressed: _fireQuickAlert,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _loopMenuRow(BuildContext context, String label, IconData icon) {
+    final colors = context.colors;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: colors.textSecondary),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: OutfitStyle.get(fontSize: 12, color: colors.textPrimary),
+        ),
+      ],
     );
   }
 }

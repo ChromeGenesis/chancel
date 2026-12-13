@@ -265,7 +265,7 @@ class _MediaSplashDeckState extends State<MediaSplashDeck> {
                       ? style.label
                       : (tpl.name.isNotEmpty ? tpl.name : style.label),
                   subtitle: isBuiltIn
-                      ? 'Built-in preset'
+                      ? style.description
                       : '${style.label} · Custom',
                   isSelected: isSelected,
                   isLive: isSelected && isSplashLive,

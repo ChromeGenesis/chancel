@@ -39,58 +39,72 @@ class AlertPresetCard extends StatelessWidget {
     final colors = context.colors;
     final accentColor = AlertItem.colorForStyle(preset.style);
 
-    return InteractiveCardShell(
-      isSelected: isCurrent,
+    return Semantics(
+      button: true,
+      label: 'Broadcast ${preset.category} alert. ${preset.text}',
       onTap: onTap,
-      accentColor: accentColor,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // ── Header Tag ──────────────────────────────────────────
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              PresetCategoryTag(
-                color: accentColor,
-                label: preset.category,
-                icon: AlertItem.iconForName(preset.iconName),
-              ),
-              Text(
-                preset.loopCount == 0 ? '∞' : '${preset.loopCount}x',
-                style: OutfitStyle.get(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: isCurrent ? accentColor : colors.textMuted,
+      child: InteractiveCardShell(
+        isSelected: isCurrent,
+        onTap: onTap,
+        accentColor: accentColor,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Header Tag ──────────────────────────────────────────
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                PresetCategoryTag(
+                  color: accentColor,
+                  label: preset.category,
+                  icon: AlertItem.iconForName(preset.iconName),
                 ),
-              ),
-            ],
-          ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.repeat_rounded,
+                      size: 11,
+                      color: isCurrent ? accentColor : colors.textMuted,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      preset.loopCount == 0 ? '∞' : '${preset.loopCount}x',
+                      style: OutfitStyle.get(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isCurrent ? accentColor : colors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
 
-          // ── Alert Message Snippet ───────────────────────────────
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
+            // ── Alert Message Snippet ───────────────────────────────
+            const SizedBox(height: 10),
+            Text(
               preset.text,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: OutfitStyle.get(
-                fontSize: 11.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
-                height: 1.25,
+                height: 1.35,
                 color: colors.textPrimary,
               ),
             ),
-          ),
+            const Spacer(),
 
-          // ── Bottom Action Row ───────────────────────────────────
-          PresetCardFooter(
-            accentColor: accentColor,
-            onEdit: onEdit,
-            onSchedule: onSchedule,
-            isScheduled: isScheduled,
-          ),
-        ],
+            // ── Bottom Action Row ───────────────────────────────────
+            PresetCardFooter(
+              accentColor: accentColor,
+              onEdit: onEdit,
+              onSchedule: onSchedule,
+              isScheduled: isScheduled,
+            ),
+          ],
+        ),
       ),
     );
   }
