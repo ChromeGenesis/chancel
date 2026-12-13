@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/extension_models.dart';
 import '../../services/extension_service.dart';
+import '../../services/song_engine.dart';
 import '../../services/theme_service.dart';
 import '../glass_widgets.dart';
 import 'settings_content.dart';
@@ -987,6 +990,7 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
               ),
             ),
           ],
+          _extensionLibraryOffer(colors, extension, status),
           const SizedBox(height: 9),
           Padding(
             padding: const EdgeInsets.only(right: 6),
@@ -1024,6 +1028,85 @@ class _SettingsExtensionsSectionState extends State<SettingsExtensionsSection> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Lyric-only entries from this package that are not in the library yet.
+  /// The Songs screen offers them too; this is the durable entry point after
+  /// "Not now".
+  Widget _extensionLibraryOffer(
+    ChancelColors colors,
+    InstalledExtension extension,
+    ExtensionSyncStatus status,
+  ) {
+    return ValueListenableBuilder<List<ExtensionLibraryOffer>>(
+      valueListenable: SongEngine.instance.extensionOffers,
+      builder: (context, offers, _) {
+        if (status.isBusy) return const SizedBox.shrink();
+        ExtensionLibraryOffer? offer;
+        for (final item in offers) {
+          if (item.extensionId == extension.id) {
+            offer = item;
+            break;
+          }
+        }
+        if (offer == null) return const SizedBox.shrink();
+        final pending = offer;
+        final count = pending.count == 1
+            ? '1 new song'
+            : '${pending.count} new songs';
+        return Padding(
+          padding: const EdgeInsets.only(top: 9, right: 6),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(9, 4, 3, 4),
+            decoration: BoxDecoration(
+              color: colors.primary.withAlpha(context.isDark ? 18 : 12),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: colors.primary.withAlpha(60)),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.playlist_add_rounded,
+                  size: 14,
+                  color: colors.primary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    '$count from this extension',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OutfitStyle.get(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colors.textPrimary,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => unawaited(
+                    SongEngine.instance.includeExtensionOffer(pending),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    minimumSize: const Size(0, 26),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Add to library',
+                    style: OutfitStyle.get(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: colors.primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

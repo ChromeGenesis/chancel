@@ -334,6 +334,40 @@ class ExtensionTranslation {
 /// operator sees "installed" but an empty library and no explanation.
 enum ExtensionSyncState { pending, downloading, indexing, ready, failed }
 
+/// New songs an extension supplies as lyric-only entries — text with no song
+/// row of its own, which the operator has not added to the library yet.
+///
+/// Publishers can add a whole song as a lyrics entry; the app offers those
+/// instead of silently changing the library, so a bulk lyrics pack cannot
+/// flood the operator's song list unasked.
+class ExtensionLibraryOffer {
+  final String extensionId;
+  final String extensionName;
+  final int count;
+
+  /// The operator already said "Not now" for this content revision. Songs
+  /// keeps the banner quiet; the extension card still shows the offer so it
+  /// remains reachable.
+  final bool prompted;
+
+  const ExtensionLibraryOffer({
+    required this.extensionId,
+    required this.extensionName,
+    required this.count,
+    this.prompted = false,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is ExtensionLibraryOffer &&
+      other.extensionId == extensionId &&
+      other.count == count &&
+      other.prompted == prompted;
+
+  @override
+  int get hashCode => Object.hash(extensionId, count, prompted);
+}
+
 class ExtensionSyncStatus {
   final ExtensionSyncState state;
   final int received;

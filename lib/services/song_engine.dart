@@ -10,6 +10,7 @@ import 'asset_db_bootstrap.dart';
 import '../models/models.dart';
 import 'artist_directory.dart';
 import 'database/app_database.dart';
+import 'extension_cache.dart';
 import 'extension_service.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
@@ -193,6 +194,12 @@ class SongEngine {
   /// Rendered and dismissed by the songs screen; services only ever set it.
   final ValueNotifier<String?> libraryNotice = ValueNotifier<String?>(null);
 
+  /// New songs an extension supplies as lyric-only entries. They are offered
+  /// here instead of entering the library silently; Settings shows the same
+  /// offer on the extension card.
+  final ValueNotifier<List<ExtensionLibraryOffer>> extensionOffers =
+      ValueNotifier(const []);
+
   /// Extension library rows carry only metadata; load their full lyrics from
   /// the local cache when the operator actually opens one.
   Future<SongItem> resolveForDisplay(SongItem song) async {
@@ -357,9 +364,57 @@ class SongEngine {
 
   Future<void> _reloadExtensionLibrary() async {
     await ExtensionService.instance.init();
-    _extensionLibrary = await ExtensionService.instance.librarySongs();
+    _extensionLibrary = await ExtensionService.instance.librarySongs(
+      excludeLibrary: _libraryLyricKeys,
+    );
     _rebuildIndex([..._bundledSongsForRebuild, ..._extensionLibrary]);
+    await _refreshExtensionOffers();
   }
+
+  /// Recomputes which extensions have lyric-only songs the operator has not
+  /// added. Cheap: the caches answer from local SQLite and nothing downloads.
+  Future<void> _refreshExtensionOffers() async {
+    try {
+      extensionOffers.value = await ExtensionService.instance
+          .pendingLyricSongOffers(
+            excludeLibrary: _libraryLyricKeys,
+            includePrompted: true,
+          );
+    } catch (e) {
+      Logger.warning('Could not build extension song offers: $e');
+    }
+  }
+
+  /// Adds every new song the extension offers, then reloads the library.
+  Future<int> includeExtensionOffer(ExtensionLibraryOffer offer) async {
+    final added = await ExtensionService.instance.includeLyricSongs(
+      offer.extensionId,
+      excludeLibrary: _libraryLyricKeys,
+    );
+    await _reloadExtensionLibrary();
+    return added;
+  }
+
+  /// Declines this content revision; it will be offered again only after the
+  /// extension ships new content.
+  Future<void> dismissExtensionOffer(ExtensionLibraryOffer offer) async {
+    await ExtensionService.instance.dismissLyricSongOffer(offer.extensionId);
+    await _refreshExtensionOffers();
+  }
+
+  /// Songs the app already owns (bundled catalog + saved songs), keyed the
+  /// same way a lyrics extension keys its entries. A lyrics entry that matches
+  /// one of these is text for that song; anything else is a new song the
+  /// extension supplies and is offered to the operator.
+  ///
+  /// Cached: search rebuilds its filters on every keystroke, and normalizing
+  /// the whole catalog each time would cost more than the query.
+  Set<String> _libraryLyricKeys = const {};
+
+  Set<String> _computeLibraryLyricKeys() => {
+    for (final song in [..._customSongs, ..._bundledSongsForRebuild])
+      ExtensionCache.lyricKey(song.title, song.artist),
+  };
 
   Future<void> loadSongsAsync() async {
     if (_isLoaded) return;
@@ -370,7 +425,6 @@ class SongEngine {
       _customSongs = customLoaded;
 
       await ExtensionService.instance.init();
-      _extensionLibrary = await ExtensionService.instance.librarySongs();
 
       final dbPath = _dbPath;
       if (dbPath != null) {
@@ -436,16 +490,30 @@ class SongEngine {
           }
         }
         _bundledSongsForRebuild = bundled;
+        _libraryLyricKeys = _computeLibraryLyricKeys();
+        _extensionLibrary = await ExtensionService.instance.librarySongs(
+          excludeLibrary: _libraryLyricKeys,
+        );
         _rebuildIndex([...bundled, ..._extensionLibrary]);
       } else {
         _bundledSongsForRebuild = const [];
+        _libraryLyricKeys = _computeLibraryLyricKeys();
+        _extensionLibrary = await ExtensionService.instance.librarySongs(
+          excludeLibrary: _libraryLyricKeys,
+        );
         _rebuildIndex(_extensionLibrary);
       }
       _isLoaded = true;
+      await _refreshExtensionOffers();
     } catch (e) {
       Logger.error('Error loading songs SQLite database: $e');
+      _libraryLyricKeys = _computeLibraryLyricKeys();
+      _extensionLibrary = await ExtensionService.instance.librarySongs(
+        excludeLibrary: _libraryLyricKeys,
+      );
       _rebuildIndex(_extensionLibrary);
       _isLoaded = true;
+      await _refreshExtensionOffers();
     }
   }
 
@@ -454,6 +522,7 @@ class SongEngine {
   /// Note: [defaultSongs] is deliberately NOT merged post-load — the
   /// bundled DB is the library's content SSOT once it's loaded.
   void _rebuildIndex([List<SongItem> extra = const []]) {
+    _libraryLyricKeys = _computeLibraryLyricKeys();
     _songMap.clear();
     // Custom rows come first and win on id collisions: the v57 catalog has
     // metadata-only twins of older custom songs, and those must not shadow
@@ -952,7 +1021,10 @@ class SongEngine {
     required Set<String> languageKeys,
   }) async {
     if (filter == 'custom') return base;
-    final extensionResults = await ExtensionService.instance.searchSongs(query);
+    final extensionResults = await ExtensionService.instance.searchSongs(
+      query,
+      excludeLibrary: _libraryLyricKeys,
+    );
     if (extensionResults.isEmpty) return base;
     final ranked = SongSearchRanker.rankSongs(
       [...base, ...extensionResults],
@@ -1346,79 +1418,11 @@ class SongEngine {
     SongSearchWorker.deleteCustomSongById(songId);
   }
 
-  static final RegExp _headerPattern = RegExp(
-    r'^(?:\[([^\]]+)\]|(verse\s*\d*|chorus\s*\d*|bridge\s*\d*|pre-?chorus\s*\d*|outro|tag|intro|ending|hook|interlude)\s*:?)$',
-    caseSensitive: false,
-  );
-
-  static List<SongSection> parseLyricsToSections(String lyrics) {
-    final rawLines = lyrics.split('\n');
-    final List<SongSection> sections = [];
-    int autoVerseIndex = 1;
-    String? explicitHeader;
-    List<String> currentLines = [];
-
-    void flushSection() {
-      if (currentLines.isEmpty) return;
-      final name = explicitHeader ?? 'Verse $autoVerseIndex';
-      if (explicitHeader == null) {
-        autoVerseIndex++;
-      }
-      sections.add(SongSection(name: name, lines: List.from(currentLines)));
-      currentLines.clear();
-      explicitHeader = null;
-    }
-
-    for (var line in rawLines) {
-      final trimmed = line.trim();
-
-      if (trimmed.isEmpty) {
-        if (currentLines.isNotEmpty) {
-          flushSection();
-        }
-        continue;
-      }
-
-      final headerMatch = _headerPattern.firstMatch(trimmed);
-      if (headerMatch != null) {
-        flushSection();
-        final rawName = headerMatch.group(1) ?? headerMatch.group(2) ?? trimmed;
-        explicitHeader = _formatSectionTitle(rawName);
-        if (explicitHeader!.toLowerCase().startsWith('verse')) {
-          final numMatch = RegExp(r'\d+').firstMatch(explicitHeader!);
-          if (numMatch != null) {
-            autoVerseIndex =
-                (int.tryParse(numMatch.group(0)!) ?? autoVerseIndex) + 1;
-          }
-        }
-      } else {
-        currentLines.add(trimmed);
-      }
-    }
-
-    flushSection();
-
-    return sections.isEmpty
-        ? [
-            SongSection(
-              name: 'Verse 1',
-              lines: lyrics.trim().isEmpty ? [] : [lyrics.trim()],
-            ),
-          ]
-        : sections;
-  }
-
-  static String _formatSectionTitle(String raw) {
-    final cleaned = raw.replaceAll(RegExp(r'[\[\]:]'), '').trim();
-    if (cleaned.isEmpty) return 'Verse';
-    return cleaned
-        .split(' ')
-        .map((word) {
-          if (word.isEmpty) return '';
-          return word[0].toUpperCase() + word.substring(1);
-        })
-        .join(' ');
-  }
+  /// Kept as the call-site API; the parser lives in `song_models.dart` so the
+  /// extension cache can build song rows from lyric text without importing
+  /// this service.
+  static List<SongSection> parseLyricsToSections(String lyrics) =>
+      parseLyricsIntoSections(lyrics);
 
   static final List<SongItem> defaultSongs = [
     SongItem(

@@ -61,6 +61,88 @@ class SongSection {
   );
 }
 
+/// A lyric line that names a section, either as `[Verse 1]` or as a bare
+/// `Chorus:`/`Verse 2` line. Shared by the song editor and the extension
+/// cache, which turns lyric-only entries into selectable songs.
+final RegExp lyricSectionHeaderPattern = RegExp(
+  r'^(?:\[([^\]]+)\]|(verse\s*\d*|chorus\s*\d*|bridge\s*\d*|pre-?chorus\s*\d*|outro|tag|intro|ending|hook|interlude)\s*:?)$',
+  caseSensitive: false,
+);
+
+/// Title-cases a raw section header (`chorus 1` → `Chorus 1`).
+String formatSectionTitle(String raw) {
+  final cleaned = raw.replaceAll(RegExp(r'[\[\]:]'), '').trim();
+  if (cleaned.isEmpty) return 'Verse';
+  return cleaned
+      .split(' ')
+      .map((word) {
+        if (word.isEmpty) return '';
+        return word[0].toUpperCase() + word.substring(1);
+      })
+      .join(' ');
+}
+
+/// Splits plain lyric text into sections. Used wherever lyrics arrive as text
+/// rather than as structured JSON: pasted lyrics, the New Song screen, and
+/// lyrics extensions. An unlabelled block becomes `Verse N`; text with no
+/// headers at all becomes a single `Verse 1`.
+List<SongSection> parseLyricsIntoSections(String lyrics) {
+  final rawLines = lyrics.split('\n');
+  final List<SongSection> sections = [];
+  int autoVerseIndex = 1;
+  String? explicitHeader;
+  List<String> currentLines = [];
+
+  void flushSection() {
+    if (currentLines.isEmpty) return;
+    final name = explicitHeader ?? 'Verse $autoVerseIndex';
+    if (explicitHeader == null) {
+      autoVerseIndex++;
+    }
+    sections.add(SongSection(name: name, lines: List.from(currentLines)));
+    currentLines.clear();
+    explicitHeader = null;
+  }
+
+  for (var line in rawLines) {
+    final trimmed = line.trim();
+
+    if (trimmed.isEmpty) {
+      if (currentLines.isNotEmpty) {
+        flushSection();
+      }
+      continue;
+    }
+
+    final headerMatch = lyricSectionHeaderPattern.firstMatch(trimmed);
+    if (headerMatch != null) {
+      flushSection();
+      final rawName = headerMatch.group(1) ?? headerMatch.group(2) ?? trimmed;
+      explicitHeader = formatSectionTitle(rawName);
+      if (explicitHeader!.toLowerCase().startsWith('verse')) {
+        final numMatch = RegExp(r'\d+').firstMatch(explicitHeader!);
+        if (numMatch != null) {
+          autoVerseIndex =
+              (int.tryParse(numMatch.group(0)!) ?? autoVerseIndex) + 1;
+        }
+      }
+    } else {
+      currentLines.add(trimmed);
+    }
+  }
+
+  flushSection();
+
+  return sections.isEmpty
+      ? [
+          SongSection(
+            name: 'Verse 1',
+            lines: lyrics.trim().isEmpty ? [] : [lyrics.trim()],
+          ),
+        ]
+      : sections;
+}
+
 /// Structured representation of a single song lyric line with optional translation.
 class ParsedLyricLine {
   final String original;

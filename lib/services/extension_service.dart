@@ -23,6 +23,7 @@ class ExtensionService extends ChangeNotifier {
   ExtensionService._();
 
   static const _stateFileName = 'state.json';
+  static const _libraryFileName = 'library.json';
   static const _packageFileName = 'extension.json';
 
   final List<InstalledExtension> _installed = [];
@@ -165,6 +166,7 @@ class ExtensionService extends ChangeNotifier {
 
   Future<void> _doInit() async {
     await reloadState();
+    await _loadLibraryDecisions();
 
     if (!_cacheListenerAttached) {
       _cacheListenerAttached = true;
@@ -663,6 +665,10 @@ class ExtensionService extends ChangeNotifier {
   Future<void> uninstall(String id) async {
     _installed.removeWhere((e) => e.id == id);
     _updates.remove(id);
+    _includedLyricSongs.remove(id);
+    _promptedLyricRevision.remove(id);
+    _lyricSongKeys.remove(id);
+    await _persistLibrary();
     await ExtensionCache.instance.remove(id);
     final dir = await AppStorage.getExtensionsDirectory();
     final packageDir = Directory(
@@ -686,16 +692,289 @@ class ExtensionService extends ChangeNotifier {
       .toList();
 
   /// Metadata-only rows for the library grid; full lyrics load on selection.
-  Future<List<SongItem>> librarySongs() => ExtensionCache.instance
-      .songSummaries(_enabled(ExtensionCapability.songProvider));
+  ///
+  /// [excludeLibrary] carries the keys of songs the app already has (see
+  /// [ExtensionCache.lyricKey]). Lyrics that match one of those are that
+  /// song's text, not a second copy. Lyrics with no song row of their own are
+  /// only returned after the operator accepted the extension's offer — a bulk
+  /// lyrics pack must not flood the library unasked.
+  Future<List<SongItem>> librarySongs({
+    Set<String> excludeLibrary = const {},
+  }) async {
+    final songs = await ExtensionCache.instance.songSummaries(
+      _enabled(ExtensionCapability.songProvider),
+    );
+    final lyricExtensions = _enabled(ExtensionCapability.lyricsProvider);
+    if (lyricExtensions.isEmpty) return songs;
+    final candidates = await _lyricSongCandidates(
+      lyricExtensions,
+      excludeLibrary: excludeLibrary,
+      songRows: songs,
+    );
+    _recordLyricSongKeys(lyricExtensions, candidates);
+    return [
+      ...songs,
+      for (final song in candidates)
+        if (_isLyricSongIncluded(song)) song,
+    ];
+  }
 
   /// Searches extension caches. Only matching rows are materialized.
-  Future<List<SongItem>> searchSongs(String query, {int limit = 40}) =>
-      ExtensionCache.instance.search(
-        _enabled(ExtensionCapability.songProvider),
-        query,
-        limit: limit,
+  Future<List<SongItem>> searchSongs(
+    String query, {
+    int limit = 40,
+    Set<String> excludeLibrary = const {},
+  }) async {
+    final songs = await ExtensionCache.instance.search(
+      _enabled(ExtensionCapability.songProvider),
+      query,
+      limit: limit,
+    );
+    final lyricExtensions = _enabled(ExtensionCapability.lyricsProvider);
+    if (lyricExtensions.isEmpty) return songs;
+    final exclude = <String>{
+      ...excludeLibrary,
+      for (final song in songs)
+        ExtensionCache.lyricKey(song.title, song.artist),
+    };
+    final lyricSongs = await ExtensionCache.instance.searchLyricSongs(
+      lyricExtensions,
+      query,
+      exclude: exclude,
+      limit: limit,
+    );
+    final visible = [
+      for (final song in lyricSongs)
+        if (_isLyricSongIncluded(song)) song,
+    ];
+    if (visible.isEmpty) return songs;
+    return [...songs, ...visible];
+  }
+
+  // --- Lyric-only songs: offer, accept, dismiss -----------------------------
+
+  /// Accepted lyric-only song keys, per extension id.
+  final Map<String, Set<String>> _includedLyricSongs = {};
+
+  /// Content revision (`<version>:<checksum>`) the operator was last offered,
+  /// per extension id. A new revision asks again; the same one never nags.
+  final Map<String, String> _promptedLyricRevision = {};
+
+  /// Lyric-only keys seen in the last library scan, per extension id. Kept so
+  /// accepting an offer does not have to re-read every cache.
+  final Map<String, Set<String>> _lyricSongKeys = {};
+
+  String _revisionOf(InstalledExtension extension) =>
+      '${extension.source.version}:${extension.source.checksum}';
+
+  String _lyricKeyOf(SongItem song) =>
+      ExtensionCache.lyricKey(song.title, song.artist);
+
+  String? _extensionIdOf(SongItem song) {
+    final separator = song.id.indexOf(':');
+    if (separator <= 0) return null;
+    return song.id.substring(0, separator);
+  }
+
+  bool _isLyricSongIncluded(SongItem song) {
+    final extensionId = _extensionIdOf(song);
+    if (extensionId == null) return false;
+    return _includedLyricSongs[extensionId]?.contains(_lyricKeyOf(song)) ??
+        false;
+  }
+
+  Future<List<SongItem>> _lyricSongCandidates(
+    Iterable<InstalledExtension> extensions, {
+    required Set<String> excludeLibrary,
+    List<SongItem> songRows = const [],
+  }) {
+    final exclude = <String>{
+      ...excludeLibrary,
+      for (final song in songRows)
+        ExtensionCache.lyricKey(song.title, song.artist),
+    };
+    return ExtensionCache.instance.lyricSongSummaries(
+      extensions,
+      exclude: exclude,
+    );
+  }
+
+  void _recordLyricSongKeys(
+    Iterable<InstalledExtension> extensions,
+    List<SongItem> candidates,
+  ) {
+    final grouped = <String, Set<String>>{};
+    for (final song in candidates) {
+      final extensionId = _extensionIdOf(song);
+      if (extensionId == null) continue;
+      grouped.putIfAbsent(extensionId, () => <String>{}).add(_lyricKeyOf(song));
+    }
+    for (final extension in extensions) {
+      _lyricSongKeys[extension.id] = grouped[extension.id] ?? <String>{};
+    }
+  }
+
+  /// Extensions whose lyrics contain new songs the operator has not added.
+  /// Counts exclude anything already included, so a second content revision
+  /// only offers what actually changed.
+  ///
+  /// [includePrompted] keeps offers the operator already declined for this
+  /// revision. Settings uses it so "Not now" is never a dead end; the Songs
+  /// banner filters those out via [ExtensionLibraryOffer.prompted].
+  Future<List<ExtensionLibraryOffer>> pendingLyricSongOffers({
+    Set<String> excludeLibrary = const {},
+    bool includePrompted = false,
+  }) async {
+    final lyricExtensions = _enabled(ExtensionCapability.lyricsProvider);
+    if (lyricExtensions.isEmpty) return const [];
+    final songRows = await ExtensionCache.instance.songSummaries(
+      _enabled(ExtensionCapability.songProvider),
+    );
+    final candidates = await _lyricSongCandidates(
+      lyricExtensions,
+      excludeLibrary: excludeLibrary,
+      songRows: songRows,
+    );
+    _recordLyricSongKeys(lyricExtensions, candidates);
+    final grouped = <String, List<SongItem>>{};
+    for (final song in candidates) {
+      final extensionId = _extensionIdOf(song);
+      if (extensionId == null) continue;
+      grouped.putIfAbsent(extensionId, () => <SongItem>[]).add(song);
+    }
+    final offers = <ExtensionLibraryOffer>[];
+    for (final extension in lyricExtensions) {
+      final prompted =
+          _promptedLyricRevision[extension.id] == _revisionOf(extension);
+      if (prompted && !includePrompted) continue;
+      final included = _includedLyricSongs[extension.id] ?? const <String>{};
+      final count = (grouped[extension.id] ?? const <SongItem>[])
+          .where((song) => !included.contains(_lyricKeyOf(song)))
+          .length;
+      if (count == 0) continue;
+      offers.add(
+        ExtensionLibraryOffer(
+          extensionId: extension.id,
+          extensionName: extension.manifest.name,
+          count: count,
+          prompted: prompted,
+        ),
       );
+    }
+    return offers;
+  }
+
+  /// Adds every lyric-only song the extension currently supplies. Returns how
+  /// many were new.
+  Future<int> includeLyricSongs(
+    String id, {
+    Set<String> excludeLibrary = const {},
+  }) async {
+    final matches = _installed.where((e) => e.id == id).toList();
+    if (matches.isEmpty) return 0;
+    final extension = matches.first;
+    final cached = _lyricSongKeys[id];
+    final keys = cached != null && cached.isNotEmpty
+        ? cached
+        : {
+            for (final song in await _lyricSongCandidates(
+              [extension],
+              excludeLibrary: excludeLibrary,
+              songRows: await ExtensionCache.instance.songSummaries(
+                _enabled(ExtensionCapability.songProvider),
+              ),
+            ))
+              _lyricKeyOf(song),
+          };
+    final included = _includedLyricSongs.putIfAbsent(id, () => <String>{});
+    var added = 0;
+    for (final key in keys) {
+      if (included.add(key)) added++;
+    }
+    _promptedLyricRevision[id] = _revisionOf(extension);
+    await _persistLibrary();
+    notifyListeners();
+    return added;
+  }
+
+  /// Remembers that this content revision was offered and declined, so the
+  /// prompt does not return until the extension ships something new.
+  Future<void> dismissLyricSongOffer(String id) async {
+    final matches = _installed.where((e) => e.id == id).toList();
+    if (matches.isEmpty) return;
+    _promptedLyricRevision[id] = _revisionOf(matches.first);
+    await _persistLibrary();
+    notifyListeners();
+  }
+
+  Future<void> _loadLibraryDecisions() async {
+    final dir = await AppStorage.getExtensionsDirectory();
+    final file = File('${dir.path}${Platform.pathSeparator}$_libraryFileName');
+    if (!file.existsSync()) return;
+    try {
+      final decoded = jsonDecode(file.readAsStringSync());
+      if (decoded is! Map) return;
+      _includedLyricSongs.clear();
+      _promptedLyricRevision.clear();
+      for (final entry in decoded.entries) {
+        final value = entry.value;
+        if (value is! Map) continue;
+        final id = entry.key.toString();
+        final included = (value['included'] as List<dynamic>? ?? const [])
+            .map((e) => e.toString())
+            .toSet();
+        if (included.isNotEmpty) _includedLyricSongs[id] = included;
+        final prompted = value['prompted']?.toString();
+        if (prompted != null && prompted.isNotEmpty) {
+          _promptedLyricRevision[id] = prompted;
+        }
+      }
+    } catch (e) {
+      Logger.warning('Could not read extension library decisions: $e');
+    }
+  }
+
+  Future<void>? _libraryPersistChain;
+
+  Future<void> _persistLibrary() {
+    final previous = _libraryPersistChain ?? Future.value();
+    final next = previous.then((_) => _writeLibraryDecisions());
+    _libraryPersistChain = next;
+    return next.whenComplete(() {
+      if (identical(_libraryPersistChain, next)) _libraryPersistChain = null;
+    });
+  }
+
+  Future<void> _writeLibraryDecisions() async {
+    final dir = await AppStorage.getExtensionsDirectory();
+    final target = File(
+      '${dir.path}${Platform.pathSeparator}$_libraryFileName',
+    );
+    final tmp = File('${target.path}.tmp');
+    final ids = <String>{
+      ..._includedLyricSongs.keys,
+      ..._promptedLyricRevision.keys,
+    };
+    final payload = json.encode({
+      for (final id in ids)
+        id: {
+          'included': (_includedLyricSongs[id] ?? const <String>{}).toList(),
+          if (_promptedLyricRevision[id] != null)
+            'prompted': _promptedLyricRevision[id],
+        },
+    });
+    try {
+      await tmp.writeAsString(payload, flush: true);
+      try {
+        await tmp.rename(target.path);
+      } catch (_) {
+        if (target.existsSync()) await target.delete();
+        await tmp.rename(target.path);
+      }
+    } catch (e) {
+      Logger.error('Could not save extension library decisions: $e');
+    }
+  }
 
   /// Loads one full song from its extension cache on demand.
   Future<SongItem?> getSong(String extensionId, String localId) async {

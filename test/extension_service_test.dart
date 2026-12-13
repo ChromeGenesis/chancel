@@ -320,6 +320,11 @@ void main() {
           'artist': 'Author A',
           'text': '[Verse 1]\nFilled lyric',
         },
+        {
+          'title': 'New Song',
+          'artist': 'New Artist',
+          'text': '[Verse 1]\nBrand new line\n\n[Chorus]\nChorus line',
+        },
       ],
     });
     packageJson = json.encode({
@@ -363,6 +368,49 @@ void main() {
       await service.lyricsFor('Song A', 'Author A'),
       contains('Filled lyric'),
     );
+  });
+
+  test('offers lyric-only songs, then adds them on acceptance', () async {
+    // The content carries "New Song" as lyrics only. It must not appear in
+    // the library unasked, and the operator must get a concrete offer.
+    final offers = await service.pendingLyricSongOffers();
+    expect(offers.length, 1);
+    expect(offers.first.extensionId, 'test-pack');
+    expect(offers.first.count, 1);
+
+    var library = await service.librarySongs();
+    expect(library.map((song) => song.title), isNot(contains('New Song')));
+
+    // "Not now" silences the banner but keeps the offer reachable in Settings.
+    await service.dismissLyricSongOffer('test-pack');
+    expect(await service.pendingLyricSongOffers(), isEmpty);
+    final kept = await service.pendingLyricSongOffers(includePrompted: true);
+    expect(kept.single.prompted, isTrue);
+    expect(kept.single.count, 1);
+
+    expect(await service.includeLyricSongs('test-pack'), 1);
+    expect(await service.pendingLyricSongOffers(), isEmpty);
+    expect(
+      await service.pendingLyricSongOffers(includePrompted: true),
+      isEmpty,
+    );
+
+    library = await service.librarySongs();
+    final newSong = library.firstWhere((song) => song.title == 'New Song');
+    expect(newSong.artist, 'New Artist');
+    // Metadata only until the operator opens it.
+    expect(newSong.sections, isEmpty);
+
+    final full = await service.getSong(
+      'test-pack',
+      newSong.id.substring(newSong.id.indexOf(':') + 1),
+    );
+    expect(full?.sections.first.name, 'Verse 1');
+    expect(full?.sections.first.lines, ['Brand new line']);
+    expect(full?.sections.last.name, 'Chorus');
+
+    final results = await service.searchSongs('Brand new line');
+    expect(results.map((song) => song.title), contains('New Song'));
   });
 
   test('uninstall removes the package and its cache', () async {

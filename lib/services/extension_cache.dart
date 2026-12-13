@@ -127,13 +127,13 @@ class ExtensionCache {
         .toList();
     final lyrics = db
         .select(
-          'SELECT title_norm, artist_norm, text FROM lyrics '
+          'SELECT title, artist, text FROM lyrics '
           'ORDER BY title_norm, artist_norm;',
         )
         .map(
           (row) => {
-            'title': row['title_norm'],
-            'artist': row['artist_norm'],
+            'title': row['title'],
+            'artist': row['artist'],
             'text': row['text'],
           },
         )
@@ -167,7 +167,8 @@ class ExtensionCache {
         "SELECT k, v FROM meta WHERE k IN ('version','checksum');",
       );
       final meta = {for (final r in rows) r['k'] as String: r['v'] as String};
-      return meta['version'] == extension.source.version &&
+      return _hasCurrentSchema(probe) &&
+          meta['version'] == extension.source.version &&
           meta['checksum'] == extension.source.checksum;
     } catch (_) {
       return false;
@@ -176,10 +177,33 @@ class ExtensionCache {
     }
   }
 
+  /// The lyrics cache gained display `title`/`artist` columns so a lyric-only
+  /// entry can be shown as a real song. A cache built before that cannot
+  /// answer [lyricSongSummaries], so it is rebuilt once instead of being read
+  /// half-broken.
+  static bool _hasCurrentSchema(Database db) {
+    try {
+      final columns = db
+          .select('PRAGMA table_info(lyrics);')
+          .map((row) => row['name'] as String)
+          .toSet();
+      return columns.contains('title') && columns.contains('artist');
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// True when a cache file exists, even if it predates the package's current
   /// checksum. Search and reading keep serving the previous content while an
   /// update downloads, so an update never blanks the library.
-  Future<bool> _hasUsableCache(String id) async {
+  ///
+  /// [requireLyricSchema] is for lyric-only entry queries: a cache from before
+  /// the display columns existed cannot answer them, and asking would only log
+  /// a missing-column error. The prefetch rebuild migrates it.
+  Future<bool> _hasUsableCache(
+    String id, {
+    bool requireLyricSchema = false,
+  }) async {
     if (_syncedKeys.containsKey(id)) return true;
     final file = await _fileFor(id);
     if (!file.existsSync()) return false;
@@ -187,7 +211,7 @@ class ExtensionCache {
     try {
       probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
       probe.select('SELECT 1 FROM meta LIMIT 1;');
-      return true;
+      return !requireLyricSchema || _hasCurrentSchema(probe);
     } catch (_) {
       return false;
     } finally {
@@ -271,6 +295,7 @@ class ExtensionCache {
     final file = await _fileFor(extension.id);
     Database? probe;
     String? existingDetail;
+    var schemaCurrent = false;
     try {
       if (file.existsSync()) {
         probe = sqlite3.open(file.path, mode: OpenMode.readOnly);
@@ -278,7 +303,8 @@ class ExtensionCache {
           "SELECT k, v FROM meta WHERE k IN ('version','checksum');",
         );
         final meta = {for (final r in rows) r['k'] as String: r['v'] as String};
-        if (meta['checksum'] == extension.source.checksum) {
+        schemaCurrent = _hasCurrentSchema(probe);
+        if (schemaCurrent && meta['checksum'] == extension.source.checksum) {
           existingDetail = _describe(probe);
           if (meta['version'] != extension.source.version) {
             // Content is unchanged; only the descriptor stamp moved. Write it
@@ -351,7 +377,7 @@ class ExtensionCache {
 
       String? detail;
       var applied = false;
-      if (file.existsSync()) {
+      if (file.existsSync() && schemaCurrent) {
         Database? db;
         try {
           db = sqlite3.open(file.path);
@@ -553,32 +579,56 @@ class ExtensionCache {
 
   static void _applyLyrics(Database db, ExtensionPayload payload) {
     final existing = <String, String>{};
-    final rowIds = <String, List<int>>{};
+    final rowIds = <String, List<({int rid, String text})>>{};
     for (final row in db.select(
       'SELECT rowid AS rid, title_norm, artist_norm, text FROM lyrics;',
     )) {
       final key = '${row['title_norm']}\u0001${row['artist_norm']}';
       existing.putIfAbsent(key, () => row['text'] as String);
-      rowIds.putIfAbsent(key, () => <int>[]).add((row['rid'] as num).toInt());
+      rowIds.putIfAbsent(key, () => <({int rid, String text})>[]).add((
+        rid: (row['rid'] as num).toInt(),
+        text: row['text'] as String,
+      ));
     }
     final incoming = _lyricsOf(payload);
     final delete = db.prepare('DELETE FROM lyrics WHERE rowid = ?;');
     final insert = db.prepare(
-      'INSERT INTO lyrics(title_norm, artist_norm, text) VALUES (?, ?, ?);',
+      'INSERT INTO lyrics(title_norm, artist_norm, title, artist, text) '
+      'VALUES (?, ?, ?, ?, ?);',
     );
     try {
       for (final entry in incoming.entries) {
         final lyric = entry.value;
-        if (existing[entry.key] == lyric.text) continue;
-        for (final rid in rowIds[entry.key] ?? const <int>[]) {
-          delete.execute([rid]);
+        final rows = rowIds[entry.key] ?? const <({int rid, String text})>[];
+        if (existing[entry.key] == lyric.text) {
+          // The text is unchanged. Keep exactly one row and drop duplicates
+          // that an older cache build may have left behind, so the visible
+          // count matches the published content.
+          var kept = false;
+          for (final row in rows) {
+            if (!kept && row.text == lyric.text) {
+              kept = true;
+              continue;
+            }
+            delete.execute([row.rid]);
+          }
+          continue;
         }
-        insert.execute([lyric.title, lyric.artist, lyric.text]);
+        for (final row in rows) {
+          delete.execute([row.rid]);
+        }
+        insert.execute([
+          lyric.titleNorm,
+          lyric.artistNorm,
+          lyric.title,
+          lyric.artist,
+          lyric.text,
+        ]);
       }
       for (final key in existing.keys) {
         if (incoming.containsKey(key)) continue;
-        for (final rid in rowIds[key] ?? const <int>[]) {
-          delete.execute([rid]);
+        for (final row in rowIds[key] ?? const <({int rid, String text})>[]) {
+          delete.execute([row.rid]);
         }
       }
     } finally {
@@ -589,14 +639,32 @@ class ExtensionCache {
 
   /// When a package carries the same normalized title + artist twice, keep the
   /// longer text: it is the one with the full lyric.
-  static Map<String, ({String title, String artist, String text})> _lyricsOf(
-    ExtensionPayload payload,
-  ) {
-    final result = <String, ({String title, String artist, String text})>{};
+  static Map<
+    String,
+    ({
+      String title,
+      String artist,
+      String titleNorm,
+      String artistNorm,
+      String text,
+    })
+  >
+  _lyricsOf(ExtensionPayload payload) {
+    final result =
+        <
+          String,
+          ({
+            String title,
+            String artist,
+            String titleNorm,
+            String artistNorm,
+            String text,
+          })
+        >{};
     for (final raw in payload.list('lyrics')) {
       final lyric = _lyricRow(raw);
       if (lyric == null) continue;
-      final key = '${lyric.title}\u0001${lyric.artist}';
+      final key = '${lyric.titleNorm}\u0001${lyric.artistNorm}';
       final current = result[key];
       if (current == null || lyric.text.length > current.text.length) {
         result[key] = lyric;
@@ -690,14 +758,27 @@ class ExtensionCache {
     );
   }
 
-  static ({String title, String artist, String text})? _lyricRow(
-    Map<String, dynamic> row,
-  ) {
-    final title = normalize(row['title']?.toString() ?? '');
-    final artist = normalize(row['artist']?.toString() ?? '');
+  static ({
+    String title,
+    String artist,
+    String titleNorm,
+    String artistNorm,
+    String text,
+  })?
+  _lyricRow(Map<String, dynamic> row) {
+    final rawTitle = (row['title'] as String? ?? '').trim();
+    final rawArtist = (row['artist'] as String? ?? '').trim();
+    final title = normalize(rawTitle);
+    final artist = normalize(rawArtist);
     final text = (row['text'] as String? ?? '').trim();
     if (title.isEmpty || text.isEmpty) return null;
-    return (title: title, artist: artist, text: text);
+    return (
+      title: rawTitle,
+      artist: rawArtist,
+      titleNorm: title,
+      artistNorm: artist,
+      text: text,
+    );
   }
 
   static ({String id, String name, String language, String versesJson})?
@@ -764,6 +845,8 @@ class ExtensionCache {
       CREATE TABLE lyrics (
         title_norm TEXT NOT NULL,
         artist_norm TEXT NOT NULL,
+        title TEXT NOT NULL DEFAULT '',
+        artist TEXT NOT NULL DEFAULT '',
         text TEXT NOT NULL
       );
       CREATE TABLE translations (
@@ -785,7 +868,8 @@ class ExtensionCache {
       INSERT INTO songs_fts(id, title, artist, lyrics_text) VALUES (?, ?, ?, ?);
     ''');
     final lyricStmt = db.prepare('''
-      INSERT INTO lyrics(title_norm, artist_norm, text) VALUES (?, ?, ?);
+      INSERT INTO lyrics(title_norm, artist_norm, title, artist, text)
+      VALUES (?, ?, ?, ?, ?);
     ''');
     final translationStmt = db.prepare('''
       INSERT INTO translations(id, name, language, verses_json)
@@ -810,7 +894,13 @@ class ExtensionCache {
         ftsStmt.execute([song.id, song.title, song.artist, song.searchText]);
       }
       for (final lyric in _lyricsOf(payload).values) {
-        lyricStmt.execute([lyric.title, lyric.artist, lyric.text]);
+        lyricStmt.execute([
+          lyric.titleNorm,
+          lyric.artistNorm,
+          lyric.title,
+          lyric.artist,
+          lyric.text,
+        ]);
       }
       for (final raw in payload.list('translations')) {
         final translation = _translationRow(raw);
@@ -847,6 +937,158 @@ class ExtensionCache {
     db = sqlite3.open(path, mode: OpenMode.readOnly);
     _connections[id] = db;
     return db;
+  }
+
+  /// Lyrics entries that have no song row of their own, exposed as songs.
+  ///
+  /// A lyrics-only entry used to be invisible: [lyricsFor] can only fill text
+  /// into a song that already exists, so a publisher could add a whole song
+  /// (title, artist, full text) and the operator would never see it. These
+  /// rows make each such entry selectable; the text is loaded on demand by
+  /// [getSong].
+  ///
+  /// [exclude] carries the app's own library keys (see [lyricKey]): a lyrics
+  /// entry that matches a bundled or saved song is text for that song, not a
+  /// second copy of it.
+  Future<List<SongItem>> lyricSongSummaries(
+    Iterable<InstalledExtension> extensions, {
+    required Set<String> exclude,
+  }) async {
+    final result = <SongItem>[];
+    for (final extension in extensions) {
+      if (!extension.manifest.provides(ExtensionCapability.lyricsProvider)) {
+        continue;
+      }
+      try {
+        if (!await _hasUsableCache(extension.id, requireLyricSchema: true)) {
+          continue;
+        }
+        final db = await _connection(extension.id);
+        // Lyrics that back a real song row in this extension are that song's
+        // text, not a second entry.
+        final backed = <String>{
+          for (final row in db.select('SELECT title, artist FROM songs;'))
+            lyricKey(
+              row['title'] as String? ?? '',
+              row['artist'] as String? ?? '',
+            ),
+        };
+        final rows = db.select(
+          'SELECT title_norm, artist_norm, title, artist FROM lyrics '
+          'ORDER BY title COLLATE NOCASE;',
+        );
+        for (final row in rows) {
+          final titleNorm = row['title_norm'] as String;
+          final artistNorm = row['artist_norm'] as String;
+          final key = '$titleNorm\u0001$artistNorm';
+          if (exclude.contains(key) || backed.contains(key)) continue;
+          final title = (row['title'] as String? ?? '').trim();
+          if (title.isEmpty) continue;
+          result.add(
+            SongItem(
+              id: '${extension.id}:${lyricSongLocalId(titleNorm, artistNorm)}',
+              title: title,
+              artist: (row['artist'] as String? ?? '').trim(),
+              key: 'C',
+              ccli: '',
+              category: 'Worship',
+              sections: const [],
+            ),
+          );
+        }
+      } catch (e) {
+        Logger.error(
+          'Extension lyric library read failed for ${extension.id}: $e',
+        );
+      }
+    }
+    return result;
+  }
+
+  /// Full text search over lyric-only entries, so a song that exists only as
+  /// lyrics still shows up in search.
+  Future<List<SongItem>> searchLyricSongs(
+    Iterable<InstalledExtension> extensions,
+    String query, {
+    required Set<String> exclude,
+    int limit = 20,
+  }) async {
+    final tokens = normalize(
+      query,
+    ).split(' ').where((token) => token.length >= 2).take(4).toList();
+    if (tokens.isEmpty) return const [];
+    final clause = List.filled(
+      tokens.length,
+      '(title_norm LIKE ? OR artist_norm LIKE ? OR text LIKE ?)',
+    ).join(' AND ');
+    final params = <Object>[
+      for (final token in tokens) ...['%$token%', '%$token%', '%$token%'],
+      limit,
+    ];
+    final result = <SongItem>[];
+    for (final extension in extensions) {
+      if (!extension.manifest.provides(ExtensionCapability.lyricsProvider)) {
+        continue;
+      }
+      try {
+        if (!await _hasUsableCache(extension.id, requireLyricSchema: true)) {
+          continue;
+        }
+        final rows = (await _connection(extension.id)).select(
+          'SELECT title_norm, artist_norm, title, artist FROM lyrics '
+          'WHERE $clause LIMIT ?;',
+          params,
+        );
+        for (final row in rows) {
+          final titleNorm = row['title_norm'] as String;
+          final artistNorm = row['artist_norm'] as String;
+          final key = '$titleNorm\u0001$artistNorm';
+          if (exclude.contains(key)) continue;
+          final title = (row['title'] as String? ?? '').trim();
+          if (title.isEmpty) continue;
+          result.add(
+            SongItem(
+              id: '${extension.id}:${lyricSongLocalId(titleNorm, artistNorm)}',
+              title: title,
+              artist: (row['artist'] as String? ?? '').trim(),
+              key: 'C',
+              ccli: '',
+              category: 'Worship',
+              sections: const [],
+            ),
+          );
+        }
+      } catch (e) {
+        Logger.error('Extension lyric search failed for ${extension.id}: $e');
+      }
+    }
+    return result;
+  }
+
+  /// Key shared by the app library and a lyrics entry. The same fold is used
+  /// when the cache is built, so comparisons stay exact.
+  static String lyricKey(String title, String artist) =>
+      '${normalize(title)}\u0001${normalize(artist)}';
+
+  static const String _lyricSongPrefix = 'ly:';
+
+  /// Stable id for a lyric-only song. Base64 keeps the normalized pair safe
+  /// inside a song id that the schedule and editor persist.
+  static String lyricSongLocalId(String titleNorm, String artistNorm) =>
+      '$_lyricSongPrefix${base64Url.encode(utf8.encode('$titleNorm\u0001$artistNorm'))}';
+
+  static ({String title, String artist})? parseLyricSongLocalId(String id) {
+    if (!id.startsWith(_lyricSongPrefix)) return null;
+    try {
+      final decoded = utf8.decode(
+        base64Url.decode(id.substring(_lyricSongPrefix.length)),
+      );
+      final parts = decoded.split('\u0001');
+      if (parts.length != 2) return null;
+      return (title: parts[0], artist: parts[1]);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Metadata-only rows for the library grid. Sections are left empty and
@@ -945,6 +1187,25 @@ class ExtensionCache {
   ) async {
     try {
       await ensureSynced(extension);
+      final lyricKeyParts = parseLyricSongLocalId(localId);
+      if (lyricKeyParts != null) {
+        final rows = (await _connection(extension.id)).select(
+          'SELECT title, artist, text FROM lyrics '
+          'WHERE title_norm = ? AND artist_norm = ? LIMIT 1;',
+          [lyricKeyParts.title, lyricKeyParts.artist],
+        );
+        if (rows.isEmpty) return null;
+        final row = rows.first;
+        return SongItem(
+          id: '${extension.id}:$localId',
+          title: (row['title'] as String? ?? '').trim(),
+          artist: (row['artist'] as String? ?? '').trim(),
+          key: 'C',
+          ccli: '',
+          category: 'Worship',
+          sections: parseLyricsIntoSections(row['text'] as String? ?? ''),
+        );
+      }
       final rows = (await _connection(extension.id)).select(
         'SELECT id, title, artist, key, ccli, category, sections_json '
         'FROM songs WHERE id = ? LIMIT 1;',

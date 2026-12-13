@@ -788,6 +788,69 @@ class SongsViewState extends State<SongsView> {
     );
   }
 
+  /// Offer for songs an extension supplies as lyric-only entries. Accepting
+  /// adds them to the library; declining keeps this content revision quiet.
+  /// The same offer also lives on the extension card in Settings, so "Not
+  /// now" is never a dead end.
+  Widget _buildExtensionOfferBanner(
+    ChancelColors colors,
+    ExtensionLibraryOffer offer,
+  ) {
+    final songs = offer.count == 1 ? 'a new song' : '${offer.count} new songs';
+    final pronoun = offer.count == 1 ? 'it' : 'them';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.primary.withAlpha(24),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.primary.withAlpha(90)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.playlist_add_rounded, size: 16, color: colors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '${offer.extensionName} has $songs not in your library. '
+              'Add $pronoun?',
+              style: TextStyle(fontSize: 12, color: colors.textPrimary),
+            ),
+          ),
+          TextButton(
+            onPressed: () =>
+                unawaited(_songEngine.includeExtensionOffer(offer)),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'Add all',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: colors.primary,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () =>
+                unawaited(_songEngine.dismissExtensionOffer(offer)),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              'Not now',
+              style: TextStyle(fontSize: 12, color: colors.textSecondary),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -807,8 +870,16 @@ class SongsViewState extends State<SongsView> {
       listenable: Listenable.merge([
         _songLiveSelector,
         _songEngine.libraryNotice,
+        _songEngine.extensionOffers,
       ]),
       builder: (context, _) {
+        ExtensionLibraryOffer? bannerOffer;
+        for (final offer in _songEngine.extensionOffers.value) {
+          if (!offer.prompted) {
+            bannerOffer = offer;
+            break;
+          }
+        }
         return Row(
           children: [
             // Song Library
@@ -823,6 +894,12 @@ class SongsViewState extends State<SongsView> {
                       colors,
                       _songEngine.libraryNotice.value!,
                     ),
+                    const SizedBox(height: 8),
+                  ],
+                  // New songs an extension supplies as lyric-only entries.
+                  // Declined revisions stay reachable from Settings instead.
+                  if (bannerOffer != null) ...[
+                    _buildExtensionOfferBanner(colors, bannerOffer),
                     const SizedBox(height: 8),
                   ],
                   Row(

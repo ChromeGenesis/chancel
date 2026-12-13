@@ -117,6 +117,25 @@ until an update is applied.
 - If an update fails, the previous cache stays usable and the card offers
   Retry.
 
+## Lyric-only songs
+
+A `lyrics` entry does not have to belong to a bundled song. When its
+title/artist pair matches no song in the library, Chancel treats the entry as a
+whole song that the extension supplies:
+
+- It is not added silently. The Songs screen shows an offer ("Chancel Lyrics
+  has 534 new songs not in your library") with **Add all** / **Not now**, and
+  the extension card in Settings keeps the same offer.
+- Accepting writes the choice to `extensions/library.json`, so it survives
+  restarts and content updates. Declining silences that content revision; the
+  next released revision is offered again.
+- Accepted entries behave like any other song: they are searchable, selectable
+  and their text loads on demand.
+
+This means an author can add a song with only a `lyrics` entry (title, artist,
+sectioned text) and the operator still gets it, without the app flooding a
+library with a whole lyrics pack unasked.
+
 ## Registry
 
 A registry is a JSON file with an `entries` array. Each entry includes the
