@@ -4,6 +4,8 @@ import '../../../../models/models.dart';
 import '../../../../services/song_engine.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
+import '../../../../widgets/songs/song_wishlist_modal.dart';
+import '../../../../widgets/songs/song_wishlist_save_action.dart';
 
 class SongCuePicker extends StatefulWidget {
   final String? selectedSongId;
@@ -57,8 +59,6 @@ class _SongCuePickerState extends State<SongCuePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-
     return Column(
       children: [
         DebouncedSearchField(
@@ -71,12 +71,38 @@ class _SongCuePickerState extends State<SongCuePicker> {
         Expanded(
           child: _searchedSongs.isEmpty
               ? Center(
-                  child: Text(
-                    'No songs matched query',
-                    style: OutfitStyle.get(
-                      fontSize: 12,
-                      color: colors.textSecondary,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        _searchController.text.trim().isEmpty
+                            ? 'The song library is empty'
+                            : 'No songs found',
+                        style: OutfitStyle.get(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: context.colors.textSecondary,
+                        ),
+                      ),
+                      if (_searchController.text.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'No matches for "${_searchController.text.trim()}"',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: OutfitStyle.get(
+                            fontSize: 10.5,
+                            color: context.colors.textMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SongWishlistSaveAction(
+                          query: _searchController.text.trim(),
+                          compact: true,
+                          onView: () => SongWishlistModal.show(context),
+                        ),
+                      ],
+                    ],
                   ),
                 )
               : ListView.builder(

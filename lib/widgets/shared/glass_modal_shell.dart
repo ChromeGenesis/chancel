@@ -133,7 +133,13 @@ class GlassModalShell extends StatelessWidget {
     );
 
     final screenHeight = MediaQuery.sizeOf(context).height;
-    final effectiveMaxHeight = (screenHeight - 88).clamp(300.0, maxHeight);
+    // Dialogs that ask for less than the 300px comfort floor (confirmations,
+    // pickers) used to hit `clamp(300, maxHeight)` with lower > upper and
+    // throw "Invalid argument(s)" mid-press, replacing the app with the red
+    // error screen. Their cap is the honest answer: use it as given.
+    final effectiveMaxHeight = maxHeight < 300
+        ? maxHeight
+        : (screenHeight - 88).clamp(300.0, maxHeight);
 
     return Center(
       child: Material(

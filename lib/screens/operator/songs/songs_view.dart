@@ -9,11 +9,14 @@ import '../../../services/display_sync.dart';
 import '../../../services/song_arrangement_service.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/song_search_ranker.dart';
+import '../../../services/song_wishlist_service.dart';
 import '../../../services/theme_service.dart';
 import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/songs/artist_filter_popover.dart';
 import '../../../widgets/songs/new_song_modal.dart';
 import '../../../widgets/songs/song_duplicates_modal.dart';
+import '../../../widgets/songs/song_wishlist_modal.dart';
+import '../../../widgets/songs/song_wishlist_save_action.dart';
 import 'song_sections_pane.dart';
 
 class SongsView extends StatefulWidget {
@@ -571,29 +574,58 @@ class SongsViewState extends State<SongsView> {
     );
   }
 
+  /// Artist + language filter names for the wishlist entry. A saved miss keeps
+  /// the filter it was found under, so "You Are Good" still says which artist
+  /// the operator had in mind.
+  String _wishlistContextLabel() {
+    if (!_hasAnyFilter) return '';
+    final artists = {for (final a in _getArtistDirectory()) a.matchKey: a.name};
+    final languages = {
+      for (final l in _getLanguageDirectory()) l.matchKey: l.name,
+    };
+    return [
+      for (final key in _activeArtistKeys) artists[key] ?? key,
+      for (final key in _activeLanguageKeys) languages[key] ?? key,
+    ].join(', ');
+  }
+
+  void _openWishlist() => SongWishlistModal.show(context);
+
   Widget _buildSongListEmptyState(ChancelColors colors) {
     final query = _searchController.text.trim();
     final isCustomTab = _selectedFilter == 'custom';
 
     if (query.isNotEmpty || _hasAnyFilter) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          MediaEmptyState(
-            icon: Icons.search_off_rounded,
-            title: isCustomTab ? 'No Custom Songs Found' : 'No Songs Found',
-            subtitle: _hasAnyFilter
-                ? 'No songs match the active filters${query.isEmpty ? '' : ' for "$query"'}'
-                : 'No matches for "$query"',
-          ),
-          const SizedBox(height: 12),
-          GlassButton(
-            label: 'Clear Filters',
-            icon: const Icon(Icons.filter_alt_off_outlined, size: 14),
-            fontSize: 11.5,
-            onPressed: _clearAllFilters,
-          ),
-        ],
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MediaEmptyState(
+              icon: Icons.search_off_rounded,
+              title: isCustomTab ? 'No Custom Songs Found' : 'No Songs Found',
+              subtitle: _hasAnyFilter
+                  ? 'No songs match the active filters${query.isEmpty ? '' : ' for "$query"'}'
+                  : 'No matches for "$query"',
+            ),
+            if (query.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              SongWishlistSaveAction(
+                query: query,
+                contextLabel: _wishlistContextLabel(),
+                onView: () => SongWishlistModal.show(context),
+              ),
+            ],
+            if (_hasAnyFilter) ...[
+              const SizedBox(height: 8),
+              GlassButton(
+                label: 'Clear Filters',
+                icon: const Icon(Icons.filter_alt_off_outlined, size: 14),
+                fontSize: 11.5,
+                onPressed: _clearAllFilters,
+              ),
+            ],
+          ],
+        ),
       );
     }
 
@@ -871,6 +903,7 @@ class SongsViewState extends State<SongsView> {
         _songLiveSelector,
         _songEngine.libraryNotice,
         _songEngine.extensionOffers,
+        SongWishlistService.instance,
       ]),
       builder: (context, _) {
         ExtensionLibraryOffer? bannerOffer;
@@ -935,6 +968,11 @@ class SongsViewState extends State<SongsView> {
                         isActive: _activeArtistKeys.isNotEmpty,
                         onTap: () =>
                             _showFilterPopover(FilterPopoverMode.artist),
+                      ),
+                      const SizedBox(width: 6),
+                      _WishlistHeaderButton(
+                        count: SongWishlistService.instance.count,
+                        onPressed: _openWishlist,
                       ),
                       const SizedBox(width: 6),
                       GlassIconButton(
@@ -1276,5 +1314,70 @@ class _SongLiveSelector extends ChangeNotifier {
   void dispose() {
     _sync.removeListener(_onSyncChanged);
     super.dispose();
+  }
+}
+
+/// Wishlist entry point beside the song search. Shows the saved-search count
+/// inside the button, so the operator can see there is something waiting
+/// without opening the list.
+class _WishlistHeaderButton extends StatelessWidget {
+  final int count;
+  final VoidCallback onPressed;
+
+  const _WishlistHeaderButton({required this.count, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return GlassIconButton(
+      tooltip: count == 0
+          ? 'Song Wishlist'
+          : 'Song Wishlist · $count saved ${count == 1 ? 'search' : 'searches'}',
+      size: 34,
+      onPressed: onPressed,
+      iconWidget: SizedBox(
+        width: 22,
+        height: 22,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Icon(
+              count == 0
+                  ? Icons.bookmark_border_rounded
+                  : Icons.bookmark_rounded,
+              size: 18,
+              // Neutral glyph, gold count: a gold icon under a gold badge
+              // merged into one blob at 34px.
+              color: colors.textSecondary,
+            ),
+            if (count > 0)
+              Positioned(
+                right: -4,
+                top: -4,
+                child: Container(
+                  width: count > 9 ? 16 : 14,
+                  height: 14,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.goldPrimary,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    count > 9 ? '9+' : '$count',
+                    textAlign: TextAlign.center,
+                    style: OutfitStyle.get(
+                      fontSize: 8,
+                      fontWeight: FontWeight.w800,
+                      color: const Color(0xFF0A0A0A),
+                      height: 1.0,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

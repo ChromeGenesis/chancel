@@ -15,7 +15,7 @@ part 'app_database_templates.dart';
 class AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
-  static const int _currentSchemaVersion = 8;
+  static const int _currentSchemaVersion = 9;
   Database? _db;
   bool _isInitialized = false;
 
@@ -270,6 +270,21 @@ class AppDatabase {
     _createSplashTemplateTable();
     _createCountdownTemplateTable();
     _createAlertTemplateTable();
+
+    // 5. Song searches that found nothing.
+    //
+    // Added in schema v9. The unique normalized key is the dedupe rule: the
+    // same search saved twice updates one row instead of piling up duplicates.
+    _db!.execute('''
+      CREATE TABLE IF NOT EXISTS song_wishlist (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        query TEXT NOT NULL,
+        normalized TEXT NOT NULL UNIQUE,
+        context TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        last_seen_at INTEGER NOT NULL
+      );
+    ''');
 
     _db!.execute(
       'CREATE INDEX IF NOT EXISTS idx_service_cues_plan_id ON service_cues(plan_id);',

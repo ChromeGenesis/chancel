@@ -635,3 +635,57 @@ class SongArrangement {
     updatedAtEpochMs: updatedAtEpochMs,
   );
 }
+
+/// A song the operator searched for and did not find.
+///
+/// Saved from the empty search state so it can be tracked down later. [query]
+/// is the text as typed (whitespace collapsed) and [context] carries the
+/// artist or language filter that was active.
+class SongWishlistEntry {
+  final int id;
+  final String query;
+
+  /// Case-folded, trimmed, single-spaced [query]. Dedupe key: saving the same
+  /// search twice updates the existing row instead of adding another.
+  final String normalized;
+  final String context;
+  final int createdAtEpochMs;
+  final int lastSeenAtEpochMs;
+
+  const SongWishlistEntry({
+    required this.id,
+    required this.query,
+    required this.normalized,
+    this.context = '',
+    this.createdAtEpochMs = 0,
+    this.lastSeenAtEpochMs = 0,
+  });
+
+  /// The one matching rule for the wishlist. SQLite stores the result, so a
+  /// change here needs the same rule in the wishlist service.
+  static String normalizeQuery(String value) =>
+      value.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+  /// One line for the clipboard or the "copy all" export.
+  String get copyLine => context.isEmpty ? query : '$query — $context';
+
+  /// The whole wishlist as a numbered list, one song per line. Numbers let an
+  /// AI assistant answer each request by position, and keep a pasted list
+  /// readable when the operator sends it to someone else.
+  static String copyAllText(Iterable<SongWishlistEntry> entries) {
+    final buffer = StringBuffer();
+    var index = 0;
+    for (final entry in entries) {
+      index++;
+      if (index > 1) buffer.write('\n');
+      buffer.write('$index. ${entry.copyLine}');
+    }
+    return buffer.toString();
+  }
+
+  /// Web search for the published lyrics. The context (artist filter) stays in
+  /// the query so the results are about the right song.
+  Uri get searchUri => Uri.https('www.google.com', '/search', {
+    'q': context.isEmpty ? '$query lyrics' : '$query $context lyrics',
+  });
+}
