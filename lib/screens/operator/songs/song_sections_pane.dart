@@ -330,8 +330,10 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     );
   }
 
-  /// One section card: header with a sub-slide pill when paginated, inline
-  /// part chips that fire any sub-slide directly, then the lyric rows.
+  /// One section card: header with a sub-slide pill when paginated, then the
+  /// lyric rows. A paginated section's rows are split by numbered rules; the
+  /// keyboard's Left/Right (and the monitor's part chips) fire each sub-slide,
+  /// so the tile itself does not repeat that transport.
   /// [idx] is the canonical section index, so slide identity stays stable
   /// even when this section has been moved in the arrangement.
   Widget _sectionTile(
@@ -415,19 +417,6 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
               if (_arranging) ...[const Spacer(), const SizedBox(width: 24)],
             ],
           ),
-          if (partCount > 1 && !_arranging) ...[
-            const SizedBox(height: 7),
-            SongSlidePartNav(
-              partCount: partCount,
-              activePartIndex: activeSlot,
-              sectionLabel: section.name,
-              onSelectPart: (part) {
-                widget.focusNode?.requestFocus();
-                if (part < 0 || part >= parts.length) return;
-                displaySync.setLiveSongSlide(parts[part]);
-              },
-            ),
-          ],
           const SizedBox(height: 6),
           if (partCount > 1 && !_arranging)
             ..._buildPartGroups(parts, activeSlot, colors)
@@ -504,8 +493,8 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
 
   /// A paginated section keeps its whole lyric in the tile, so each
   /// projectable chunk gets an inline numbered rule. The number matches the
-  /// chip above it; the live chunk's marker turns gold, which answers "which
-  /// lines are on slide 2?" without hiding the rest of the section.
+  /// "N slides" badge on the header; the live chunk's marker turns gold, which
+  /// answers "which lines are on slide 2?" without hiding the rest.
   List<Widget> _buildPartGroups(
     List<LiveSongSlidePayload> parts,
     int activeSlot,
