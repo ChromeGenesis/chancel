@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'air_history.dart';
 import 'bible_engine_interlinear.dart';
 import 'logger.dart';
 import 'media_engine.dart';
@@ -44,6 +45,82 @@ class DisplaySyncService extends ChangeNotifier {
   );
 
   bool get previewMode => _previewMode;
+
+  // ── Air history ────────────────────────────────────────────────────────
+  /// Bounded stack of what was live before the current item. It exists for
+  /// the one mistake every operator makes eventually: the wrong song, verse,
+  /// photo or cue reaches the screen mid-service.
+  final AirHistory _airHistory = AirHistory();
+
+  /// True while there is something to go back to, even during preview.
+  bool get hasAirHistory => _airHistory.canUndo;
+
+  /// Undo is a live-output action, so it is unavailable while rehearsing.
+  bool get canUndoAir => !_previewMode && _airHistory.canUndo;
+
+  /// Name of the item [undoAir] would restore, for tooltips and the remote.
+  String get undoAirLabel => _airHistory.label;
+
+  /// Records [next] as the new live item before it is committed.
+  void _rememberAir(DisplayState next) {
+    if (_previewMode) return;
+    _airHistory.remember(_state, next);
+  }
+
+  /// Returns the previous live item, exactly as it was, without adding the
+  /// current state to history (repeated undo walks further back instead of
+  /// ping-ponging).
+  void undoAir() {
+    if (!canUndoAir) return;
+    final snapshot = _airHistory.takePrevious();
+    if (snapshot == null) return;
+    final current = _state;
+    var restored = current.copyWith(
+      contentType: snapshot.contentType,
+      activeScripture: snapshot.activeScripture,
+      activeSongSlide: snapshot.activeSongSlide,
+      activeMedia: snapshot.activeMedia,
+      activeCountdown: snapshot.activeCountdown,
+      activePhotoPath: snapshot.activePhotoPath,
+      activeVideoPath: snapshot.activeVideoPath,
+      mediaFit: snapshot.mediaFit,
+      imageZoom: snapshot.imageZoom,
+      imageFocusX: snapshot.imageFocusX,
+      imageFocusY: snapshot.imageFocusY,
+      isVideoPlaying: snapshot.isVideoPlaying,
+      videoPositionMs: snapshot.videoPositionMs,
+      videoDurationMs: snapshot.videoDurationMs,
+      showInterlinear: snapshot.showInterlinear,
+      clearInterlinear: snapshot.interlinearWords == null,
+      interlinearWords: snapshot.interlinearWords,
+      activeStrongsId: snapshot.activeStrongsId,
+      clearStrongs: snapshot.activeStrongsId.isEmpty,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
+    );
+    // Restore the splash branding only when the splash was what was live;
+    // otherwise a later splash edit should not be rolled back by an undo of
+    // an unrelated song or verse.
+    if (snapshot.contentType == ContentType.splash) {
+      restored = restored.copyWith(churchSplash: snapshot.churchSplash);
+    }
+    // A media slide owns the custom background; restore that piece of the
+    // theme without reverting fonts or other theme choices made since.
+    if (snapshot.theme.customBg != current.theme.customBg) {
+      restored = restored.copyWith(
+        theme: current.theme.copyWith(customBg: snapshot.theme.customBg),
+      );
+    }
+    // The one-slot splash/countdown hand-backs would otherwise restore a
+    // stale predecessor after the undo.
+    _preSplashState = null;
+    _preCountdownState = null;
+    _commit(restored);
+    if (snapshot.contentType == ContentType.video) {
+      sendVideoCommand(snapshot.isVideoPlaying ? 'video_play' : 'video_pause');
+    }
+  }
 
   /// ── Local scripture browse overlay ──────────────────────────────────
   /// The verse the operator is *browsing* rather than projecting — shown by
@@ -170,9 +247,14 @@ class DisplaySyncService extends ChangeNotifier {
   /// Exits preview mode and pushes the previewed state to the live display.
   void applyPreview() {
     if (!_previewMode) return;
+    final previous = _state;
+    final applied = _previewState;
+    // Applying a rehearsal is a real content change; the operator can return
+    // to what the congregation was seeing before it.
+    _airHistory.remember(previous, applied);
     _previewMode = false;
     _localScripturePreview = null;
-    _state = _previewState;
+    _state = applied;
     _stateGeneration++;
     _saveState();
   }
@@ -325,18 +407,18 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setLiveVerse(VerseItem verse) {
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.scripture,
-        activeScripture: verse,
-        showInterlinear: false,
-        clearInterlinear: true,
-        clearStrongs: true,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.scripture,
+      activeScripture: verse,
+      showInterlinear: false,
+      clearInterlinear: true,
+      clearStrongs: true,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    _rememberAir(next);
+    _commit(next);
   }
 
   /// Updates the cached active scripture payload without switching the live
@@ -379,19 +461,19 @@ class DisplaySyncService extends ChangeNotifier {
       );
       displayWords = dbWords.map(InterlinearWordData.from).toList();
     }
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.scripture,
-        activeScripture: verse,
-        showInterlinear: showInterlinear,
-        interlinearWords: displayWords,
-        clearInterlinear: !showInterlinear,
-        clearStrongs: true,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.scripture,
+      activeScripture: verse,
+      showInterlinear: showInterlinear,
+      interlinearWords: displayWords,
+      clearInterlinear: !showInterlinear,
+      clearStrongs: true,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    _rememberAir(next);
+    _commit(next);
   }
 
   /// Selects (or deselects) the Strong's number the congregation should see
@@ -425,20 +507,30 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setLiveSongSlide(LiveSongSlidePayload songSlide) {
+    _applySongSlide(songSlide, remember: true);
+  }
+
+  /// [remember] is false for Previous/Next stepping: moving through a song's
+  /// own slides is navigation, not a new item, so it must not fill the undo
+  /// history. A direct jump (section tile, remote jump, part chip) records.
+  void _applySongSlide(
+    LiveSongSlidePayload songSlide, {
+    required bool remember,
+  }) {
     // Count congregation usage once per song session, not per slide: only
     // when a different song transitions onto the live output.
     if (_target.activeSongSlide?.songId != songSlide.songId) {
       SongEngine.instance.recordSongUsage(songSlide.songId);
     }
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.song,
-        activeSongSlide: songSlide,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.song,
+      activeSongSlide: songSlide,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    if (remember) _rememberAir(next);
+    _commit(next);
   }
 
   /// Moves to the adjacent song slide ([delta] = +1 next, -1 previous).
@@ -468,7 +560,7 @@ class DisplaySyncService extends ChangeNotifier {
     if (pos == -1) pos = current.slideIndex.clamp(0, slides.length - 1);
     final nextIdx = (pos + delta).clamp(0, slides.length - 1);
     if (nextIdx == pos) return;
-    setLiveSongSlide(slides[nextIdx]);
+    _applySongSlide(slides[nextIdx], remember: false);
   }
 
   void nextSongSlide() => moveSongSlide(1);
@@ -502,37 +594,37 @@ class DisplaySyncService extends ChangeNotifier {
   }
 
   void setLiveMedia(MediaItem media) {
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.media,
-        activeMedia: media,
-        theme: _target.theme.copyWith(customBg: media.cssBackground ?? ''),
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.media,
+      activeMedia: media,
+      theme: _target.theme.copyWith(customBg: media.cssBackground ?? ''),
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    _rememberAir(next);
+    _commit(next);
   }
 
   /// Displays a photo full-screen on the projector.
   void setLivePhoto(String path) {
     MediaEngine.instance.addPhoto(path);
     final changed = _target.activePhotoPath != path;
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.photo,
-        activePhotoPath: path,
-        mediaFit: MediaEngine.instance.displayFitFor(path),
-        // A new frame starts from a neutral, uncropped position; the operator
-        // can scale or reframe it once it is on screen.
-        imageZoom: changed ? 1.0 : null,
-        imageFocusX: changed ? 0.0 : null,
-        imageFocusY: changed ? 0.0 : null,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.photo,
+      activePhotoPath: path,
+      mediaFit: MediaEngine.instance.displayFitFor(path),
+      // A new frame starts from a neutral, uncropped position; the operator
+      // can scale or reframe it once it is on screen.
+      imageZoom: changed ? 1.0 : null,
+      imageFocusX: changed ? 0.0 : null,
+      imageFocusY: changed ? 0.0 : null,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    _rememberAir(next);
+    _commit(next);
   }
 
   /// Plays a video full-screen on the projector.
@@ -540,21 +632,21 @@ class DisplaySyncService extends ChangeNotifier {
     MediaEngine.instance.addVideo(path);
     videoProgress.value = const VideoProgress(isPlaying: true);
     final changed = _target.activeVideoPath != path;
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.video,
-        activeVideoPath: path,
-        mediaFit: MediaEngine.instance.displayFitFor(path),
-        imageZoom: changed ? 1.0 : null,
-        imageFocusX: changed ? 0.0 : null,
-        imageFocusY: changed ? 0.0 : null,
-        isVideoPlaying: true,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-        videoPositionMs: 0,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.video,
+      activeVideoPath: path,
+      mediaFit: MediaEngine.instance.displayFitFor(path),
+      imageZoom: changed ? 1.0 : null,
+      imageFocusX: changed ? 0.0 : null,
+      imageFocusY: changed ? 0.0 : null,
+      isVideoPlaying: true,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
+      videoPositionMs: 0,
     );
+    _rememberAir(next);
+    _commit(next);
     sendVideoCommand('video_play');
   }
 
@@ -566,15 +658,15 @@ class DisplaySyncService extends ChangeNotifier {
     if (_target.contentType != ContentType.countdown) {
       _preCountdownState = _target;
     }
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.countdown,
-        activeCountdown: countdown,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.countdown,
+      activeCountdown: countdown,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    _rememberAir(next);
+    _commit(next);
   }
 
   // ── Overlay timer ────────────────────────────────────────────────────────
@@ -865,14 +957,14 @@ class DisplaySyncService extends ChangeNotifier {
     if (_target.contentType != ContentType.splash) {
       _preSplashState = _target;
     }
-    _commit(
-      _target.copyWith(
-        contentType: ContentType.splash,
-        isLive: true,
-        isBlack: false,
-        isClear: false,
-      ),
+    final next = _target.copyWith(
+      contentType: ContentType.splash,
+      isLive: true,
+      isBlack: false,
+      isClear: false,
     );
+    _rememberAir(next);
+    _commit(next);
   }
 
   void showLogo() => showSplash();

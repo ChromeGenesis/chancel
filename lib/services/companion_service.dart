@@ -415,6 +415,8 @@ class CompanionService extends ChangeNotifier {
       ContentType.video => mediaFileName(state.activeVideoPath),
       _ => '',
     };
+    payload['canUndoAir'] = DisplaySyncService.instance.canUndoAir;
+    payload['undoAirLabel'] = DisplaySyncService.instance.undoAirLabel;
 
     return jsonEncode({'type': 'state', 'state': payload});
   }
@@ -772,6 +774,8 @@ class CompanionService extends ChangeNotifier {
         DisplaySyncService.instance.pauseVideo();
       case 'videoRestart':
         DisplaySyncService.instance.restartVideo();
+      case 'undoAir':
+        DisplaySyncService.instance.undoAir();
     }
   }
 
@@ -1707,4 +1711,5 @@ const Set<String> _allowedActions = {
   'videoPlay',
   'videoPause',
   'videoRestart',
+  'undoAir',
 };

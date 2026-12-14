@@ -193,6 +193,11 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Display',
                 [
+                  _shortcut(
+                    colors,
+                    'Alt + Z',
+                    'Go back to the previous live item',
+                  ),
                   _shortcut(colors, 'F4', 'Toggle splash screen'),
                   _shortcut(
                     colors,

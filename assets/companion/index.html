@@ -83,6 +83,10 @@
       <circle cx="12" cy="13" r="8"/>
       <path d="M12 9v4l2.5 2M9 2h6"/>
     </symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24">
+      <path d="M9 7 4 12l5 5"/>
+      <path d="M4 12h10a6 6 0 0 1 6 6v1"/>
+    </symbol>
     <symbol id="i-splash" viewBox="0 0 24 24">
       <path d="M12 3v4M12 17v4M4.2 7.5l3.4 2M16.4 14.5l3.4 2M4.2 16.5l3.4-2M16.4 9.5l3.4-2"/>
       <circle cx="12" cy="12" r="3.5"/>
@@ -383,6 +387,11 @@
             <span id="now-message-text"></span>
             <button id="now-message-clear" class="mini-button" type="button">Clear</button>
           </div>
+
+          <button id="undo-button" class="undo-button hidden" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-undo"></use></svg>
+            <span id="undo-button-label">Back to previous</span>
+          </button>
 
           <div class="transport">
             <button id="prev-button" class="transport-button" type="button" aria-label="Previous slide">

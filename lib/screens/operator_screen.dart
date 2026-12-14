@@ -1009,6 +1009,18 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // A GlassSelect dropdown owns the arrow keys while it is open.
     if (GlassSelect.isAnyDropdownOpen) return false;
 
+    // Alt+Z returns to whatever was live before the current item. Global so
+    // it works from every workspace and even while a search field has focus.
+    if (HardwareKeyboard.instance.isAltPressed &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        event.logicalKey == LogicalKeyboardKey.keyZ) {
+      if (_displaySync.canUndoAir) {
+        _displaySync.undoAir();
+        return true;
+      }
+      return false;
+    }
+
     // ↑/↓ drive the scripture translation list on the scriptures workspace.
     // This runs BEFORE the isInputFocused bail-out below: that tab parks
     // focus in its single-line search box, where ↑/↓ carry no caret

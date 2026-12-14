@@ -46,6 +46,8 @@
     nowVideoPlay: el("now-video-play"),
     nowVideoPause: el("now-video-pause"),
     nowVideoRestart: el("now-video-restart"),
+    undoButton: el("undo-button"),
+    undoButtonLabel: el("undo-button-label"),
     nowMessage: el("now-message"),
     nowMessageText: el("now-message-text"),
     nowMessageClear: el("now-message-clear"),
@@ -341,6 +343,13 @@
       ui.nowVideoLabel.textContent = `${
         state.videoPlaying ? "Playing" : "Paused"
       } · ${state.mediaLabel || "Video"}`;
+    }
+    const canUndo = Boolean(state?.canUndoAir);
+    ui.undoButton.classList.toggle("hidden", !canUndo);
+    if (canUndo) {
+      ui.undoButtonLabel.textContent = `Back to ${
+        state.undoAirLabel || "the previous item"
+      }`;
     }
     remoteFooterUpdate();
     if (state?.contentType === "countdown") {
@@ -2042,6 +2051,11 @@
     });
   }
 
+  ui.undoButton.addEventListener("click", () => {
+    const label = state?.undoAirLabel || "the previous item";
+    command("undoAir");
+    showToast(`Back to ${label}`);
+  });
   ui.videoPlay.addEventListener("click", () => command("videoPlay"));
   ui.videoPause.addEventListener("click", () => command("videoPause"));
   ui.videoRestart.addEventListener("click", () => command("videoRestart"));

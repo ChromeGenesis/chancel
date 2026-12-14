@@ -60,7 +60,8 @@ class _OperatorHeaderState extends State<OperatorHeader> {
   // changed — the sync service notifies at ~4 Hz for unrelated updates.
   String _renderSignature(DisplayState state, bool previewMode) =>
       '${state.isLive}|${state.contentType == ContentType.splash}'
-      '|${state.isBlack}|${state.isClear}|$previewMode';
+      '|${state.isBlack}|${state.isClear}|$previewMode'
+      '|${_displaySync.canUndoAir}|${_displaySync.undoAirLabel}';
 
   String? _lastSignature;
 
@@ -177,9 +178,31 @@ class _OperatorHeaderState extends State<OperatorHeader> {
             ],
           ),
 
-          // Right: Splash / Projector / Preview / Settings
+          // Right: Back / Splash / Projector / Preview / Settings
           Row(
             children: [
+              // Air undo: returns to whatever was live before the current
+              // item. Gold while there is something to go back to, quiet
+              // otherwise so the header does not grow a dead button.
+              GlassIconButton(
+                icon: Icons.undo_rounded,
+                tooltip: _displaySync.previewMode
+                    ? 'Exit Preview (F6) to go back'
+                    : _displaySync.canUndoAir
+                    ? 'Back to ${_displaySync.undoAirLabel} · Alt+Z'
+                    : 'Nothing to go back to',
+                onPressed: _displaySync.canUndoAir
+                    ? _displaySync.undoAir
+                    : null,
+                color: _displaySync.canUndoAir
+                    ? colors.goldPrimary.withAlpha(28)
+                    : null,
+                iconColor: _displaySync.canUndoAir
+                    ? colors.goldPrimary
+                    : colors.textMuted.withAlpha(110),
+              ),
+              const SizedBox(width: 8),
+
               // Splash Screen Toggle (F4) & Secondary Tap to Configure
               GlassButton(
                 icon: const Icon(Icons.water_drop, size: 14),

@@ -1376,6 +1376,37 @@ button {
   max-height: 90dvh;
 }
 
+.undo-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 11px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.undo-button .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.undo-button span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .transport {
   display: grid;
   grid-template-columns: 1fr 1fr;
