@@ -74,8 +74,12 @@ class SongsViewState extends State<SongsView> {
   List<SongItem> _filteredSongs = [];
 
   /// True while the visible results came from the typo-tolerant fallback.
-  /// The list explains that, and a guessed first row is not auto-armed.
+  /// The list explains that, and a guessed row is never auto-armed.
   bool _searchFuzzy = false;
+
+  /// Row highlighted by Up/Down while [_searchFuzzy] results are showing.
+  /// Moving it does not arm the song; Enter arms the highlighted row first.
+  int? _fuzzyHighlightIndex;
   int _filterSeq = 0;
 
   /// Anchor for the sort popover (the compact chip in the shelf-filter row).
@@ -391,8 +395,20 @@ class SongsViewState extends State<SongsView> {
 
   /// Moves the highlighted song tile by [delta] (keyboard arrow navigation),
   /// keeping the newly selected tile scrolled into view.
+  ///
+  /// Close-match results move a visual highlight only; Enter arms it. Exact
+  /// results keep the existing behavior of arming as the selection moves.
   void moveSelection(int delta) {
     if (_filteredSongs.isEmpty) return;
+    if (_searchFuzzy) {
+      final last = _filteredSongs.length - 1;
+      final current = (_fuzzyHighlightIndex ?? 0).clamp(0, last);
+      final next = (current + delta).clamp(0, last);
+      if (next == current) return;
+      setState(() => _fuzzyHighlightIndex = next);
+      _ensureTileVisible(next);
+      return;
+    }
     final currentIndex = _filteredSongs.indexWhere(
       (s) => s.id == widget.selectedSong?.id,
     );
@@ -402,6 +418,51 @@ class SongsViewState extends State<SongsView> {
     if (nextIndex == currentIndex) return;
     unawaited(_selectSong(_filteredSongs[nextIndex]));
     _ensureTileVisible(nextIndex);
+  }
+
+  /// Enter from the song search field. Close matches are armed on the first
+  /// press and fired on the next; exact results keep the one-press behavior.
+  void _submitSearch() {
+    if (_filteredSongs.isEmpty) return;
+    if (_searchFuzzy) {
+      _armOrFireHighlighted();
+      return;
+    }
+    final selected = widget.selectedSong;
+    final song =
+        (selected != null && _filteredSongs.any((s) => s.id == selected.id))
+        ? selected
+        : _filteredSongs.first;
+    _projectSongLive(song);
+  }
+
+  /// Global Enter while focus is outside the search field with a close-match
+  /// result list showing. Returns true when it handled the key.
+  bool handleFuzzyEnter() {
+    if (!_searchFuzzy || _filteredSongs.isEmpty) return false;
+    _armOrFireHighlighted();
+    return true;
+  }
+
+  void _armOrFireHighlighted() {
+    final index = (_fuzzyHighlightIndex ?? 0).clamp(
+      0,
+      _filteredSongs.length - 1,
+    );
+    final song = _filteredSongs[index];
+    if (widget.selectedSong?.id == song.id) {
+      unawaited(_projectSongLive(song));
+      return;
+    }
+    unawaited(_selectSong(song));
+  }
+
+  /// Esc in the Songs workspace: clear the active query and restore the shelf.
+  bool clearSearchFromKeyboard() {
+    if (_searchController.text.trim().isEmpty) return false;
+    _searchController.clear();
+    _filterSongs();
+    return true;
   }
 
   void _ensureTileVisible(int index) {
@@ -490,6 +551,7 @@ class SongsViewState extends State<SongsView> {
         _lyricMatches.clear();
         _suggestedArtist = null;
         _searchFuzzy = false;
+        _fuzzyHighlightIndex = null;
         _filteredSongs = _shelfSongs();
       });
       return;
@@ -513,6 +575,9 @@ class SongsViewState extends State<SongsView> {
               _tileKeys.clear();
               _filteredSongs = results;
               _searchFuzzy = result.fuzzy;
+              _fuzzyHighlightIndex = result.fuzzy && results.isNotEmpty
+                  ? 0
+                  : null;
               _lyricMatches.clear();
               // Suggestion chip: only for a bare text search (no artist
               // filter yet) with a dominant artist near the top of the
@@ -522,9 +587,8 @@ class SongsViewState extends State<SongsView> {
                   : null;
             });
             if (results.isEmpty) return;
-            // A close-match guess is never armed automatically: the operator
-            // must pick the row, so Enter cannot fire a song they did not see
-            // in an exact result.
+            // A close-match guess is never armed automatically; the keyboard
+            // highlight plus Enter arms it deliberately instead.
             if (result.fuzzy) return;
             final selected = widget.selectedSong;
             final selectedInResults =
@@ -1075,18 +1139,7 @@ class SongsViewState extends State<SongsView> {
                           hintText: 'Search songs & hymns...',
                           onDebouncedChanged: (_) =>
                               _filterSongs(followTopResult: true),
-                          onSubmitted: () {
-                            if (_filteredSongs.isEmpty) return;
-                            final selected = widget.selectedSong;
-                            final song =
-                                (selected != null &&
-                                    _filteredSongs.any(
-                                      (s) => s.id == selected.id,
-                                    ))
-                                ? selected
-                                : _filteredSongs.first;
-                            _projectSongLive(song);
-                          },
+                          onSubmitted: _submitSearch,
                           debounceMs: 100,
                           fontSize: 13,
                         ),
@@ -1264,7 +1317,8 @@ class SongsViewState extends State<SongsView> {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'No exact match. Showing close matches.',
+                            'No exact match. Showing close matches. '
+                            '\u2191/\u2193 to pick, Enter to arm.',
                             style: OutfitStyle.get(
                               fontSize: 11,
                               fontWeight: FontWeight.w500,
@@ -1328,6 +1382,8 @@ class SongsViewState extends State<SongsView> {
                                 ),
                                 song: song,
                                 isSelected: widget.selectedSong?.id == song.id,
+                                isHighlighted:
+                                    _searchFuzzy && _fuzzyHighlightIndex == idx,
                                 searchQuery: _searchController.text,
                                 lyricMatch: _lyricMatches.putIfAbsent(
                                   song.id,
@@ -1336,7 +1392,12 @@ class SongsViewState extends State<SongsView> {
                                     _searchController.text.trim(),
                                   ),
                                 ),
-                                onTap: () => unawaited(_selectSong(song)),
+                                onTap: () {
+                                  if (_searchFuzzy) {
+                                    setState(() => _fuzzyHighlightIndex = idx);
+                                  }
+                                  unawaited(_selectSong(song));
+                                },
                                 onDoubleTap: () => _projectSongLive(song),
                                 onFilterArtist: () {
                                   for (final key

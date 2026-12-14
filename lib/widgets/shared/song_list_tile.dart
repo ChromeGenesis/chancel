@@ -21,6 +21,10 @@ import '../../services/theme_service.dart';
 class SongListTile extends StatefulWidget {
   final SongItem song;
   final bool isSelected;
+
+  /// Keyboard focus row in a close-match result list. Distinct from
+  /// [isSelected]: moving it does not arm the song until Enter is pressed.
+  final bool isHighlighted;
   final String? searchQuery;
 
   /// Precomputed lyric-match row, supplied by the caller per search batch.
@@ -47,6 +51,7 @@ class SongListTile extends StatefulWidget {
     super.key,
     required this.song,
     required this.isSelected,
+    this.isHighlighted = false,
     this.searchQuery,
     this.lyricMatch,
     required this.onTap,
@@ -218,13 +223,20 @@ class _SongListTileState extends State<SongListTile> {
     final colors = context.colors;
     final isDark = context.isDark;
 
+    final highlighted = widget.isHighlighted && !widget.isSelected;
     final bg = widget.isSelected
         ? (isDark
               ? colors.goldPrimary.withAlpha(40)
               : colors.goldPrimary.withAlpha(25))
+        : highlighted
+        ? colors.goldPrimary.withAlpha(isDark ? 20 : 14)
         : (isDark ? colors.surface.withAlpha(30) : Colors.white.withAlpha(190));
 
-    final border = widget.isSelected ? colors.goldPrimary : colors.borderSubtle;
+    final border = widget.isSelected
+        ? colors.goldPrimary
+        : highlighted
+        ? colors.goldPrimary.withAlpha(170)
+        : colors.borderSubtle;
 
     _ensureSlideStats();
 
@@ -258,7 +270,11 @@ class _SongListTileState extends State<SongListTile> {
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: border,
-                width: widget.isSelected ? 1.4 : 1.0,
+                width: widget.isSelected
+                    ? 1.4
+                    : highlighted
+                    ? 1.2
+                    : 1.0,
               ),
             ),
             child: Row(

@@ -112,7 +112,17 @@ class KeyboardShortcutGuide extends StatelessWidget {
               _section(
                 'Songs',
                 [
-                  _shortcut(colors, 'Enter', 'Fire current song slide'),
+                  _shortcut(
+                    colors,
+                    'Enter',
+                    'Fire current slide (arm a close match first)',
+                  ),
+                  _shortcut(
+                    colors,
+                    '\u2191 / \u2193',
+                    'Move through results or close matches',
+                  ),
+                  _shortcut(colors, 'Esc', 'Clear the song search'),
                   _shortcut(
                     colors,
                     '\u2190 / Page Up',

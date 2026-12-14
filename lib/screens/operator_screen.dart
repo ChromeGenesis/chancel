@@ -1017,6 +1017,15 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // A GlassSelect dropdown owns the arrow keys while it is open.
     if (GlassSelect.isAnyDropdownOpen) return false;
 
+    // Esc in Songs clears the active search and returns to the shelf. It runs
+    // before the input-focused bail-out so it works while typing.
+    if (event.logicalKey == LogicalKeyboardKey.escape &&
+        _activeTab == OperatorWorkspace.songs) {
+      if (_songsViewKey.currentState?.clearSearchFromKeyboard() ?? false) {
+        return true;
+      }
+    }
+
     // Alt+Z returns to whatever was live before the current item. Global so
     // it works from every workspace and even while a search field has focus.
     if (HardwareKeyboard.instance.isAltPressed &&
@@ -1284,6 +1293,13 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     if (event.logicalKey == LogicalKeyboardKey.enter ||
         event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+      // Close-match results highlight a row without arming it. Enter arms
+      // that highlight first (or fires it on the next press) even when focus
+      // is outside the search field.
+      if (_activeTab == OperatorWorkspace.songs &&
+          (_songsViewKey.currentState?.handleFuzzyEnter() ?? false)) {
+        return true;
+      }
       if (_activeTab == OperatorWorkspace.songs && _selectedSong != null) {
         final song = _selectedSong!;
         if (song.sections.isNotEmpty) {
