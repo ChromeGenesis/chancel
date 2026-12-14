@@ -156,6 +156,40 @@ enum DisplayTransitionType {
   }
 }
 
+/// Browse order for the song library.
+///
+/// The usage shelves ("Most Used" / "Recent") keep their own order; this
+/// choice applies to the full All Songs and Custom shelves. A text search
+/// always ranks by relevance, so the stored order only shows once the query
+/// is cleared.
+enum SongSortOrder {
+  title('title', 'Title (A–Z)', 'A–Z'),
+  artist('artist', 'Artist (A–Z)', 'Artist'),
+  mostUsed('most_used', 'Most Used', 'Most Used'),
+  lastSung('last_sung', 'Last Sung', 'Last Sung');
+
+  /// Stable storage value. Kept separate from [name] so a future rename
+  /// cannot silently reset every operator's choice.
+  final String id;
+
+  /// Full name shown in the sort menu.
+  final String label;
+
+  /// Short name for the compact chip beside the shelf filters.
+  final String chipLabel;
+
+  const SongSortOrder(this.id, this.label, this.chipLabel);
+
+  static SongSortOrder fromString(String? value) {
+    return switch (value) {
+      'artist' => SongSortOrder.artist,
+      'most_used' => SongSortOrder.mostUsed,
+      'last_sung' => SongSortOrder.lastSung,
+      _ => SongSortOrder.title,
+    };
+  }
+}
+
 /// Content type projected on-air.
 enum ContentType {
   scripture,

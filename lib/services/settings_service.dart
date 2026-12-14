@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/app_enums.dart';
 import '../models/giving_models.dart';
 import 'logger.dart';
 import 'secure_settings.dart';
@@ -28,6 +29,7 @@ class SettingsService extends ChangeNotifier {
   static const String _keyMicDeviceLabel = 'chancel_mic_device_label';
   static const String _keyMicGain = 'chancel_mic_gain';
   static const String _keyGivingDetails = 'chancel_giving_details';
+  static const String _keySongSortOrder = 'chancel_song_sort_order';
 
   // Retired / migrated keys. Church giving now stores one JSON object so bank,
   // QR-link and crypto choices move together. The old giving URL and the old
@@ -69,6 +71,7 @@ class SettingsService extends ChangeNotifier {
   String _micDeviceLabel = '';
   double _micGain = defaultMicGain;
   GivingDetails _giving = const GivingDetails();
+  SongSortOrder _songSortOrder = SongSortOrder.title;
 
   SettingsService._();
 
@@ -100,6 +103,10 @@ class SettingsService extends ChangeNotifier {
   /// The giving slide renders whichever method is selected; Chancel never
   /// handles a payment and never sends these details anywhere.
   GivingDetails get giving => _giving;
+
+  /// Browse order for the song library on the All Songs and Custom shelves.
+  /// The usage shelves and active searches keep their own order.
+  SongSortOrder get songSortOrder => _songSortOrder;
 
   /// Loads all settings and secure credentials from storage.
   Future<void> init() async {
@@ -134,6 +141,9 @@ class SettingsService extends ChangeNotifier {
         prefs.getDouble(_keyMicGain) ?? defaultMicGain,
       );
       _giving = await _loadGiving(prefs);
+      _songSortOrder = SongSortOrder.fromString(
+        prefs.getString(_keySongSortOrder),
+      );
       // Synchronize runtime corrector state
       _syncTranscriptCorrector();
       _isLoaded = true;
@@ -301,6 +311,14 @@ class SettingsService extends ChangeNotifier {
     _searchTranslation = value;
     notifyListeners();
     unawaited(_saveString(_keySearchTranslation, value));
+  }
+
+  /// Updates the song library browse order and persists immediately.
+  set songSortOrder(SongSortOrder value) {
+    if (_songSortOrder == value) return;
+    _songSortOrder = value;
+    notifyListeners();
+    unawaited(_saveString(_keySongSortOrder, value.id));
   }
 
   /// Atomically saves all settings from the settings modal.

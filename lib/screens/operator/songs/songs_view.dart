@@ -6,8 +6,10 @@ import 'package:flutter/rendering.dart';
 import '../../../models/models.dart';
 import '../../../services/artist_directory.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/settings_service.dart';
 import '../../../services/song_arrangement_service.dart';
 import '../../../services/song_engine.dart';
+import '../../../services/song_library_sorter.dart';
 import '../../../services/song_search_ranker.dart';
 import '../../../services/song_wishlist_service.dart';
 import '../../../services/theme_service.dart';
@@ -15,6 +17,7 @@ import '../../../widgets/glass_widgets.dart';
 import '../../../widgets/songs/artist_filter_popover.dart';
 import '../../../widgets/songs/new_song_modal.dart';
 import '../../../widgets/songs/song_duplicates_modal.dart';
+import '../../../widgets/songs/song_sort_popover.dart';
 import '../../../widgets/songs/song_wishlist_modal.dart';
 import '../../../widgets/songs/song_wishlist_save_action.dart';
 import 'song_sections_pane.dart';
@@ -64,8 +67,15 @@ class SongsViewState extends State<SongsView> {
 
   // 'all' | 'custom' | 'mostUsed' | 'recent'
   String _selectedFilter = 'all';
+
+  /// Browse order for the full library, persisted by [SettingsService].
+  /// Usage shelves ignore it: their whole point is the usage order.
+  SongSortOrder _sortOrder = SettingsService.instance.songSortOrder;
   List<SongItem> _filteredSongs = [];
   int _filterSeq = 0;
+
+  /// Anchor for the sort popover (the compact chip in the shelf-filter row).
+  final GlobalKey _sortButtonKey = GlobalKey();
 
   /// True for the two usage-driven shelves, which order the library by what
   /// the team actually sings instead of alphabetically. A text search on
@@ -79,8 +89,15 @@ class SongsViewState extends State<SongsView> {
         ? _songEngine.customSongs
         : _songEngine.songs;
     final filtered = _applyArtistFilter(base);
-    if (!_isUsageShelf) return filtered;
-    return _orderByUsage(filtered, byRecency: _selectedFilter == 'recent');
+    if (_isUsageShelf) {
+      return _orderByUsage(filtered, byRecency: _selectedFilter == 'recent');
+    }
+    return SongLibrarySorter.sort(
+      songs: filtered,
+      order: _sortOrder,
+      usageCount: _songEngine.usageCountFor,
+      lastUsedAt: _songEngine.lastUsedAtFor,
+    );
   }
 
   /// Usage ordering for the Most Used / Recent shelves.
@@ -106,14 +123,22 @@ class SongsViewState extends State<SongsView> {
   }
 
   /// Pill text for a row on a usage shelf: fire count on Most Used, how long
-  /// ago on Recent. Null on rows with no history (or the plain shelves), so
-  /// the tile hides the pill rather than printing "×0".
+  /// ago on Recent. The same annotations appear on the full shelves when the
+  /// operator sorts by usage, so the order explains itself; null on rows with
+  /// no history (or the plain title/artist orders), so the tile hides the pill
+  /// rather than printing "×0".
   String? _usageLabelFor(SongItem song) {
-    if (_selectedFilter == 'mostUsed') {
+    final showCount =
+        _selectedFilter == 'mostUsed' ||
+        (!_isUsageShelf && _sortOrder == SongSortOrder.mostUsed);
+    if (showCount) {
       final count = _songEngine.usageCountFor(song.id);
       return count == 0 ? null : '×$count';
     }
-    if (_selectedFilter == 'recent') {
+    final showAge =
+        _selectedFilter == 'recent' ||
+        (!_isUsageShelf && _sortOrder == SongSortOrder.lastSung);
+    if (showAge) {
       return formatRelativeAge(_songEngine.lastUsedAtFor(song.id));
     }
     return null;
@@ -411,6 +436,38 @@ class SongsViewState extends State<SongsView> {
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeOutCubic,
       );
+    });
+  }
+
+  /// Opens the sort menu under the compact chip at the end of the shelf row.
+  void _showSortPopover() {
+    final box = _sortButtonKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached) return;
+    showSongSortPopover(
+      context,
+      selected: _sortOrder,
+      anchorOffset: box.localToGlobal(Offset.zero),
+      anchorSize: box.size,
+      searchActive: _searchController.text.trim().isNotEmpty,
+      onSelected: _setSortOrder,
+    );
+  }
+
+  /// Applies and persists a browse order. A live query keeps its relevance
+  /// ranking — the new order is already there when the operator clears it.
+  void _setSortOrder(SongSortOrder order) {
+    if (_sortOrder == order) return;
+    setState(() => _sortOrder = order);
+    SettingsService.instance.songSortOrder = order;
+    if (_searchController.text.trim().isNotEmpty) return;
+
+    _filterSongs();
+    // The list just regrouped under the operator; leaving the old scroll
+    // offset would point at a now-unrelated row. Start the new order at the
+    // top instead.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_listController.hasClients) return;
+      _listController.jumpTo(0);
     });
   }
 
@@ -1057,74 +1114,120 @@ class SongsViewState extends State<SongsView> {
                   ),
                   const SizedBox(height: 8),
 
-                  // Filter Tabs (All / Custom / Most Used / Recent). One line,
-                  // always.
+                  // Filter Tabs (All / Custom / Most Used / Recent) and the
+                  // sort control, on one line, always.
                   //
                   // Most Used and Recent are icon-only: their glyphs were
                   // already distinct and the words were the widest part of the
                   // row. The label survives as a tooltip, and so as the
                   // accessibility name.
                   //
-                  // The row scrolls rather than wraps. A Wrap was the previous
-                  // answer to "these overflow the library column": it moved
-                  // the overflow stripes onto a second line, splitting the
-                  // operator's shelf filters across two rows exactly when the
-                  // screen was tightest. Scrolling degrades instead — at any
-                  // ordinary width nothing scrolls and this is visually a
+                  // The chip row scrolls rather than wraps. A Wrap was the
+                  // previous answer to "these overflow the library column": it
+                  // moved the overflow stripes onto a second line, splitting
+                  // the operator's shelf filters across two rows exactly when
+                  // the screen was tightest. Scrolling degrades instead — at
+                  // any ordinary width nothing scrolls and this is visually a
                   // plain Row; only a pathologically narrow column scrolls,
                   // and it can neither wrap nor paint stripes.
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GlassChip(
-                          label: 'All Songs (${_songEngine.songs.length})',
-                          isSelected: _selectedFilter == 'all',
-                          onTap: () {
-                            setState(() => _selectedFilter = 'all');
-                            _filterSongs();
-                          },
-                        ),
-                        const SizedBox(width: 6),
-                        GlassChip(
-                          label: 'Custom (${_songEngine.customSongs.length})',
-                          icon: const Icon(Icons.star, size: 12),
-                          isSelected: _selectedFilter == 'custom',
-                          onTap: () {
-                            setState(() => _selectedFilter = 'custom');
-                            _filterSongs();
-                          },
-                        ),
-                        const SizedBox(width: 6),
-                        GlassChip(
-                          label: 'Most Used',
-                          icon: const Icon(
-                            Icons.local_fire_department_rounded,
-                            size: 12,
+                  //
+                  // The sort control is pinned to the right edge, outside the
+                  // scroll view, so it stays reachable when the chips scroll.
+                  // It belongs only to the full shelves: the two usage shelves
+                  // own their order, and a sort chip there would either lie or
+                  // be a dead control.
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Keep the current-order word only while the column can
+                      // also show every shelf chip without scrolling; below
+                      // that the glyph plus tooltip wins the room back for the
+                      // filters.
+                      final showSortLabel = constraints.maxWidth >= 380;
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  GlassChip(
+                                    label:
+                                        'All Songs (${_songEngine.songs.length})',
+                                    isSelected: _selectedFilter == 'all',
+                                    onTap: () {
+                                      setState(() => _selectedFilter = 'all');
+                                      _filterSongs();
+                                    },
+                                  ),
+                                  const SizedBox(width: 6),
+                                  GlassChip(
+                                    label:
+                                        'Custom (${_songEngine.customSongs.length})',
+                                    icon: const Icon(Icons.star, size: 12),
+                                    isSelected: _selectedFilter == 'custom',
+                                    onTap: () {
+                                      setState(
+                                        () => _selectedFilter = 'custom',
+                                      );
+                                      _filterSongs();
+                                    },
+                                  ),
+                                  const SizedBox(width: 6),
+                                  GlassChip(
+                                    label: 'Most Used',
+                                    icon: const Icon(
+                                      Icons.local_fire_department_rounded,
+                                      size: 12,
+                                    ),
+                                    iconOnly: true,
+                                    tooltip: 'Most Used',
+                                    isSelected: _selectedFilter == 'mostUsed',
+                                    onTap: () {
+                                      setState(
+                                        () => _selectedFilter = 'mostUsed',
+                                      );
+                                      _filterSongs();
+                                    },
+                                  ),
+                                  const SizedBox(width: 6),
+                                  GlassChip(
+                                    label: 'Recent',
+                                    icon: const Icon(
+                                      Icons.history_rounded,
+                                      size: 12,
+                                    ),
+                                    iconOnly: true,
+                                    tooltip: 'Recent',
+                                    isSelected: _selectedFilter == 'recent',
+                                    onTap: () {
+                                      setState(
+                                        () => _selectedFilter = 'recent',
+                                      );
+                                      _filterSongs();
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                          iconOnly: true,
-                          tooltip: 'Most Used',
-                          isSelected: _selectedFilter == 'mostUsed',
-                          onTap: () {
-                            setState(() => _selectedFilter = 'mostUsed');
-                            _filterSongs();
-                          },
-                        ),
-                        const SizedBox(width: 6),
-                        GlassChip(
-                          label: 'Recent',
-                          icon: const Icon(Icons.history_rounded, size: 12),
-                          iconOnly: true,
-                          tooltip: 'Recent',
-                          isSelected: _selectedFilter == 'recent',
-                          onTap: () {
-                            setState(() => _selectedFilter = 'recent');
-                            _filterSongs();
-                          },
-                        ),
-                      ],
-                    ),
+                          if (!_isUsageShelf) ...[
+                            const SizedBox(width: 6),
+                            KeyedSubtree(
+                              key: _sortButtonKey,
+                              child: GlassChip(
+                                label: _sortOrder.chipLabel,
+                                icon: const Icon(Icons.swap_vert_rounded),
+                                iconOnly: !showSortLabel,
+                                tooltip: 'Sort songs: ${_sortOrder.label}',
+                                isSelected: _sortOrder != SongSortOrder.title,
+                                onTap: _showSortPopover,
+                              ),
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 8),
 
