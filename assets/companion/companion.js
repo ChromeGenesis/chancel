@@ -3,6 +3,7 @@
 
   const TOKEN_KEY = "chancel.companion.token";
   const MODE_KEY = "chancel.companion.mode";
+  const PANE_KEY = "chancel.companion.pane";
 
   const el = (id) => document.getElementById(id);
 
@@ -15,9 +16,8 @@
     pairError: el("pair-error"),
     connectionLabel: el("connection-label"),
     disconnected: el("disconnected-banner"),
-    stageTab: el("stage-tab"),
-    remoteTab: el("remote-tab"),
-    unpairButton: el("unpair-button"),
+    modeButton: el("mode-button"),
+    appMenuButton: el("app-menu-button"),
     stageView: el("stage-view"),
     remoteView: el("remote-view"),
     stageSection: el("stage-section"),
@@ -30,13 +30,25 @@
     stageTitle: el("stage-title"),
     stageSubtitle: el("stage-subtitle"),
     stageKey: el("stage-key"),
-    remoteStatus: el("remote-status-pill"),
-    remoteSection: el("remote-section"),
-    remoteLines: el("remote-lines"),
-    remoteFooter: el("remote-footer"),
-    remoteMessage: el("remote-message"),
-    remoteMessageText: el("remote-message-text"),
-    remoteMessageClear: el("remote-message-clear"),
+    nowStrip: el("now-strip"),
+    nowDot: el("now-dot"),
+    nowTitle: el("now-title"),
+    nowSub: el("now-sub"),
+    nowState: el("now-state"),
+    nowSheet: el("now-sheet"),
+    nowSheetEyebrow: el("now-sheet-eyebrow"),
+    nowSheetTitle: el("now-sheet-title"),
+    nowSheetMeta: el("now-sheet-meta"),
+    nowLines: el("now-lines"),
+    nowFooter: el("now-footer"),
+    nowVideo: el("now-video"),
+    nowVideoLabel: el("now-video-label"),
+    nowVideoPlay: el("now-video-play"),
+    nowVideoPause: el("now-video-pause"),
+    nowVideoRestart: el("now-video-restart"),
+    nowMessage: el("now-message"),
+    nowMessageText: el("now-message-text"),
+    nowMessageClear: el("now-message-clear"),
     prevButton: el("prev-button"),
     nextButton: el("next-button"),
     blackButton: el("black-button"),
@@ -46,24 +58,60 @@
     messageButton: el("message-button"),
     splashButton: el("splash-button"),
     nextCue: el("next-cue"),
+    tabs: Array.from(document.querySelectorAll("[data-pane]")),
+    panes: {
+      bible: el("pane-bible"),
+      songs: el("pane-songs"),
+      deck: el("pane-deck"),
+      media: el("pane-media"),
+      plan: el("pane-plan"),
+    },
     songSearch: el("song-search"),
-    songSearchState: el("song-search-state"),
-    songResults: el("song-results"),
-    songDetail: el("song-detail"),
-    songBack: el("song-back"),
+    songSearchClear: el("song-search-clear"),
+    songFilters: el("song-filters"),
+    songList: el("song-list"),
+    songSentinel: el("song-sentinel"),
+    songState: el("song-state"),
+    songCount: el("song-count"),
+    songSheet: el("song-sheet"),
     songDetailTitle: el("song-detail-title"),
     songDetailMeta: el("song-detail-meta"),
     songProject: el("song-project"),
     songSlides: el("song-slides"),
+    deckTabs: el("deck-tabs"),
+    deckBody: el("deck-body"),
+    deckState: el("deck-state"),
+    mediaTabs: el("media-tabs"),
+    mediaGrid: el("media-grid"),
+    mediaSentinel: el("media-sentinel"),
+    mediaState: el("media-state"),
+    mediaCount: el("media-count"),
+    mediaLive: el("media-live"),
+    mediaLiveLabel: el("media-live-label"),
+    videoPlay: el("video-play"),
+    videoPause: el("video-pause"),
+    videoRestart: el("video-restart"),
+    translationButton: el("translation-button"),
+    translationCode: el("translation-code"),
+    bibleVersionLabel: el("bible-version-label"),
+    translationList: el("translation-list"),
     bibleSearch: el("bible-search"),
+    bibleSearchClear: el("bible-search-clear"),
+    bibleBrowse: el("bible-browse"),
     bibleSearchState: el("bible-search-state"),
     bibleResults: el("bible-results"),
-    bibleCurrentChapter: el("bible-current-chapter"),
+    bibleBrowser: el("bible-browser"),
+    browserBack: el("browser-back"),
+    browserTitle: el("browser-title"),
+    browserGrid: el("browser-grid"),
     bibleChapter: el("bible-chapter"),
-    bibleBack: el("bible-back"),
+    chapterBack: el("chapter-back"),
     bibleChapterTitle: el("bible-chapter-title"),
     bibleChapterMeta: el("bible-chapter-meta"),
     bibleVerses: el("bible-verses"),
+    versePrev: el("verse-prev"),
+    verseNext: el("verse-next"),
+    verseLive: el("verse-live"),
     planTitle: el("plan-title"),
     planMeta: el("plan-meta"),
     planPrev: el("plan-prev"),
@@ -79,19 +127,16 @@
     messageSend: el("message-send"),
     messageClear: el("message-clear"),
     messageClose: el("message-close"),
-  };
-
-  const tabs = Array.from(document.querySelectorAll(".remote-tab"));
-  const panes = {
-    now: el("remote-now"),
-    songs: el("remote-songs"),
-    bible: el("remote-bible"),
-    plan: el("remote-plan"),
+    menuSheet: el("menu-sheet"),
+    menuStage: el("menu-stage"),
+    menuRemote: el("menu-remote"),
+    unpairButton: el("unpair-button"),
+    toast: el("toast"),
   };
 
   let socket = null;
   let token = localStorage.getItem(TOKEN_KEY) || "";
-  let mode = localStorage.getItem(MODE_KEY) === "remote" ? "remote" : "stage";
+  let mode = localStorage.getItem(MODE_KEY) === "stage" ? "stage" : "remote";
   let state = null;
   let paired = false;
   let reconnectTimer = null;
@@ -100,21 +145,55 @@
   let countdownTimer = null;
   let wakeLock = null;
   let failedConnects = 0;
-
-  let remotePane = "now";
   let requestSeq = 0;
-  let lastSongSearch = 0;
-  let lastSongRequest = 0;
-  let lastBibleSearch = 0;
-  let lastChapterRequest = 0;
-  let lastPlanRequest = 0;
-  let songSearchTimer = null;
-  let bibleSearchTimer = null;
-  let planRefreshTimer = null;
-  let songDetail = null;
-  let chapterDetail = null;
-  let jumpPending = false;
-  let lastPlanSignature = "";
+  let toastTimer = null;
+
+  const app = {
+    pane: localStorage.getItem(PANE_KEY) || "songs",
+    songFilter: "all",
+    songQuery: "",
+    songs: [],
+    songTotal: 0,
+    songOffset: 0,
+    songLoading: false,
+    songEnded: false,
+    libraryRequest: 0,
+    searchRequest: 0,
+    searchTimer: null,
+    songDetail: null,
+    songRequest: 0,
+    deckTab: "splash",
+    deck: null,
+    deckLoaded: false,
+    deckRequest: 0,
+    mediaType: "photo",
+    media: [],
+    mediaTotal: 0,
+    mediaOffset: 0,
+    mediaLoading: false,
+    mediaEnded: false,
+    mediaRequest: 0,
+    translations: [],
+    books: [],
+    translation: "",
+    bibleQuery: "",
+    bibleResults: [],
+    bibleRequest: 0,
+    bibleTimer: null,
+    chapter: null,
+    browserMode: "books",
+    browserBook: null,
+    plan: null,
+    planRequest: 0,
+    planSignature: "",
+    planTimer: null,
+    alertStyle: "amber",
+    jumpPending: false,
+    liveSignature: "",
+    deckSignature: "",
+  };
+
+  const paneObservers = new Map();
 
   function wsUrl() {
     const scheme = location.protocol === "https:" ? "wss:" : "ws:";
@@ -143,79 +222,196 @@
     return node;
   }
 
+  function iconUse(name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#${name}`);
+    svg.appendChild(use);
+    return svg;
+  }
+
   function clear(node) {
-    node.replaceChildren();
+    if (node) node.replaceChildren();
   }
 
-  function currentTranslation() {
-    if (state && state.contentType === "scripture" && state.subtitle) {
-      return state.subtitle;
-    }
-    return "";
+  function showToast(message) {
+    if (!message) return;
+    ui.toast.textContent = message;
+    ui.toast.classList.remove("hidden");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => {
+      ui.toast.classList.add("hidden");
+    }, 2200);
   }
 
-  function setRemotePane(pane) {
-    if (!panes[pane]) return;
-    remotePane = pane;
-    for (const tab of tabs) {
-      tab.classList.toggle("active", tab.dataset.pane === pane);
-    }
-    for (const [key, node] of Object.entries(panes)) {
-      node.classList.toggle("hidden", key !== pane);
-    }
-    if (pane === "plan") {
-      lastPlanSignature = "";
-      loadPlan();
-    }
-    if (pane === "bible") {
-      updateBibleCurrentChapterButton();
-    }
-    if (pane === "songs") {
-      window.setTimeout(() => ui.songSearch.focus(), 100);
+  function statusInfo() {
+    if (!state) return { label: "STANDBY", key: "standby" };
+    if (state.isBlack) return { label: "BLACK", key: "black" };
+    if (state.isClear) return { label: "CLEAR", key: "clear" };
+    if (state.isLive) return { label: "ON AIR", key: "live" };
+    return { label: "STANDBY", key: "standby" };
+  }
+
+  function labelFor(contentType) {
+    switch (contentType) {
+      case "song":
+        return "SONG";
+      case "scripture":
+        return "SCRIPTURE";
+      case "countdown":
+        return "COUNTDOWN";
+      case "splash":
+        return "WELCOME";
+      case "media":
+        return "MEDIA";
+      case "photo":
+        return "PHOTO";
+      case "video":
+        return "VIDEO";
+      default:
+        return "READY";
     }
   }
 
-  function showSheet(name) {
-    const sheet = el(`${name}-sheet`);
-    if (sheet) sheet.classList.remove("hidden");
+  function nowTitle() {
+    if (!state) return "Ready";
+    if (state.isBlack) return "Screen is black";
+    if (state.isClear) return "Screen is clear";
+    if (state.contentType === "photo" || state.contentType === "video") {
+      return state.mediaLabel || (state.contentType === "video" ? "Video" : "Photo");
+    }
+    return state.title || labelFor(state.contentType);
   }
 
-  function hideSheet(name) {
-    const sheet = el(`${name}-sheet`);
-    if (sheet) sheet.classList.add("hidden");
+  function nowSubtitle() {
+    if (!state) return "Nothing is live yet";
+    if (state.isBlack || state.isClear) return "Tap for live controls";
+    const parts = [];
+    if (state.contentType === "song") {
+      if (state.subtitle) parts.push(state.subtitle);
+      if (state.totalSlides > 1) {
+        parts.push(`Slide ${state.slideIndex + 1} of ${state.totalSlides}`);
+      }
+    } else if (state.contentType === "scripture") {
+      if (state.subtitle) parts.push(state.subtitle);
+    } else if (state.contentType === "countdown") {
+      const remaining = countdownSeconds();
+      parts.push(
+        remaining > 0
+          ? `${formatCountdown(remaining)} remaining`
+          : state.countdownEndMessage || "Countdown finished",
+      );
+    } else if (state.contentType === "splash") {
+      parts.push(state.subtitle || "Welcome screen");
+    } else if (state.contentType === "photo" || state.contentType === "video") {
+      parts.push(labelFor(state.contentType));
+    } else if (state.subtitle) {
+      parts.push(state.subtitle);
+    }
+    if (state.activeAlert && state.activeAlert.text) {
+      parts.push(`Alert: ${state.activeAlert.text}`);
+    }
+    return parts.join(" • ") || "Nothing is live yet";
   }
 
-  function hideAllSheets() {
-    hideSheet("jump");
-    hideSheet("message");
+  function renderNowStrip() {
+    const status = statusInfo();
+    ui.nowTitle.textContent = nowTitle();
+    ui.nowSub.textContent = nowSubtitle();
+    ui.nowState.textContent = status.label;
+    ui.nowStrip.classList.toggle("is-live", status.key === "live");
+    ui.nowStrip.classList.toggle("is-black", status.key === "black");
+    ui.nowStrip.classList.toggle("is-clear", status.key === "clear");
   }
 
-  function setMode(nextMode, notifyServer = true) {
-    mode = nextMode === "remote" ? "remote" : "stage";
-    localStorage.setItem(MODE_KEY, mode);
-
-    const isRemote = mode === "remote";
-    ui.stageTab.classList.toggle("active", !isRemote);
-    ui.remoteTab.classList.toggle("active", isRemote);
-    ui.stageTab.setAttribute("aria-selected", String(!isRemote));
-    ui.remoteTab.setAttribute("aria-selected", String(isRemote));
-    ui.stageView.classList.toggle("hidden", isRemote);
-    ui.remoteView.classList.toggle("hidden", !isRemote);
-
-    if (!isRemote) {
-      hideAllSheets();
+  function renderNowSheet() {
+    if (ui.nowSheet.classList.contains("hidden")) return;
+    const status = statusInfo();
+    ui.nowSheetEyebrow.textContent =
+      status.key === "live" ? "ON AIR" : status.label;
+    ui.nowSheetTitle.textContent = nowTitle();
+    ui.nowSheetMeta.textContent = nowSubtitle();
+    ui.nowMessage.classList.toggle("hidden", !state?.stageMessage);
+    ui.nowMessageText.textContent = state?.stageMessage || "";
+    const isVideoLive = state?.contentType === "video" && state?.videoId;
+    ui.nowVideo.classList.toggle("hidden", !isVideoLive);
+    if (isVideoLive) {
+      ui.nowVideoLabel.textContent = `${
+        state.videoPlaying ? "Playing" : "Paused"
+      } · ${state.mediaLabel || "Video"}`;
+    }
+    remoteFooterUpdate();
+    if (state?.contentType === "countdown") {
+      updateCountdown();
+    } else if (
+      (state?.contentType === "photo" || state?.contentType === "video") &&
+      (state.photoId || state.videoId)
+    ) {
+      renderNowMedia();
     } else {
-      setRemotePane(remotePane);
+      renderRows(ui.nowLines, visibleRows());
     }
-
-    if (notifyServer && paired) {
-      send({ type: "mode", mode });
-    }
-    render();
-    if (!isRemote) {
-      window.requestAnimationFrame(fitStageText);
+    ui.blackButton.classList.toggle("active", Boolean(state?.isBlack));
+    ui.clearButton.classList.toggle("active", Boolean(state?.isClear));
+    ui.liveButton.classList.toggle("active", Boolean(state?.isLive));
+    ui.liveButton.textContent = state?.isLive ? "On Air" : "Go Live";
+    const canAdvance =
+      state?.contentType === "song" || state?.contentType === "scripture";
+    ui.prevButton.disabled = !canAdvance;
+    ui.nextButton.disabled = !canAdvance;
+    if (state?.nextCueTitle) {
+      ui.nextCue.classList.remove("hidden");
+      clear(ui.nextCue);
+      ui.nextCue.append(
+        make("span", "", "NEXT: "),
+        make("strong", "", state.nextCueTitle),
+      );
+    } else {
+      ui.nextCue.classList.add("hidden");
     }
   }
+
+  function renderNowMedia() {
+    const isVideo = state.contentType === "video";
+    const id = isVideo ? state.videoId : state.photoId;
+    clear(ui.nowLines);
+    const img = document.createElement("img");
+    img.className = "now-image";
+    img.alt = state.mediaLabel || (isVideo ? "Video" : "Photo");
+    const route = isVideo ? "thumb" : "photo";
+    img.src = `/media/${route}?id=${encodeURIComponent(id)}&t=${encodeURIComponent(token)}`;
+    img.addEventListener("error", () => {
+      img.remove();
+      ui.nowLines.appendChild(
+        make("div", "now-footer", state.mediaLabel || "Media"),
+      );
+    });
+    ui.nowLines.appendChild(img);
+  }
+
+  function remoteFooterUpdate() {
+    if (
+      !state ||
+      state.contentType === "countdown" ||
+      state.contentType === "photo" ||
+      state.contentType === "video"
+    ) {
+      ui.nowFooter.textContent = "";
+      return;
+    }
+    const parts = [];
+    if (state?.title) parts.push(state.title);
+    if (state?.subtitle) parts.push(state.subtitle);
+    if (state?.key) parts.push(`Key ${state.key}`);
+    if (state?.totalSlides > 1) {
+      parts.push(`${state.slideIndex + 1} / ${state.totalSlides}`);
+    }
+    ui.nowFooter.textContent = parts.join(" • ");
+  }
+
+  // ── Pairing and socket ────────────────────────────────────────────────
 
   function showPairing(message = "") {
     paired = false;
@@ -233,8 +429,9 @@
     ui.connectionLabel.textContent = "Connected";
     ui.disconnected.classList.add("hidden");
     ui.pairError.textContent = "";
-    setRemotePane(remotePane);
-    render();
+    setMode(mode, false);
+    setPane(app.pane);
+    renderNowStrip();
     keepAwake();
   }
 
@@ -306,7 +503,6 @@
         ui.pairButton.disabled = false;
         ui.pairButton.textContent = "Connect";
         showCompanion();
-        setMode(mode, true);
         break;
       case "pairRequired":
         token = "";
@@ -318,29 +514,74 @@
         render();
         break;
       case "searchSongsResult":
-        if (message.requestId === lastSongSearch) {
-          renderSongResults(message.results);
+        if (message.requestId === app.searchRequest) {
+          renderSongSearchResults(message.results);
+        }
+        break;
+      case "libraryResult":
+        if (
+          message.requestId === app.libraryRequest &&
+          message.filter === app.songFilter &&
+          !app.songQuery
+        ) {
+          appendSongLibrary(message);
         }
         break;
       case "songResult":
-        if (message.requestId === lastSongRequest) {
-          ui.songSearchState.textContent = "";
+        if (message.requestId === app.songRequest) {
           renderSongDetail(message.song);
         }
         break;
+      case "deckResult":
+        if (message.requestId === app.deckRequest) {
+          app.deck = message;
+          app.deckLoaded = true;
+          renderDeck();
+        }
+        break;
+      case "mediaResult":
+        if (
+          message.requestId === app.mediaRequest &&
+          message.mediaType === app.mediaType
+        ) {
+          appendMedia(message);
+        }
+        break;
+      case "scriptureMetaResult":
+        app.translations = message.translations || [];
+        app.books = message.books || [];
+        if (!app.translation) {
+          app.translation = message.current || "KJV";
+        }
+        updateTranslationLabels();
+        renderTranslationList();
+        if (
+          !ui.bibleBrowser.classList.contains("hidden") &&
+          app.browserMode === "books"
+        ) {
+          renderBookGrid();
+        }
+        break;
       case "bibleSearchResult":
-        if (message.requestId === lastBibleSearch) {
-          renderBibleResults(message.results);
+        if (message.requestId === app.bibleRequest) {
+          app.bibleResults = message.results || [];
+          renderBibleResults();
         }
         break;
       case "chapterResult":
-        if (message.requestId === lastChapterRequest) {
-          renderChapter(message);
+        if (message.requestId === app.bibleRequest) {
+          if (app.jumpPending) {
+            app.jumpPending = false;
+            renderJumpVerses(message);
+          } else {
+            renderChapter(message);
+          }
         }
         break;
       case "planResult":
-        if (message.requestId === lastPlanRequest) {
-          renderPlan(message.plan);
+        if (message.requestId === app.planRequest) {
+          app.plan = message.plan;
+          renderPlan();
         }
         break;
       case "error":
@@ -353,9 +594,7 @@
             message.message || "That code did not match. Try again.";
           ui.pinInput.focus();
         } else {
-          ui.disconnected.textContent =
-            message.message || "Connection error. Reconnecting…";
-          ui.disconnected.classList.remove("hidden");
+          showToast(message.message || "Connection error. Reconnecting…");
         }
         break;
       case "pong":
@@ -365,56 +604,119 @@
     }
   }
 
-  function statusInfo() {
-    if (!state) return { label: "STANDBY", className: "standby" };
-    if (state.isBlack) return { label: "SCREEN BLACK", className: "black" };
-    if (state.isClear) return { label: "SCREEN CLEAR", className: "clear" };
-    if (state.isLive) return { label: "ON AIR", className: "" };
-    return { label: "STANDBY", className: "standby" };
-  }
+  // ── Mode and panes ────────────────────────────────────────────────────
 
-  function updateClock() {
-    const now = new Date();
-    ui.stageClock.textContent = now.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  }
-
-  function labelFor(contentType) {
-    switch (contentType) {
-      case "song":
-        return "SONG";
-      case "scripture":
-        return "SCRIPTURE";
-      case "countdown":
-        return "COUNTDOWN";
-      case "splash":
-        return "WELCOME";
-      case "media":
-        return "MEDIA";
-      case "photo":
-        return "PHOTO";
-      case "video":
-        return "VIDEO";
-      default:
-        return "READY";
+  function setMode(nextMode, notifyServer = true) {
+    mode = nextMode === "stage" ? "stage" : "remote";
+    localStorage.setItem(MODE_KEY, mode);
+    const isRemote = mode === "remote";
+    ui.stageView.classList.toggle("hidden", isRemote);
+    ui.remoteView.classList.toggle("hidden", !isRemote);
+    ui.modeButton.setAttribute(
+      "aria-label",
+      isRemote ? "Open stage screen" : "Back to remote",
+    );
+    ui.modeButton.title = isRemote ? "Stage screen" : "Remote";
+    if (notifyServer && paired) {
+      send({ type: "mode", mode });
+    }
+    if (isRemote) {
+      ensurePaneData(app.pane);
+      renderNowStrip();
+    } else {
+      renderStage();
+      window.requestAnimationFrame(fitStageText);
     }
   }
+
+  function setPane(pane) {
+    if (!ui.panes[pane]) return;
+    app.pane = pane;
+    localStorage.setItem(PANE_KEY, pane);
+    for (const tab of ui.tabs) {
+      const active = tab.dataset.pane === pane;
+      tab.classList.toggle("is-active", active);
+      tab.setAttribute("aria-selected", String(active));
+    }
+    for (const [key, node] of Object.entries(ui.panes)) {
+      node.classList.toggle("hidden", key !== pane);
+    }
+    ensurePaneData(pane);
+    if (pane === "plan") {
+      loadPlan();
+    }
+    if (pane === "bible") {
+      updateVerseStepper();
+    }
+  }
+
+  function ensurePaneData(pane) {
+    if (pane === "songs" && app.songs.length === 0 && !app.songLoading) {
+      loadSongs(true);
+    }
+    if (pane === "deck" && !app.deckLoaded) {
+      loadDeck();
+    }
+    if (pane === "media" && app.media.length === 0 && !app.mediaLoading) {
+      loadMedia(true);
+    }
+    if (pane === "bible" && app.books.length === 0) {
+      loadScriptureMeta();
+    }
+    if (pane === "plan" && !app.plan) {
+      loadPlan();
+    }
+  }
+
+  function observeSentinel(pane, sentinel, loadMore) {
+    if (paneObservers.has(pane)) {
+      paneObservers.get(pane).disconnect();
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      },
+      { root: ui.panes[pane], rootMargin: "300px" },
+    );
+    observer.observe(sentinel);
+    paneObservers.set(pane, observer);
+  }
+
+  function showSheet(name) {
+    const sheet = el(`${name}-sheet`);
+    if (sheet) sheet.classList.remove("hidden");
+  }
+
+  function hideSheet(name) {
+    const sheet = el(`${name}-sheet`);
+    if (sheet) sheet.classList.add("hidden");
+  }
+
+  function hideAllSheets() {
+    for (const name of ["now", "translation", "song", "jump", "message", "menu"]) {
+      hideSheet(name);
+    }
+  }
+
+  // ── Stage display ─────────────────────────────────────────────────────
 
   function render() {
+    renderStage();
+    renderNowStrip();
+    renderNowSheet();
+    refreshLiveMarks();
+  }
+
+  function renderStage() {
     if (!state) return;
-
     const status = statusInfo();
-    for (const pill of [ui.stageStatus, ui.remoteStatus]) {
-      pill.textContent = status.label;
-      pill.className = `status-pill ${status.className}`.trim();
-    }
+    ui.stageStatus.textContent = status.label;
+    ui.stageStatus.className = "status-pill";
+    if (status.key === "black") ui.stageStatus.classList.add("black");
+    if (status.key === "clear") ui.stageStatus.classList.add("clear");
+    if (status.key === "standby") ui.stageStatus.classList.add("standby");
 
-    const section = state.section || labelFor(state.contentType);
-    ui.stageSection.textContent = section;
-    ui.remoteSection.textContent = section;
-
+    ui.stageSection.textContent = state.section || labelFor(state.contentType);
     ui.stageTitle.textContent = state.title || "Chancel";
     ui.stageSubtitle.textContent = state.subtitle || "";
 
@@ -427,8 +729,6 @@
 
     ui.stageMessage.textContent = state.stageMessage || "";
     ui.stageMessage.classList.toggle("hidden", !state.stageMessage);
-    ui.remoteMessage.classList.toggle("hidden", !state.stageMessage);
-    ui.remoteMessageText.textContent = state.stageMessage || "";
 
     if (state.contentType === "countdown") {
       stopCountdown();
@@ -438,7 +738,6 @@
     } else {
       stopCountdown();
       renderRows(ui.stageLines, visibleRows());
-      renderRows(ui.remoteLines, visibleRows());
       window.requestAnimationFrame(fitStageText);
       if (state.nextLines && state.nextLines.length > 0) {
         ui.stageNext.classList.remove("hidden");
@@ -448,75 +747,19 @@
         ui.stageNextLines.replaceChildren();
       }
     }
-
-    ui.remoteFooter.textContent = remoteFooterText();
-
-    ui.blackButton.classList.toggle("active", Boolean(state.isBlack));
-    ui.clearButton.classList.toggle("active", Boolean(state.isClear));
-    ui.liveButton.classList.toggle("active", Boolean(state.isLive));
-    ui.liveButton.textContent = state.isLive ? "On Air" : "Go Live";
-
-    const canAdvance =
-      state.contentType === "song" || state.contentType === "scripture";
-    ui.prevButton.disabled = !canAdvance;
-    ui.nextButton.disabled = !canAdvance;
-
-    if (state.nextCueTitle) {
-      ui.nextCue.classList.remove("hidden");
-      clear(ui.nextCue);
-      ui.nextCue.append(
-        make("span", "", "NEXT: "),
-        make("strong", "", state.nextCueTitle),
-      );
-    } else {
-      ui.nextCue.classList.add("hidden");
-    }
-
-    updateBibleCurrentChapterButton();
-    if (songDetail && !ui.songDetail.classList.contains("hidden")) {
-      renderSongSlides(songDetail);
-    }
-    if (
-      !jumpPending &&
-      chapterDetail &&
-      !ui.bibleChapter.classList.contains("hidden")
-    ) {
-      renderChapter(chapterDetail);
-    }
-
-    if (remotePane === "plan") {
-      const signature = [
-        state.activeCueId,
-        state.isLive,
-        state.isBlack,
-        state.isClear,
-        state.contentType,
-        state.title,
-        state.slideIndex,
-        state.verse,
-      ].join("|");
-      if (signature !== lastPlanSignature) {
-        lastPlanSignature = signature;
-        window.clearTimeout(planRefreshTimer);
-        planRefreshTimer = window.setTimeout(loadPlan, 500);
-      }
-    }
   }
 
   function visibleRows() {
-    if (state.lines && state.lines.length > 0) return state.lines;
-    if (state.contentType === "photo") {
-      return [{ text: "Photo", translation: "", repeat: 1 }];
+    if (state?.lines && state.lines.length > 0) return state.lines;
+    if (state?.contentType === "photo" || state?.contentType === "video") {
+      return [{ text: nowTitle(), translation: "", repeat: 1 }];
     }
-    if (state.contentType === "video") {
-      return [{ text: "Video", translation: "", repeat: 1 }];
-    }
-    if (state.contentType === "splash") {
+    if (state?.contentType === "splash") {
       return [{ text: state.title || "Welcome", translation: "", repeat: 1 }];
     }
     return [
       {
-        text: state.title || labelFor(state.contentType),
+        text: state?.title || labelFor(state?.contentType),
         translation: "",
         repeat: 1,
       },
@@ -574,20 +817,6 @@
     }
   }
 
-  function remoteFooterText() {
-    if (state.contentType === "countdown") {
-      return state.subtitle || "Service starts soon";
-    }
-    const parts = [];
-    if (state.title) parts.push(state.title);
-    if (state.subtitle) parts.push(state.subtitle);
-    if (state.key) parts.push(`Key ${state.key}`);
-    if (state.totalSlides > 1) {
-      parts.push(`${state.slideIndex + 1} / ${state.totalSlides}`);
-    }
-    return parts.join(" • ");
-  }
-
   function stopCountdown() {
     if (countdownTimer) {
       window.clearInterval(countdownTimer);
@@ -596,17 +825,17 @@
   }
 
   function startCountdown() {
-    if (state.contentType !== "countdown") return;
+    if (state?.contentType !== "countdown") return;
     updateCountdown();
     countdownTimer = window.setInterval(updateCountdown, 1000);
   }
 
   function countdownSeconds() {
-    const target = Number(state.countdownTargetEpochMs || 0);
+    const target = Number(state?.countdownTargetEpochMs || 0);
     if (target > 0) {
       return Math.round((target - Date.now()) / 1000);
     }
-    return Number(state.countdownRemainingSeconds || 0);
+    return Number(state?.countdownRemainingSeconds || 0);
   }
 
   function formatCountdown(totalSeconds) {
@@ -627,7 +856,7 @@
     const message = finished
       ? state.countdownEndMessage || ""
       : state.subtitle || "";
-    for (const container of [ui.stageLines, ui.remoteLines]) {
+    for (const container of [ui.stageLines, ui.nowLines]) {
       container.replaceChildren();
       const time = document.createElement("div");
       time.className = "countdown-time";
@@ -640,6 +869,12 @@
         container.appendChild(note);
       }
     }
+    renderNowStrip();
+    if (!ui.nowSheet.classList.contains("hidden")) {
+      ui.nowSheetMeta.textContent = nowSubtitle();
+    }
+    const clock = ui.deckBody.querySelector("[data-live-clock]");
+    if (clock) clock.textContent = timeText;
   }
 
   async function keepAwake() {
@@ -655,70 +890,206 @@
     }
   }
 
-  // ── Songs ──────────────────────────────────────────────────────────────
+  // ── Live marks across panes ───────────────────────────────────────────
 
-  function songSearchChanged() {
-    if (!ui.songDetail.classList.contains("hidden")) {
-      ui.songDetail.classList.add("hidden");
-      ui.songResults.classList.remove("hidden");
-      songDetail = null;
+  function refreshLiveMarks() {
+    if (!state) return;
+    const signature = [
+      state.contentType,
+      state.songId,
+      state.slideIndex,
+      state.photoId,
+      state.videoId,
+      state.book,
+      state.chapter,
+      state.verse,
+      state.splashId || "",
+      state.countdownId || "",
+      state.activeAlert?.id || "",
+      state.countdownRunning ? "1" : "0",
+    ].join("|");
+    if (signature === app.liveSignature) return;
+    app.liveSignature = signature;
+
+    if (app.pane === "deck") {
+      const deckSignature = [
+        state.contentType,
+        state.splashId || "",
+        state.countdownId || "",
+        state.countdownRunning ? "1" : "0",
+        state.activeAlert?.id || "",
+        state.isLive ? "1" : "0",
+      ].join("|");
+      if (deckSignature !== app.deckSignature) {
+        app.deckSignature = deckSignature;
+        renderDeck();
+      }
     }
-    window.clearTimeout(songSearchTimer);
-    songSearchTimer = window.setTimeout(runSongSearch, 300);
+
+    for (const tile of ui.mediaGrid.querySelectorAll("[data-media-id]")) {
+      const live =
+        (state.contentType === "photo" && tile.dataset.mediaId === state.photoId) ||
+        (state.contentType === "video" && tile.dataset.mediaId === state.videoId);
+      tile.classList.toggle("is-live", live);
+    }
+    ui.mediaLive.classList.toggle(
+      "hidden",
+      state.contentType !== "video" || !state.videoId,
+    );
+    if (state.contentType === "video" && state.videoId) {
+      ui.mediaLiveLabel.textContent = `${
+        state.videoPlaying ? "Playing" : "Paused"
+      } · ${state.mediaLabel || "Video"}`;
+    }
+
+    if (app.songDetail && !ui.songSheet.classList.contains("hidden")) {
+      renderSongSlides(app.songDetail);
+    }
+    if (app.chapter && !ui.bibleChapter.classList.contains("hidden")) {
+      renderChapter(app.chapter);
+    }
+    updateVerseStepper();
+    if (app.plan && app.pane === "plan") {
+      const planSig = [state.activeCueId, state.isLive, state.title].join("|");
+      if (planSig !== app.planSignature) {
+        app.planSignature = planSig;
+        window.clearTimeout(app.planTimer);
+        app.planTimer = window.setTimeout(loadPlan, 500);
+      }
+    }
+  }
+
+  // ── Songs ─────────────────────────────────────────────────────────────
+
+  function loadSongs(reset) {
+    if (!paired || app.songQuery) return;
+    if (app.songLoading && !reset) return;
+    if (reset) {
+      app.songOffset = 0;
+      app.songs = [];
+      app.songTotal = 0;
+      app.songEnded = false;
+      clear(ui.songList);
+      app.songLoading = false;
+    }
+    if (app.songEnded) return;
+    app.songLoading = true;
+    app.libraryRequest = nextRequestId();
+    ui.songState.textContent = app.songs.length ? "" : "Loading the library…";
+    send({
+      type: "getLibrary",
+      requestId: app.libraryRequest,
+      filter: app.songFilter,
+      offset: app.songOffset,
+      limit: 40,
+    });
+    observeSentinel("songs", ui.songSentinel, () => loadSongs(false));
+  }
+
+  function appendSongLibrary(message) {
+    app.songLoading = false;
+    const items = message.items || [];
+    app.songs.push(...items);
+    app.songOffset = message.offset + items.length;
+    app.songTotal = message.total || 0;
+    app.songEnded = app.songOffset >= app.songTotal;
+    ui.songCount.textContent = `${app.songTotal.toLocaleString()} song${
+      app.songTotal === 1 ? "" : "s"
+    }`;
+    ui.songState.textContent = "";
+    for (const song of items) {
+      ui.songList.appendChild(songRow(song));
+    }
+    if (app.songEnded) {
+      ui.songState.textContent =
+        app.songTotal === 0 ? "No songs on this shelf." : "";
+    }
+  }
+
+  function songRow(song) {
+    const button = make("button", "row");
+    button.type = "button";
+    const main = make("span", "row-main");
+    main.appendChild(make("span", "row-title", song.title));
+    const meta = [
+      song.artist,
+      song.key ? `Key ${song.key}` : "",
+      song.uses ? `Sung ${song.uses}×` : "",
+    ]
+      .filter(Boolean)
+      .join(" • ");
+    if (meta) main.appendChild(make("span", "row-sub", meta));
+    button.appendChild(main);
+    const tail = make("span", "row-tail");
+    if (song.sections) {
+      tail.appendChild(make("span", "count-pill", String(song.sections)));
+    }
+    tail.appendChild(iconUse("i-chevron"));
+    button.appendChild(tail);
+    button.addEventListener("click", () => loadSong(song));
+    return button;
   }
 
   function runSongSearch() {
     const query = ui.songSearch.value.trim();
-    clear(ui.songResults);
-    if (query.length < 2) {
-      ui.songSearchState.textContent = query.length ? "Keep typing…" : "";
+    app.songQuery = query;
+    ui.songSearchClear.classList.toggle("hidden", !query);
+    window.clearTimeout(app.searchTimer);
+    if (!query) {
+      ui.songFilters.classList.remove("hidden");
+      loadSongs(true);
       return;
     }
-    lastSongSearch = nextRequestId();
-    ui.songSearchState.textContent = "Searching…";
-    send({ type: "searchSongs", requestId: lastSongSearch, query });
+    ui.songFilters.classList.add("hidden");
+    if (query.length < 2) {
+      clear(ui.songList);
+      ui.songState.textContent = "Keep typing…";
+      return;
+    }
+    app.searchTimer = window.setTimeout(() => {
+      app.searchRequest = nextRequestId();
+      app.songLoading = false;
+      app.songEnded = true;
+      ui.songState.textContent = "Searching…";
+      clear(ui.songList);
+      send({
+        type: "searchSongs",
+        requestId: app.searchRequest,
+        query,
+      });
+    }, 260);
   }
 
-  function renderSongResults(results) {
-    clear(ui.songResults);
+  function renderSongSearchResults(results) {
+    clear(ui.songList);
     if (!results || results.length === 0) {
-      ui.songSearchState.textContent = "No songs found.";
+      ui.songState.textContent = "No songs found.";
       return;
     }
-    ui.songSearchState.textContent = `${results.length} result${
+    ui.songState.textContent = `${results.length} result${
       results.length === 1 ? "" : "s"
     }`;
     for (const song of results) {
-      const button = make("button", "result-item");
-      button.type = "button";
-      const main = make("span", "result-main");
-      main.appendChild(make("span", "result-title", song.title));
-      main.appendChild(
-        make(
-          "span",
-          "result-sub",
-          [song.artist, song.key ? `Key ${song.key}` : ""]
-            .filter(Boolean)
-            .join(" • "),
-        ),
-      );
-      button.appendChild(main);
-      if (song.key) {
-        const badge = make("span", "result-badge", song.key);
-        badge.setAttribute("aria-hidden", "true");
-        button.appendChild(badge);
-      }
-      button.addEventListener("click", () => loadSong(song));
-      ui.songResults.appendChild(button);
+      ui.songList.appendChild(songRow(song));
     }
   }
 
   function loadSong(song) {
-    lastSongRequest = nextRequestId();
-    ui.songSearchState.textContent = "Loading song…";
+    app.songRequest = nextRequestId();
+    ui.songDetailTitle.textContent = song.title || "Song";
+    ui.songDetailMeta.textContent = [song.artist, song.key ? `Key ${song.key}` : ""]
+      .filter(Boolean)
+      .join(" • ");
+    app.songDetail = null;
+    clear(ui.songSlides);
+    ui.songSlides.appendChild(
+      make("div", "search-state", "Loading slides…"),
+    );
+    ui.songProject.disabled = true;
+    ui.songSheet.classList.remove("hidden");
     send({
       type: "getSong",
-      requestId: lastSongRequest,
+      requestId: app.songRequest,
       songId: song.id,
       title: song.title,
       artist: song.artist,
@@ -728,17 +1099,17 @@
 
   function renderSongDetail(song) {
     if (!song) {
-      ui.songSearchState.textContent = "That song could not be loaded.";
+      ui.songSlides.appendChild(
+        make("div", "search-state", "That song could not be loaded."),
+      );
       return;
     }
-    songDetail = song;
-    ui.songResults.classList.add("hidden");
-    ui.songDetail.classList.remove("hidden");
-    ui.songSearchState.textContent = "";
+    app.songDetail = song;
     ui.songDetailTitle.textContent = song.title || "Song";
     ui.songDetailMeta.textContent = [
       song.artist,
       song.key ? `Key ${song.key}` : "",
+      song.slides?.length ? `${song.slides.length} slides` : "",
     ]
       .filter(Boolean)
       .join(" • ");
@@ -751,14 +1122,12 @@
     for (const slide of song.slides || []) {
       const button = make("button", "jump-item");
       button.type = "button";
-      if (
+      const live =
         state &&
         state.contentType === "song" &&
         state.songId === song.id &&
-        state.slideIndex === slide.index
-      ) {
-        button.classList.add("live");
-      }
+        state.slideIndex === slide.index;
+      if (live) button.classList.add("live");
       button.appendChild(
         make(
           "span",
@@ -775,6 +1144,8 @@
           key: song.key,
           slideIndex: slide.index,
         });
+        showToast(`${slide.section || "Slide"} to the screen`);
+        hideSheet("song");
       });
       ui.songSlides.appendChild(button);
     }
@@ -785,123 +1156,510 @@
     }
   }
 
-  function showSongResults() {
-    songDetail = null;
-    ui.songDetail.classList.add("hidden");
-    ui.songResults.classList.remove("hidden");
-    ui.songSearch.focus();
+  // ── Service Deck ──────────────────────────────────────────────────────
+
+  function loadDeck() {
+    if (!paired) return;
+    app.deckRequest = nextRequestId();
+    ui.deckState.textContent = "Loading presets…";
+    send({ type: "getDeck", requestId: app.deckRequest });
   }
 
-  // ── Bible ──────────────────────────────────────────────────────────────
-
-  function bibleSearchChanged() {
-    if (!ui.bibleChapter.classList.contains("hidden")) {
-      ui.bibleChapter.classList.add("hidden");
-      ui.bibleResults.classList.remove("hidden");
-      chapterDetail = null;
+  function renderDeck() {
+    if (!app.deck) return;
+    clear(ui.deckBody);
+    ui.deckState.textContent = "";
+    if (app.deckTab === "splash") renderSplashDeck();
+    if (app.deckTab === "countdowns") renderCountdownDeck();
+    if (app.deckTab === "alerts") renderAlertDeck();
+    if (!ui.deckBody.children.length) {
+      ui.deckState.textContent = "Nothing in this deck yet.";
     }
-    window.clearTimeout(bibleSearchTimer);
-    bibleSearchTimer = window.setTimeout(runBibleSearch, 300);
+  }
+
+  function renderSplashDeck() {
+    for (const splash of app.deck.splash || []) {
+      const isLive =
+        state?.contentType === "splash" && splash.id === state?.splashId;
+      const card = make("div", "card");
+      if (isLive) card.classList.add("is-live");
+      const top = make("div", "card-top");
+      const icon = make("span", "card-icon");
+      icon.appendChild(iconUse("i-splash"));
+      top.appendChild(icon);
+      const copy = make("div", "card-copy");
+      copy.appendChild(make("div", "card-title", splash.name || "Welcome"));
+      const detail = [splash.templateLabel, splash.tagline]
+        .filter(Boolean)
+        .join(" • ");
+      if (detail) copy.appendChild(make("div", "card-sub", detail));
+      top.appendChild(copy);
+      if (isLive) top.appendChild(make("span", "card-live", "LIVE"));
+      card.appendChild(top);
+      const actions = make("div", "card-actions");
+      const fire = make(
+        "button",
+        "action-button",
+        isLive ? "Show again" : "Show on screen",
+      );
+      fire.type = "button";
+      fire.addEventListener("click", () => {
+        command("fireSplash", { id: splash.id });
+        showToast(`${splash.name || "Welcome"} to the screen`);
+      });
+      actions.appendChild(fire);
+      card.appendChild(actions);
+      ui.deckBody.appendChild(card);
+    }
+  }
+
+  function renderCountdownDeck() {
+    for (const countdown of app.deck.countdowns || []) {
+      const isLive =
+        state?.contentType === "countdown" &&
+        countdown.id === state?.countdownId;
+      const card = make("div", "card");
+      if (isLive) card.classList.add("is-live");
+      const top = make("div", "card-top");
+      const icon = make("span", "card-icon");
+      icon.appendChild(iconUse("i-timer"));
+      top.appendChild(icon);
+      const copy = make("div", "card-copy");
+      copy.appendChild(make("div", "card-title", countdown.title || "Countdown"));
+      if (countdown.subtitle) {
+        copy.appendChild(make("div", "card-sub", countdown.subtitle));
+      }
+      if (isLive) {
+        const clock = make(
+          "div",
+          "countdown-clock",
+          formatCountdown(countdownSeconds()),
+        );
+        clock.dataset.liveClock = "1";
+        copy.appendChild(clock);
+      } else {
+        copy.appendChild(
+          make(
+            "div",
+            "card-sub",
+            `${Math.round(countdown.totalSeconds / 60)} min`,
+          ),
+        );
+      }
+      top.appendChild(copy);
+      if (isLive) top.appendChild(make("span", "card-live", "LIVE"));
+      card.appendChild(top);
+
+      const actions = make("div", "card-actions");
+      if (isLive) {
+        const toggle = make(
+          "button",
+          "action-button",
+          state?.countdownRunning ? "Pause" : "Resume",
+        );
+        toggle.type = "button";
+        toggle.addEventListener("click", () => command("toggleCountdownPlay"));
+        const reset = make("button", "action-button", "Reset");
+        reset.type = "button";
+        reset.addEventListener("click", () => command("resetCountdown"));
+        actions.append(toggle, reset);
+      } else {
+        const fire = make("button", "action-button", "Start countdown");
+        fire.type = "button";
+        fire.addEventListener("click", () => {
+          command("fireCountdown", { id: countdown.id });
+          showToast(`${countdown.title || "Countdown"} is live`);
+        });
+        actions.appendChild(fire);
+      }
+      card.appendChild(actions);
+      ui.deckBody.appendChild(card);
+    }
+  }
+
+  function renderAlertDeck() {
+    const active = state?.activeAlert;
+    if (active) {
+      const banner = make("div", "card is-live");
+      const top = make("div", "card-top");
+      const icon = make("span", "card-icon");
+      icon.appendChild(iconUse("i-alert"));
+      top.appendChild(icon);
+      const copy = make("div", "card-copy");
+      copy.appendChild(make("div", "card-title", active.text));
+      copy.appendChild(make("div", "card-sub", "Scrolling on the lower third"));
+      top.appendChild(copy);
+      banner.appendChild(top);
+      const actions = make("div", "card-actions");
+      const dismiss = make("button", "action-button", "Dismiss");
+      dismiss.type = "button";
+      dismiss.addEventListener("click", () => command("dismissAlert"));
+      actions.appendChild(dismiss);
+      banner.appendChild(actions);
+      ui.deckBody.appendChild(banner);
+    }
+
+    const compose = make("div", "compose");
+    const input = make("input", "search-input");
+    input.type = "text";
+    input.maxLength = 120;
+    input.placeholder = "Type an alert";
+    input.setAttribute("aria-label", "Alert text");
+    input.id = "alert-text";
+    compose.appendChild(input);
+    const row = make("div", "compose-row");
+    const swatches = make("div", "style-swatches");
+    const styles = [
+      ["amber", "#f59e0b"],
+      ["crimson", "#ef4444"],
+      ["blue", "#38bdf8"],
+      ["green", "#10b981"],
+    ];
+    for (const [name, color] of styles) {
+      const swatch = make("button", "swatch");
+      swatch.type = "button";
+      swatch.style.setProperty("--swatch", color);
+      swatch.setAttribute("aria-label", `${name} alert`);
+      swatch.classList.toggle("is-active", app.alertStyle === name);
+      swatch.addEventListener("click", () => {
+        app.alertStyle = name;
+        for (const other of swatches.children) {
+          other.classList.toggle("is-active", other === swatch);
+        }
+      });
+      swatches.appendChild(swatch);
+    }
+    row.appendChild(swatches);
+    const quick = make("button", "primary-button", "Send");
+    quick.type = "button";
+    quick.addEventListener("click", () => {
+      const text = input.value.trim();
+      if (!text) {
+        input.focus();
+        return;
+      }
+      command("quickAlert", { text, style: app.alertStyle });
+      input.value = "";
+      showToast("Alert sent to the ticker");
+    });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        quick.click();
+      }
+    });
+    row.appendChild(quick);
+    compose.appendChild(row);
+    ui.deckBody.appendChild(compose);
+
+    for (const alert of app.deck.alerts || []) {
+      const card = make("div", "card");
+      const isLive = alert.id === state?.activeAlert?.id;
+      if (isLive) card.classList.add("is-live");
+      const top = make("div", "card-top");
+      const icon = make("span", "card-icon");
+      icon.appendChild(iconUse("i-alert"));
+      top.appendChild(icon);
+      const copy = make("div", "card-copy");
+      copy.appendChild(make("div", "card-title", alert.text));
+      copy.appendChild(make("div", "card-sub", alert.category || "Notice"));
+      top.appendChild(copy);
+      if (isLive) top.appendChild(make("span", "card-live", "LIVE"));
+      card.appendChild(top);
+      const actions = make("div", "card-actions");
+      const fire = make(
+        "button",
+        "action-button",
+        isLive ? "Show again" : "Send to ticker",
+      );
+      fire.type = "button";
+      fire.addEventListener("click", () => {
+        command("fireAlert", { id: alert.id });
+        showToast("Alert sent to the ticker");
+      });
+      actions.appendChild(fire);
+      card.appendChild(actions);
+      ui.deckBody.appendChild(card);
+    }
+  }
+
+  // ── Media ─────────────────────────────────────────────────────────────
+
+  function loadMedia(reset) {
+    if (!paired) return;
+    if (app.mediaLoading && !reset) return;
+    if (reset) {
+      app.mediaOffset = 0;
+      app.media = [];
+      app.mediaTotal = 0;
+      app.mediaEnded = false;
+      clear(ui.mediaGrid);
+      app.mediaLoading = false;
+    }
+    if (app.mediaEnded) return;
+    app.mediaLoading = true;
+    app.mediaRequest = nextRequestId();
+    ui.mediaState.textContent = app.media.length ? "" : "Loading media…";
+    send({
+      type: "getMedia",
+      requestId: app.mediaRequest,
+      mediaType: app.mediaType,
+      offset: app.mediaOffset,
+      limit: 30,
+    });
+    observeSentinel("media", ui.mediaSentinel, () => loadMedia(false));
+  }
+
+  function appendMedia(message) {
+    app.mediaLoading = false;
+    const items = message.items || [];
+    app.media.push(...items);
+    app.mediaOffset = message.offset + items.length;
+    app.mediaTotal = message.total || 0;
+    app.mediaEnded = app.mediaOffset >= app.mediaTotal;
+    ui.mediaCount.textContent = `${app.mediaTotal.toLocaleString()} ${
+      app.mediaType === "video" ? "video" : "photo"
+    }${app.mediaTotal === 1 ? "" : "s"}`;
+    ui.mediaState.textContent =
+      app.mediaTotal === 0
+        ? app.mediaType === "video"
+          ? "No videos in the library."
+          : "No photos in the library."
+        : "";
+    for (const item of items) {
+      ui.mediaGrid.appendChild(mediaTile(item));
+    }
+  }
+
+  function mediaTile(item) {
+    const tile = make("button", "media-tile");
+    tile.type = "button";
+    tile.dataset.mediaId = item.id;
+    if (
+      (state?.contentType === "photo" && state.photoId === item.id) ||
+      (state?.contentType === "video" && state.videoId === item.id)
+    ) {
+      tile.classList.add("is-live");
+    }
+    const thumb = make("span", "media-thumb");
+    if (item.thumb) {
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = "";
+      const route = app.mediaType === "video" ? "thumb" : "photo";
+      img.src = `/media/${route}?id=${encodeURIComponent(item.id)}&t=${encodeURIComponent(token)}`;
+      img.addEventListener("error", () => {
+        img.remove();
+        thumb.appendChild(iconUse("i-media"));
+      });
+      thumb.appendChild(img);
+    } else {
+      thumb.appendChild(iconUse("i-media"));
+    }
+    tile.appendChild(thumb);
+    tile.appendChild(make("span", "media-label", item.label || "Media"));
+    tile.addEventListener("click", () => {
+      if (app.mediaType === "video") {
+        command("selectVideo", { id: item.id });
+        showToast(`Projecting ${item.label || "video"}`);
+      } else {
+        command("selectPhoto", { id: item.id });
+        showToast(`Projecting ${item.label || "photo"}`);
+      }
+    });
+    return tile;
+  }
+
+  // ── Scriptures ────────────────────────────────────────────────────────
+
+  function loadScriptureMeta() {
+    if (!paired) return;
+    send({ type: "getScriptureMeta", requestId: nextRequestId() });
+  }
+
+  function updateTranslationLabels() {
+    const code = app.translation || "KJV";
+    ui.translationCode.textContent = code;
+    const meta = app.translations.find((item) => item.code === code);
+    ui.bibleVersionLabel.textContent = meta?.label || code;
+  }
+
+  function renderTranslationList() {
+    clear(ui.translationList);
+    for (const item of app.translations) {
+      const button = make("button", "row");
+      button.type = "button";
+      if (item.code === app.translation) button.classList.add("is-live");
+      const main = make("span", "row-main");
+      main.appendChild(make("span", "row-title", item.label || item.code));
+      main.appendChild(
+        make("span", "row-sub", `${item.code} • ${item.kind || ""}`),
+      );
+      button.appendChild(main);
+      const tail = make("span", "row-tail");
+      if (item.code === app.translation) {
+        tail.appendChild(make("span", "count-pill", "✓"));
+      }
+      button.appendChild(tail);
+      button.addEventListener("click", () => {
+        app.translation = item.code;
+        updateTranslationLabels();
+        renderTranslationList();
+        hideSheet("translation");
+        runBibleSearch();
+        if (app.chapter) {
+          loadChapter(app.chapter.book, app.chapter.chapter, true);
+        }
+      });
+      ui.translationList.appendChild(button);
+    }
   }
 
   function runBibleSearch() {
     const query = ui.bibleSearch.value.trim();
-    clear(ui.bibleResults);
-    if (query.length < 2) {
-      ui.bibleSearchState.textContent = query.length ? "Keep typing…" : "";
+    app.bibleQuery = query;
+    ui.bibleSearchClear.classList.toggle("hidden", !query);
+    window.clearTimeout(app.bibleTimer);
+    if (!query) {
+      ui.bibleSearchState.textContent = "";
+      clear(ui.bibleResults);
+      showBibleResults();
       return;
     }
-    lastBibleSearch = nextRequestId();
-    ui.bibleSearchState.textContent = "Searching…";
-    send({
-      type: "searchBible",
-      requestId: lastBibleSearch,
-      query,
-      translation: currentTranslation(),
-    });
+    if (query.length < 2) {
+      clear(ui.bibleResults);
+      ui.bibleSearchState.textContent = "Keep typing…";
+      showBibleResults();
+      return;
+    }
+    app.bibleTimer = window.setTimeout(() => {
+      app.bibleRequest = nextRequestId();
+      ui.bibleSearchState.textContent = "Searching…";
+      send({
+        type: "searchBible",
+        requestId: app.bibleRequest,
+        query,
+        translation: app.translation,
+      });
+    }, 260);
   }
 
-  function renderBibleResults(results) {
+  function showBibleResults() {
+    ui.bibleBrowser.classList.add("hidden");
+    ui.bibleChapter.classList.add("hidden");
+    ui.bibleResults.classList.remove("hidden");
+    app.chapterFromBrowser = false;
+  }
+
+  function renderBibleResults() {
+    showBibleResults();
     clear(ui.bibleResults);
-    if (!results || results.length === 0) {
+    if (!app.bibleResults.length) {
       ui.bibleSearchState.textContent = "No verses found.";
       return;
     }
-    ui.bibleSearchState.textContent = `${results.length} result${
-      results.length === 1 ? "" : "s"
+    ui.bibleSearchState.textContent = `${app.bibleResults.length} result${
+      app.bibleResults.length === 1 ? "" : "s"
     }`;
-    for (const verse of results) {
-      const button = make("button", "result-item");
+    for (const verse of app.bibleResults) {
+      const button = make("button", "row");
       button.type = "button";
-      const main = make("span", "result-main");
-      main.appendChild(make("span", "result-title", verse.reference));
-      main.appendChild(make("span", "result-sub", verse.text));
+      const isLive =
+        state?.contentType === "scripture" &&
+        verse.reference === state?.title &&
+        state?.subtitle === verse.translation;
+      if (isLive) button.classList.add("is-live");
+      const main = make("span", "row-main");
+      main.appendChild(make("span", "row-title", verse.reference));
+      main.appendChild(make("span", "row-sub", verse.text));
       button.appendChild(main);
       if (verse.translation) {
-        button.appendChild(make("span", "result-badge", verse.translation));
+        button.appendChild(make("span", "count-pill", verse.translation));
       }
       button.addEventListener("click", () => {
         command("selectVerse", {
           reference: verse.reference,
-          translation: verse.translation,
+          translation: verse.translation || app.translation,
         });
+        showToast(`${verse.reference} to the screen`);
       });
       ui.bibleResults.appendChild(button);
     }
   }
 
-  function updateBibleCurrentChapterButton() {
-    if (
-      state &&
-      state.contentType === "scripture" &&
-      state.book &&
-      state.chapter > 0
-    ) {
-      ui.bibleCurrentChapter.textContent = `Browse ${state.book} ${state.chapter}`;
-      ui.bibleCurrentChapter.classList.remove("hidden");
-    } else {
-      ui.bibleCurrentChapter.classList.add("hidden");
+  function openBookBrowser() {
+    app.browserMode = "books";
+    app.browserBook = null;
+    ui.bibleResults.classList.add("hidden");
+    ui.bibleChapter.classList.add("hidden");
+    ui.bibleBrowser.classList.remove("hidden");
+    ui.browserTitle.textContent = "Books";
+    ui.browserBack.classList.add("hidden");
+    renderBookGrid();
+  }
+
+  function renderBookGrid() {
+    clear(ui.browserGrid);
+    ui.browserTitle.textContent = "Books";
+    ui.browserBack.classList.add("hidden");
+    if (!app.books.length) {
+      loadScriptureMeta();
+      ui.browserGrid.appendChild(
+        make("div", "search-state", "Loading books…"),
+      );
+      return;
+    }
+    for (const book of app.books) {
+      const button = make("button", "book-button", book.name);
+      button.type = "button";
+      button.addEventListener("click", () => openChapterGrid(book));
+      ui.browserGrid.appendChild(button);
     }
   }
 
-  function loadChapter(book, chapter, translation, forJump = false) {
+  function openChapterGrid(book) {
+    app.browserMode = "chapters";
+    app.browserBook = book;
+    ui.browserTitle.textContent = book.name;
+    ui.browserBack.classList.remove("hidden");
+    clear(ui.browserGrid);
+    for (let chapter = 1; chapter <= book.chapters; chapter += 1) {
+      const button = make("button", "book-button", String(chapter));
+      button.type = "button";
+      button.addEventListener("click", () => {
+        app.chapterFromBrowser = true;
+        loadChapter(book.name, chapter, true);
+      });
+      ui.browserGrid.appendChild(button);
+    }
+  }
+
+  function loadChapter(book, chapter, showInPane = true) {
     if (!book || !chapter) return;
-    lastChapterRequest = nextRequestId();
-    jumpPending = forJump;
-    if (forJump) {
-      ui.jumpTitle.textContent = `${book} ${chapter}`;
-      clear(ui.jumpList);
-      ui.jumpList.appendChild(make("div", "search-state", "Loading verses…"));
-      showSheet("jump");
-    } else {
+    app.bibleRequest = nextRequestId();
+    app.jumpPending = !showInPane;
+    if (showInPane) {
       ui.bibleSearchState.textContent = "Loading chapter…";
+      ui.bibleResults.classList.add("hidden");
+      ui.bibleBrowser.classList.add("hidden");
     }
     send({
       type: "getChapter",
-      requestId: lastChapterRequest,
+      requestId: app.bibleRequest,
       book,
       chapter,
-      translation: translation || currentTranslation(),
+      translation: app.translation,
     });
   }
 
   function renderChapter(result) {
-    if (jumpPending) {
-      jumpPending = false;
-      renderJumpVerses(result);
-      return;
-    }
-    chapterDetail = result;
-    ui.bibleResults.classList.add("hidden");
-    ui.bibleCurrentChapter.classList.add("hidden");
-    ui.bibleChapter.classList.remove("hidden");
+    app.chapter = result;
     ui.bibleSearchState.textContent = "";
+    ui.bibleBrowser.classList.add("hidden");
+    ui.bibleResults.classList.add("hidden");
+    ui.bibleChapter.classList.remove("hidden");
     ui.bibleChapterTitle.textContent = `${result.book} ${result.chapter}`;
     ui.bibleChapterMeta.textContent = result.translation || "";
-    renderBibleVerses(result);
-  }
-
-  function renderBibleVerses(result) {
     clear(ui.bibleVerses);
     for (const verse of result.verses || []) {
       const button = make("button", "jump-item");
@@ -922,6 +1680,7 @@
           reference: verse.reference,
           translation: result.translation,
         });
+        showToast(`${verse.reference} to the screen`);
       });
       ui.bibleVerses.appendChild(button);
     }
@@ -932,56 +1691,26 @@
     }
   }
 
-  function renderJumpVerses(result) {
-    clear(ui.jumpList);
-    ui.jumpTitle.textContent = `${result.book} ${result.chapter}`;
-    for (const verse of result.verses || []) {
-      const button = make("button", "jump-item");
-      button.type = "button";
-      if (
-        state &&
-        state.contentType === "scripture" &&
-        state.book === result.book &&
-        state.chapter === result.chapter &&
-        state.verse === verse.verse
-      ) {
-        button.classList.add("live");
-      }
-      button.appendChild(make("span", "jump-label", String(verse.verse)));
-      button.appendChild(make("span", "jump-text", verse.text || ""));
-      button.addEventListener("click", () => {
-        command("selectVerse", {
-          reference: verse.reference,
-          translation: result.translation,
-        });
-        hideSheet("jump");
-      });
-      ui.jumpList.appendChild(button);
-    }
-    if (!ui.jumpList.children.length) {
-      ui.jumpList.appendChild(
-        make("div", "search-state", "No verses in this chapter."),
-      );
+  function updateVerseStepper() {
+    if (state?.contentType === "scripture" && state.title) {
+      ui.verseLive.textContent = `${state.title} • ${state.subtitle || ""}`;
+    } else {
+      ui.verseLive.textContent = "No verse live";
     }
   }
 
-  function showBibleResults() {
-    chapterDetail = null;
-    ui.bibleChapter.classList.add("hidden");
-    ui.bibleResults.classList.remove("hidden");
-    updateBibleCurrentChapterButton();
-    ui.bibleSearch.focus();
-  }
-
-  // ── Plan ───────────────────────────────────────────────────────────────
+  // ── Plan ──────────────────────────────────────────────────────────────
 
   function loadPlan() {
-    lastPlanRequest = nextRequestId();
+    if (!paired) return;
+    app.planRequest = nextRequestId();
     ui.planState.textContent = "Loading run sheet…";
-    send({ type: "getPlan", requestId: lastPlanRequest });
+    send({ type: "getPlan", requestId: app.planRequest });
   }
 
-  function renderPlan(plan) {
+  function renderPlan() {
+    const plan = app.plan;
+    if (!plan) return;
     clear(ui.planItems);
     ui.planTitle.textContent = plan.title || "Order of Service";
     ui.planMeta.textContent = [
@@ -1030,6 +1759,7 @@
 
       const fire = () => {
         command("fireCue", { cueId: item.id });
+        showToast(`${item.title || "Cue"} is live`);
         window.setTimeout(loadPlan, 650);
       };
       fireButton.addEventListener("click", fire);
@@ -1038,7 +1768,7 @@
     }
   }
 
-  // ── Jump and message sheets ────────────────────────────────────────────
+  // ── Jump and message sheets ───────────────────────────────────────────
 
   function openJump() {
     if (!state) return;
@@ -1082,7 +1812,7 @@
       state.book &&
       state.chapter > 0
     ) {
-      loadChapter(state.book, state.chapter, state.subtitle, true);
+      loadChapter(state.book, state.chapter, false);
       return;
     }
 
@@ -1091,6 +1821,40 @@
     ui.jumpList.appendChild(
       make("div", "search-state", "The live item has no slides or verses."),
     );
+    showSheet("jump");
+  }
+
+  function renderJumpVerses(result) {
+    clear(ui.jumpList);
+    ui.jumpTitle.textContent = `${result.book} ${result.chapter}`;
+    for (const verse of result.verses || []) {
+      const button = make("button", "jump-item");
+      button.type = "button";
+      if (
+        state &&
+        state.contentType === "scripture" &&
+        state.book === result.book &&
+        state.chapter === result.chapter &&
+        state.verse === verse.verse
+      ) {
+        button.classList.add("live");
+      }
+      button.appendChild(make("span", "jump-label", String(verse.verse)));
+      button.appendChild(make("span", "jump-text", verse.text || ""));
+      button.addEventListener("click", () => {
+        command("selectVerse", {
+          reference: verse.reference,
+          translation: result.translation,
+        });
+        hideSheet("jump");
+      });
+      ui.jumpList.appendChild(button);
+    }
+    if (!ui.jumpList.children.length) {
+      ui.jumpList.appendChild(
+        make("div", "search-state", "No verses in this chapter."),
+      );
+    }
     showSheet("jump");
   }
 
@@ -1103,6 +1867,7 @@
   function sendMessage() {
     command("stageMessage", { text: ui.messageInput.value.trim() });
     hideSheet("message");
+    showToast("Message sent to the stage");
   }
 
   function clearMessage() {
@@ -1114,9 +1879,6 @@
     token = "";
     paired = false;
     state = null;
-    songDetail = null;
-    chapterDetail = null;
-    jumpPending = false;
     localStorage.removeItem(TOKEN_KEY);
     hideAllSheets();
     if (socket) {
@@ -1130,7 +1892,15 @@
     showPairing("Unpaired. Enter the code to reconnect.");
   }
 
-  // ── Events ─────────────────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    ui.stageClock.textContent = now.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  // ── Events ────────────────────────────────────────────────────────────
 
   ui.pairForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1166,10 +1936,31 @@
     ui.pinInput.value = ui.pinInput.value.replace(/\D/g, "").slice(0, 4);
   });
 
-  ui.stageTab.addEventListener("click", () => setMode("stage"));
-  ui.remoteTab.addEventListener("click", () => setMode("remote"));
-  ui.unpairButton.addEventListener("click", unpair);
+  ui.modeButton.addEventListener("click", () => {
+    setMode(mode === "remote" ? "stage" : "remote");
+  });
+  ui.appMenuButton.addEventListener("click", () => {
+    ui.menuStage.classList.toggle("hidden", mode === "stage");
+    ui.menuRemote.classList.toggle("hidden", mode === "remote");
+    showSheet("menu");
+  });
+  ui.menuStage.addEventListener("click", () => {
+    setMode("stage");
+    hideSheet("menu");
+  });
+  ui.menuRemote.addEventListener("click", () => {
+    setMode("remote");
+    hideSheet("menu");
+  });
+  ui.unpairButton.addEventListener("click", () => {
+    hideSheet("menu");
+    unpair();
+  });
 
+  ui.nowStrip.addEventListener("click", () => {
+    showSheet("now");
+    renderNowSheet();
+  });
   ui.prevButton.addEventListener("click", () => command("prev"));
   ui.nextButton.addEventListener("click", () => command("next"));
   ui.blackButton.addEventListener("click", () => command("black"));
@@ -1178,46 +1969,126 @@
   ui.jumpButton.addEventListener("click", openJump);
   ui.messageButton.addEventListener("click", openMessage);
   ui.splashButton.addEventListener("click", () => command("splash"));
-  ui.remoteMessageClear.addEventListener("click", () => command("stageMessage", { text: "" }));
+  ui.nowMessageClear.addEventListener("click", () =>
+    command("stageMessage", { text: "" }),
+  );
 
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => setRemotePane(tab.dataset.pane));
+  for (const tab of ui.tabs) {
+    tab.addEventListener("click", () => setPane(tab.dataset.pane));
   }
 
-  ui.songSearch.addEventListener("input", songSearchChanged);
+  for (const chip of ui.songFilters.querySelectorAll("[data-song-filter]")) {
+    chip.addEventListener("click", () => {
+      if (app.songFilter === chip.dataset.songFilter) return;
+      app.songFilter = chip.dataset.songFilter;
+      for (const other of ui.songFilters.children) {
+        other.classList.toggle("is-active", other === chip);
+        other.setAttribute(
+          "aria-selected",
+          String(other === chip),
+        );
+      }
+      loadSongs(true);
+    });
+  }
+
+  ui.songSearch.addEventListener("input", runSongSearch);
   ui.songSearch.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      window.clearTimeout(songSearchTimer);
+      window.clearTimeout(app.searchTimer);
       runSongSearch();
     }
   });
-  ui.songBack.addEventListener("click", showSongResults);
+  ui.songSearchClear.addEventListener("click", () => {
+    ui.songSearch.value = "";
+    runSongSearch();
+    ui.songSearch.focus();
+  });
   ui.songProject.addEventListener("click", () => {
-    if (songDetail) {
+    if (app.songDetail) {
       command("selectSong", {
-        songId: songDetail.id,
-        title: songDetail.title,
-        artist: songDetail.artist,
-        key: songDetail.key,
+        songId: app.songDetail.id,
+        title: app.songDetail.title,
+        artist: app.songDetail.artist,
+        key: app.songDetail.key,
       });
+      showToast(`${app.songDetail.title} is live`);
+      hideSheet("song");
     }
   });
 
-  ui.bibleSearch.addEventListener("input", bibleSearchChanged);
+  for (const tab of ui.deckTabs.querySelectorAll("[data-deck-tab]")) {
+    tab.addEventListener("click", () => {
+      if (app.deckTab === tab.dataset.deckTab) return;
+      app.deckTab = tab.dataset.deckTab;
+      for (const other of ui.deckTabs.children) {
+        other.classList.toggle("is-active", other === tab);
+        other.setAttribute("aria-selected", String(other === tab));
+      }
+      renderDeck();
+    });
+  }
+
+  for (const tab of ui.mediaTabs.querySelectorAll("[data-media-tab]")) {
+    tab.addEventListener("click", () => {
+      if (app.mediaType === tab.dataset.mediaTab) return;
+      app.mediaType = tab.dataset.mediaTab;
+      for (const other of ui.mediaTabs.children) {
+        other.classList.toggle("is-active", other === tab);
+        other.setAttribute("aria-selected", String(other === tab));
+      }
+      loadMedia(true);
+    });
+  }
+
+  ui.videoPlay.addEventListener("click", () => command("videoPlay"));
+  ui.videoPause.addEventListener("click", () => command("videoPause"));
+  ui.videoRestart.addEventListener("click", () => command("videoRestart"));
+  ui.nowVideoPlay.addEventListener("click", () => command("videoPlay"));
+  ui.nowVideoPause.addEventListener("click", () => command("videoPause"));
+  ui.nowVideoRestart.addEventListener("click", () => command("videoRestart"));
+
+  ui.translationButton.addEventListener("click", () => {
+    if (!app.translations.length) loadScriptureMeta();
+    renderTranslationList();
+    showSheet("translation");
+  });
+  ui.bibleSearch.addEventListener("input", runBibleSearch);
   ui.bibleSearch.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      window.clearTimeout(bibleSearchTimer);
+      window.clearTimeout(app.bibleTimer);
       runBibleSearch();
     }
   });
-  ui.bibleBack.addEventListener("click", showBibleResults);
-  ui.bibleCurrentChapter.addEventListener("click", () => {
-    if (state?.book && state?.chapter) {
-      loadChapter(state.book, state.chapter, state.subtitle);
+  ui.bibleSearchClear.addEventListener("click", () => {
+    ui.bibleSearch.value = "";
+    ui.bibleSearchState.textContent = "";
+    clear(ui.bibleResults);
+    showBibleResults();
+    ui.bibleSearch.focus();
+  });
+  ui.bibleBrowse.addEventListener("click", openBookBrowser);
+  ui.browserBack.addEventListener("click", () => {
+    if (app.browserMode === "chapters") {
+      renderBookGrid();
+    } else {
+      showBibleResults();
     }
   });
+  ui.chapterBack.addEventListener("click", () => {
+    app.chapter = null;
+    if (app.chapterFromBrowser && app.browserBook) {
+      ui.bibleChapter.classList.add("hidden");
+      ui.bibleBrowser.classList.remove("hidden");
+      openChapterGrid(app.browserBook);
+      return;
+    }
+    showBibleResults();
+  });
+  ui.versePrev.addEventListener("click", () => command("prev"));
+  ui.verseNext.addEventListener("click", () => command("next"));
 
   ui.planPrev.addEventListener("click", () => {
     command("prevCue");
@@ -1257,7 +2128,7 @@
   });
 
   setMode(mode, false);
-  setRemotePane("now");
+  setPane(app.pane);
   updateClock();
   window.setInterval(updateClock, 30000);
   if (token) {

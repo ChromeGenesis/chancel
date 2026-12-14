@@ -7,23 +7,31 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/models.dart';
+import '../../widgets/shared/media_grid_query.dart' show mediaFileName;
+import 'alert_templates.dart';
 import 'bible_engine.dart';
 import 'companion_snapshot.dart';
+import 'countdown_templates.dart';
 import 'display_sync.dart';
 import 'display_theme_renderer.dart';
 import 'logger.dart';
+import 'media_engine.dart';
 import 'service_order_service.dart';
 import 'settings_service.dart';
 import 'song_arrangement_service.dart';
 import 'song_engine.dart';
+import 'song_library_sorter.dart';
+import 'splash_templates.dart';
+import 'video_thumbnail_manager.dart';
 
 /// The local-network companion: a small HTTP + WebSocket server that turns a
 /// phone or tablet into a wireless stage display or handheld remote.
 ///
-/// Everything stays on the church's LAN. The server only ever exposes the
-/// projector-facing slide text and a handful of transport commands; it never
-/// exposes the song library, scripture database, settings or file paths.
+/// Everything stays on the church's LAN. A paired device can browse the
+/// library it needs for a service (songs, deck presets, media and scripture)
+/// and drive the projector; unpaired sockets only see the pairing handshake.
+/// File paths never leave the machine: media is addressed by an opaque id and
+/// served only after a session token check.
 class CompanionService extends ChangeNotifier {
   static final CompanionService instance = CompanionService._();
   CompanionService._();
@@ -378,6 +386,35 @@ class CompanionService extends ChangeNotifier {
     payload['nextCueTitle'] = nextCueTitle;
     payload['planRemainingMinutes'] = plan?.remainingDurationMinutes ?? 0;
     payload['stageMessage'] = _stageMessage;
+    payload['activeCueTitle'] = activeCue?.title ?? '';
+
+    final alert = state.activeAlert;
+    payload['activeAlert'] = alert == null
+        ? null
+        : {
+            'id': alert.id,
+            'text': alert.text,
+            'style': alert.style,
+            'isLive': alert.isLive,
+          };
+    payload['countdownId'] = state.activeCountdown?.id ?? '';
+    payload['countdownTotalSeconds'] = state.activeCountdown?.totalSeconds ?? 0;
+    payload['splashId'] = state.churchSplash.id;
+    payload['countdownRunning'] =
+        state.contentType == ContentType.countdown &&
+        (state.activeCountdown?.isRunning ?? false);
+    payload['videoPlaying'] = state.isVideoPlaying;
+    payload['photoId'] = state.activePhotoPath.isEmpty
+        ? ''
+        : _mediaId(state.activePhotoPath);
+    payload['videoId'] = state.activeVideoPath.isEmpty
+        ? ''
+        : _mediaId(state.activeVideoPath);
+    payload['mediaLabel'] = switch (state.contentType) {
+      ContentType.photo => mediaFileName(state.activePhotoPath),
+      ContentType.video => mediaFileName(state.activeVideoPath),
+      _ => '',
+    };
 
     return jsonEncode({'type': 'state', 'state': payload});
   }
@@ -445,6 +482,9 @@ class CompanionService extends ChangeNotifier {
           );
           request.response.write('ok');
           await request.response.close();
+        case '/media/photo':
+        case '/media/thumb':
+          await _serveMedia(request, isThumb: path == '/media/thumb');
         default:
           request.response.statusCode = HttpStatus.notFound;
           request.response.write('Not found');
@@ -459,12 +499,75 @@ class CompanionService extends ChangeNotifier {
     }
   }
 
+  /// Serves one photo or cached video thumbnail to a paired session.
+  ///
+  /// The browser loads these from `<img>` tags, which cannot send headers, so
+  /// the session token travels in the query string. Wrong or expired tokens
+  /// get the same 404 as an unknown id: the endpoint never confirms which
+  /// media exists to an unpaired caller.
+  Future<void> _serveMedia(HttpRequest request, {required bool isThumb}) async {
+    final token = request.uri.queryParameters['t'] ?? '';
+    final expires = _sessions[token];
+    if (expires == null || expires.isBefore(DateTime.now())) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    final path = _mediaPathFor(request.uri.queryParameters['id']);
+    if (path == null) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    String? filePath = path;
+    if (isThumb) {
+      filePath = VideoThumbnailManager.instance.getCachedThumbnail(path);
+      if (filePath == null || filePath.isEmpty) {
+        request.response.statusCode = HttpStatus.notFound;
+        await request.response.close();
+        return;
+      }
+    } else if (!MediaEngine.instance.photoList.contains(path)) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+
+    final file = File(filePath);
+    if (!await file.exists()) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    request.response.headers.set(
+      HttpHeaders.contentTypeHeader,
+      _mediaContentType(filePath),
+    );
+    request.response.headers.set('Cache-Control', 'private, max-age=3600');
+    request.response.headers.set('X-Content-Type-Options', 'nosniff');
+    await file.openRead().pipe(request.response);
+  }
+
+  String _mediaContentType(String path) {
+    final lower = path.toLowerCase();
+    if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+    if (lower.endsWith('.png')) return 'image/png';
+    if (lower.endsWith('.webp')) return 'image/webp';
+    if (lower.endsWith('.gif')) return 'image/gif';
+    if (lower.endsWith('.bmp')) return 'image/bmp';
+    return 'application/octet-stream';
+  }
+
   Future<void> _serveAsset(
     HttpRequest request,
     String asset,
     String contentType,
   ) async {
-    final data = await rootBundle.loadString(asset);
+    // Assets can change between builds (and on a running dev bundle), so
+    // never let the bundle's string cache pin an old companion page.
+    final data = await rootBundle.loadString(asset, cache: false);
     request.response.headers.set(HttpHeaders.contentTypeHeader, contentType);
     request.response.headers.set('Cache-Control', 'no-store');
     request.response.headers.set('X-Content-Type-Options', 'nosniff');
@@ -530,6 +633,14 @@ class CompanionService extends ChangeNotifier {
         unawaited(_handleGetChapter(client, message));
       case 'getPlan':
         _handleGetPlan(client, message);
+      case 'getLibrary':
+        unawaited(_handleGetLibrary(client, message));
+      case 'getDeck':
+        unawaited(_handleGetDeck(client, message));
+      case 'getMedia':
+        unawaited(_handleGetMedia(client, message));
+      case 'getScriptureMeta':
+        unawaited(_handleGetScriptureMeta(client, message));
       case 'ping':
         client.send(jsonEncode({'type': 'pong'}));
     }
@@ -637,6 +748,30 @@ class CompanionService extends ChangeNotifier {
         await _toggleCueDone(message['cueId']?.toString());
       case 'stageMessage':
         _setStageMessage(message['text']?.toString() ?? '');
+      case 'fireSplash':
+        _fireSplash(message['id']?.toString());
+      case 'fireCountdown':
+        _fireCountdown(message['id']?.toString());
+      case 'toggleCountdownPlay':
+        DisplaySyncService.instance.toggleCountdownPlay();
+      case 'resetCountdown':
+        DisplaySyncService.instance.resetCountdown();
+      case 'fireAlert':
+        _fireAlert(message['id']?.toString());
+      case 'quickAlert':
+        _fireQuickAlert(message);
+      case 'dismissAlert':
+        DisplaySyncService.instance.dismissAlert();
+      case 'selectPhoto':
+        _selectPhoto(message['id']?.toString());
+      case 'selectVideo':
+        _selectVideo(message['id']?.toString());
+      case 'videoPlay':
+        DisplaySyncService.instance.playVideo();
+      case 'videoPause':
+        DisplaySyncService.instance.pauseVideo();
+      case 'videoRestart':
+        DisplaySyncService.instance.restartVideo();
     }
   }
 
@@ -757,6 +892,88 @@ class CompanionService extends ChangeNotifier {
     _stageMessage = clean.length > 160 ? clean.substring(0, 160) : clean;
     _broadcastState();
     notifyListeners();
+  }
+
+  void _fireSplash(String? id) {
+    if (id == null || id.isEmpty) return;
+    final template = SplashTemplateStore.instance.byId(id);
+    if (template == null) return;
+    DisplaySyncService.instance.updateChurchSplash(template);
+    DisplaySyncService.instance.showSplash();
+  }
+
+  void _fireCountdown(String? id) {
+    if (id == null || id.isEmpty) return;
+    final template = CountdownTemplateStore.instance.byId(id);
+    if (template == null) return;
+    final ready = template.copyWith(
+      remainingSeconds: template.totalSeconds,
+      isRunning: true,
+      targetEpochMs: countdownTargetEpochMs(
+        remainingSeconds: template.totalSeconds,
+      ),
+    );
+    DisplaySyncService.instance.setLiveCountdown(ready);
+  }
+
+  void _fireAlert(String? id) {
+    if (id == null || id.isEmpty) return;
+    final template = AlertTemplateStore.instance.byId(id);
+    if (template == null) return;
+    DisplaySyncService.instance.setLiveAlert(template);
+  }
+
+  /// The phone's own alert composer. Keeps the same palette choices as the
+  /// studio editor instead of accepting arbitrary strings, so a remote can
+  /// never put an unreadable ticker on the screen.
+  void _fireQuickAlert(Map<String, dynamic> message) {
+    final text = (message['text'] ?? '').toString().trim();
+    if (text.isEmpty) return;
+    final style = (message['style'] ?? 'amber').toString().toLowerCase();
+    final safeStyle =
+        const {'amber', 'crimson', 'blue', 'green'}.contains(style)
+        ? style
+        : 'amber';
+    DisplaySyncService.instance.setLiveAlert(
+      AlertItem(
+        id: 'remote-${DateTime.now().millisecondsSinceEpoch}',
+        text: text.length > 120 ? text.substring(0, 120) : text,
+        category: 'Notice',
+        style: safeStyle,
+      ),
+    );
+  }
+
+  void _selectPhoto(String? id) {
+    final path = _mediaPathFor(id);
+    if (path == null) return;
+    DisplaySyncService.instance.setLivePhoto(path);
+  }
+
+  void _selectVideo(String? id) {
+    final path = _mediaPathFor(id);
+    if (path == null) return;
+    DisplaySyncService.instance.setLiveVideo(path);
+  }
+
+  /// Resolves an opaque media id back to a library path. Only files that are
+  /// already in the media library can ever be selected, so a remote cannot ask
+  /// the server to open an arbitrary path.
+  String? _mediaPathFor(String? id) {
+    if (id == null || id.isEmpty) return null;
+    for (final path in MediaEngine.instance.allPaths) {
+      if (_mediaId(path) == id) return path;
+    }
+    return null;
+  }
+
+  static String _mediaId(String path) {
+    var hash = 0xcbf29ce484222325;
+    for (final unit in path.codeUnits) {
+      hash ^= unit;
+      hash *= 0x100000001b3;
+    }
+    return hash.toUnsigned(64).toRadixString(16).padLeft(16, '0');
   }
 
   Future<void> _handleSearchSongs(
@@ -1035,6 +1252,246 @@ class CompanionService extends ChangeNotifier {
     );
   }
 
+  /// Paged song browse for the remote, so a phone can open the library and
+  /// scroll instead of having to type a query first.
+  Future<void> _handleGetLibrary(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    final filter = (message['filter'] ?? 'all').toString();
+    final offset = (message['offset'] as num?)?.toInt() ?? 0;
+    final limit = ((message['limit'] as num?)?.toInt() ?? 40).clamp(1, 80);
+
+    final engine = SongEngine.instance;
+    List<SongItem> songs;
+    switch (filter) {
+      case 'custom':
+        songs = SongLibrarySorter.sort(
+          songs: engine.customSongs,
+          order: SongSortOrder.title,
+          usageCount: engine.usageCountFor,
+          lastUsedAt: engine.lastUsedAtFor,
+        );
+      case 'mostUsed':
+        songs = SongLibrarySorter.sort(
+          songs: engine.songs,
+          order: SongSortOrder.mostUsed,
+          usageCount: engine.usageCountFor,
+          lastUsedAt: engine.lastUsedAtFor,
+        );
+      case 'recent':
+        final used = engine.songs
+            .where((song) => engine.lastUsedAtFor(song.id) > 0)
+            .toList();
+        songs = SongLibrarySorter.sort(
+          songs: used,
+          order: SongSortOrder.lastSung,
+          usageCount: engine.usageCountFor,
+          lastUsedAt: engine.lastUsedAtFor,
+        );
+      default:
+        songs = SongLibrarySorter.sort(
+          songs: engine.songs,
+          order: SongSortOrder.title,
+          usageCount: engine.usageCountFor,
+          lastUsedAt: engine.lastUsedAtFor,
+        );
+    }
+
+    final start = offset.clamp(0, songs.length);
+    final end = (start + limit).clamp(start, songs.length);
+    final items = songs.sublist(start, end).map((song) {
+      final count = engine.usageCountFor(song.id);
+      return {
+        'id': song.id,
+        'title': song.title,
+        'artist': song.artist,
+        'key': song.key,
+        'sections': song.sections.length,
+        'uses': count,
+        'lastUsedAt': engine.lastUsedAtFor(song.id),
+      };
+    }).toList();
+
+    client.send(
+      jsonEncode({
+        'type': 'libraryResult',
+        'requestId': requestId,
+        'filter': filter,
+        'offset': start,
+        'total': songs.length,
+        'items': items,
+      }),
+    );
+  }
+
+  /// The Service Deck presets the phone can fire: splash templates, countdown
+  /// presets and alert tickers, each with its live flag.
+  Future<void> _handleGetDeck(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    try {
+      await CountdownTemplateStore.instance.init();
+      await AlertTemplateStore.instance.init();
+      // The splash store loads itself on first touch; the phone usually gets
+      // here first, so wait for that pass instead of answering with an empty
+      // deck on the very first open.
+      for (var i = 0; i < 20 && !SplashTemplateStore.instance.isLoaded; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    } catch (e) {
+      Logger.warning('Companion deck preset load failed: $e');
+    }
+
+    final state = DisplaySyncService.instance.liveState;
+    final liveSplash = state.churchSplash.id;
+    final liveCountdown = state.contentType == ContentType.countdown
+        ? state.activeCountdown?.id
+        : null;
+    final liveAlert = state.activeAlert?.id;
+    final countdown = state.activeCountdown;
+
+    client.send(
+      jsonEncode({
+        'type': 'deckResult',
+        'requestId': requestId,
+        'splash': SplashTemplateStore.instance.templates
+            .map(
+              (t) => {
+                'id': t.id,
+                'name': t.name,
+                'tagline': t.tagline,
+                'templateLabel': splashTemplateById(t.template).label,
+                'isLive':
+                    state.contentType == ContentType.splash &&
+                    t.id == liveSplash,
+              },
+            )
+            .toList(),
+        'countdowns': CountdownTemplateStore.instance.templates
+            .map(
+              (t) => {
+                'id': t.id,
+                'title': t.title,
+                'subtitle': t.subtitle,
+                'totalSeconds': t.totalSeconds,
+                'isLive': t.id == liveCountdown,
+              },
+            )
+            .toList(),
+        'alerts': AlertTemplateStore.instance.templates
+            .map(
+              (t) => {
+                'id': t.id,
+                'text': t.text,
+                'category': t.category,
+                'style': t.style,
+                'isLive': t.id == liveAlert,
+              },
+            )
+            .toList(),
+        'liveCountdown': countdown == null || countdown.id != liveCountdown
+            ? null
+            : {
+                'id': countdown.id,
+                'isRunning': countdown.isRunning,
+                'totalSeconds': countdown.totalSeconds,
+              },
+      }),
+    );
+  }
+
+  /// Paged photo / video library for the remote grid. Only opaque ids and
+  /// display names cross the wire; the bytes are served separately to a
+  /// session that can prove its token.
+  Future<void> _handleGetMedia(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    final type = (message['mediaType'] ?? 'photo').toString() == 'video'
+        ? 'video'
+        : 'photo';
+    final offset = (message['offset'] as num?)?.toInt() ?? 0;
+    final limit = ((message['limit'] as num?)?.toInt() ?? 30).clamp(1, 60);
+    final paths = type == 'video'
+        ? MediaEngine.instance.videoList
+        : MediaEngine.instance.photoList;
+    final start = offset.clamp(0, paths.length);
+    final end = (start + limit).clamp(start, paths.length);
+    final items = <Map<String, dynamic>>[];
+    for (final path in paths.sublist(start, end)) {
+      items.add({
+        'id': _mediaId(path),
+        'label': mediaFileName(path),
+        'thumb': type == 'video'
+            ? VideoThumbnailManager.instance.getCachedThumbnail(path) != null
+            : true,
+      });
+    }
+    client.send(
+      jsonEncode({
+        'type': 'mediaResult',
+        'requestId': requestId,
+        'mediaType': type,
+        'offset': start,
+        'total': paths.length,
+        'items': items,
+      }),
+    );
+  }
+
+  /// Translation list and canonical book table for the remote's scripture
+  /// browser. Small and static, so one request covers the whole pane.
+  Future<void> _handleGetScriptureMeta(
+    _CompanionClient client,
+    Map<String, dynamic> message,
+  ) async {
+    if (!client.paired || !client.allowRequest()) return;
+    final requestId = message['requestId'];
+    List<String> codes;
+    try {
+      codes = await BibleEngine.availableTranslations();
+    } catch (_) {
+      codes = List.of(BibleEngine.offlineTranslations);
+    }
+    final state = DisplaySyncService.instance.liveState;
+    final current =
+        state.activeScripture?.translation ??
+        SettingsService.instance.defaultTranslation;
+    client.send(
+      jsonEncode({
+        'type': 'scriptureMetaResult',
+        'requestId': requestId,
+        'current': current,
+        'translations': codes
+            .map(
+              (code) => {
+                'code': code,
+                'label': BibleEngine.translationLabel(code),
+                'kind': BibleEngine.translationKind(code),
+              },
+            )
+            .toList(),
+        'books': BibleEngine.books
+            .map(
+              (book) => {
+                'name': book.name,
+                'chapters': book.chapters,
+                'testament': book.isOldTestament ? 'OT' : 'NT',
+              },
+            )
+            .toList(),
+      }),
+    );
+  }
+
   String _baseTranslation(String? value) {
     var code = (value ?? '').trim().toUpperCase();
     if (code.isEmpty) {
@@ -1237,4 +1694,16 @@ const Set<String> _allowedActions = {
   'prevCue',
   'toggleCueDone',
   'stageMessage',
+  'fireSplash',
+  'fireCountdown',
+  'toggleCountdownPlay',
+  'resetCountdown',
+  'fireAlert',
+  'quickAlert',
+  'dismissAlert',
+  'selectPhoto',
+  'selectVideo',
+  'videoPlay',
+  'videoPause',
+  'videoRestart',
 };

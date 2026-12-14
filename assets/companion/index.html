@@ -10,6 +10,85 @@
   <link rel="stylesheet" href="/companion.css">
 </head>
 <body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-bible" viewBox="0 0 24 24">
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/>
+      <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/>
+      <path d="M9 7h6M12 5v4"/>
+    </symbol>
+    <symbol id="i-music" viewBox="0 0 24 24">
+      <path d="M9 18V6l10-2v12"/>
+      <circle cx="6.5" cy="18" r="2.5"/>
+      <circle cx="16.5" cy="16" r="2.5"/>
+    </symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24">
+      <path d="m12 3 9 5-9 5-9-5 9-5Z"/>
+      <path d="m3 12 9 5 9-5"/>
+      <path d="m3 16 9 5 9-5"/>
+    </symbol>
+    <symbol id="i-media" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+      <circle cx="9" cy="10" r="1.8"/>
+      <path d="m4 18 5.5-5.5 4 4L17 13l3 3"/>
+    </symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24">
+      <path d="M8 6h12M8 12h12M8 18h12"/>
+      <circle cx="4" cy="6" r="1"/>
+      <circle cx="4" cy="12" r="1"/>
+      <circle cx="4" cy="18" r="1"/>
+    </symbol>
+    <symbol id="i-stage" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="13" rx="2"/>
+      <path d="M8 21h8M12 17v4"/>
+    </symbol>
+    <symbol id="i-more" viewBox="0 0 24 24">
+      <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="7"/>
+      <path d="m16.5 16.5 4 4"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path d="m6 6 12 12M18 6 6 18"/>
+    </symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24">
+      <path d="m9 5 7 7-7 7"/>
+    </symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24">
+      <path d="m5 9 7 7 7-7"/>
+    </symbol>
+    <symbol id="i-play" viewBox="0 0 24 24">
+      <path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24">
+      <path d="M8 5v14M16 5v14" stroke-width="3"/>
+    </symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24">
+      <path d="M4 10a8 8 0 1 1 2 7.5"/>
+      <path d="M4 4v6h6"/>
+    </symbol>
+    <symbol id="i-books" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="4" width="7" height="7" rx="1.5"/>
+      <rect x="3" y="13" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="13" width="7" height="7" rx="1.5"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24">
+      <path d="M4 10v4h4l6 4V6l-6 4H4Z"/>
+      <path d="M17 9a4 4 0 0 1 0 6"/>
+    </symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24">
+      <circle cx="12" cy="13" r="8"/>
+      <path d="M12 9v4l2.5 2M9 2h6"/>
+    </symbol>
+    <symbol id="i-splash" viewBox="0 0 24 24">
+      <path d="M12 3v4M12 17v4M4.2 7.5l3.4 2M16.4 14.5l3.4 2M4.2 16.5l3.4-2M16.4 9.5l3.4-2"/>
+      <circle cx="12" cy="12" r="3.5"/>
+    </symbol>
+  </svg>
+
   <div id="app">
     <section id="pair-screen" class="pair-screen">
       <div class="brand">
@@ -53,15 +132,17 @@
           </div>
         </div>
 
-        <div class="mode-switch" role="tablist" aria-label="Companion mode">
-          <button id="stage-tab" class="mode active" role="tab" aria-selected="true">Stage</button>
-          <button id="remote-tab" class="mode" role="tab" aria-selected="false">Remote</button>
+        <div class="topbar-actions">
+          <button id="mode-button" class="icon-button" type="button" aria-label="Open stage screen" title="Stage screen">
+            <svg class="icon" aria-hidden="true"><use href="#i-stage"></use></svg>
+          </button>
+          <button id="app-menu-button" class="icon-button" type="button" aria-label="More options" title="More">
+            <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg>
+          </button>
         </div>
-
-        <button id="unpair-button" class="ghost-button" type="button">Unpair</button>
       </header>
 
-      <main id="stage-view" class="stage-view">
+      <main id="stage-view" class="stage-view hidden">
         <div class="stage-meta">
           <span id="stage-section" class="section-label">READY</span>
           <div class="stage-meta-right">
@@ -88,114 +169,294 @@
         </footer>
       </main>
 
-      <main id="remote-view" class="remote-view hidden">
-        <div class="remote-content">
-          <section id="remote-now" class="remote-pane">
-            <div class="remote-status">
-              <span id="remote-status-pill" class="status-pill">ON AIR</span>
-              <span id="remote-section" class="section-label">READY</span>
-            </div>
+      <main id="remote-view" class="app-shell">
+        <button id="now-strip" class="now-strip" type="button" aria-label="Open the live controls">
+          <span id="now-dot" class="status-dot" aria-hidden="true"></span>
+          <span class="now-copy">
+            <span id="now-title" class="now-title">Ready</span>
+            <span id="now-sub" class="now-sub">Nothing is live yet</span>
+          </span>
+          <span id="now-state" class="now-state">STANDBY</span>
+          <svg class="icon now-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
+        </button>
 
-            <div id="remote-preview" class="remote-preview">
-              <div id="remote-lines" class="remote-lines"></div>
-              <div id="remote-footer" class="remote-footer"></div>
-            </div>
-
-            <div id="remote-message" class="remote-message hidden">
-              <span id="remote-message-text"></span>
-              <button id="remote-message-clear" class="mini-button" type="button">Clear</button>
-            </div>
-
-            <div class="transport">
-              <button id="prev-button" class="transport-button" type="button" aria-label="Previous slide">
-                <span class="transport-icon" aria-hidden="true">←</span>
-                <span>Previous</span>
-              </button>
-              <button id="next-button" class="transport-button primary" type="button" aria-label="Next slide">
-                <span>Next</span>
-                <span class="transport-icon" aria-hidden="true">→</span>
-              </button>
-            </div>
-
-            <div class="actions">
-              <button id="black-button" class="action-button danger" type="button" data-action="black">Black</button>
-              <button id="clear-button" class="action-button" type="button" data-action="clear">Clear</button>
-              <button id="live-button" class="action-button" type="button" data-action="live">On Air</button>
-            </div>
-
-            <div class="remote-tools">
-              <button id="jump-button" class="tool-button" type="button">Jump to…</button>
-              <button id="message-button" class="tool-button" type="button">Message</button>
-              <button id="splash-button" class="tool-button" type="button">Splash</button>
-            </div>
-
-            <div id="next-cue" class="next-cue hidden"></div>
-            <p class="hint">Changes appear on the projector instantly.</p>
-          </section>
-
-          <section id="remote-songs" class="remote-pane hidden">
-            <div class="pane-heading">
-              <h2>Songs</h2>
-              <p>Search by title, artist or lyric. Pick any slide to jump straight there.</p>
-            </div>
-            <input id="song-search" class="search-input" type="search" placeholder="Search songs…" autocomplete="off">
-            <div id="song-search-state" class="search-state"></div>
-            <div id="song-results" class="result-list"></div>
-            <div id="song-detail" class="hidden">
-              <button id="song-back" class="ghost-button back-button" type="button">← Back to results</button>
-              <div class="detail-head">
-                <h2 id="song-detail-title"></h2>
-                <p id="song-detail-meta"></p>
+        <div id="panes" class="panes">
+          <section id="pane-songs" class="pane">
+            <div class="pane-head">
+              <div>
+                <h2>Songs</h2>
+                <p id="song-count" class="lede">Loading the library…</p>
               </div>
-              <button id="song-project" class="primary-button" type="button">Project first slide</button>
-              <div id="song-slides" class="jump-list"></div>
             </div>
+
+            <div class="search-row">
+              <div class="search-field">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="song-search" class="search-input" type="search" placeholder="Title, artist or lyric" aria-label="Search songs" autocomplete="off">
+                <button id="song-search-clear" class="search-clear hidden" type="button" aria-label="Clear song search">
+                  <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="song-filters" class="chip-row" role="tablist" aria-label="Song shelves">
+              <button class="chip is-active" type="button" data-song-filter="all" role="tab" aria-selected="true">All</button>
+              <button class="chip" type="button" data-song-filter="custom" role="tab" aria-selected="false">Custom</button>
+              <button class="chip" type="button" data-song-filter="mostUsed" role="tab" aria-selected="false">Most Used</button>
+              <button class="chip" type="button" data-song-filter="recent" role="tab" aria-selected="false">Recent</button>
+            </div>
+
+            <p id="song-state" class="state-line"></p>
+            <div id="song-list" class="stack-list"></div>
+            <div id="song-sentinel" class="sentinel" aria-hidden="true"></div>
           </section>
 
-          <section id="remote-bible" class="remote-pane hidden">
-            <div class="pane-heading">
-              <h2>Bible</h2>
-              <p>Search a reference or a phrase, or browse the chapter that is live.</p>
+          <section id="pane-deck" class="pane hidden">
+            <div class="pane-head">
+              <div>
+                <h2>Service Deck</h2>
+                <p class="lede">Welcome screen, countdowns and alerts.</p>
+              </div>
             </div>
-            <input id="bible-search" class="search-input" type="search" placeholder="John 3:16, living water…" autocomplete="off">
-            <div id="bible-search-state" class="search-state"></div>
-            <div id="bible-results" class="result-list"></div>
-            <button id="bible-current-chapter" class="tool-button hidden" type="button">Browse current chapter</button>
+
+            <div id="deck-tabs" class="segmented" role="tablist" aria-label="Service deck">
+              <button class="segment is-active" type="button" data-deck-tab="splash" role="tab" aria-selected="true">Splash</button>
+              <button class="segment" type="button" data-deck-tab="countdowns" role="tab" aria-selected="false">Countdowns</button>
+              <button class="segment" type="button" data-deck-tab="alerts" role="tab" aria-selected="false">Alerts</button>
+            </div>
+
+            <p id="deck-state" class="state-line"></p>
+            <div id="deck-body" class="stack-list"></div>
+          </section>
+
+          <section id="pane-media" class="pane hidden">
+            <div class="pane-head">
+              <div>
+                <h2>Media Library</h2>
+                <p id="media-count" class="lede">Photos and videos on this machine.</p>
+              </div>
+            </div>
+
+            <div id="media-tabs" class="segmented" role="tablist" aria-label="Media library">
+              <button class="segment is-active" type="button" data-media-tab="photo" role="tab" aria-selected="true">Photos</button>
+              <button class="segment" type="button" data-media-tab="video" role="tab" aria-selected="false">Videos</button>
+            </div>
+
+            <div id="media-live" class="live-strip hidden">
+              <span id="media-live-label" class="live-strip-label">Video live</span>
+              <div class="live-strip-actions">
+                <button id="video-play" class="mini-button" type="button">Play</button>
+                <button id="video-pause" class="mini-button" type="button">Pause</button>
+                <button id="video-restart" class="mini-button" type="button">Restart</button>
+              </div>
+            </div>
+
+            <p id="media-state" class="state-line"></p>
+            <div id="media-grid" class="media-grid"></div>
+            <div id="media-sentinel" class="sentinel" aria-hidden="true"></div>
+          </section>
+
+          <section id="pane-bible" class="pane hidden">
+            <div class="pane-head">
+              <div>
+                <h2>Scriptures</h2>
+                <p id="bible-version-label" class="lede">King James Version</p>
+              </div>
+              <button id="translation-button" class="chip chip-strong" type="button" aria-haspopup="dialog">
+                <span id="translation-code">KJV</span>
+                <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+            </div>
+
+            <div class="search-row">
+              <div class="search-field">
+                <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input id="bible-search" class="search-input" type="search" placeholder="John 3:16 or a phrase" aria-label="Search scripture" autocomplete="off">
+                <button id="bible-search-clear" class="search-clear hidden" type="button" aria-label="Clear scripture search">
+                  <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+                </button>
+              </div>
+              <button id="bible-browse" class="icon-button bordered" type="button" aria-label="Browse books" title="Browse books">
+                <svg class="icon" aria-hidden="true"><use href="#i-books"></use></svg>
+              </button>
+            </div>
+
+            <p id="bible-search-state" class="state-line"></p>
+            <div id="bible-results" class="stack-list"></div>
+
+            <div id="bible-browser" class="hidden">
+              <div class="browser-head">
+                <button id="browser-back" class="ghost-button" type="button">Back</button>
+                <h3 id="browser-title">Books</h3>
+              </div>
+              <div id="browser-grid" class="book-grid"></div>
+            </div>
+
             <div id="bible-chapter" class="hidden">
-              <button id="bible-back" class="ghost-button back-button" type="button">← Back to search</button>
-              <div class="detail-head">
-                <h2 id="bible-chapter-title"></h2>
-                <p id="bible-chapter-meta"></p>
+              <div class="browser-head">
+                <button id="chapter-back" class="ghost-button" type="button">Back</button>
+                <div>
+                  <h3 id="bible-chapter-title"></h3>
+                  <p id="bible-chapter-meta" class="lede"></p>
+                </div>
               </div>
-              <div id="bible-verses" class="jump-list"></div>
+              <div id="bible-verses" class="stack-list"></div>
+            </div>
+
+            <div class="verse-stepper">
+              <button id="verse-prev" class="stepper-button" type="button">Previous</button>
+              <span id="verse-live" class="stepper-label">No verse live</span>
+              <button id="verse-next" class="stepper-button primary" type="button">Next</button>
             </div>
           </section>
 
-          <section id="remote-plan" class="remote-pane hidden">
-            <div class="pane-heading">
-              <h2 id="plan-title">Order of Service</h2>
-              <p id="plan-meta">The active run sheet.</p>
+          <section id="pane-plan" class="pane hidden">
+            <div class="pane-head">
+              <div>
+                <h2 id="plan-title">Order of Service</h2>
+                <p id="plan-meta" class="lede">The active run sheet.</p>
+              </div>
             </div>
+
             <div class="plan-transport">
-              <button id="plan-prev" class="transport-button" type="button">← Previous</button>
-              <button id="plan-next" class="transport-button primary" type="button">Next →</button>
+              <button id="plan-prev" class="transport-button" type="button">Previous</button>
+              <button id="plan-next" class="transport-button primary" type="button">Next</button>
             </div>
-            <div id="plan-state" class="search-state"></div>
+
+            <p id="plan-state" class="state-line"></p>
             <div id="plan-items" class="plan-list"></div>
           </section>
         </div>
 
-        <nav class="remote-tabs" aria-label="Remote sections">
-          <button class="remote-tab active" type="button" data-pane="now">Now</button>
-          <button class="remote-tab" type="button" data-pane="songs">Songs</button>
-          <button class="remote-tab" type="button" data-pane="bible">Bible</button>
-          <button class="remote-tab" type="button" data-pane="plan">Plan</button>
+        <nav class="tabbar" aria-label="Workspaces">
+          <button class="tab" type="button" data-pane="bible" aria-selected="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-bible"></use></svg>
+            <span>Scriptures</span>
+          </button>
+          <button class="tab is-active" type="button" data-pane="songs" aria-selected="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-music"></use></svg>
+            <span>Songs</span>
+          </button>
+          <button class="tab" type="button" data-pane="deck" aria-selected="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-deck"></use></svg>
+            <span>Deck</span>
+          </button>
+          <button class="tab" type="button" data-pane="media" aria-selected="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-media"></use></svg>
+            <span>Media</span>
+          </button>
+          <button class="tab" type="button" data-pane="plan" aria-selected="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-plan"></use></svg>
+            <span>Plan</span>
+          </button>
         </nav>
       </main>
+
+      <div id="now-sheet" class="sheet hidden">
+        <div class="sheet-backdrop" data-close="now"></div>
+        <div class="sheet-panel">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <div>
+              <p id="now-sheet-eyebrow" class="eyebrow">ON AIR</p>
+              <h2 id="now-sheet-title">Ready</h2>
+              <p id="now-sheet-meta" class="sheet-meta"></p>
+            </div>
+            <button class="ghost-button" type="button" data-close="now">Close</button>
+          </div>
+
+          <div id="now-preview" class="now-preview">
+            <div id="now-lines" class="now-lines"></div>
+            <div id="now-footer" class="now-footer"></div>
+          </div>
+
+          <div id="now-video" class="live-strip hidden">
+            <span id="now-video-label" class="live-strip-label">Video live</span>
+            <div class="live-strip-actions">
+              <button id="now-video-play" class="mini-button" type="button">Play</button>
+              <button id="now-video-pause" class="mini-button" type="button">Pause</button>
+              <button id="now-video-restart" class="mini-button" type="button">Restart</button>
+            </div>
+          </div>
+
+          <div id="now-message" class="stage-note hidden">
+            <span id="now-message-text"></span>
+            <button id="now-message-clear" class="mini-button" type="button">Clear</button>
+          </div>
+
+          <div class="transport">
+            <button id="prev-button" class="transport-button" type="button" aria-label="Previous slide">
+              <span class="transport-icon" aria-hidden="true">←</span>
+              <span>Previous</span>
+            </button>
+            <button id="next-button" class="transport-button primary" type="button" aria-label="Next slide">
+              <span>Next</span>
+              <span class="transport-icon" aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div class="actions">
+            <button id="black-button" class="action-button danger" type="button" data-action="black">Black</button>
+            <button id="clear-button" class="action-button" type="button" data-action="clear">Clear</button>
+            <button id="live-button" class="action-button" type="button" data-action="live">On Air</button>
+          </div>
+
+          <div class="remote-tools">
+            <button id="jump-button" class="tool-button" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-plan"></use></svg>
+              Jump
+            </button>
+            <button id="message-button" class="tool-button" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+              Message
+            </button>
+            <button id="splash-button" class="tool-button" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#i-splash"></use></svg>
+              Splash
+            </button>
+          </div>
+
+          <div id="next-cue" class="next-cue hidden"></div>
+          <p class="hint">Changes reach the projector instantly.</p>
+        </div>
+      </div>
+
+      <div id="translation-sheet" class="sheet hidden">
+        <div class="sheet-backdrop" data-close="translation"></div>
+        <div class="sheet-panel">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <div>
+              <p class="eyebrow">BIBLE TRANSLATION</p>
+              <h2>Choose a version</h2>
+            </div>
+            <button class="ghost-button" type="button" data-close="translation">Close</button>
+          </div>
+          <div id="translation-list" class="stack-list"></div>
+        </div>
+      </div>
+
+      <div id="song-sheet" class="sheet hidden">
+        <div class="sheet-backdrop" data-close="song"></div>
+        <div class="sheet-panel">
+          <div class="sheet-grip" aria-hidden="true"></div>
+          <div class="sheet-header">
+            <div>
+              <p class="eyebrow">SONG</p>
+              <h2 id="song-detail-title">Song</h2>
+              <p id="song-detail-meta" class="sheet-meta"></p>
+            </div>
+            <button class="ghost-button" type="button" data-close="song">Close</button>
+          </div>
+          <button id="song-project" class="primary-button wide" type="button">Project first slide</button>
+          <div id="song-slides" class="stack-list jump-list"></div>
+        </div>
+      </div>
 
       <div id="jump-sheet" class="sheet hidden">
         <div class="sheet-backdrop" data-close="jump"></div>
         <div class="sheet-panel">
+          <div class="sheet-grip" aria-hidden="true"></div>
           <div class="sheet-header">
             <div>
               <p class="eyebrow">JUMP TO</p>
@@ -225,7 +486,33 @@
         </div>
       </div>
 
+      <div id="menu-sheet" class="sheet hidden">
+        <div class="sheet-backdrop" data-close="menu"></div>
+        <div class="sheet-panel">
+          <div class="sheet-header">
+            <div>
+              <p class="eyebrow">THIS DEVICE</p>
+              <h2>Connection</h2>
+            </div>
+            <button class="ghost-button" type="button" data-close="menu">Close</button>
+          </div>
+          <button id="menu-stage" class="menu-row" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-stage"></use></svg>
+            <span><strong>Stage screen</strong><em>Show the live slide for the platform</em></span>
+          </button>
+          <button id="menu-remote" class="menu-row hidden" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-plan"></use></svg>
+            <span><strong>Remote</strong><em>Back to the control surface</em></span>
+          </button>
+          <button id="unpair-button" class="menu-row danger" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            <span><strong>Unpair this device</strong><em>You will need the code again</em></span>
+          </button>
+        </div>
+      </div>
+
       <div id="disconnected-banner" class="disconnected hidden">Reconnecting…</div>
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
     </section>
   </div>
 
