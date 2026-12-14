@@ -113,8 +113,21 @@ class KeyboardShortcutGuide extends StatelessWidget {
                 'Songs',
                 [
                   _shortcut(colors, 'Enter', 'Fire current song slide'),
-                  _shortcut(colors, '\u2190 / Page Up', 'Previous slide'),
-                  _shortcut(colors, '\u2192 / Page Down', 'Next slide'),
+                  _shortcut(
+                    colors,
+                    '\u2190 / Page Up',
+                    'Previous slide (walks back through every part and section)',
+                  ),
+                  _shortcut(
+                    colors,
+                    '\u2192 / Page Down',
+                    'Next slide (walks on through every part and section)',
+                  ),
+                  _shortcut(
+                    colors,
+                    'Alt + W',
+                    'Save the current search to the wishlist and clear it',
+                  ),
                   _shortcut(colors, 'Ctrl + Y', 'Open artist filter'),
                   _shortcut(colors, 'Ctrl + G', 'Open language filter'),
                   _shortcut(colors, 'Ctrl + L', 'Clear all filters'),

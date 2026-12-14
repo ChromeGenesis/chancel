@@ -43,6 +43,10 @@ class SongsViewState extends State<SongsView> {
   final ScrollController _listController = ScrollController();
   final Map<int, GlobalKey> _tileKeys = {};
 
+  /// Owns arrow-key transport after a slide is fired. Without this, the
+  /// search field keeps focus and ←/→ only move its caret.
+  final FocusNode _sectionsFocusNode = FocusNode(debugLabel: 'song-sections');
+
   /// Anchor for the artist-filter popover (the funnel icon button).
   final GlobalKey _filterButtonKey = GlobalKey();
 
@@ -591,6 +595,58 @@ class SongsViewState extends State<SongsView> {
 
   void _openWishlist() => SongWishlistModal.show(context);
 
+  /// Alt+W and the shortcut guide call this: save the live search exactly as
+  /// typed, then clear it so the next song name starts from a blank field.
+  /// Unlike the visible save action, this path always fires and never needs
+  /// a result to be selected or absent.
+  Future<void> saveSearchToWishlist() async {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.info,
+        title: 'Nothing to Save',
+        message: 'Type the song name you are looking for first.',
+      );
+      return;
+    }
+
+    final wasSaved = SongWishlistService.instance.contains(query);
+    final entry = await SongWishlistService.instance.save(
+      query,
+      context: _wishlistContextLabel(),
+    );
+    if (!mounted) return;
+
+    if (entry == null) {
+      GlassSnackbar.show(
+        context,
+        type: SnackType.error,
+        title: 'Wishlist Not Saved',
+        message: 'Could not save "$query". Try again.',
+      );
+      return;
+    }
+
+    _searchController.clear();
+    _filterSongs(followTopResult: true);
+    GlassSnackbar.show(
+      context,
+      type: SnackType.success,
+      title: wasSaved ? 'Already on the Wishlist' : 'Saved to the Wishlist',
+      message: wasSaved
+          ? '"$query" was already saved. Tap to open the wishlist.'
+          : '"$query" saved and cleared. Tap to open the wishlist.',
+      onTap: _openWishlist,
+    );
+  }
+
+  /// Hands arrow-key transport to the section pane. Called after a slide is
+  /// fired from the keyboard so ←/→ no longer belong to the search caret.
+  void focusSlideNavigation() {
+    if (mounted) _sectionsFocusNode.requestFocus();
+  }
+
   Widget _buildSongListEmptyState(ChancelColors colors) {
     final query = _searchController.text.trim();
     final isCustomTab = _selectedFilter == 'custom';
@@ -786,6 +842,7 @@ class SongsViewState extends State<SongsView> {
     DisplaySyncService.instance.setLiveSongSlide(
       firstInSection == -1 ? slides.first : slides[firstInSection],
     );
+    focusSlideNavigation();
   }
 
   /// Dismissible banner for [SongEngine.libraryNotice] (library self-heal /
@@ -887,6 +944,7 @@ class SongsViewState extends State<SongsView> {
   void dispose() {
     _searchController.dispose();
     _listController.dispose();
+    _sectionsFocusNode.dispose();
     _songLiveSelector.dispose();
     super.dispose();
   }
@@ -913,6 +971,11 @@ class SongsViewState extends State<SongsView> {
             break;
           }
         }
+        final wishlistQuery = _searchController.text.trim();
+        final showWishlistHint =
+            wishlistQuery.isNotEmpty &&
+            _filteredSongs.isNotEmpty &&
+            _filteredSongs.length < 4;
         return Row(
           children: [
             // Song Library
@@ -1073,6 +1136,36 @@ class SongsViewState extends State<SongsView> {
                   if (_activeArtistKeys.isNotEmpty || _suggestedArtist != null)
                     const SizedBox(height: 6),
 
+                  // A short result list may still be the wrong song (a cover,
+                  // a different artist, a title the library lacks). Keep the
+                  // wishlist action in reach while results are visible, not
+                  // only in the empty state, and sit it directly on top of
+                  // the matches it might replace.
+                  if (showWishlistHint) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Not the exact song?',
+                            style: OutfitStyle.get(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SongWishlistSaveAction(
+                          query: wishlistQuery,
+                          contextLabel: _wishlistContextLabel(),
+                          compact: true,
+                          onView: _openWishlist,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+
                   // Optimized Smooth Scrolling Song List
                   // (#80) Lookup built once per rebuild below — not per tile.
                   Expanded(
@@ -1146,6 +1239,7 @@ class SongsViewState extends State<SongsView> {
                     )
                   : SongSectionsPane(
                       song: widget.selectedSong!,
+                      focusNode: _sectionsFocusNode,
                       onEditSong:
                           _songEngine.isCustomSong(widget.selectedSong!.id)
                           ? () => _openEditSongModal(widget.selectedSong!)
@@ -1331,8 +1425,8 @@ class _WishlistHeaderButton extends StatelessWidget {
     final colors = context.colors;
     return GlassIconButton(
       tooltip: count == 0
-          ? 'Song Wishlist'
-          : 'Song Wishlist · $count saved ${count == 1 ? 'search' : 'searches'}',
+          ? 'Song Wishlist\nAlt+W saves the current search'
+          : 'Song Wishlist · $count saved ${count == 1 ? 'search' : 'searches'}\nAlt+W saves the current search',
       size: 34,
       onPressed: onPressed,
       iconWidget: SizedBox(

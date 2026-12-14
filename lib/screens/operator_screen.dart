@@ -1137,6 +1137,18 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     // Ctrl+L clear all filters, Ctrl+D duplicate review. Grouped with Ctrl+F
     // as one-letter mnemonics so the operator never touches the mouse
     // mid-service.
+    //
+    // Alt+W sits apart because it must work while results are visible: a
+    // near miss is still a wishlist entry, and the shortcut clears the query
+    // so the next song name starts blank.
+    if (HardwareKeyboard.instance.isAltPressed &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        _activeTab == OperatorWorkspace.songs &&
+        event.logicalKey == LogicalKeyboardKey.keyW) {
+      _songsViewKey.currentState?.saveSearchToWishlist();
+      return true;
+    }
+
     if (HardwareKeyboard.instance.isControlPressed &&
         _activeTab == OperatorWorkspace.songs) {
       final songsView = _songsViewKey.currentState;
@@ -1167,7 +1179,11 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       return true;
     }
 
-    if (event.logicalKey == LogicalKeyboardKey.slash &&
+    if ((event.logicalKey == LogicalKeyboardKey.slash ||
+            // Shift turns "/" into "?" on most layouts, and Flutter reports
+            // that as `question`; without this the advertised Ctrl+Shift+/
+            // binding silently never fires.
+            event.logicalKey == LogicalKeyboardKey.question) &&
         HardwareKeyboard.instance.isControlPressed &&
         HardwareKeyboard.instance.isShiftPressed) {
       KeyboardShortcutGuide.show(context);
@@ -1266,6 +1282,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
               ? (activeSlide?.slideIndex ?? 0).clamp(0, slides.length - 1)
               : 0;
           _displaySync.setLiveSongSlide(slides[slideIndex]);
+          _songsViewKey.currentState?.focusSlideNavigation();
           return true;
         }
       } else if (_activeTab == OperatorWorkspace.scriptures &&

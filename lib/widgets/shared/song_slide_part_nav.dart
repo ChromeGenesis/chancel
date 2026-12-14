@@ -91,29 +91,37 @@ class SongSlidePartNav extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
           onTap: () => onSelectPart(index),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            margin: const EdgeInsets.symmetric(horizontal: 1.5),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-            decoration: BoxDecoration(
-              color: isActive
-                  ? colors.goldPrimary
-                  : colors.surfaceVariant.withAlpha(context.isDark ? 200 : 255),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
+          child: Padding(
+            // The visual chip stays compact; the transparent strip above and
+            // below gives a mid-service finger a ~24px target.
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              margin: const EdgeInsets.symmetric(horizontal: 1.5),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
                 color: isActive
                     ? colors.goldPrimary
-                    : colors.borderSubtle.withAlpha(90),
-                width: 0.8,
+                    : colors.surfaceVariant.withAlpha(
+                        context.isDark ? 200 : 255,
+                      ),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: isActive
+                      ? colors.goldPrimary
+                      : colors.borderSubtle.withAlpha(90),
+                  width: 0.8,
+                ),
               ),
-            ),
-            child: Text(
-              '${index + 1}',
-              style: OutfitStyle.get(
-                fontSize: fontSize,
-                fontWeight: FontWeight.w800,
-                color: isActive ? colors.liveBadgeText : colors.textSecondary,
+              child: Text(
+                '${index + 1}',
+                style: OutfitStyle.get(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w800,
+                  color: isActive ? colors.liveBadgeText : colors.textSecondary,
+                ),
               ),
             ),
           ),

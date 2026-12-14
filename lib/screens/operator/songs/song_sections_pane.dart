@@ -19,11 +19,18 @@ class SongSectionsPane extends StatefulWidget {
   final VoidCallback? onEditSong;
   final VoidCallback? onDeleteSong;
 
+  /// Focus target for the slide transport. The operator screen routes the
+  /// arrow keys through [DisplaySyncService.moveSongSlide]; moving focus here
+  /// after a section or sub-slide is fired keeps those keys out of the search
+  /// field, where they would only move the caret.
+  final FocusNode? focusNode;
+
   const SongSectionsPane({
     super.key,
     required this.song,
     this.onEditSong,
     this.onDeleteSong,
+    this.focusNode,
   });
 
   @override
@@ -184,137 +191,141 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     final hasSongMenu =
         SongEngine.instance.isCustomSong(widget.song.id) || hasSavedArrangement;
 
-    return GlassMorphicCard(
-      padding: const EdgeInsets.all(14),
-      style: const GlassCardStyle(
-        backgroundAlpha: 45,
-        borderAlpha: 40,
-        blurSigma: 0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.song.title,
-                      style: OutfitStyle.get(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: colors.foreground,
-                        letterSpacing: -0.2,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Tooltip(
-                          message:
-                              '${widget.song.sections.length} '
-                              '${widget.song.sections.length == 1 ? "Section" : "Sections"}',
-                          child: InfoPill(
-                            label: '${widget.song.sections.length}',
-                            color: colors.primary,
-                            icon: Icons.layers_outlined,
-                            fontSize: 10,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${widget.song.artist} • Key of ${widget.song.key}',
-                            style: OutfitStyle.get(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: colors.textSecondary,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              _headerAction(
-                icon: Icons.swap_vert_rounded,
-                tooltip: _arranging ? 'Finish arranging' : 'Arrange sections',
-                isActive: _arranging,
-                onTap: () => setState(() => _arranging = !_arranging),
-              ),
-              if (hasSongMenu) ...[
-                const SizedBox(width: 2),
-                Builder(
-                  builder: (menuContext) => _headerAction(
-                    icon: Icons.more_horiz,
-                    tooltip: 'Song options',
-                    onTap: () => _showSongMenu(menuContext),
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: Column(
+    return Focus(
+      focusNode: widget.focusNode,
+      child: GlassMorphicCard(
+        padding: const EdgeInsets.all(14),
+        style: const GlassCardStyle(
+          backgroundAlpha: 45,
+          borderAlpha: 40,
+          blurSigma: 0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: _arranging
-                      ? ReorderableListView.builder(
-                          onReorder: (oldIndex, newIndex) {
-                            if (newIndex > oldIndex) newIndex--;
-                            final entries = List<SongArrangementEntry>.from(
-                              _entries,
-                            );
-                            final moved = entries.removeAt(oldIndex);
-                            entries.insert(newIndex, moved);
-                            _updateEntries(entries);
-                          },
-                          buildDefaultDragHandles: false,
-                          itemCount: arrangement.entries.length,
-                          itemBuilder: (ctx, position) {
-                            final entry = arrangement.entries[position];
-                            return _sectionTile(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.song.title,
+                        style: OutfitStyle.get(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                          color: colors.foreground,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Tooltip(
+                            message:
+                                '${widget.song.sections.length} '
+                                '${widget.song.sections.length == 1 ? "Section" : "Sections"}',
+                            child: InfoPill(
+                              label: '${widget.song.sections.length}',
+                              color: colors.primary,
+                              icon: Icons.layers_outlined,
+                              fontSize: 10,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${widget.song.artist} • Key of ${widget.song.key}',
+                              style: OutfitStyle.get(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: colors.textSecondary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                _headerAction(
+                  icon: Icons.swap_vert_rounded,
+                  tooltip: _arranging ? 'Finish arranging' : 'Arrange sections',
+                  isActive: _arranging,
+                  onTap: () => setState(() => _arranging = !_arranging),
+                ),
+                if (hasSongMenu) ...[
+                  const SizedBox(width: 2),
+                  Builder(
+                    builder: (menuContext) => _headerAction(
+                      icon: Icons.more_horiz,
+                      tooltip: 'Song options',
+                      onTap: () => _showSongMenu(menuContext),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: _arranging
+                        ? ReorderableListView.builder(
+                            onReorder: (oldIndex, newIndex) {
+                              if (newIndex > oldIndex) newIndex--;
+                              final entries = List<SongArrangementEntry>.from(
+                                _entries,
+                              );
+                              final moved = entries.removeAt(oldIndex);
+                              entries.insert(newIndex, moved);
+                              _updateEntries(entries);
+                            },
+                            buildDefaultDragHandles: false,
+                            itemCount: arrangement.entries.length,
+                            itemBuilder: (ctx, position) {
+                              final entry = arrangement.entries[position];
+                              return _sectionTile(
+                                context,
+                                displaySync,
+                                colors,
+                                allSlides,
+                                entry.sectionIndex,
+                                position: position,
+                                entry: entry,
+                              );
+                            },
+                          )
+                        : ListView.separated(
+                            itemCount: arrangement.entries.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (ctx, position) => _sectionTile(
                               context,
                               displaySync,
                               colors,
                               allSlides,
-                              entry.sectionIndex,
+                              arrangement.entries[position].sectionIndex,
                               position: position,
-                              entry: entry,
-                            );
-                          },
-                        )
-                      : ListView.separated(
-                          itemCount: arrangement.entries.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 8),
-                          itemBuilder: (ctx, position) => _sectionTile(
-                            context,
-                            displaySync,
-                            colors,
-                            allSlides,
-                            arrangement.entries[position].sectionIndex,
-                            position: position,
-                            entry: arrangement.entries[position],
+                              entry: arrangement.entries[position],
+                            ),
                           ),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -340,7 +351,13 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
         liveSlide?.sectionIndex == idx;
     final parts = allSlides.where((s) => s.sectionIndex == idx).toList();
     final partCount = parts.length;
-    final livePartIndex = isLive ? (liveSlide?.partIndex ?? 0) : -1;
+    // Chip identity is the part's slot in [parts], not its
+    // [LiveSongSlidePayload.partIndex]: an arrangement repeat replays the
+    // same section, so partIndex runs on across every copy (0..N) while the
+    // slot is the only index that identifies the exact slide being fired.
+    final activeSlot = isLive
+        ? parts.indexWhere((s) => s.slideIndex == liveSlide?.slideIndex)
+        : -1;
 
     Widget tile = GlassMorphicCard(
       isSelected: isLive && !entry.hidden,
@@ -348,6 +365,7 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
       onTap: _arranging
           ? null
           : () {
+              widget.focusNode?.requestFocus();
               displaySync.setLiveSongSlide(
                 parts.isEmpty
                     ? LiveSongSlidePayload.fromSection(
@@ -401,67 +419,23 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
             const SizedBox(height: 7),
             SongSlidePartNav(
               partCount: partCount,
-              activePartIndex: livePartIndex,
+              activePartIndex: activeSlot,
               sectionLabel: section.name,
               onSelectPart: (part) {
-                final slide = parts.firstWhere(
-                  (s) => s.partIndex == part,
-                  orElse: () => parts.first,
-                );
-                displaySync.setLiveSongSlide(slide);
+                widget.focusNode?.requestFocus();
+                if (part < 0 || part >= parts.length) return;
+                displaySync.setLiveSongSlide(parts[part]);
               },
             ),
           ],
           const SizedBox(height: 6),
-          ...SongSection.collapseRuns(section.renderedLines).map((run) {
-            final parsed = ParsedLyricLine.parse(run.line);
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2.5),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          parsed.hasTranslation ? parsed.primary : run.line,
-                          style: OutfitStyle.get(
-                            color: colors.foreground,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                      if (run.count > 1) ...[
-                        const SizedBox(width: 5),
-                        InfoPill(
-                          label: '×${run.count}',
-                          icon: Icons.repeat,
-                          color: colors.goldPrimary,
-                          fontSize: 10.5,
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (parsed.hasTranslation)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2.0),
-                      child: Text(
-                        parsed.translation!,
-                        style: OutfitStyle.get(
-                          color: colors.primary.withAlpha(220),
-                          fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
-                          height: 1.3,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            );
-          }),
+          if (partCount > 1 && !_arranging)
+            ..._buildPartGroups(parts, activeSlot, colors)
+          else
+            ..._buildLyricRows(
+              SongSection.collapseRuns(section.renderedLines),
+              colors,
+            ),
         ],
       ),
     );
@@ -524,6 +498,160 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// A paginated section keeps its whole lyric in the tile, so each
+  /// projectable chunk gets an inline numbered rule. The number matches the
+  /// chip above it; the live chunk's marker turns gold, which answers "which
+  /// lines are on slide 2?" without hiding the rest of the section.
+  List<Widget> _buildPartGroups(
+    List<LiveSongSlidePayload> parts,
+    int activeSlot,
+    ChancelColors colors,
+  ) {
+    final children = <Widget>[];
+    for (var i = 0; i < parts.length; i++) {
+      if (i > 0) children.add(const SizedBox(height: 9));
+      children.add(
+        _SongPartRule(
+          number: i + 1,
+          total: parts.length,
+          isActive: i == activeSlot,
+        ),
+      );
+      children.add(const SizedBox(height: 3));
+      children.addAll(
+        _buildLyricRows(SongSection.collapseRuns(parts[i].lines), colors),
+      );
+    }
+    return children;
+  }
+
+  /// Shared lyric row renderer: primary line, optional translation, and the
+  /// collapsed-repeat badge. Kept as one list builder so the annotated part
+  /// groups and the ordinary single-slide body cannot drift apart.
+  List<Widget> _buildLyricRows(
+    List<({String line, int count})> runs,
+    ChancelColors colors,
+  ) {
+    final rows = <Widget>[];
+    for (final run in runs) {
+      final parsed = ParsedLyricLine.parse(run.line);
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2.5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
+                      parsed.hasTranslation ? parsed.primary : run.line,
+                      style: OutfitStyle.get(
+                        color: colors.foreground,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                  if (run.count > 1) ...[
+                    const SizedBox(width: 5),
+                    InfoPill(
+                      label: '×${run.count}',
+                      icon: Icons.repeat,
+                      color: colors.goldPrimary,
+                      fontSize: 10.5,
+                    ),
+                  ],
+                ],
+              ),
+              if (parsed.hasTranslation)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2.0),
+                  child: Text(
+                    parsed.translation!,
+                    style: OutfitStyle.get(
+                      color: colors.primary.withAlpha(220),
+                      fontSize: 11.5,
+                      fontStyle: FontStyle.italic,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+    return rows;
+  }
+}
+
+/// Numbered hairline between the projectable chunks of one paginated
+/// section. Quiet by default; the live chunk gets the gold marker so the
+/// operator can find the lines behind the current chip at a glance.
+class _SongPartRule extends StatelessWidget {
+  final int number;
+  final int total;
+  final bool isActive;
+
+  const _SongPartRule({
+    required this.number,
+    required this.total,
+    required this.isActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+    return Semantics(
+      label: 'Part $number of $total${isActive ? ', on air' : ''}',
+      child: Row(
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            width: 17,
+            height: 17,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: isActive
+                  ? colors.goldPrimary
+                  : colors.surfaceVariant.withAlpha(isDark ? 200 : 255),
+              borderRadius: BorderRadius.circular(5),
+              border: Border.all(
+                color: isActive
+                    ? colors.goldPrimary
+                    : colors.borderSubtle.withAlpha(110),
+                width: 0.8,
+              ),
+            ),
+            child: Text(
+              '$number',
+              style: OutfitStyle.get(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w800,
+                height: 1.0,
+                color: isActive ? colors.liveBadgeText : colors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              height: 0.8,
+              color: isActive
+                  ? colors.goldPrimary.withAlpha(110)
+                  : colors.divider,
+            ),
+          ),
+        ],
       ),
     );
   }
