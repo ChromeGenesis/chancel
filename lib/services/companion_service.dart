@@ -994,8 +994,8 @@ class CompanionService extends ChangeNotifier {
       return;
     }
     try {
-      final results = await SongEngine.instance.searchSongsAsync(query);
-      final payload = results
+      final reply = await SongEngine.instance.searchSongsAsync(query);
+      final payload = reply.songs
           .take(20)
           .map(
             (song) => {
@@ -1010,6 +1010,7 @@ class CompanionService extends ChangeNotifier {
         jsonEncode({
           'type': 'searchSongsResult',
           'requestId': requestId,
+          'fuzzy': reply.fuzzy,
           'results': payload,
         }),
       );

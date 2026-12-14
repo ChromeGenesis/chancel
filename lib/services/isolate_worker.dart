@@ -20,7 +20,7 @@ class IsolateWorker<T> {
   bool _isSpawning = false;
   Completer<void>? _readyCompleter;
   int _seq = 0;
-  final Map<int, Completer<List<T>?>> _pending = {};
+  final Map<int, Completer<Map<String, dynamic>?>> _pending = {};
 
   bool get isReady => _isReady;
   bool get isSpawning => _isSpawning;
@@ -103,23 +103,20 @@ class IsolateWorker<T> {
 
     final completer = _pending.remove(id);
     if (completer != null && !completer.isCompleted) {
-      final error = message['error'];
-      if (error != null) {
-        completer.complete(null);
-      } else {
-        final rawList = message['results'] as List<dynamic>?;
-        if (rawList != null) {
-          completer.complete(parseResults(rawList));
-        } else {
-          completer.complete(null);
-        }
-      }
+      completer.complete(
+        message['error'] != null
+            ? null
+            : Map<String, dynamic>.from(message),
+      );
     }
   }
 
-  /// Sends a request to the worker and waits for the response.
-  /// Returns `null` if the worker is not available or the request times out.
-  Future<List<T>?> sendRequest({
+  /// Sends a request to the worker and waits for the whole reply map.
+  ///
+  /// Most callers only need [sendRequest]'s typed list; a worker that carries
+  /// extra metadata beside its results (the song search's typo-fallback flag)
+  /// reads it from here instead of encoding it into the result objects.
+  Future<Map<String, dynamic>?> sendRequestEnvelope({
     required Map<String, dynamic> message,
     Duration timeout = const Duration(seconds: 3),
   }) async {
@@ -128,7 +125,7 @@ class IsolateWorker<T> {
     }
 
     final id = ++_seq;
-    final completer = Completer<List<T>?>();
+    final completer = Completer<Map<String, dynamic>?>();
     _pending[id] = completer;
 
     _workerPort!.send({'id': id, ...message});
@@ -139,6 +136,19 @@ class IsolateWorker<T> {
       _pending.remove(id);
       return null;
     }
+  }
+
+  /// Sends a request to the worker and waits for the typed result list.
+  /// Returns `null` if the worker is not available, errored or timed out.
+  Future<List<T>?> sendRequest({
+    required Map<String, dynamic> message,
+    Duration timeout = const Duration(seconds: 3),
+  }) async {
+    final reply = await sendRequestEnvelope(message: message, timeout: timeout);
+    if (reply == null) return null;
+    final rawList = reply['results'] as List<dynamic>?;
+    if (rawList == null) return null;
+    return parseResults(rawList);
   }
 
   /// Sends a fire-and-forget message to the worker (no response expected).

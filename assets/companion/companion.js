@@ -515,7 +515,7 @@
         break;
       case "searchSongsResult":
         if (message.requestId === app.searchRequest) {
-          renderSongSearchResults(message.results);
+          renderSongSearchResults(message.results, message.fuzzy === true);
         }
         break;
       case "libraryResult":
@@ -1060,15 +1060,15 @@
     }, 260);
   }
 
-  function renderSongSearchResults(results) {
+  function renderSongSearchResults(results, fuzzy = false) {
     clear(ui.songList);
     if (!results || results.length === 0) {
       ui.songState.textContent = "No songs found.";
       return;
     }
-    ui.songState.textContent = `${results.length} result${
-      results.length === 1 ? "" : "s"
-    }`;
+    ui.songState.textContent = fuzzy
+      ? "No exact match. Showing close matches."
+      : `${results.length} result${results.length === 1 ? "" : "s"}`;
     for (const song of results) {
       ui.songList.appendChild(songRow(song));
     }

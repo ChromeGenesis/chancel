@@ -72,6 +72,10 @@ class SongsViewState extends State<SongsView> {
   /// Usage shelves ignore it: their whole point is the usage order.
   SongSortOrder _sortOrder = SettingsService.instance.songSortOrder;
   List<SongItem> _filteredSongs = [];
+
+  /// True while the visible results came from the typo-tolerant fallback.
+  /// The list explains that, and a guessed first row is not auto-armed.
+  bool _searchFuzzy = false;
   int _filterSeq = 0;
 
   /// Anchor for the sort popover (the compact chip in the shelf-filter row).
@@ -485,6 +489,7 @@ class SongsViewState extends State<SongsView> {
         _tileKeys.clear();
         _lyricMatches.clear();
         _suggestedArtist = null;
+        _searchFuzzy = false;
         _filteredSongs = _shelfSongs();
       });
       return;
@@ -501,11 +506,13 @@ class SongsViewState extends State<SongsView> {
           artistKeys: Set.of(_activeArtistKeys),
           languageKeys: Set.of(_activeLanguageKeys),
         )
-        .then((results) {
+        .then((result) {
+          final results = result.songs;
           if (mounted && seq == _filterSeq) {
             setState(() {
               _tileKeys.clear();
               _filteredSongs = results;
+              _searchFuzzy = result.fuzzy;
               _lyricMatches.clear();
               // Suggestion chip: only for a bare text search (no artist
               // filter yet) with a dominant artist near the top of the
@@ -515,6 +522,10 @@ class SongsViewState extends State<SongsView> {
                   : null;
             });
             if (results.isEmpty) return;
+            // A close-match guess is never armed automatically: the operator
+            // must pick the row, so Enter cannot fire a song they did not see
+            // in an exact result.
+            if (result.fuzzy) return;
             final selected = widget.selectedSong;
             final selectedInResults =
                 selected != null && results.any((s) => s.id == selected.id);
@@ -1238,6 +1249,33 @@ class SongsViewState extends State<SongsView> {
                     _buildArtistChipsRow(colors),
                   if (_activeArtistKeys.isNotEmpty || _suggestedArtist != null)
                     const SizedBox(height: 6),
+
+                  // The typo fallback only runs when nothing matched exactly;
+                  // say so instead of letting a guessed row look like a
+                  // literal hit.
+                  if (_searchFuzzy && _filteredSongs.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.spellcheck_rounded,
+                          size: 12,
+                          color: colors.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            'No exact match. Showing close matches.',
+                            style: OutfitStyle.get(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                  ],
 
                   // A short result list may still be the wrong song (a cover,
                   // a different artist, a title the library lacks). Keep the

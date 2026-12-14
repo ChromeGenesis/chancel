@@ -15,6 +15,7 @@ import 'extension_cache.dart';
 import 'extension_service.dart';
 import 'logger.dart';
 import 'song_engine_isolate.dart';
+import 'song_search_fuzzy.dart';
 import 'song_search_ranker.dart';
 
 final RegExp _titlePrefixPattern = RegExp(
@@ -22,6 +23,18 @@ final RegExp _titlePrefixPattern = RegExp(
   caseSensitive: false,
 );
 final RegExp _syntheticIdChars = RegExp(r'[^a-zA-Z0-9]');
+
+/// Result of [SongEngine.searchSongsAsync].
+///
+/// [fuzzy] is true when the typo-tolerant metadata pass supplied the songs
+/// because the exact search found nothing. The library surface uses it to
+/// explain the list and to avoid arming a guessed first result.
+class SongSearchResult {
+  final List<SongItem> songs;
+  final bool fuzzy;
+
+  const SongSearchResult(this.songs, {this.fuzzy = false});
+}
 
 class SongEngine {
   static final SongEngine instance = SongEngine._();
@@ -1053,7 +1066,7 @@ class SongEngine {
   }
 
   /// Asynchronous song search executed in persistent background isolate (0ms UI thread overhead).
-  Future<List<SongItem>> searchSongsAsync(
+  Future<SongSearchResult> searchSongsAsync(
     String query, {
     String filter = 'all',
 
@@ -1086,27 +1099,37 @@ class SongEngine {
         artistKeys: artistKeys,
         languageKeys: languageKeys,
       );
-      if (workerResults != null) {
-        return _mergeExtensionResults(
-          workerResults,
-          clean,
-          filter: filter,
-          artistKeys: artistKeys,
-          languageKeys: languageKeys,
+      if (workerResults.songs != null) {
+        return SongSearchResult(
+          await _mergeExtensionResults(
+            workerResults.songs!,
+            clean,
+            filter: filter,
+            artistKeys: artistKeys,
+            languageKeys: languageKeys,
+            fuzzy: workerResults.fuzzy,
+          ),
+          fuzzy: workerResults.fuzzy,
         );
       }
     }
-    return _mergeExtensionResults(
-      searchSongs(
-        clean,
-        filter: filter,
-        artistKeys: artistKeys,
-        languageKeys: languageKeys,
-      ),
+    final syncResults = searchSongs(
       clean,
       filter: filter,
       artistKeys: artistKeys,
       languageKeys: languageKeys,
+    );
+    final syncFuzzy = _lastSyncFuzzy;
+    return SongSearchResult(
+      await _mergeExtensionResults(
+        syncResults,
+        clean,
+        filter: filter,
+        artistKeys: artistKeys,
+        languageKeys: languageKeys,
+        fuzzy: syncFuzzy,
+      ),
+      fuzzy: syncFuzzy,
     );
   }
 
@@ -1152,8 +1175,24 @@ class SongEngine {
     required String filter,
     required Set<String> artistKeys,
     required Set<String> languageKeys,
+    bool fuzzy = false,
   }) async {
     if (filter == 'custom') return base;
+
+    // A typo-corrected title is not a lyric query. Re-scoring it against the
+    // original misspelling let lyric hits for "waymaker" outrank the actual
+    // Way Maker row; extension lyric hits are noise for a corrected title, so
+    // the fuzzy head passes through as-is.
+    if (fuzzy) {
+      if (artistKeys.isEmpty && languageKeys.isEmpty) return base;
+      return base
+          .where(
+            (s) =>
+                ArtistDirectory.songMatchesArtists(s, artistKeys) &&
+                ArtistDirectory.songMatchesLanguages(s, languageKeys),
+          )
+          .toList();
+    }
 
     // The bundled catalog is metadata-only, so its own search cannot see a
     // lyric phrase. Ask the lyrics extensions for text matches and map the
@@ -1205,12 +1244,18 @@ class SongEngine {
   /// [artistKeys] (folded keys per [ArtistDirectory.foldArtist]; empty = no
   /// filter) intersects the results with songs crediting any listed artist.
   /// [languageKeys] intersects with derived-language membership.
+  /// Whether the last synchronous [searchSongs] return came from the typo
+  /// pass. The async wrapper reads it to keep extension merging from
+  /// re-ranking a corrected title with the original misspelling.
+  bool _lastSyncFuzzy = false;
+
   List<SongItem> searchSongs(
     String query, {
     String filter = 'all',
     Set<String> artistKeys = const {},
     Set<String> languageKeys = const {},
   }) {
+    _lastSyncFuzzy = false;
     final clean = query.trim();
     bool combined(SongItem s) =>
         ArtistDirectory.songMatchesArtists(s, artistKeys) &&
@@ -1222,11 +1267,24 @@ class SongEngine {
             ? List.from(_customSongs)
             : _customSongs.where(combined).toList();
       }
-      return SongSearchRanker.rankSongs(
-        _customSongs.where(combined).toList(),
+      final filtered = _customSongs.where(combined).toList();
+      final ranked = SongSearchRanker.rankSongs(
+        filtered,
         clean,
         usage: _usageCounts,
       );
+      if (ranked.isNotEmpty) {
+        if (_hasMetadataTokens(ranked, clean)) return ranked;
+        final fuzzy = _fuzzyMatches(filtered, clean);
+        if (fuzzy.isNotEmpty) {
+          _lastSyncFuzzy = true;
+          return fuzzy;
+        }
+        return ranked;
+      }
+      final fuzzy = _fuzzyMatches(filtered, clean);
+      _lastSyncFuzzy = fuzzy.isNotEmpty;
+      return fuzzy;
     }
 
     if (clean.isEmpty) {
@@ -1335,8 +1393,74 @@ class SongEngine {
       clean,
       usage: _usageCounts,
     );
-    if (artistKeys.isEmpty && languageKeys.isEmpty) return ranked;
-    return ranked.where(combined).toList();
+    final library = artistKeys.isEmpty && languageKeys.isEmpty
+        ? _songs
+        : _songs.where(combined).toList();
+    if (ranked.isNotEmpty) {
+      // Exact results can still be lyric-only ("waymaker" inside another
+      // song's verse). Rescue the mistyped title unless the head already
+      // carries the query as a title/artist phrase.
+      if (!_hasMetadataTokens(ranked, clean)) {
+        final fuzzy = _fuzzyMatches(library, clean);
+        if (fuzzy.isNotEmpty) {
+          _lastSyncFuzzy = true;
+          return fuzzy;
+        }
+      }
+      return ranked;
+    }
+    // Last-resort typo tolerance, matching the worker isolate's behavior.
+    final fuzzy = _fuzzyMatches(library, clean);
+    _lastSyncFuzzy = fuzzy.isNotEmpty;
+    return fuzzy;
+  }
+
+  /// True when [query] already matches every token as a word prefix in a
+  /// ranked row's title or artist. Keeps the typo pass from overriding a
+  /// genuine exact or partial title/artist search.
+  bool _hasMetadataTokens(Iterable<SongItem> songs, String query) {
+    final tokens = SongSearchRanker.phraseText(
+      query,
+    ).split(' ').where((token) => token.isNotEmpty).toList();
+    if (tokens.isEmpty) return false;
+    for (final song in songs) {
+      final words = [
+        ...SongSearchRanker.phraseText(song.title).split(' '),
+        ...SongSearchRanker.phraseText(song.artist).split(' '),
+      ].where((word) => word.isNotEmpty).toList();
+      if (words.isEmpty) continue;
+      var all = true;
+      for (final token in tokens) {
+        if (!words.any((word) => word.startsWith(token))) {
+          all = false;
+          break;
+        }
+      }
+      if (all) return true;
+    }
+    return false;
+  }
+
+  /// Metadata-only last resort for mistyped titles/artists. Mirrors the
+  /// worker isolate's fuzzy pass so the sync fallback behaves the same.
+  List<SongItem> _fuzzyMatches(List<SongItem> library, String query) {
+    final metas = [
+      for (final s in library) (id: s.id, title: s.title, artist: s.artist),
+    ];
+    final ids = SongSearchFuzzy.rankIds(
+      metas,
+      query,
+      limit: kMaxReRankedRows,
+      usage: {
+        for (final entry in _usageCounts.entries) entry.key: entry.value.count,
+      },
+    );
+    if (ids.isEmpty) return const [];
+    final byId = {for (final s in library) s.id: s};
+    return [
+      for (final id in ids)
+        if (byId[id] != null) byId[id]!,
+    ];
   }
 
   /// Pure custom_songs query + decode (no heal logic) so the normal load

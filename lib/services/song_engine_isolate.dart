@@ -5,6 +5,7 @@ import '../models/models.dart';
 import 'artist_directory.dart';
 import 'isolate_worker.dart';
 import 'logger.dart';
+import 'song_search_fuzzy.dart';
 import 'song_search_ranker.dart';
 
 /// Shared SQL-ranked song query (SSOT for the worker isolate fast path and
@@ -411,13 +412,13 @@ class SongSearchWorker {
   /// Performs async song search in background isolate. [artistKeys] /
   /// [languageKeys] are folded match keys (see [ArtistDirectory]); empty
   /// sets = no filter.
-  static Future<List<SongItem>?> searchSongs({
+  static Future<({List<SongItem>? songs, bool fuzzy})> searchSongs({
     required String query,
     required String filter,
     Set<String> artistKeys = const {},
     Set<String> languageKeys = const {},
   }) async {
-    return _worker.sendRequest(
+    final reply = await _worker.sendRequestEnvelope(
       message: {
         'type': 'search_songs',
         'query': query,
@@ -425,6 +426,15 @@ class SongSearchWorker {
         'artistKeys': artistKeys.toList(),
         'languageKeys': languageKeys.toList(),
       },
+    );
+    if (reply == null) return (songs: null, fuzzy: false);
+    final rawList = reply['results'] as List<dynamic>?;
+    if (rawList == null) return (songs: null, fuzzy: false);
+    return (
+      songs: rawList
+          .map((e) => _replyCache.fromWire(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      fuzzy: reply['fuzzy'] == true,
     );
   }
 
@@ -646,11 +656,38 @@ class SongSearchWorker {
                 'results': customSongs.where(passes).map(songToWire).toList(),
               });
             } else {
+              final filtered = customSongs.where(passes).toList();
               final ranked = SongSearchRanker.rankSongs(
-                customSongs.where(passes).toList(),
+                filtered,
                 query,
                 usage: usageCounts,
               );
+              if (ranked.isEmpty) {
+                final ids = SongSearchFuzzy.rankIds(
+                  [
+                    for (final s in filtered)
+                      (id: s.id, title: s.title, artist: s.artist),
+                  ],
+                  query,
+                  limit: kMaxReRankedRows,
+                  usage: {
+                    for (final entry in usageCounts.entries)
+                      entry.key: entry.value.count,
+                  },
+                );
+                if (ids.isNotEmpty) {
+                  final byId = {for (final s in filtered) s.id: s};
+                  replyPort?.send({
+                    'id': id,
+                    'fuzzy': true,
+                    'results': [
+                      for (final songId in ids)
+                        if (byId[songId] != null) songToWire(byId[songId]!),
+                    ],
+                  });
+                  return;
+                }
+              }
               replyPort?.send({
                 'id': id,
                 'results': ranked.map(songToWire).toList(),
@@ -761,6 +798,84 @@ class SongSearchWorker {
             qPrep: qPrep,
             cap: kMaxReRankedRows,
           );
+
+          // Last resort for mistyped titles/artists. A typo can still find
+          // lyric rows ("waymaker" appears in other songs' lyrics), so the
+          // trigger is not "zero results": it is "the ranked head does not
+          // already carry the query as a title/artist phrase". That keeps
+          // exact title and artist searches untouched while rescuing the
+          // query the operator meant.
+          if (db != null &&
+              qPrep.rawTokens.isNotEmpty &&
+              qPrep.rawTokens.length <= 8 &&
+              !_headHasMetadataTokens(ranked, qPrep.rawTokens)) {
+            final metas = <SongSearchMeta>[
+              for (final row in db!.select(
+                'SELECT id, title, artist FROM songs;',
+              ))
+                (
+                  id: row['id'] as String,
+                  title: row['title'] as String? ?? '',
+                  artist: row['artist'] as String? ?? '',
+                ),
+              for (final s in customSongs)
+                (id: s.id, title: s.title, artist: s.artist),
+            ];
+            final ids = SongSearchFuzzy.rankIds(
+              metas,
+              query,
+              limit: kMaxReRankedRows,
+              usage: {
+                for (final entry in usageCounts.entries)
+                  entry.key: entry.value.count,
+              },
+            );
+            if (ids.isNotEmpty) {
+              final customById = {for (final s in customSongs) s.id: s};
+              final bundledIds = [
+                for (final songId in ids)
+                  if (!customById.containsKey(songId)) songId,
+              ];
+              final rowsById = <String, Map<String, dynamic>>{};
+              if (bundledIds.isNotEmpty) {
+                final placeholders = List.filled(
+                  bundledIds.length,
+                  '?',
+                ).join(',');
+                for (final row in db!.select(
+                  'SELECT id, title, artist, key, ccli, category, '
+                  'sections_json FROM songs WHERE id IN ($placeholders);',
+                  bundledIds,
+                )) {
+                  rowsById[row['id'] as String] = row;
+                }
+              }
+              final fuzzy = <SongItem>[];
+              for (final songId in ids) {
+                final custom = customById[songId];
+                if (custom != null) {
+                  if (passes(custom)) fuzzy.add(custom);
+                  continue;
+                }
+                final row = rowsById[songId];
+                if (row == null) continue;
+                final song = decodeCache.fromRow(row);
+                if (passes(song)) fuzzy.add(song);
+              }
+              if (fuzzy.isNotEmpty) {
+                // The close matches replace the stray lyric hits: the
+                // operator mistyped a title, and a list of songs that merely
+                // contain the typo in their lyrics is noise.
+                replyPort?.send({
+                  'id': id,
+                  'fuzzy': true,
+                  'results': fuzzy.map(songToWire).toList(),
+                });
+                return;
+              }
+            }
+          }
+
           // Artist filter applies to both the ranked head and the raw FTS
           // tail (the tail skipped re-ranking, so filter it by the same
           // predicate before it reaches the UI).
@@ -780,4 +895,29 @@ class SongSearchWorker {
       }
     });
   }
+}
+
+/// True when one of [songs] already carries every query token as a word
+/// prefix in its title or artist. That is the signal an exact (or partial)
+/// title/artist search already worked. Keeps the typo rescue from overriding
+/// it: "way maker" and "worsh" match, while "waymaker" and "kign of kings"
+/// do not.
+bool _headHasMetadataTokens(Iterable<SongItem> songs, List<String> tokens) {
+  if (tokens.isEmpty) return false;
+  for (final song in songs) {
+    final words = [
+      ...SongSearchRanker.phraseText(song.title).split(' '),
+      ...SongSearchRanker.phraseText(song.artist).split(' '),
+    ].where((word) => word.isNotEmpty).toList();
+    if (words.isEmpty) continue;
+    var all = true;
+    for (final token in tokens) {
+      if (!words.any((word) => word.startsWith(token))) {
+        all = false;
+        break;
+      }
+    }
+    if (all) return true;
+  }
+  return false;
 }

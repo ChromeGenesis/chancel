@@ -48,10 +48,10 @@ class _SongCuePickerState extends State<SongCuePicker> {
       });
       return;
     }
-    _songEngine.searchSongsAsync(trimmed).then((results) {
+    _songEngine.searchSongsAsync(trimmed).then((result) {
       if (mounted && seq == _searchSeq) {
         setState(() {
-          _searchedSongs = results;
+          _searchedSongs = result.songs;
         });
       }
     });
