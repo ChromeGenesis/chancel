@@ -58,6 +58,9 @@ class ScripturesView extends StatefulWidget {
   final ValueChanged<VerseItem> onSelectVerse;
   final VoidCallback onPrevVerse;
   final VoidCallback onNextVerse;
+
+  /// Ensures the live verse's chapter is loaded before the view returns to it.
+  final VoidCallback? onReturnToLiveVerse;
   final List<VerseItem> browseVerses;
   final List<VerseItem> chapterVerses;
   final void Function(VerseItem verse) onCopyVerse;
@@ -104,6 +107,7 @@ class ScripturesView extends StatefulWidget {
     required this.onSelectVerse,
     required this.onPrevVerse,
     required this.onNextVerse,
+    this.onReturnToLiveVerse,
     required this.browseVerses,
     required this.chapterVerses,
     required this.onCopyVerse,
@@ -184,6 +188,7 @@ class ScripturesViewState extends State<ScripturesView> {
     r'^([HG])\d{1,5}$',
     caseSensitive: false,
   );
+
   /// Query that [_searchResults] actually answer.
   ///
   /// Results are no longer torn down on every keystroke (see
@@ -895,6 +900,36 @@ class ScripturesViewState extends State<ScripturesView> {
     });
   }
 
+  /// Leaves search results and shows the live passage again without firing
+  /// anything. The projector keeps the same verse; only the workspace moves.
+  void _returnToLiveVerse() {
+    final live = DisplaySyncService.instance.liveState.activeScripture;
+    if (live == null) return;
+    _debounceTimer?.cancel();
+    _searchSeq++;
+    _isSearchMode = false;
+    _searchResults = [];
+    _resultsQuery = '';
+    _isSearching = false;
+    _strongsResults = [];
+    _chapterContextResolved = true;
+    _searchSnapshot = null;
+    _searchController.text = live.reference;
+    _searchController.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: live.reference.length,
+    );
+    _lastAutoScrolledRef = live.reference;
+    _pendingScrollRef = live.reference;
+    widget.onReturnToLiveVerse?.call();
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _scrollToPending();
+      _scrollToActiveStepperVerse(live.reference);
+    });
+  }
+
   void _onTestamentChanged(BibleTestamentFilter filter) {
     if (widget.testamentFilter == filter) return;
     widget.onTestamentFilterChanged(filter);
@@ -1030,6 +1065,21 @@ class ScripturesViewState extends State<ScripturesView> {
 
               return Column(
                 children: [
+                  if (isSearchMode && activeScripture != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: GlassChip(
+                          label:
+                              'Back to live verse · ${activeScripture.reference}',
+                          icon: const Icon(Icons.my_location_rounded, size: 12),
+                          isSelected: true,
+                          tooltip: 'Show the live verse in its chapter',
+                          onTap: _returnToLiveVerse,
+                        ),
+                      ),
+                    ),
                   Expanded(
                     child: Scrollbar(
                       controller: _scrollController,

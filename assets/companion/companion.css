@@ -1462,10 +1462,6 @@ button {
   color: var(--quiet);
 }
 
-.transport-icon {
-  font-size: 18px;
-  line-height: 1;
-}
 
 .actions {
   display: grid;
@@ -2105,4 +2101,114 @@ button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--gold-line);
   outline-offset: 2px;
+}
+
+/* ── Now-sheet slide strip ────────────────────────────────────────────── */
+
+.slide-strip {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  padding-bottom: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.slide-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.slide-chip {
+  flex: 0 0 auto;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.slide-chip.is-live {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+/* ── Bible live-return strip ──────────────────────────────────────────── */
+
+.live-return {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 42px;
+  margin-bottom: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--gold-line);
+  border-radius: 11px;
+  background: var(--gold-soft);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 3px rgba(231, 181, 74, 0.16);
+}
+
+.live-return-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.live-return-eyebrow {
+  color: var(--gold);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.live-return-copy strong {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-return-action {
+  flex-shrink: 0;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.live-return > .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--gold);
+}
+
+.transport-button .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.count-pill .icon,
+.plan-done .icon {
+  width: 13px;
+  height: 13px;
 }

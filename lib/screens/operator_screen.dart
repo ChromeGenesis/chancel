@@ -453,6 +453,14 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     await _refreshBrowseSurface(_activeTranslation);
   }
 
+  /// Back-to-live action from the Scriptures workspace: makes sure the live
+  /// verse's chapter is loaded without changing what is on air.
+  void _returnToLiveScripture() {
+    final live = _displaySync.liveState.activeScripture;
+    if (live == null) return;
+    unawaited(_loadChapterForVerse(live.reference));
+  }
+
   Future<void> _loadChapterForVerse(String ref) async {
     final parsed = BibleEngine.parseReferenceString(ref);
     if (parsed != null) {
@@ -1448,6 +1456,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
           onSelectVerse: _selectVerse,
           onPrevVerse: _prevVerse,
           onNextVerse: _nextVerse,
+          onReturnToLiveVerse: _returnToLiveScripture,
           browseVerses: _browseVerses,
           chapterVerses: _chapterVerses,
           onCopyVerse: _copyVerseToClipboard,

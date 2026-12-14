@@ -4,6 +4,7 @@
   const TOKEN_KEY = "chancel.companion.token";
   const MODE_KEY = "chancel.companion.mode";
   const PANE_KEY = "chancel.companion.pane";
+  const TRANSLATION_KEY = "chancel.companion.translation";
 
   const el = (id) => document.getElementById(id);
 
@@ -41,6 +42,7 @@
     nowSheetMeta: el("now-sheet-meta"),
     nowLines: el("now-lines"),
     nowFooter: el("now-footer"),
+    nowSlides: el("now-slides"),
     nowVideo: el("now-video"),
     nowVideoLabel: el("now-video-label"),
     nowVideoPlay: el("now-video-play"),
@@ -102,6 +104,8 @@
     bibleBrowse: el("bible-browse"),
     bibleSearchState: el("bible-search-state"),
     bibleResults: el("bible-results"),
+    bibleLiveButton: el("bible-live-button"),
+    bibleLiveRef: el("bible-live-ref"),
     bibleBrowser: el("bible-browser"),
     browserBack: el("browser-back"),
     browserTitle: el("browser-title"),
@@ -180,6 +184,7 @@
     translation: "",
     bibleQuery: "",
     bibleResults: [],
+    scrollToLive: false,
     bibleRequest: 0,
     bibleTimer: null,
     chapter: null,
@@ -362,6 +367,7 @@
     } else {
       renderRows(ui.nowLines, visibleRows());
     }
+    renderNowSlides();
     ui.blackButton.classList.toggle("active", Boolean(state?.isBlack));
     ui.clearButton.classList.toggle("active", Boolean(state?.isClear));
     ui.liveButton.classList.toggle("active", Boolean(state?.isLive));
@@ -379,6 +385,48 @@
       );
     } else {
       ui.nextCue.classList.add("hidden");
+    }
+  }
+
+  function renderNowSlides() {
+    const slides =
+      state?.contentType === "song" ? state.songSlides || [] : [];
+    const show = slides.length > 1;
+    ui.nowSlides.classList.toggle("hidden", !show);
+    clear(ui.nowSlides);
+    if (!show) return;
+    for (const slide of slides) {
+      const number = Number(slide.index) + 1;
+      const active = slide.index === state.slideIndex;
+      const chip = make(
+        "button",
+        `slide-chip${active ? " is-live" : ""}`,
+        String(number),
+      );
+      chip.type = "button";
+      const section = slide.section || `Slide ${number}`;
+      const label = `Slide ${number}: ${section}${active ? ", live" : ""}`;
+      chip.title = `Slide ${number}: ${section}`;
+      chip.setAttribute("aria-label", label);
+      if (active) chip.setAttribute("aria-current", "true");
+      chip.addEventListener("click", () => {
+        command("jumpSongSlide", {
+          songId: state.songId,
+          title: state.title,
+          artist: state.subtitle,
+          key: state.key,
+          slideIndex: slide.index,
+        });
+      });
+      ui.nowSlides.appendChild(chip);
+    }
+    const activeChip = ui.nowSlides.querySelector(".is-live");
+    if (activeChip && activeChip.scrollIntoView) {
+      activeChip.scrollIntoView({
+        block: "nearest",
+        inline: "center",
+        behavior: "smooth",
+      });
     }
   }
 
@@ -560,7 +608,16 @@
         app.translations = message.translations || [];
         app.books = message.books || [];
         if (!app.translation) {
-          app.translation = message.current || "KJV";
+          let saved = "";
+          try {
+            saved = sessionStorage.getItem(TRANSLATION_KEY) || "";
+          } catch {
+            // Session storage can be unavailable in private modes.
+          }
+          const codes = app.translations.map((entry) => entry.code);
+          app.translation = codes.includes(saved)
+            ? saved
+            : message.current || "KJV";
         }
         updateTranslationLabels();
         renderTranslationList();
@@ -656,6 +713,7 @@
     }
     if (pane === "bible") {
       updateVerseStepper();
+      updateBibleLiveButton();
     }
   }
 
@@ -714,6 +772,7 @@
     renderNowStrip();
     renderNowSheet();
     refreshLiveMarks();
+    updateBibleLiveButton();
   }
 
   function renderStage() {
@@ -912,6 +971,7 @@
       state.book,
       state.chapter,
       state.verse,
+      state.contentType === "scripture" ? state.subtitle || "" : "",
       state.splashId || "",
       state.countdownId || "",
       state.activeAlert?.id || "",
@@ -955,9 +1015,10 @@
       renderSongSlides(app.songDetail);
     }
     if (app.chapter && !ui.bibleChapter.classList.contains("hidden")) {
-      renderChapter(app.chapter);
+      renderChapter(app.chapter, { fromState: true });
     }
     updateVerseStepper();
+    updateBibleLiveButton();
     if (app.plan && app.pane === "plan") {
       const planSig = [state.activeCueId, state.isLive, state.title].join("|");
       if (planSig !== app.planSignature) {
@@ -1507,11 +1568,18 @@
       button.appendChild(main);
       const tail = make("span", "row-tail");
       if (item.code === app.translation) {
-        tail.appendChild(make("span", "count-pill", "✓"));
+        const check = make("span", "count-pill");
+        check.appendChild(iconUse("i-check"));
+        tail.appendChild(check);
       }
       button.appendChild(tail);
       button.addEventListener("click", () => {
         app.translation = item.code;
+        try {
+          sessionStorage.setItem(TRANSLATION_KEY, item.code);
+        } catch {
+          // Session storage can be unavailable in private modes.
+        }
         updateTranslationLabels();
         renderTranslationList();
         hideSheet("translation");
@@ -1643,10 +1711,71 @@
     }
   }
 
-  function loadChapter(book, chapter, showInPane = true) {
+  function liveScripture() {
+    if (
+      !state ||
+      state.contentType !== "scripture" ||
+      !state.book ||
+      !(state.chapter > 0)
+    ) {
+      return null;
+    }
+    return {
+      book: state.book,
+      chapter: state.chapter,
+      reference:
+        state.title || `${state.book} ${state.chapter}:${state.verse || 1}`,
+    };
+  }
+
+  function updateBibleLiveButton() {
+    const live = liveScripture();
+    const show = Boolean(live);
+    ui.bibleLiveButton.classList.toggle("hidden", !show);
+    if (show) {
+      ui.bibleLiveRef.textContent = live.reference;
+    }
+  }
+
+  function scrollToLiveVerseItem() {
+    const item = ui.bibleVerses.querySelector(".jump-item.live");
+    if (item && item.scrollIntoView) {
+      item.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+
+  function returnToLiveVerse() {
+    const live = liveScripture();
+    if (!live) return;
+    window.clearTimeout(app.bibleTimer);
+    app.bibleQuery = "";
+    ui.bibleSearch.value = "";
+    ui.bibleSearchClear.classList.add("hidden");
+    ui.bibleSearchState.textContent = "";
+    clear(ui.bibleResults);
+    app.chapterFromBrowser = false;
+    if (
+      app.chapter &&
+      app.chapter.book === live.book &&
+      app.chapter.chapter === live.chapter &&
+      !ui.bibleChapter.classList.contains("hidden")
+    ) {
+      scrollToLiveVerseItem();
+      return;
+    }
+    loadChapter(live.book, live.chapter, true, { scrollToLive: true });
+  }
+
+  function loadChapter(
+    book,
+    chapter,
+    showInPane = true,
+    { scrollToLive = false } = {},
+  ) {
     if (!book || !chapter) return;
     app.bibleRequest = nextRequestId();
     app.jumpPending = !showInPane;
+    app.scrollToLive = showInPane && scrollToLive;
     if (showInPane) {
       ui.bibleSearchState.textContent = "Loading chapter…";
       ui.bibleResults.classList.add("hidden");
@@ -1661,7 +1790,7 @@
     });
   }
 
-  function renderChapter(result) {
+  function renderChapter(result, { fromState = false } = {}) {
     app.chapter = result;
     ui.bibleSearchState.textContent = "";
     ui.bibleBrowser.classList.add("hidden");
@@ -1697,6 +1826,12 @@
       ui.bibleVerses.appendChild(
         make("div", "search-state", "No verses in this chapter."),
       );
+    }
+    const shouldScroll = !fromState && app.scrollToLive;
+    if (!fromState) app.scrollToLive = false;
+    updateBibleLiveButton();
+    if (shouldScroll) {
+      window.requestAnimationFrame(scrollToLiveVerseItem);
     }
   }
 
@@ -1739,13 +1874,16 @@
       }
       if (item.isCompleted) row.classList.add("done");
 
-      const done = make("button", "plan-done", item.isCompleted ? "✓" : "");
+      const done = make("button", "plan-done");
       done.type = "button";
       done.setAttribute(
         "aria-label",
         item.isCompleted ? "Mark cue not done" : "Mark cue done",
       );
-      if (item.isCompleted) done.classList.add("done");
+      if (item.isCompleted) {
+        done.classList.add("done");
+        done.appendChild(iconUse("i-check"));
+      }
       done.addEventListener("click", (event) => {
         event.stopPropagation();
         command("toggleCueDone", { cueId: item.id });
@@ -2084,6 +2222,7 @@
     ui.bibleSearch.focus();
   });
   ui.bibleBrowse.addEventListener("click", openBookBrowser);
+  ui.bibleLiveButton.addEventListener("click", returnToLiveVerse);
   ui.browserBack.addEventListener("click", () => {
     if (app.browserMode === "chapters") {
       renderBookGrid();
