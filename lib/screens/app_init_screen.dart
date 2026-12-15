@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/models.dart';
 import '../services/backup_service.dart';
 import '../services/bible_engine.dart';
 import '../services/settings_service.dart';
 import '../services/companion_service.dart';
 import '../services/database/app_database.dart';
 import '../services/display_service.dart';
+import '../services/display_sync.dart';
 import '../services/extension_service.dart';
 import '../services/media_engine.dart';
 import '../services/service_order_service.dart';
@@ -84,6 +86,22 @@ class _AppInitScreenState extends State<AppInitScreen>
         MediaEngine.instance.init(),
         ExtensionService.instance.init(),
       ]);
+
+      // A song restored from the last session carries only its persisted
+      // slide. Resolve its lyrics now so the Live Monitor next-slide peek and
+      // the remote slide strip work without re-selecting the song.
+      final restored = DisplaySyncService.instance.liveState;
+      final restoredSongId = restored.contentType == ContentType.song
+          ? restored.activeSongSlide?.songId
+          : null;
+      if (restoredSongId != null) {
+        try {
+          final song = SongEngine.instance.getSongById(restoredSongId);
+          if (song != null && song.sections.isEmpty) {
+            await SongEngine.instance.resolveForDisplay(song);
+          }
+        } catch (_) {}
+      }
 
       // The companion is optional and local. Starting it here means the
       // operator does not have to open a dialog after every launch when it was

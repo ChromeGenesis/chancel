@@ -171,7 +171,7 @@
         <div id="stage-lines" class="stage-lines" aria-live="polite"></div>
 
         <div id="stage-next" class="next-panel">
-          <span class="eyebrow">NEXT</span>
+          <span id="stage-next-label" class="eyebrow">NEXT</span>
           <div id="stage-next-lines" class="next-lines"></div>
         </div>
 
@@ -390,9 +390,20 @@
             <button class="ghost-button" type="button" data-close="now">Close</button>
           </div>
 
+          <div id="now-alert" class="now-alert hidden">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+            <span id="now-alert-text"></span>
+            <button id="now-alert-dismiss" class="mini-button" type="button">Dismiss</button>
+          </div>
+
           <div id="now-preview" class="now-preview">
             <div id="now-lines" class="now-lines"></div>
             <div id="now-footer" class="now-footer"></div>
+          </div>
+
+          <div id="now-next" class="next-panel now-next hidden">
+            <span id="now-next-label" class="eyebrow">NEXT</span>
+            <div id="now-next-lines" class="next-lines"></div>
           </div>
 
           <div id="now-slides" class="slide-strip hidden" role="group" aria-label="Song slides"></div>

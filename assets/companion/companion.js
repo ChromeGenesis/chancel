@@ -27,6 +27,7 @@
     stageMessage: el("stage-message"),
     stageLines: el("stage-lines"),
     stageNext: el("stage-next"),
+    stageNextLabel: el("stage-next-label"),
     stageNextLines: el("stage-next-lines"),
     stageTitle: el("stage-title"),
     stageSubtitle: el("stage-subtitle"),
@@ -42,6 +43,12 @@
     nowSheetMeta: el("now-sheet-meta"),
     nowLines: el("now-lines"),
     nowFooter: el("now-footer"),
+    nowNext: el("now-next"),
+    nowNextLabel: el("now-next-label"),
+    nowNextLines: el("now-next-lines"),
+    nowAlert: el("now-alert"),
+    nowAlertText: el("now-alert-text"),
+    nowAlertDismiss: el("now-alert-dismiss"),
     nowSlides: el("now-slides"),
     nowVideo: el("now-video"),
     nowVideoLabel: el("now-video-label"),
@@ -342,6 +349,21 @@
     ui.nowSheetMeta.textContent = nowSubtitle();
     ui.nowMessage.classList.toggle("hidden", !state?.stageMessage);
     ui.nowMessageText.textContent = state?.stageMessage || "";
+    const activeAlert = state?.activeAlert;
+    const showAlert = Boolean(activeAlert && activeAlert.text);
+    ui.nowAlert.classList.toggle("hidden", !showAlert);
+    if (showAlert) ui.nowAlertText.textContent = activeAlert.text;
+    const nextLines = state?.nextLines || [];
+    const showNext = Boolean(nextLines.length);
+    ui.nowNext.classList.toggle("hidden", !showNext);
+    if (showNext) {
+      ui.nowNextLabel.textContent = state.nextSection
+        ? `NEXT · ${state.nextSection}`
+        : "NEXT";
+      renderRows(ui.nowNextLines, nextLines);
+    } else {
+      ui.nowNextLines.replaceChildren();
+    }
     const isVideoLive = state?.contentType === "video" && state?.videoId;
     ui.nowVideo.classList.toggle("hidden", !isVideoLive);
     if (isVideoLive) {
@@ -797,6 +819,9 @@
 
     ui.stageMessage.textContent = state.stageMessage || "";
     ui.stageMessage.classList.toggle("hidden", !state.stageMessage);
+    ui.stageNextLabel.textContent = state.nextSection
+      ? `NEXT · ${state.nextSection}`
+      : "NEXT";
 
     if (state.contentType === "countdown") {
       stopCountdown();
@@ -1322,6 +1347,20 @@
 
       const actions = make("div", "card-actions");
       if (isLive) {
+        const minus = make("button", "action-button", "-1m");
+        minus.type = "button";
+        minus.title = "Subtract 1 minute";
+        minus.setAttribute("aria-label", "Subtract 1 minute");
+        minus.addEventListener("click", () =>
+          command("adjustCountdown", { seconds: -60 }),
+        );
+        const plus = make("button", "action-button", "+1m");
+        plus.type = "button";
+        plus.title = "Add 1 minute";
+        plus.setAttribute("aria-label", "Add 1 minute");
+        plus.addEventListener("click", () =>
+          command("adjustCountdown", { seconds: 60 }),
+        );
         const toggle = make(
           "button",
           "action-button",
@@ -1332,7 +1371,7 @@
         const reset = make("button", "action-button", "Reset");
         reset.type = "button";
         reset.addEventListener("click", () => command("resetCountdown"));
-        actions.append(toggle, reset);
+        actions.append(minus, plus, toggle, reset);
       } else {
         const fire = make("button", "action-button", "Start countdown");
         fire.type = "button";
@@ -2119,6 +2158,7 @@
   ui.nowMessageClear.addEventListener("click", () =>
     command("stageMessage", { text: "" }),
   );
+  ui.nowAlertDismiss.addEventListener("click", () => command("dismissAlert"));
 
   for (const tab of ui.tabs) {
     tab.addEventListener("click", () => setPane(tab.dataset.pane));

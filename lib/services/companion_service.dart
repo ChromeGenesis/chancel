@@ -758,6 +758,16 @@ class CompanionService extends ChangeNotifier {
         DisplaySyncService.instance.toggleCountdownPlay();
       case 'resetCountdown':
         DisplaySyncService.instance.resetCountdown();
+      case 'adjustCountdown':
+        final raw = message['seconds'];
+        final seconds = raw is num
+            ? raw.toInt()
+            : int.tryParse(raw?.toString() ?? '');
+        if (seconds != null) {
+          DisplaySyncService.instance.adjustCountdownSeconds(
+            seconds.clamp(-300, 300),
+          );
+        }
       case 'fireAlert':
         _fireAlert(message['id']?.toString());
       case 'quickAlert':
@@ -1703,6 +1713,7 @@ const Set<String> _allowedActions = {
   'fireCountdown',
   'toggleCountdownPlay',
   'resetCountdown',
+  'adjustCountdown',
   'fireAlert',
   'quickAlert',
   'dismissAlert',

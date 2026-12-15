@@ -20,6 +20,7 @@ Map<String, dynamic> buildCompanionSnapshot(
   var key = '';
   var lines = <Map<String, dynamic>>[];
   var nextLines = <Map<String, dynamic>>[];
+  var nextSection = '';
   var slideSummaries = <Map<String, dynamic>>[];
   var slideIndex = 0;
   var totalSlides = 1;
@@ -64,7 +65,9 @@ Map<String, dynamic> buildCompanionSnapshot(
             (item) => item.slideIndex == slide.slideIndex,
           );
           if (index >= 0 && index + 1 < slides.length) {
-            nextLines = _lyricRows(slides[index + 1].lines);
+            final nextSlide = slides[index + 1];
+            nextLines = _lyricRows(nextSlide.lines);
+            nextSection = nextSlide.displaySectionName;
           }
         }
       }
@@ -126,6 +129,7 @@ Map<String, dynamic> buildCompanionSnapshot(
     'key': key,
     'lines': lines,
     'nextLines': nextLines,
+    'nextSection': nextSection,
     'songId': state.activeSongSlide?.songId ?? '',
     'songSlides': slideSummaries,
     'book': book,

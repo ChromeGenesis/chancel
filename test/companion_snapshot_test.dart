@@ -69,6 +69,7 @@ void main() {
     final next = snapshot['nextLines'] as List<Map<String, dynamic>>;
     expect(next, hasLength(1));
     expect(next.first['text'], 'How sweet the sound');
+    expect(snapshot['nextSection'], 'Chorus');
 
     final slideSummaries = snapshot['songSlides'] as List<Map<String, dynamic>>;
     expect(slideSummaries, hasLength(2));
