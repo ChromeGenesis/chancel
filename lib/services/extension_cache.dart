@@ -1078,7 +1078,7 @@ class ExtensionCache {
     required Set<String> exclude,
     int limit = 20,
   }) async {
-    final ftsQuery = SongSearchRanker.prepareQuery(query).ftsTokens;
+    final ftsQuery = _ftsQuery(query);
     if (ftsQuery.isEmpty) return const [];
     final result = <SongItem>[];
     for (final extension in extensions) {
@@ -1133,7 +1133,7 @@ class ExtensionCache {
     String query, {
     int limit = 40,
   }) async {
-    final ftsQuery = SongSearchRanker.prepareQuery(query).ftsTokens;
+    final ftsQuery = _ftsQuery(query);
     if (ftsQuery.isEmpty) return const [];
     final result = <({String title, String artist, String text})>[];
     final seen = <String>{};
@@ -1231,13 +1231,29 @@ class ExtensionCache {
     return result;
   }
 
+  /// FTS query for an extension cache.
+  ///
+  /// The ranker folds apostrophes out of the query ("I'm" -> "im"), while
+  /// SQLite's tokenizer splits the stored title on apostrophes ("i", "m").
+  /// Without the second spelling an exact search for "Thank God I'm Free"
+  /// or "Can't Help But Praise" never reaches the extension row.
+  static String _ftsQuery(String query) {
+    final direct = SongSearchRanker.prepareQuery(query).ftsTokens.trim();
+    if (!query.contains("'") && !query.contains('\u2019')) return direct;
+    final spaced = query.replaceAll(RegExp(r"['\u2019]"), ' ');
+    final split = SongSearchRanker.prepareQuery(spaced).ftsTokens.trim();
+    if (split.isEmpty) return direct;
+    if (direct.isEmpty) return split;
+    return '($direct) OR ($split)';
+  }
+
   Future<List<SongItem>> search(
     Iterable<InstalledExtension> extensions,
     String query, {
     int limit = 40,
   }) async {
     final prep = SongSearchRanker.prepareQuery(query);
-    var tokens = prep.ftsTokens.trim();
+    var tokens = _ftsQuery(query);
     if (tokens.isEmpty) {
       tokens = prep.rawTokens
           .where((t) => t.length >= 2)

@@ -1184,8 +1184,28 @@ class SongEngine {
     // Way Maker row; extension lyric hits are noise for a corrected title, so
     // the fuzzy head passes through as-is.
     if (fuzzy) {
-      if (artistKeys.isEmpty && languageKeys.isEmpty) return base;
-      return base
+      // Keep lyric-text hits out of a corrected title, but still merge exact
+      // extension song rows: a one-edit bundled title such as "Nothing Is
+      // Wasted" must not hide "Washed" when the extension owns it.
+      final extensionResults = await ExtensionService.instance.searchSongs(
+        query,
+        excludeLibrary: _currentLibraryLyricKeys,
+      );
+      final seen = <String>{for (final song in base) song.id};
+      final uniqueExtensionResults = <SongItem>[];
+      for (final song in extensionResults) {
+        if (seen.add(song.id)) uniqueExtensionResults.add(song);
+      }
+      final merged = uniqueExtensionResults.isEmpty
+          ? base
+          : SongSearchRanker.rankSongs(
+              [...uniqueExtensionResults, ...base],
+              query,
+              usage: _usageCounts,
+              cap: kMaxReRankedRows,
+            );
+      if (artistKeys.isEmpty && languageKeys.isEmpty) return merged;
+      return merged
           .where(
             (s) =>
                 ArtistDirectory.songMatchesArtists(s, artistKeys) &&
