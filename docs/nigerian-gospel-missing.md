@@ -2,7 +2,7 @@
 
 Date: 2026-12-11
 Database: assets/data/worship_songs.db
-Songs table: 4,453 rows. Custom songs table: 0 rows.
+Songs table: 4,426 rows. Custom songs table: 0 rows.
 Check method: exact title match in read only mode, plus scripts/search_songs.py --table all.
 
 Rule: do not copy lyrics from memory. If you add a song, open the source link, compare section by section, and follow AGENTS.md section 4. Never invent verses or bridges.
@@ -4777,17 +4777,6 @@ Verify at:
 - https://believersportal.com/list-of-igbo-praise-and-worship-songs-10/
 Lyrics status: TO VERIFY AT SOURCE. Page carries the always praise lines. Copy from the page, not from memory.
 
-## 560. Another Miracle
-
-Artists: Ada Ehi ft. Dena Mwana. 2024 single on the Consecrated album, FreeNation Inc.
-Why it matters: cross language testimony praise in English, Pidgin and Lingala. By His grace I dey, uncountable testimonies.
-DB status: MISSING. Contiguous title phrase search returns 0 rows.
-Verify at:
-- https://www.shazam.com/song/1762746260/another-miracle
-- https://sifalyrics.com/ada-ehi-another-miracle-lyrics
-- https://africangospellyrics.com/2023/07/31/another-miracle
-Lyrics status: TO VERIFY AT SOURCE. Pages agree on the grace and miracle lines with Lingala translation brackets. Copy with translation brackets. Do not invent verses.
-
 ## 561. Fix My Eyes on You
 
 Artists: Ada Ehi ft. Sinach. 2020 single on the Born of God album, FreeNation Inc.
@@ -4831,17 +4820,6 @@ Verify at:
 - https://genius.com/Ada-ehi-the-final-say-lyrics
 - https://sifalyrics.com/ada-ehi-the-final-say-lyrics
 Lyrics status: TO VERIFY AT SOURCE. Pages agree on the universe King and never fail lines. Copy sections exactly. Do not invent verses.
-
-## 565. Mighty God
-
-Artist: Joe Praize with Soweto Gospel Choir. 2016 single on the My Praise album. Originally South African, adopted as a Nigerian praise anthem.
-Why it matters: cross continental praise standard. You are the great and mighty King, You are the joy of the whole world, with Zulu lines in brackets.
-DB status: MISSING. Contiguous title phrase search returns 0 rows for the Joe Praize song. Same title row Mighty God by Smokie Norful is a different American gospel song. Near rows Almighty God by All Sons and Daughters, Tim Hughes and Don Moen are also different songs.
-Verify at:
-- https://www.musixmatch.com/lyrics/Joepraize/Mighty-God
-- https://www.boomplay.com/lyrics/EQv5m6CzzkliP2wwP9ZcFB7X
-- https://zionlyrics.com/song/mighty-god
-Lyrics status: TO VERIFY AT SOURCE. Pages agree on the glory beauty and Zulu worship lines with translation brackets. Copy with translation brackets. Do not invent verses.
 
 ## 566. Miracle Papa
 
@@ -5292,16 +5270,6 @@ DB status: MISSING. Contiguous title phrase search returns 0 rows.
 Verify at:
 - Koinonia Global ministration post, August 2025 (user-supplied transcription)
 Lyrics status: TRANSCRIBED FROM USER SOURCE. Eight lines with translation brackets are in the lyrics library. Do not invent verses.
-
-## 610. Yahweh Kumama
-
-Traditional chant. Eh Yahweh kumama, kumama kumama kumama.
-Why it matters: cross generational kumama praise sung in francophone and Nigerian praise sets, Adorons l'Eternel, Fiston Mbuyi and Grace Lokwa versions.
-DB status: MISSING. Contiguous title phrase search returns 0 rows. Same word row Kumama Papa by Grace Lokwa ft. Moses Bliss and Prinx Emmanuel is a different Lingala song. Do not merge them.
-Verify at:
-- https://africangospellyrics.com/2012/07/04/eh-yahweh-kumama/
-- https://genius.com/Adorons-leternel-gael-music-eh-yahwe-live-lyrics
-Lyrics status: TO VERIFY AT SOURCE. Lyrics are in the local lyrics library from the user-supplied medley text. Copy sections exactly. Do not invent verses.
 
 ## 611. Jehovah We Praise Your Name
 

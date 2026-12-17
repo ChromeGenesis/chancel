@@ -107,7 +107,9 @@ class SongEngine {
   /// v57 (UNSHIPPED): shipped catalog is metadata-only — title, artist, key,
   /// CCLI and category, with empty lyric sections. Lyrics come from installed
   /// lyrics extensions; additional songs come from song extensions.
-  static const int _kWorshipSongsDbVersion = 57;
+  /// v58 (UNSHIPPED): removed 27 non-Nigerian-language and obscure Hausa rows;
+  /// the extension catalog received the same removals.
+  static const int _kWorshipSongsDbVersion = 58;
 
   Database? _db;
   String? _dbPath;
