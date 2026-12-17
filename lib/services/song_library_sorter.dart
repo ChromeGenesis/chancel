@@ -88,4 +88,19 @@ class SongLibrarySorter {
   }
 
   static String _fold(String value) => value.trim().toLowerCase();
+
+  /// Ids of songs whose folded title is shared with at least one other song
+  /// in [songs]. Callers use this to show the artist more strongly on those
+  /// rows, so "Praise" by two different artists does not read as one song.
+  static Set<String> sharedTitleSongIds(Iterable<SongItem> songs) {
+    final counts = <String, int>{};
+    for (final song in songs) {
+      final key = _fold(song.title);
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return {
+      for (final song in songs)
+        if ((counts[_fold(song.title)] ?? 0) > 1) song.id,
+    };
+  }
 }

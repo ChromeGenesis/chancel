@@ -1,9 +1,20 @@
 import 'package:chancel/models/alert_models.dart';
 import 'package:chancel/screens/tv/tv_alert_ticker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  // flutter_tester sends a one-time fontsChange system message shortly after
+  // startup. PaintingBinding forwards it to every attached RenderParagraph,
+  // which schedules a transient frame callback. When that message lands
+  // during the first test, flutter_test fails teardown with "An animation is
+  // still running even after the widget tree was disposed." Fonts do not
+  // change during a widget test, so drop the notification.
+  SystemChannels.system.setMessageHandler((dynamic message) async => null);
+
   testWidgets('projector alert band scales with the stage height', (
     tester,
   ) async {

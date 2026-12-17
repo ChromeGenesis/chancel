@@ -490,6 +490,18 @@ class CompanionService extends ChangeNotifier {
             'assets/companion/companion.js',
             'application/javascript; charset=utf-8',
           );
+        case '/manifest.webmanifest':
+          await _serveAsset(
+            request,
+            'assets/companion/manifest.webmanifest',
+            'application/manifest+json; charset=utf-8',
+          );
+        case '/icon-192.png':
+        case '/icon-512.png':
+        case '/icon-maskable-512.png':
+        case '/apple-touch-icon.png':
+        case '/favicon.png':
+          await _serveBinaryAsset(request, 'assets/companion$path', 'image/png');
         case '/health':
           request.response.headers.set(
             HttpHeaders.contentTypeHeader,
@@ -593,6 +605,19 @@ class CompanionService extends ChangeNotifier {
           "form-action 'self'",
     );
     request.response.write(data);
+    await request.response.close();
+  }
+
+  Future<void> _serveBinaryAsset(
+    HttpRequest request,
+    String asset,
+    String contentType,
+  ) async {
+    final data = await rootBundle.load(asset);
+    request.response.headers.set(HttpHeaders.contentTypeHeader, contentType);
+    request.response.headers.set('Cache-Control', 'no-store');
+    request.response.headers.set('X-Content-Type-Options', 'nosniff');
+    request.response.add(data.buffer.asUint8List());
     await request.response.close();
   }
 
@@ -1036,17 +1061,18 @@ class CompanionService extends ChangeNotifier {
     }
     try {
       final reply = await SongEngine.instance.searchSongsAsync(query);
-      final payload = reply.songs
-          .take(20)
-          .map(
-            (song) => {
-              'id': song.id,
-              'title': song.title,
-              'artist': song.artist,
-              'key': song.key,
-            },
-          )
-          .toList();
+      final sharedTitleIds = SongLibrarySorter.sharedTitleSongIds(
+        SongEngine.instance.songs,
+      );
+      final payload = reply.songs.take(20).map((song) {
+        return {
+          'id': song.id,
+          'title': song.title,
+          'artist': song.artist,
+          'key': song.key,
+          'sharedTitle': sharedTitleIds.contains(song.id),
+        };
+      }).toList();
       client.send(
         jsonEncode({
           'type': 'searchSongsResult',
@@ -1344,6 +1370,9 @@ class CompanionService extends ChangeNotifier {
 
     final start = offset.clamp(0, songs.length);
     final end = (start + limit).clamp(start, songs.length);
+    final sharedTitleIds = SongLibrarySorter.sharedTitleSongIds(
+      SongEngine.instance.songs,
+    );
     final items = songs.sublist(start, end).map((song) {
       final count = engine.usageCountFor(song.id);
       return {
@@ -1354,6 +1383,7 @@ class CompanionService extends ChangeNotifier {
         'sections': song.sections.length,
         'uses': count,
         'lastUsedAt': engine.lastUsedAtFor(song.id),
+        'sharedTitle': sharedTitleIds.contains(song.id),
       };
     }).toList();
 

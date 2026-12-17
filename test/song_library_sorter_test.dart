@@ -96,6 +96,22 @@ void main() {
     });
   });
 
+  group('shared title ids', () {
+    test('flags every song whose title another song also uses', () {
+      final songs = [
+        _song('p1', 'Praise', artist: 'Elevation Worship'),
+        _song('p2', '  praise ', artist: 'Maverick City Music'),
+        _song('w', 'Way Maker', artist: 'Sinach'),
+      ];
+      expect(SongLibrarySorter.sharedTitleSongIds(songs), {'p1', 'p2'});
+    });
+
+    test('returns an empty set when every title is unique', () {
+      final songs = [_song('a', 'Alive'), _song('b', 'Abide')];
+      expect(SongLibrarySorter.sharedTitleSongIds(songs), isEmpty);
+    });
+  });
+
   group('storage', () {
     test('unknown and null values fall back to title', () {
       expect(SongSortOrder.fromString(null), SongSortOrder.title);

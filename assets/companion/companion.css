@@ -906,6 +906,19 @@ button {
   text-overflow: ellipsis;
 }
 
+.row-artist {
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row.is-shared-title .row-artist {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .row-tail {
   display: flex;
   align-items: center;

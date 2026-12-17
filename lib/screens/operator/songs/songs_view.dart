@@ -1138,6 +1138,9 @@ class SongsViewState extends State<SongsView> {
     // (#80) Build the custom-song lookup once per rebuild instead of running
     // a linear scan for every visible tile.
     final customSongIds = _songEngine.customSongs.map((s) => s.id).toSet();
+    // Same-title songs (for example several "Praise" entries) look alike in
+    // a list; the tile bolds the artist on those rows to tell them apart.
+    final sharedTitleIds = SongLibrarySorter.sharedTitleSongIds(_filteredSongs);
 
     return ListenableBuilder(
       listenable: Listenable.merge([
@@ -1441,6 +1444,9 @@ class SongsViewState extends State<SongsView> {
                                 isSelected: widget.selectedSong?.id == song.id,
                                 isHighlighted:
                                     _searchFuzzy && _fuzzyHighlightIndex == idx,
+                                disambiguateTitle: sharedTitleIds.contains(
+                                  song.id,
+                                ),
                                 searchQuery: _searchController.text,
                                 lyricMatch: _lyricMatches.putIfAbsent(
                                   song.id,

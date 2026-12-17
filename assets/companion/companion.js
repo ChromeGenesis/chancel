@@ -1132,10 +1132,13 @@
   function songRow(song) {
     const button = make("button", "row");
     button.type = "button";
+    if (song.sharedTitle) button.classList.add("is-shared-title");
     const main = make("span", "row-main");
     main.appendChild(make("span", "row-title", song.title));
+    if (song.artist) {
+      main.appendChild(make("span", "row-artist", song.artist));
+    }
     const meta = [
-      song.artist,
       song.key ? `Key ${song.key}` : "",
       song.uses ? `Sung ${song.uses}×` : "",
     ]

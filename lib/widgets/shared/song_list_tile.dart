@@ -39,6 +39,11 @@ class SongListTile extends StatefulWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
+  /// True when another song in the same list shares this song's title.
+  /// The tile then shows the artist in a stronger style, because the artist
+  /// is the only thing telling the two rows apart.
+  final bool disambiguateTitle;
+
   /// Optional usage pill ("×12", "2d") shown by the Most Used and Recent
   /// shelves. Null on the plain All Songs / Custom shelves, where firing
   /// history is not the sort key and the pill would be noise.
@@ -59,6 +64,7 @@ class SongListTile extends StatefulWidget {
     this.onFilterArtist,
     this.onEdit,
     this.onDelete,
+    this.disambiguateTitle = false,
     this.usageLabel,
     this.usageTooltip,
   });
@@ -308,12 +314,16 @@ class _SongListTileState extends State<SongListTile> {
                         text: widget.song.artist,
                         query: widget.searchQuery,
                         style: OutfitStyle.get(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: colors.textSecondary,
+                          fontSize: widget.disambiguateTitle ? 11.5 : 11,
+                          fontWeight: widget.disambiguateTitle
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                          color: widget.disambiguateTitle
+                              ? colors.textPrimary
+                              : colors.textSecondary,
                         ),
                         highlightStyle: OutfitStyle.get(
-                          fontSize: 11,
+                          fontSize: widget.disambiguateTitle ? 11.5 : 11,
                           fontWeight: FontWeight.bold,
                           color: colors.goldPrimary,
                           backgroundColor: colors.goldPrimary.withAlpha(30),
