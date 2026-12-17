@@ -57,6 +57,8 @@
     nowVideoRestart: el("now-video-restart"),
     undoButton: el("undo-button"),
     undoButtonLabel: el("undo-button-label"),
+    nowRecent: el("now-recent"),
+    nowRecentItems: el("now-recent-items"),
     nowMessage: el("now-message"),
     nowMessageText: el("now-message-text"),
     nowMessageClear: el("now-message-clear"),
@@ -377,6 +379,30 @@
       ui.undoButtonLabel.textContent = `Back to ${
         state.undoAirLabel || "the previous item"
       }`;
+    }
+    const recentAir = state?.recentAir || [];
+    const showRecentAir = Boolean(canUndo && recentAir.length > 1);
+    ui.nowRecent.classList.toggle("hidden", !showRecentAir);
+    clear(ui.nowRecentItems);
+    if (showRecentAir) {
+      for (const entry of recentAir) {
+        const item = make("button", "recent-air-item");
+        item.type = "button";
+        const copy = make("span", "recent-air-copy");
+        copy.appendChild(
+          make("span", "recent-air-label", entry.label || "Previous item"),
+        );
+        if (entry.detail) {
+          copy.appendChild(make("span", "recent-air-detail", entry.detail));
+        }
+        item.appendChild(copy);
+        item.appendChild(iconUse("i-undo"));
+        item.addEventListener("click", () => {
+          command("restoreAir", { steps: entry.steps });
+          showToast(`Back to ${entry.label || "the previous item"}`);
+        });
+        ui.nowRecentItems.appendChild(item);
+      }
     }
     remoteFooterUpdate();
     if (state?.contentType === "countdown") {

@@ -119,6 +119,25 @@ void main() {
     expect(AirHistory.describe(state), 'Opening Worship & Praise');
   });
 
+  test('recent entries read newest first and restore jumps back', () {
+    final history = AirHistory();
+    history.remember(song('One'), song('Two'));
+    history.remember(song('Two'), song('Three'));
+    history.remember(song('Three'), song('Four'));
+
+    final recent = history.entries;
+    expect(recent.map((e) => e.label).toList(), ['Three', 'Two', 'One']);
+    expect(recent.map((e) => e.stepsBack).toList(), [1, 2, 3]);
+    expect(recent.first.detail, isNotEmpty);
+
+    final jumped = history.restoreAt(2);
+    expect(jumped?.activeSongSlide?.songTitle, 'Two');
+    expect(history.label, 'One');
+    expect(history.length, 1);
+    expect(history.restoreAt(0), isNull);
+    expect(history.restoreAt(2), isNull);
+  });
+
   test('an empty history describes nothing', () {
     final history = AirHistory();
     expect(history.label, isEmpty);

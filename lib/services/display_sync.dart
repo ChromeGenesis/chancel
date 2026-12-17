@@ -61,6 +61,10 @@ class DisplaySyncService extends ChangeNotifier {
   /// Name of the item [undoAir] would restore, for tooltips and the remote.
   String get undoAirLabel => _airHistory.label;
 
+  /// Recent live items, newest first, disabled during preview like undo.
+  List<AirHistoryEntry> get recentAirEntries =>
+      canUndoAir ? _airHistory.entries : const [];
+
   /// Records [next] as the new live item before it is committed.
   void _rememberAir(DisplayState next) {
     if (_previewMode) return;
@@ -70,9 +74,13 @@ class DisplaySyncService extends ChangeNotifier {
   /// Returns the previous live item, exactly as it was, without adding the
   /// current state to history (repeated undo walks further back instead of
   /// ping-ponging).
-  void undoAir() {
+  void undoAir() => restoreAir(1);
+
+  /// Jumps back [stepsBack] live items at once. Newer history entries are
+  /// discarded with the jump, matching repeated undo.
+  void restoreAir(int stepsBack) {
     if (!canUndoAir) return;
-    final snapshot = _airHistory.takePrevious();
+    final snapshot = _airHistory.restoreAt(stepsBack);
     if (snapshot == null) return;
     final current = _state;
     var restored = current.copyWith(

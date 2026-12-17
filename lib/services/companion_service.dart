@@ -417,6 +417,15 @@ class CompanionService extends ChangeNotifier {
     };
     payload['canUndoAir'] = DisplaySyncService.instance.canUndoAir;
     payload['undoAirLabel'] = DisplaySyncService.instance.undoAirLabel;
+    payload['recentAir'] = DisplaySyncService.instance.recentAirEntries
+        .map(
+          (entry) => {
+            'steps': entry.stepsBack,
+            'label': entry.label,
+            'detail': entry.detail,
+          },
+        )
+        .toList();
 
     return jsonEncode({'type': 'state', 'state': payload});
   }
@@ -786,6 +795,14 @@ class CompanionService extends ChangeNotifier {
         DisplaySyncService.instance.restartVideo();
       case 'undoAir':
         DisplaySyncService.instance.undoAir();
+      case 'restoreAir':
+        final raw = message['steps'];
+        final steps = raw is num
+            ? raw.toInt()
+            : int.tryParse(raw?.toString() ?? '');
+        if (steps != null) {
+          DisplaySyncService.instance.restoreAir(steps.clamp(1, 6));
+        }
     }
   }
 
@@ -1723,4 +1740,5 @@ const Set<String> _allowedActions = {
   'videoPause',
   'videoRestart',
   'undoAir',
+  'restoreAir',
 };

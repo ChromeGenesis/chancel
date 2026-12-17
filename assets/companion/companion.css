@@ -2249,3 +2249,72 @@ input:focus-visible {
   flex: 1;
   min-width: 0;
 }
+
+.recent-air {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.recent-air .eyebrow {
+  margin: 0 0 8px;
+}
+
+.recent-air-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recent-air-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.recent-air-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.recent-air-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.recent-air-label {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-air-detail {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-air-item .icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--gold);
+}

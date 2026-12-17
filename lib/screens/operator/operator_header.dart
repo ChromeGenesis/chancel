@@ -61,7 +61,8 @@ class _OperatorHeaderState extends State<OperatorHeader> {
   String _renderSignature(DisplayState state, bool previewMode) =>
       '${state.isLive}|${state.contentType == ContentType.splash}'
       '|${state.isBlack}|${state.isClear}|$previewMode'
-      '|${_displaySync.canUndoAir}|${_displaySync.undoAirLabel}';
+      '|${_displaySync.canUndoAir}|${_displaySync.undoAirLabel}'
+      '|${_displaySync.recentAirEntries.map((entry) => '${entry.stepsBack}:${entry.label}:${entry.detail}').join('~')}';
 
   String? _lastSignature;
 
@@ -201,6 +202,76 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                     ? colors.goldPrimary
                     : colors.textMuted.withAlpha(110),
               ),
+              if (_displaySync.canUndoAir) ...[
+                const SizedBox(width: 4),
+                PopupMenuButton<int>(
+                  tooltip: 'Recent live items',
+                  color: colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: colors.border.withAlpha(context.isDark ? 25 : 15),
+                    ),
+                  ),
+                  onSelected: _displaySync.restoreAir,
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem<int>(
+                      enabled: false,
+                      height: 28,
+                      child: SectionLabel(
+                        'RECENT LIVE ITEMS',
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    for (final entry in _displaySync.recentAirEntries)
+                      PopupMenuItem<int>(
+                        value: entry.stepsBack,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.history_rounded,
+                              size: 14,
+                              color: colors.goldPrimary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    entry.label,
+                                    style: OutfitStyle.get(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.textPrimary,
+                                    ),
+                                  ),
+                                  if (entry.detail.isNotEmpty)
+                                    Text(
+                                      entry.detail,
+                                      style: OutfitStyle.get(
+                                        fontSize: 10,
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  child: GlassIconButton(
+                    icon: Icons.history_rounded,
+                    tooltip: null,
+                    color: colors.goldPrimary.withAlpha(20),
+                    iconColor: colors.goldPrimary,
+                  ),
+                ),
+              ],
               const SizedBox(width: 8),
 
               // Splash Screen Toggle (F4) & Secondary Tap to Configure

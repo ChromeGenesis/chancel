@@ -15,6 +15,20 @@ import '../widgets/shared/media_grid_query.dart' show mediaFileName;
 ///   Previous/Next stepping never reaches this class;
 /// - play/pause, zoom, interlinear, alerts, themes and overlays are not
 ///   content changes and never create an entry.
+/// One entry in the Recent list: [stepsBack] is the number of undo steps
+/// needed to restore it, and [label]/[detail] are ready for menus.
+class AirHistoryEntry {
+  final int stepsBack;
+  final String label;
+  final String detail;
+
+  const AirHistoryEntry({
+    required this.stepsBack,
+    required this.label,
+    this.detail = '',
+  });
+}
+
 class AirHistory {
   AirHistory({this.limit = defaultLimit});
 
@@ -43,11 +57,35 @@ class AirHistory {
     }
   }
 
-  /// Removes and returns the most recent previous state.
-  DisplayState? takePrevious() {
-    if (_entries.isEmpty) return null;
-    return _entries.removeLast();
+  /// Recent previous states, newest first, for the Recent menu. Each entry
+  /// carries the number of undo steps needed to restore it.
+  List<AirHistoryEntry> get entries {
+    final result = <AirHistoryEntry>[];
+    for (var i = _entries.length - 1; i >= 0; i--) {
+      final state = _entries[i];
+      result.add(
+        AirHistoryEntry(
+          stepsBack: _entries.length - i,
+          label: describe(state),
+          detail: detail(state),
+        ),
+      );
+    }
+    return result;
   }
+
+  /// Restores the entry [stepsBack] steps ago and discards newer history
+  /// entries along with it. [stepsBack] 1 is a normal undo.
+  DisplayState? restoreAt(int stepsBack) {
+    if (stepsBack < 1 || stepsBack > _entries.length) return null;
+    final index = _entries.length - stepsBack;
+    final snapshot = _entries[index];
+    _entries.removeRange(index, _entries.length);
+    return snapshot;
+  }
+
+  /// Removes and returns the most recent previous state.
+  DisplayState? takePrevious() => restoreAt(1);
 
   void clear() => _entries.clear();
 
@@ -106,6 +144,34 @@ class AirHistory {
       case ContentType.splash:
         final name = state.churchSplash.name.trim();
         return name.isEmpty ? 'the welcome screen' : name;
+    }
+  }
+
+  /// Secondary line for menus: slide position, translation, or media type.
+  static String detail(DisplayState state) {
+    switch (state.contentType) {
+      case ContentType.song:
+        final slide = state.activeSongSlide;
+        if (slide == null) return '';
+        final parts = <String>[
+          if (slide.songArtist.trim().isNotEmpty) slide.songArtist.trim(),
+          'Slide ${slide.slideIndex + 1} of ${slide.totalSlides}',
+        ];
+        return parts.join(' · ');
+      case ContentType.scripture:
+        return state.activeScripture?.translation.trim() ?? '';
+      case ContentType.media:
+        final media = state.activeMedia;
+        if (media == null) return '';
+        final subtitle = media.subtitleText?.trim() ?? '';
+        return subtitle.isNotEmpty ? subtitle : media.category.trim();
+      case ContentType.photo:
+      case ContentType.video:
+        return '';
+      case ContentType.countdown:
+        return state.activeCountdown?.subtitle.trim() ?? '';
+      case ContentType.splash:
+        return state.churchSplash.tagline.trim();
     }
   }
 
