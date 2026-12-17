@@ -13,6 +13,7 @@ import 'bible_engine.dart';
 import 'companion_snapshot.dart';
 import 'countdown_templates.dart';
 import 'display_sync.dart';
+import 'recent_song_searches.dart';
 import 'display_theme_renderer.dart';
 import 'logger.dart';
 import 'media_engine.dart';
@@ -324,12 +325,14 @@ class CompanionService extends ChangeNotifier {
   void _attachDisplayListener() {
     if (_displayListenerAttached) return;
     DisplaySyncService.instance.addListener(_onDisplayChanged);
+    RecentSongSearches.instance.addListener(_onDisplayChanged);
     _displayListenerAttached = true;
   }
 
   void _detachDisplayListener() {
     if (!_displayListenerAttached) return;
     DisplaySyncService.instance.removeListener(_onDisplayChanged);
+    RecentSongSearches.instance.removeListener(_onDisplayChanged);
     _displayListenerAttached = false;
   }
 
@@ -417,6 +420,7 @@ class CompanionService extends ChangeNotifier {
     };
     payload['canUndoAir'] = DisplaySyncService.instance.canUndoAir;
     payload['undoAirLabel'] = DisplaySyncService.instance.undoAirLabel;
+    payload['recentSongSearches'] = RecentSongSearches.instance.queries;
     payload['recentAir'] = DisplaySyncService.instance.recentAirEntries
         .map(
           (entry) => {
@@ -634,6 +638,12 @@ class CompanionService extends ChangeNotifier {
         _handleMode(client, message);
       case 'command':
         unawaited(_handleCommand(client, message));
+      case 'rememberSongSearch':
+        if (client.paired && client.allowRequest()) {
+          RecentSongSearches.instance.remember(
+            message['query']?.toString() ?? '',
+          );
+        }
       case 'searchSongs':
         unawaited(_handleSearchSongs(client, message));
       case 'getSong':

@@ -2318,3 +2318,23 @@ input:focus-visible {
   flex: none;
   color: var(--gold);
 }
+
+.recent-searches {
+  align-items: center;
+  margin-top: -2px;
+}
+
+.recent-search-label {
+  flex: 0 0 auto;
+  color: var(--quiet);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.recent-search-chip {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text);
+}

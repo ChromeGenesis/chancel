@@ -81,6 +81,7 @@
     },
     songSearch: el("song-search"),
     songSearchClear: el("song-search-clear"),
+    songRecent: el("song-recent"),
     songFilters: el("song-filters"),
     songList: el("song-list"),
     songSentinel: el("song-sentinel"),
@@ -819,6 +820,7 @@
     renderStage();
     renderNowStrip();
     renderNowSheet();
+    renderRecentSongSearches();
     refreshLiveMarks();
     updateBibleLiveButton();
   }
@@ -1147,13 +1149,45 @@
     }
     tail.appendChild(iconUse("i-chevron"));
     button.appendChild(tail);
-    button.addEventListener("click", () => loadSong(song));
+    button.addEventListener("click", () => {
+      if (app.songQuery) rememberSongSearch(app.songQuery);
+      loadSong(song);
+    });
     return button;
+  }
+
+  function rememberSongSearch(query) {
+    const clean = (query || "").trim();
+    if (clean.length < 2) return;
+    send({ type: "rememberSongSearch", query: clean });
+  }
+
+  function renderRecentSongSearches() {
+    const queries = state?.recentSongSearches || [];
+    const empty = ui.songSearch.value.trim().length === 0;
+    const show = empty && queries.length > 0;
+    ui.songRecent.classList.toggle("hidden", !show);
+    clear(ui.songRecent);
+    if (!show) return;
+    ui.songRecent.appendChild(
+      make("span", "recent-search-label", "Recent"),
+    );
+    for (const query of queries) {
+      const chip = make("button", "chip recent-search-chip", query);
+      chip.type = "button";
+      chip.addEventListener("click", () => {
+        ui.songSearch.value = query;
+        runSongSearch();
+        ui.songSearch.focus();
+      });
+      ui.songRecent.appendChild(chip);
+    }
   }
 
   function runSongSearch() {
     const query = ui.songSearch.value.trim();
     app.songQuery = query;
+    renderRecentSongSearches();
     ui.songSearchClear.classList.toggle("hidden", !query);
     window.clearTimeout(app.searchTimer);
     if (!query) {
@@ -2211,6 +2245,7 @@
       event.preventDefault();
       window.clearTimeout(app.searchTimer);
       runSongSearch();
+      rememberSongSearch(ui.songSearch.value);
     }
   });
   ui.songSearchClear.addEventListener("click", () => {

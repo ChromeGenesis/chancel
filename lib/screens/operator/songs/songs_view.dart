@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import '../../../models/models.dart';
 import '../../../services/artist_directory.dart';
 import '../../../services/display_sync.dart';
+import '../../../services/recent_song_searches.dart';
 import '../../../services/settings_service.dart';
 import '../../../services/song_arrangement_service.dart';
 import '../../../services/song_engine.dart';
@@ -424,6 +425,7 @@ class SongsViewState extends State<SongsView> {
   /// press and fired on the next; exact results keep the one-press behavior.
   void _submitSearch() {
     if (_filteredSongs.isEmpty) return;
+    _rememberCurrentSearch();
     if (_searchFuzzy) {
       _armOrFireHighlighted();
       return;
@@ -445,6 +447,7 @@ class SongsViewState extends State<SongsView> {
   }
 
   void _armOrFireHighlighted() {
+    _rememberCurrentSearch();
     final index = (_fuzzyHighlightIndex ?? 0).clamp(
       0,
       _filteredSongs.length - 1,
@@ -945,6 +948,7 @@ class SongsViewState extends State<SongsView> {
   }
 
   Future<void> _projectSongLive(SongItem song) async {
+    _rememberCurrentSearch();
     final resolved = await _songEngine.resolveForDisplay(song);
     if (!mounted) return;
     widget.onSelectSong(resolved);
@@ -1072,6 +1076,53 @@ class SongsViewState extends State<SongsView> {
     );
   }
 
+  void _rememberCurrentSearch() {
+    final query = _searchController.text.trim();
+    if (query.length >= 2) RecentSongSearches.instance.remember(query);
+  }
+
+  void _runRecentSearch(String query) {
+    _searchController.text = query;
+    _searchController.selection = TextSelection.collapsed(offset: query.length);
+    _filterSongs(followTopResult: true);
+    widget.searchFocusNode?.requestFocus();
+  }
+
+  Widget _buildRecentSearchRow(ChancelColors colors) {
+    final queries = RecentSongSearches.instance.queries;
+    if (queries.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 32,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.history_rounded, size: 13, color: colors.textMuted),
+            const SizedBox(width: 5),
+            Text(
+              'Recent',
+              style: OutfitStyle.get(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: colors.textMuted,
+              ),
+            ),
+            const SizedBox(width: 7),
+            for (final query in queries) ...[
+              GlassChip(
+                label: query,
+                isSelected: false,
+                onTap: () => _runRecentSearch(query),
+              ),
+              const SizedBox(width: 6),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -1094,6 +1145,7 @@ class SongsViewState extends State<SongsView> {
         _songEngine.libraryNotice,
         _songEngine.extensionOffers,
         SongWishlistService.instance,
+        RecentSongSearches.instance,
       ]),
       builder: (context, _) {
         ExtensionLibraryOffer? bannerOffer;
@@ -1176,6 +1228,11 @@ class SongsViewState extends State<SongsView> {
                       ),
                     ],
                   ),
+                  if (_searchController.text.trim().isEmpty &&
+                      RecentSongSearches.instance.queries.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _buildRecentSearchRow(colors),
+                  ],
                   const SizedBox(height: 8),
 
                   // Filter Tabs (All / Custom / Most Used / Recent) and the
@@ -1393,6 +1450,7 @@ class SongsViewState extends State<SongsView> {
                                   ),
                                 ),
                                 onTap: () {
+                                  _rememberCurrentSearch();
                                   if (_searchFuzzy) {
                                     setState(() => _fuzzyHighlightIndex = idx);
                                   }
