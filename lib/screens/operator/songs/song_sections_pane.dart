@@ -331,9 +331,9 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
   }
 
   /// One section card: header with a sub-slide pill when paginated, then the
-  /// lyric rows. A paginated section's rows are split by numbered rules; the
-  /// keyboard's Left/Right (and the monitor's part chips) fire each sub-slide,
-  /// so the tile itself does not repeat that transport.
+  /// lyric rows. A paginated section's rows are split into numbered part
+  /// tiles; each tile fires its own sub-slide, and tapping the card still
+  /// fires the first one. The keyboard's Left/Right steps the flat slide list.
   /// [idx] is the canonical section index, so slide identity stays stable
   /// even when this section has been moved in the arrangement.
   Widget _sectionTile(
@@ -419,7 +419,13 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
           ),
           const SizedBox(height: 6),
           if (partCount > 1 && !_arranging)
-            ..._buildPartGroups(parts, activeSlot, colors)
+            ..._buildPartGroups(
+              parts,
+              activeSlot,
+              colors,
+              section.name,
+              displaySync,
+            )
           else
             ..._buildLyricRows(
               SongSection.collapseRuns(section.renderedLines),
@@ -492,27 +498,39 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
   }
 
   /// A paginated section keeps its whole lyric in the tile, so each
-  /// projectable chunk gets an inline numbered rule. The number matches the
-  /// "N slides" badge on the header; the live chunk's marker turns gold, which
-  /// answers "which lines are on slide 2?" without hiding the rest.
+  /// projectable chunk gets its own tappable numbered group. The number
+  /// matches the "N slides" badge on the header; the live chunk's marker
+  /// turns gold, which answers "which lines are on slide 2?" without hiding
+  /// the rest. Tapping a group fires that exact sub-slide.
   List<Widget> _buildPartGroups(
     List<LiveSongSlidePayload> parts,
     int activeSlot,
     ChancelColors colors,
+    String sectionName,
+    DisplaySyncService displaySync,
   ) {
     final children = <Widget>[];
     for (var i = 0; i < parts.length; i++) {
-      if (i > 0) children.add(const SizedBox(height: 9));
+      final part = parts[i];
       children.add(
-        _SongPartRule(
+        _SongPartGroup(
+          key: ValueKey('song-part-${part.slideIndex}-$i'),
           number: i + 1,
           total: parts.length,
           isActive: i == activeSlot,
+          sectionLabel: sectionName,
+          onTap: () {
+            widget.focusNode?.requestFocus();
+            displaySync.setLiveSongSlide(part);
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: _buildLyricRows(
+              SongSection.collapseRuns(part.lines),
+              colors,
+            ),
+          ),
         ),
-      );
-      children.add(const SizedBox(height: 3));
-      children.addAll(
-        _buildLyricRows(SongSection.collapseRuns(parts[i].lines), colors),
       );
     }
     return children;
@@ -578,6 +596,91 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
       );
     }
     return rows;
+  }
+}
+
+/// Tappable lyric group for one projectable sub-slide of a paginated
+/// section. The whole group is the hit target, not just its number, so the
+/// operator can tap the lines they see on screen and project that chunk.
+class _SongPartGroup extends StatelessWidget {
+  final int number;
+  final int total;
+  final bool isActive;
+  final String sectionLabel;
+  final VoidCallback onTap;
+  final Widget child;
+
+  const _SongPartGroup({
+    super.key,
+    required this.number,
+    required this.total,
+    required this.isActive,
+    required this.sectionLabel,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = context.isDark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: HoverBuilder(
+        cursor: SystemMouseCursors.click,
+        builder: (context, hovered) {
+          final fill = isActive
+              ? colors.goldPrimary.withAlpha(isDark ? 30 : 22)
+              : hovered
+              ? colors.primary.withAlpha(isDark ? 28 : 18)
+              : colors.surfaceVariant.withAlpha(isDark ? 85 : 130);
+          final border = isActive
+              ? colors.goldPrimary.withAlpha(150)
+              : hovered
+              ? colors.primary.withAlpha(120)
+              : colors.borderSubtle.withAlpha(75);
+          return Semantics(
+            button: true,
+            label:
+                'Project $sectionLabel, part $number of $total'
+                '${isActive ? ', on air' : ''}',
+            child: Tooltip(
+              message: 'Project $sectionLabel, part $number of $total',
+              waitDuration: const Duration(milliseconds: 350),
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onTap,
+                child: AnimatedContainer(
+                  width: double.infinity,
+                  duration: const Duration(milliseconds: 140),
+                  padding: const EdgeInsets.fromLTRB(7, 6, 7, 7),
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: border,
+                      width: isActive ? 1.1 : 0.8,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _SongPartRule(
+                        number: number,
+                        total: total,
+                        isActive: isActive,
+                      ),
+                      const SizedBox(height: 4),
+                      child,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
