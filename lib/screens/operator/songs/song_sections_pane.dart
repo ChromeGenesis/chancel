@@ -363,7 +363,8 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
 
     Widget tile = GlassMorphicCard(
       isSelected: isLive && !entry.hidden,
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      selectedShadow: const [],
       onTap: _arranging
           ? null
           : () {
@@ -387,10 +388,10 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
               Text(
                 section.name.toUpperCase(),
                 style: OutfitStyle.get(
-                  color: colors.primary,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                  letterSpacing: 0.5,
+                  color: colors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 11.5,
+                  letterSpacing: 0.3,
                 ),
               ),
               if (entry.hidden) ...[
@@ -407,8 +408,8 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                 InfoPill(
                   label: '$partCount slides',
                   icon: Icons.view_carousel_outlined,
-                  color: colors.primary,
-                  fontSize: 10,
+                  color: colors.textMuted,
+                  fontSize: 9.5,
                 ),
               ],
               // Reserve the archive slot while arranging so the icon can sit
@@ -512,6 +513,18 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     final children = <Widget>[];
     for (var i = 0; i < parts.length; i++) {
       final part = parts[i];
+      if (i > 0) {
+        children.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Divider(
+              height: 1,
+              thickness: 0.6,
+              color: colors.divider.withAlpha(70),
+            ),
+          ),
+        );
+      }
       children.add(
         _SongPartGroup(
           key: ValueKey('song-part-${part.slideIndex}-$i'),
@@ -560,9 +573,9 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                       parsed.hasTranslation ? parsed.primary : run.line,
                       style: OutfitStyle.get(
                         color: colors.foreground,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        height: 1.4,
                       ),
                     ),
                   ),
@@ -571,8 +584,8 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                     InfoPill(
                       label: '×${run.count}',
                       icon: Icons.repeat,
-                      color: colors.goldPrimary,
-                      fontSize: 10.5,
+                      color: colors.textSecondary,
+                      fontSize: 10,
                     ),
                   ],
                 ],
@@ -583,10 +596,10 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
                   child: Text(
                     parsed.translation!,
                     style: OutfitStyle.get(
-                      color: colors.primary.withAlpha(220),
-                      fontSize: 11.5,
+                      color: colors.textSecondary,
+                      fontSize: 11,
                       fontStyle: FontStyle.italic,
-                      height: 1.3,
+                      height: 1.35,
                     ),
                   ),
                 ),
@@ -630,15 +643,10 @@ class _SongPartGroup extends StatelessWidget {
         cursor: SystemMouseCursors.click,
         builder: (context, hovered) {
           final fill = isActive
-              ? colors.goldPrimary.withAlpha(isDark ? 30 : 22)
+              ? colors.primary.withAlpha(isDark ? 20 : 14)
               : hovered
-              ? colors.primary.withAlpha(isDark ? 28 : 18)
-              : colors.surfaceVariant.withAlpha(isDark ? 85 : 130);
-          final border = isActive
-              ? colors.goldPrimary.withAlpha(150)
-              : hovered
-              ? colors.primary.withAlpha(120)
-              : colors.borderSubtle.withAlpha(75);
+              ? colors.surfaceVariant.withAlpha(isDark ? 90 : 140)
+              : Colors.transparent;
           return Semantics(
             button: true,
             label:
@@ -653,14 +661,10 @@ class _SongPartGroup extends StatelessWidget {
                 child: AnimatedContainer(
                   width: double.infinity,
                   duration: const Duration(milliseconds: 140),
-                  padding: const EdgeInsets.fromLTRB(7, 6, 7, 7),
+                  padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(
-                      color: border,
-                      width: isActive ? 1.1 : 0.8,
-                    ),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -713,23 +717,17 @@ class _SongPartRule extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isActive
-                  ? colors.goldPrimary
-                  : colors.surfaceVariant.withAlpha(isDark ? 200 : 255),
+                  ? colors.primary.withAlpha(isDark ? 55 : 38)
+                  : colors.surfaceVariant.withAlpha(isDark ? 160 : 200),
               borderRadius: BorderRadius.circular(5),
-              border: Border.all(
-                color: isActive
-                    ? colors.goldPrimary
-                    : colors.borderSubtle.withAlpha(110),
-                width: 0.8,
-              ),
             ),
             child: Text(
               '$number',
               style: OutfitStyle.get(
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
                 height: 1.0,
-                color: isActive ? colors.liveBadgeText : colors.textSecondary,
+                color: isActive ? colors.primary : colors.textMuted,
               ),
             ),
           ),
@@ -737,10 +735,10 @@ class _SongPartRule extends StatelessWidget {
           Expanded(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 140),
-              height: 0.8,
+              height: 0.7,
               color: isActive
-                  ? colors.goldPrimary.withAlpha(110)
-                  : colors.divider,
+                  ? colors.primary.withAlpha(90)
+                  : colors.divider.withAlpha(90),
             ),
           ),
         ],

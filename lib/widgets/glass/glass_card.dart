@@ -58,6 +58,10 @@ class GlassMorphicCard extends StatelessWidget {
   final bool isSelected;
   final Color? selectedBorderColor;
 
+  /// Overrides the selection glow. Pass an empty list for dense operational
+  /// lists where a glow would compete with the content.
+  final List<BoxShadow>? selectedShadow;
+
   const GlassMorphicCard({
     super.key,
     required this.child,
@@ -72,6 +76,7 @@ class GlassMorphicCard extends StatelessWidget {
     this.onTap,
     this.isSelected = false,
     this.selectedBorderColor,
+    this.selectedShadow,
   });
 
   @override
@@ -101,14 +106,15 @@ class GlassMorphicCard extends StatelessWidget {
         : (backgroundColor ?? defaultBg);
 
     final effectiveShadow = isSelected
-        ? [
-            BoxShadow(
-              color: colors.goldGlow,
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-            ...?boxShadow,
-          ]
+        ? (selectedShadow ??
+            [
+              BoxShadow(
+                color: colors.goldGlow,
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+              ...?boxShadow,
+            ])
         : boxShadow ?? style.boxShadow;
 
     Widget body = Container(
