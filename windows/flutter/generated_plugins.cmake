@@ -7,11 +7,11 @@ list(APPEND FLUTTER_PLUGIN_LIST
   file_selector_windows
   flutter_secure_storage_windows
   media_kit_libs_windows_video
+  media_kit_video
   record_windows
   screen_retriever_windows
   url_launcher_windows
   volume_controller
-  media_kit_video
   window_manager
 )
 
