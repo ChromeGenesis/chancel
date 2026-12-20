@@ -207,6 +207,10 @@ class _OperatorHeaderState extends State<OperatorHeader> {
                 PopupMenuButton<int>(
                   tooltip: 'Recent live items',
                   color: colors.surface,
+                  // A live operator needs the menu to appear and dismiss on
+                  // the same frame as the click; Material's default scale and
+                  // fade transition made it feel sticky.
+                  popUpAnimationStyle: AnimationStyle.noAnimation,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                     side: BorderSide(
