@@ -3,6 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ChurchSplashInfo JSON', () {
+    test('defaults new splashes to Facade and retires Editorial', () {
+      expect(ChurchSplashInfo().template, 'horizon');
+      expect(
+        ChurchSplashInfo.fromJson({
+          'name': 'Grace Chapel',
+          'template': 'clean',
+        }).template,
+        'horizon',
+      );
+      expect(
+        ChurchSplashInfo.fromJson({'name': 'Grace Chapel'}).template,
+        'horizon',
+      );
+    });
+
     test('repairs a built-in id that disagrees with its layout', () {
       final info = ChurchSplashInfo.fromJson({
         'name': 'Grace Chapel',

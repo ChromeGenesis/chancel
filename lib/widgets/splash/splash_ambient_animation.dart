@@ -96,13 +96,40 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
   Size? _contentSize;
   bool _measureScheduled = false;
 
+  bool get _needsMotion =>
+      widget.intensity > 0 &&
+      widget.style != SplashMotionStyle.emblemPulse &&
+      widget.style != SplashMotionStyle.heartbeat;
+
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
+    _syncController();
+  }
+
+  @override
+  void didUpdateWidget(covariant SplashAmbientAnimation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.style != widget.style ||
+        oldWidget.intensity != widget.intensity) {
+      _syncController();
+    }
+  }
+
+  /// A static splash must not keep a 60 Hz ticker alive. The old unconditional
+  /// `repeat()` did exactly that whenever the preview passed `animate: true`
+  /// with the saved intensity at 0 (the default), burning CPU for no motion.
+  void _syncController() {
+    if (_needsMotion) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      if (_controller.isAnimating) _controller.stop();
+      if (_controller.value != 0) _controller.value = 0;
+    }
   }
 
   @override
@@ -137,9 +164,7 @@ class _SplashAmbientAnimationState extends State<SplashAmbientAnimation>
 
   @override
   Widget build(BuildContext context) {
-    if (widget.intensity <= 0 ||
-        widget.style == SplashMotionStyle.emblemPulse ||
-        widget.style == SplashMotionStyle.heartbeat) {
+    if (!_needsMotion) {
       // Emblem-targeted styles and intensity 0 don't move the whole
       // splash; the child renders untouched.
       return widget.child;
@@ -279,13 +304,39 @@ class _SplashEmblemMotionState extends State<SplashEmblemMotion>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
 
+  bool get _needsMotion {
+    final style = widget.style;
+    return widget.intensity > 0 &&
+        (style == SplashMotionStyle.emblemPulse ||
+            style == SplashMotionStyle.heartbeat);
+  }
+
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
+    _syncController();
+  }
+
+  @override
+  void didUpdateWidget(covariant SplashEmblemMotion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.style != widget.style ||
+        oldWidget.intensity != widget.intensity) {
+      _syncController();
+    }
+  }
+
+  void _syncController() {
+    if (_needsMotion) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      if (_controller.isAnimating) _controller.stop();
+      if (_controller.value != 0) _controller.value = 0;
+    }
   }
 
   @override
@@ -296,9 +347,9 @@ class _SplashEmblemMotionState extends State<SplashEmblemMotion>
 
   @override
   Widget build(BuildContext context) {
+    if (!_needsMotion) return widget.child;
     final style = widget.style;
     final k = widget.intensity;
-    if (k <= 0) return widget.child;
 
     // Whole-splash styles don't animate the emblem separately — the
     // wrapper above already moves everything together.

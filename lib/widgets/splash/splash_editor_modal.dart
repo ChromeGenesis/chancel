@@ -87,8 +87,8 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
     imagePath: _imagePath,
     // A built-in's id is its layout. Keeping the previous id while changing
     // the layout is what let the live splash say `giving` while its id said
-    // `tpl-clean`, so the next Edit opened Clean. Custom templates keep their
-    // stable custom id.
+    // `tpl-clean`, so the next Edit opened the retired layout. Custom
+    // templates keep their stable custom id.
     id: widget.initialSplash.id.startsWith('tpl-')
         ? 'tpl-$_template'
         : widget.initialSplash.id,
@@ -224,6 +224,9 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
 
     return GlassModalShell(
       width: 780,
+      // The Facade family adds another row of previews; scroll the body rather
+      // than clipping the gallery on an 860 px operator window.
+      scrollable: true,
       icon: Icon(Icons.flare_rounded, color: colors.goldPrimary, size: 20),
       title: title,
       subtitle: _template == 'giving'
@@ -388,8 +391,8 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
           ),
           const SizedBox(height: 14),
 
-          // Layout picker. Six built-ins fit in two rows: every choice is
-          // visible at once, so there is no hidden strip and no scrollbar.
+          // Layout picker: the line-drawn Facade family and the remaining
+          // built-ins share one grid; the shell scrolls when they need it.
           Row(
             children: [
               Icon(Icons.palette_outlined, size: 15, color: colors.goldPrimary),
@@ -406,8 +409,8 @@ class _SplashEditorModalState extends State<SplashEditorModal> {
           ),
           const SizedBox(height: 10),
 
-          // Layout gallery. Six built-ins in a 3x2 grid: every choice is
-          // visible, with room for a readable miniature.
+          // Layout gallery. Built-ins in a 3-column grid, each with a
+          // readable miniature of its own lockup.
           _draftTextScope(
             (draft) => GridView.builder(
               shrinkWrap: true,

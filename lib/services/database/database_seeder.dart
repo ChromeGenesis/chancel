@@ -168,7 +168,7 @@ class DatabaseSeeder {
       subtitle: 'Main sanctuary display card',
       durationMinutes: 5,
       iconName: 'flare_outlined',
-      payload: {'splashTemplateId': 'clean'},
+      payload: {'splashTemplateId': 'horizon'},
     ),
   ];
 

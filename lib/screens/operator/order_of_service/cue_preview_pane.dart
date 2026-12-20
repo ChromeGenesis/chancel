@@ -308,7 +308,7 @@ class CuePreviewPane extends StatelessWidget {
         );
 
       case ServiceCueType.splash:
-        final currentTplId = cue.splashTemplateId ?? 'clean';
+        final currentTplId = cue.splashTemplateId ?? 'horizon';
         final tpl = splashTemplateById(currentTplId);
         final tplName = tpl.label;
 

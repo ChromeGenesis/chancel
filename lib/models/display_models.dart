@@ -157,7 +157,7 @@ class ChurchSplashInfo {
   ChurchSplashInfo({
     this.name = 'Mcfan Sanctuary',
     this.tagline = 'Magnitude of Christ For All Nations Outreach',
-    this.template = 'clean',
+    this.template = 'horizon',
     this.monogram = 'M',
     this.imagePath = '',
     this.id = '',
@@ -211,7 +211,9 @@ class ChurchSplashInfo {
     if (tagline == 'Living Word of God') {
       tagline = 'Magnitude of Christ For All Nations Outreach';
     }
-    final template = json['template'] as String? ?? 'clean';
+    var template = json['template'] as String? ?? 'horizon';
+    // Editorial was retired in favour of the line-drawn Facade family.
+    if (template == 'clean') template = 'horizon';
     // A built-in template is identified by its layout. Older saves could
     // change the layout but keep the previous built-in id (for example
     // id `tpl-clean` with template `giving`), which made the editor open the

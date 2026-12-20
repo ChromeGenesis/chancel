@@ -461,7 +461,10 @@ class MonitorScreenPreview extends StatelessWidget {
                   emblemSize: 100,
                   fullscreenPhoto: true,
                   zoom: state.imageZoom,
-                  animate: true,
+                  // The operator preview stays still: the projector owns the
+                  // ambient motion, and mirroring it here ran a second 60 fps
+                  // software-rendered animation for the whole session.
+                  animate: false,
                   // The logical stage the splash is laid out against, so the
                   // tagline wraps where the projector wraps it.
                   stageSize: const Size(1920, 1080),

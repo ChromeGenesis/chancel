@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Every built-in splash layout is a hand-composed lockup with rules,
 /// ornaments and multi-line text. Layout overflow only shows up when the
-/// widget is actually laid out, so this pumps all six on a projector-sized
-/// stage and inside a deck-card-sized preview.
+/// widget is actually laid out, so this pumps all built-ins on a
+/// projector-sized stage and inside a deck-card-sized preview.
 ///
 /// The name and tagline are deliberately the real long ones: a short fixture
 /// would let a lockup pass here and still break on the church's own text.
@@ -95,8 +95,8 @@ void main() {
     testWidgets('${template.label} renders on the projector', (tester) async {
       await _pumpProjector(tester, _splash(template.id));
 
-      // Editorial splits the name and Broadcast uppercases it, so assert that
-      // the lockup drew something rather than an exact string.
+      // Some layouts transform the name, so assert that the lockup drew
+      // something rather than an exact string.
       expect(find.byType(Text), findsWidgets);
       expect(tester.takeException(), isNull);
     });
@@ -109,7 +109,16 @@ void main() {
     });
   }
 
-  testWidgets('a one-word name keeps the editorial focus word', (tester) async {
+  testWidgets('a one-word name stays whole in the Facade family', (
+    tester,
+  ) async {
+    await _pumpProjector(tester, _splash('horizon', name: 'Chapel'));
+
+    expect(find.text('Chapel'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the legacy clean id falls back to Facade', (tester) async {
     await _pumpProjector(tester, _splash('clean', name: 'Chapel'));
 
     expect(find.text('Chapel'), findsOneWidget);
@@ -122,12 +131,51 @@ void main() {
     await _pumpProjector(
       tester,
       _splash(
-        'clean',
+        'horizon',
         name: 'Grace Community Fellowship Church of the Living God',
       ),
     );
 
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a static splash keeps no animation ticker alive', (
+    tester,
+  ) async {
+    final splash = ChurchSplashInfo(
+      name: _name,
+      tagline: _tagline,
+      template: 'horizon',
+      animation: 'breathe',
+      animationIntensity: 0,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChurchSplashView(
+            logo: splash,
+            nameFontSize: 68,
+            taglineFontSize: 34,
+            animate: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.binding.transientCallbackCount, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('the Facade family is registered and unknown ids fall back to it', () {
+    final ids = kSplashTemplates.map((template) => template.id).toList();
+    expect(
+      ids,
+      containsAll(['horizon', 'twin_spires', 'rose_window', 'arcade']),
+    );
+    expect(ids, isNot(contains('clean')));
+    expect(splashTemplateById('clean').id, 'horizon');
+    expect(splashTemplateById('retired-template').id, 'horizon');
   });
 
   test('every built-in has a label and a description', () {

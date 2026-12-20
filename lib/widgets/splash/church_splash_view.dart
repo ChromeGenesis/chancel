@@ -93,13 +93,20 @@ class ChurchSplashView extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget view = _buildTemplate(context);
 
-    if (animate) {
-      view = SplashAmbientAnimation(
-        style: _motionStyle,
-        intensity: _motionIntensity,
-        stageSize: stageSize,
-        child: view,
-      );
+    final intensity = _motionIntensity;
+    if (animate && intensity > 0) {
+      final style = _motionStyle;
+      final emblemTargeted =
+          style == SplashMotionStyle.emblemPulse ||
+          style == SplashMotionStyle.heartbeat;
+      if (!emblemTargeted) {
+        view = SplashAmbientAnimation(
+          style: style,
+          intensity: intensity,
+          stageSize: stageSize,
+          child: view,
+        );
+      }
     }
     return view;
   }
@@ -108,9 +115,14 @@ class ChurchSplashView extends StatelessWidget {
   /// motion when the configured style targets the emblem; returns it
   /// untouched otherwise.
   Widget _emblemMotion(Widget child) {
-    if (!animate) return child;
+    if (!animate || _motionIntensity <= 0) return child;
+    final style = _motionStyle;
+    if (style != SplashMotionStyle.emblemPulse &&
+        style != SplashMotionStyle.heartbeat) {
+      return child;
+    }
     return SplashEmblemMotion(
-      style: _motionStyle,
+      style: style,
       intensity: _motionIntensity,
       child: child,
     );
@@ -168,10 +180,14 @@ class ChurchSplashView extends StatelessWidget {
     final template = splashTemplateById(logo.template);
 
     switch (template.id) {
-      case 'clean':
-        return _editorial(context);
       case 'horizon':
         return _facade(context);
+      case 'twin_spires':
+        return _twinSpires(context);
+      case 'rose_window':
+        return _roseWindow(context);
+      case 'arcade':
+        return _arcade(context);
       case 'cross_clean':
         return _crossClean(context);
       case 'crest_diamond':
@@ -197,7 +213,7 @@ class ChurchSplashView extends StatelessWidget {
           giving: DisplaySyncService.instance.state.giving,
         );
       default:
-        return _editorial(context);
+        return _facade(context);
     }
   }
 
@@ -229,93 +245,6 @@ class ChurchSplashView extends StatelessWidget {
     );
   }
 
-  /// Editorial masthead: the last word of the name carries the scale, the
-  /// words before it become a gold overline, and a full-height rule anchors
-  /// the left edge. Splitting the real name gives a two-tier masthead without
-  /// inventing a label, and keeps long names from shrinking into one line.
-  Widget _editorial(BuildContext context) {
-    final parts = _splitName(logo.name);
-    final ruleW = (nameFontSize * 0.085).clamp(3.0, 7.0);
-    return IntrinsicHeight(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            width: ruleW,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [_stageGoldLight, Color(0xFFB45309)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: BorderRadius.circular(ruleW / 2),
-              boxShadow: [
-                BoxShadow(color: _stageGold.withAlpha(90), blurRadius: 14),
-              ],
-            ),
-          ),
-          SizedBox(width: nameFontSize * 0.42),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (parts.lead.isNotEmpty) ...[
-                _wrapText(
-                  Text(
-                    parts.lead.toUpperCase(),
-                    textAlign: TextAlign.left,
-                    style: OutfitStyle.get(
-                      fontSize: taglineFontSize * 1.05,
-                      letterSpacing: taglineFontSize * 0.26,
-                      fontWeight: FontWeight.w700,
-                      color: _stageGold,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-                SizedBox(height: nameFontSize * 0.1),
-              ],
-              _wrapText(
-                Text(
-                  parts.focus,
-                  textAlign: TextAlign.left,
-                  style: DisplayThemeRenderer.getTextStyle(
-                    fontSize: nameFontSize * 1.12,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    fontFamily: fontFamily,
-                    lineHeight: 1.02,
-                  ),
-                ),
-              ),
-              SizedBox(height: nameFontSize * 0.24),
-              _wrapText(
-                Text(
-                  logo.tagline.toUpperCase(),
-                  textAlign: TextAlign.left,
-                  style: OutfitStyle.get(
-                    fontSize: taglineFontSize,
-                    letterSpacing: taglineFontSize * 0.24,
-                    fontWeight: FontWeight.w600,
-                    color: _stageGoldLight,
-                    shadows: const [
-                      Shadow(
-                        offset: Offset(0, 2),
-                        blurRadius: 8,
-                        color: Colors.black87,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   /// The church itself is the picture: a front elevation drawn in fine gold
   /// lines (gable, rose window, arched door, aisles and a cross at the apex),
   /// with the name and tagline set beneath it. No photograph and no generic
@@ -324,24 +253,101 @@ class ChurchSplashView extends StatelessWidget {
   Widget _facade(BuildContext context) {
     final drawingW = nameFontSize * 3.8;
     final drawingH = drawingW * 0.6;
+    return _elevationLayout(
+      context,
+      drawing: SizedBox(
+        width: drawingW,
+        height: drawingH,
+        child: CustomPaint(
+          painter: _ChurchFacadePainter(
+            color: _stageGold,
+            strokeWidth: (drawingW * 0.006).clamp(1.0, 2.4),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// A shared wordmark stack for the line-drawn architectural splash family:
+  /// the elevation is the picture, then the church name and tagline beneath.
+  Widget _elevationLayout(
+    BuildContext context, {
+    required Widget drawing,
+    double nameGap = 0.24,
+    double taglineGap = 0.14,
+  }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: drawingW,
-          height: drawingH,
-          child: CustomPaint(
-            painter: _ChurchFacadePainter(
-              color: _stageGold,
-              strokeWidth: (drawingW * 0.006).clamp(1.0, 2.4),
-            ),
-          ),
-        ),
-        SizedBox(height: nameFontSize * 0.24),
+        drawing,
+        SizedBox(height: nameFontSize * nameGap),
         _name(context),
-        SizedBox(height: nameFontSize * 0.14),
+        SizedBox(height: nameFontSize * taglineGap),
         _tagline(context),
       ],
+    );
+  }
+
+  /// Twin-spire elevation: two belfry towers with crocketed crosses frame a
+  /// gabled nave, its rose window and arched door drawn in the same fine gold
+  /// line work as Facade.
+  Widget _twinSpires(BuildContext context) {
+    final drawingW = nameFontSize * 4.1;
+    final drawingH = drawingW * 0.62;
+    return _elevationLayout(
+      context,
+      drawing: SizedBox(
+        width: drawingW,
+        height: drawingH,
+        child: CustomPaint(
+          painter: _TwinSpiresPainter(
+            color: _stageGold,
+            strokeWidth: (drawingW * 0.006).clamp(1.0, 2.4),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Gothic pointed-arch elevation: concentric archivolts, a radiating rose
+  /// with petal tracery, a lancet pair and pointed door in gold line work.
+  Widget _roseWindow(BuildContext context) {
+    final drawingW = nameFontSize * 3.5;
+    final drawingH = drawingW * 0.72;
+    return _elevationLayout(
+      context,
+      drawing: SizedBox(
+        width: drawingW,
+        height: drawingH,
+        child: CustomPaint(
+          painter: _RoseWindowPainter(
+            color: _stageGold,
+            strokeWidth: (drawingW * 0.006).clamp(1.0, 2.4),
+          ),
+        ),
+      ),
+      nameGap: 0.22,
+    );
+  }
+
+  /// Cloister arcade: five pointed arches between slender columns under a
+  /// gabled roofline and a gold cross.
+  Widget _arcade(BuildContext context) {
+    final drawingW = nameFontSize * 4.1;
+    final drawingH = drawingW * 0.5;
+    return _elevationLayout(
+      context,
+      drawing: SizedBox(
+        width: drawingW,
+        height: drawingH,
+        child: CustomPaint(
+          painter: _ArcadePainter(
+            color: _stageGold,
+            strokeWidth: (drawingW * 0.006).clamp(1.0, 2.4),
+          ),
+        ),
+      ),
+      nameGap: 0.26,
     );
   }
 
@@ -838,15 +844,6 @@ class ChurchSplashView extends StatelessWidget {
 
   // ── Shared pieces ────────────────────────────────────────────────────────
 
-  /// Splits "Mcfan Sanctuary" into ("Mcfan", "Sanctuary") for the masthead.
-  /// A one-word name keeps the whole word as the focus and drops the overline.
-  ({String lead, String focus}) _splitName(String value) {
-    final name = value.trim();
-    final split = name.lastIndexOf(' ');
-    if (split <= 0) return (lead: '', focus: name);
-    return (lead: name.substring(0, split), focus: name.substring(split + 1));
-  }
-
   Widget _name(BuildContext context) {
     return _wrapText(
       Text(
@@ -996,6 +993,362 @@ class _ChurchFacadePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ChurchFacadePainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// Twin-spire church elevation with belfry lancets, central rose, arched
+/// door and low side aisles. Coordinates are fractions of the paint box so
+/// the same drawing stays crisp from a card thumbnail to the projector wall.
+class _TwinSpiresPainter extends CustomPainter {
+  const _TwinSpiresPainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final ground = Offset(w * 0.02, h * 0.955);
+    canvas.drawLine(ground, Offset(w * 0.98, h * 0.955), paint);
+    canvas.drawLine(
+      Offset(w * 0.32, h * 0.985),
+      Offset(w * 0.68, h * 0.985),
+      paint,
+    );
+
+    // Low side aisles flank the towers and ground the wide drawing.
+    for (final left in [true, false]) {
+      final xOuter = left ? 0.085 : 0.915;
+      final xInner = left ? 0.195 : 0.805;
+      final roofOuter = h * 0.65;
+      final roofInner = h * 0.56;
+      canvas.drawLine(
+        Offset(w * xOuter, roofOuter),
+        Offset(w * xInner, roofInner),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(w * xOuter, roofOuter),
+        Offset(w * xOuter, h * 0.955),
+        paint,
+      );
+    }
+
+    // Twin towers and their pointed spires with apex crosses.
+    for (final center in [0.27, 0.73]) {
+      final half = 0.075;
+      final tower = Path()
+        ..moveTo(w * (center - half), h * 0.955)
+        ..lineTo(w * (center - half), h * 0.37)
+        ..lineTo(w * center, h * 0.10)
+        ..lineTo(w * (center + half), h * 0.37)
+        ..lineTo(w * (center + half), h * 0.955);
+      canvas.drawPath(tower, paint);
+      canvas.drawLine(
+        Offset(w * (center - half), h * 0.37),
+        Offset(w * (center + half), h * 0.37),
+        paint,
+      );
+
+      // Cross at the spire point.
+      canvas.drawLine(
+        Offset(w * center, h * 0.015),
+        Offset(w * center, h * 0.098),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(w * (center - 0.035), h * 0.05),
+        Offset(w * (center + 0.035), h * 0.05),
+        paint,
+      );
+
+      // Pointed belfry opening.
+      final belfry = Path()
+        ..moveTo(w * (center - 0.024), h * 0.61)
+        ..lineTo(w * (center - 0.024), h * 0.50)
+        ..quadraticBezierTo(
+          w * (center - 0.024),
+          h * 0.45,
+          w * center,
+          h * 0.43,
+        )
+        ..quadraticBezierTo(
+          w * (center + 0.024),
+          h * 0.45,
+          w * (center + 0.024),
+          h * 0.50,
+        )
+        ..lineTo(w * (center + 0.024), h * 0.61)
+        ..close();
+      canvas.drawPath(belfry, paint);
+
+      // Lower lancet.
+      final lancet = Path()
+        ..moveTo(w * (center - 0.016), h * 0.86)
+        ..lineTo(w * (center - 0.016), h * 0.75)
+        ..quadraticBezierTo(
+          w * (center - 0.016),
+          h * 0.72,
+          w * center,
+          h * 0.70,
+        )
+        ..quadraticBezierTo(
+          w * (center + 0.016),
+          h * 0.72,
+          w * (center + 0.016),
+          h * 0.75,
+        )
+        ..lineTo(w * (center + 0.016), h * 0.86)
+        ..close();
+      canvas.drawPath(lancet, paint);
+    }
+
+    // Gabled central nave.
+    final nave = Path()
+      ..moveTo(w * 0.345, h * 0.955)
+      ..lineTo(w * 0.345, h * 0.40)
+      ..lineTo(w * 0.50, h * 0.26)
+      ..lineTo(w * 0.655, h * 0.40)
+      ..lineTo(w * 0.655, h * 0.955);
+    canvas.drawPath(nave, paint);
+
+    // Central rose window.
+    final rose = Offset(w * 0.50, h * 0.455);
+    canvas.drawCircle(rose, w * 0.04, paint);
+    canvas.drawLine(
+      Offset(rose.dx, rose.dy - w * 0.04),
+      Offset(rose.dx, rose.dy + w * 0.04),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(rose.dx - w * 0.04, rose.dy),
+      Offset(rose.dx + w * 0.04, rose.dy),
+      paint,
+    );
+
+    // Pointed central door.
+    final door = Path()
+      ..moveTo(w * 0.44, h * 0.955)
+      ..lineTo(w * 0.44, h * 0.76)
+      ..quadraticBezierTo(w * 0.44, h * 0.68, w * 0.50, h * 0.63)
+      ..quadraticBezierTo(w * 0.56, h * 0.68, w * 0.56, h * 0.76)
+      ..lineTo(w * 0.56, h * 0.955);
+    canvas.drawPath(door, paint);
+  }
+
+  @override
+  bool shouldRepaint(_TwinSpiresPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// Pointed-arch church front with a tracery rose, paired lancets and a
+/// central door; all ink is gold line work on the splash backdrop.
+class _RoseWindowPainter extends CustomPainter {
+  const _RoseWindowPainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawLine(
+      Offset(w * 0.02, h * 0.955),
+      Offset(w * 0.98, h * 0.955),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.38, h * 0.985),
+      Offset(w * 0.62, h * 0.985),
+      paint,
+    );
+
+    // Outer and inner pointed archivolts.
+    final outer = Path()
+      ..moveTo(w * 0.155, h * 0.94)
+      ..lineTo(w * 0.155, h * 0.47)
+      ..quadraticBezierTo(w * 0.155, h * 0.25, w * 0.50, h * 0.04)
+      ..quadraticBezierTo(w * 0.845, h * 0.25, w * 0.845, h * 0.47)
+      ..lineTo(w * 0.845, h * 0.94);
+    canvas.drawPath(outer, paint);
+
+    final inner = Path()
+      ..moveTo(w * 0.205, h * 0.94)
+      ..lineTo(w * 0.205, h * 0.49)
+      ..quadraticBezierTo(w * 0.205, h * 0.31, w * 0.50, h * 0.13)
+      ..quadraticBezierTo(w * 0.795, h * 0.31, w * 0.795, h * 0.49)
+      ..lineTo(w * 0.795, h * 0.94);
+    canvas.drawPath(inner, paint);
+
+    // Low side aisles with sloping roofs.
+    for (final left in [true, false]) {
+      final xOuter = left ? 0.055 : 0.945;
+      final xInner = left ? 0.155 : 0.845;
+      canvas.drawLine(
+        Offset(w * xOuter, h * 0.70),
+        Offset(w * xInner, h * 0.58),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(w * xOuter, h * 0.70),
+        Offset(w * xOuter, h * 0.955),
+        paint,
+      );
+    }
+
+    // Tracery rose: rings, eight spokes and petal circles.
+    final roseCenter = Offset(w * 0.50, h * 0.395);
+    final radius = w * 0.105;
+    canvas.drawCircle(roseCenter, radius, paint);
+    canvas.drawCircle(roseCenter, radius * 0.72, paint);
+    canvas.drawCircle(roseCenter, radius * 0.22, paint);
+    final tracery = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = (strokeWidth * 0.78).clamp(0.8, 2.0)
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 8; i++) {
+      final angle = (math.pi * 2 * i) / 8;
+      final dx = math.cos(angle);
+      final dy = math.sin(angle);
+      canvas.drawLine(
+        roseCenter + Offset(dx * radius * 0.24, dy * radius * 0.24),
+        roseCenter + Offset(dx * radius * 0.98, dy * radius * 0.98),
+        tracery,
+      );
+      canvas.drawCircle(
+        roseCenter + Offset(dx * radius * 0.48, dy * radius * 0.48),
+        radius * 0.17,
+        tracery,
+      );
+    }
+
+    // Paired lancets below the rose.
+    for (final x in [0.33, 0.67]) {
+      final lancet = Path()
+        ..moveTo(w * (x - 0.03), h * 0.90)
+        ..lineTo(w * (x - 0.03), h * 0.76)
+        ..quadraticBezierTo(w * (x - 0.03), h * 0.68, w * x, h * 0.64)
+        ..quadraticBezierTo(w * (x + 0.03), h * 0.68, w * (x + 0.03), h * 0.76)
+        ..lineTo(w * (x + 0.03), h * 0.90);
+      canvas.drawPath(lancet, paint);
+    }
+
+    // Pointed central door.
+    final door = Path()
+      ..moveTo(w * 0.435, h * 0.94)
+      ..lineTo(w * 0.435, h * 0.80)
+      ..quadraticBezierTo(w * 0.435, h * 0.73, w * 0.50, h * 0.68)
+      ..quadraticBezierTo(w * 0.565, h * 0.73, w * 0.565, h * 0.80)
+      ..lineTo(w * 0.565, h * 0.94);
+    canvas.drawPath(door, paint);
+  }
+
+  @override
+  bool shouldRepaint(_RoseWindowPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
+}
+
+/// Five-bay cloister arcade under a gabled roofline and cross.
+class _ArcadePainter extends CustomPainter {
+  const _ArcadePainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawLine(
+      Offset(w * 0.02, h * 0.92),
+      Offset(w * 0.98, h * 0.92),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.32, h * 0.98),
+      Offset(w * 0.68, h * 0.98),
+      paint,
+    );
+
+    // Gabled roofline and cross.
+    final roof = Path()
+      ..moveTo(w * 0.06, h * 0.35)
+      ..lineTo(w * 0.37, h * 0.35)
+      ..lineTo(w * 0.50, h * 0.16)
+      ..lineTo(w * 0.63, h * 0.35)
+      ..lineTo(w * 0.94, h * 0.35);
+    canvas.drawPath(roof, paint);
+    canvas.drawLine(
+      Offset(w * 0.50, h * 0.015),
+      Offset(w * 0.50, h * 0.155),
+      paint,
+    );
+    canvas.drawLine(
+      Offset(w * 0.455, h * 0.055),
+      Offset(w * 0.545, h * 0.055),
+      paint,
+    );
+
+    // Five pointed arches between slender columns.
+    const bayCount = 5;
+    const margin = 0.08;
+    final bayWidth = (0.92 - margin) / bayCount;
+    final columnHalf = 0.012;
+    for (var i = 0; i < bayCount; i++) {
+      final left = w * (margin + i * bayWidth + columnHalf);
+      final right = w * (margin + (i + 1) * bayWidth - columnHalf);
+      final center = (left + right) / 2;
+      final arch = Path()
+        ..moveTo(left, h * 0.90)
+        ..lineTo(left, h * 0.58)
+        ..quadraticBezierTo(left, h * 0.44, center, h * 0.39)
+        ..quadraticBezierTo(right, h * 0.44, right, h * 0.58)
+        ..lineTo(right, h * 0.90);
+      canvas.drawPath(arch, paint);
+    }
+
+    // Capitals and bases tie the arcade together.
+    for (var i = 0; i <= bayCount; i++) {
+      final x = w * (margin + i * bayWidth);
+      canvas.drawLine(
+        Offset(x - w * 0.022, h * 0.565),
+        Offset(x + w * 0.022, h * 0.565),
+        paint,
+      );
+      canvas.drawLine(
+        Offset(x - w * 0.02, h * 0.90),
+        Offset(x + w * 0.02, h * 0.90),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ArcadePainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.strokeWidth != strokeWidth;
 }
 

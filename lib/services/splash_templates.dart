@@ -27,16 +27,28 @@ typedef LogoTemplate = SplashTemplate;
 
 const List<SplashTemplate> kSplashTemplates = [
   SplashTemplate(
-    id: 'clean',
-    label: 'Editorial',
-    description: 'Masthead split on a gold rule',
-    icon: Icons.format_align_left_rounded,
-  ),
-  SplashTemplate(
     id: 'horizon',
     label: 'Facade',
     description: 'Line-drawn church elevation',
     icon: Icons.account_balance_outlined,
+  ),
+  SplashTemplate(
+    id: 'twin_spires',
+    label: 'Twin Spires',
+    description: 'Twin towers flanking a gabled nave',
+    icon: Icons.church_outlined,
+  ),
+  SplashTemplate(
+    id: 'rose_window',
+    label: 'Rose Window',
+    description: 'Gothic arch with a tracery rose',
+    icon: Icons.filter_vintage_outlined,
+  ),
+  SplashTemplate(
+    id: 'arcade',
+    label: 'Arcade',
+    description: 'Stone arches beneath a gold cross',
+    icon: Icons.view_week_outlined,
   ),
   SplashTemplate(
     id: 'cross_clean',
@@ -74,7 +86,9 @@ SplashTemplate splashTemplateById(String id) {
   if (id == 'cross' || id == 'dove') {
     return kSplashTemplates.firstWhere((t) => t.id == 'cross_clean');
   }
-  return kSplashTemplates.firstWhere((t) => t.id == 'clean');
+  // Editorial retired: saved 'clean' presets and any unknown id fall back to
+  // the Facade family's first layout (always the first catalog entry).
+  return kSplashTemplates.first;
 }
 
 SplashTemplate logoTemplateById(String id) => splashTemplateById(id);

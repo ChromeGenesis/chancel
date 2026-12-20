@@ -649,7 +649,7 @@ class AppDatabase {
           name: row['name'] as String,
           tagline: (row['tagline'] as String?) ?? '',
           monogram: (row['monogram'] as String?) ?? '',
-          template: (row['template'] as String?) ?? 'clean',
+          template: (row['template'] as String?) ?? 'horizon',
           imagePath: (row['image_path'] as String?) ?? '',
         );
       }).toList();
