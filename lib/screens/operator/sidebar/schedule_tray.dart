@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 
-import '../../../models/models.dart';
+import '../../../services/bible_engine.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/schedule_tray_service.dart';
 import '../../../services/service_order_service.dart';
@@ -36,7 +36,7 @@ abstract final class ScheduleItemConverter {
         durationMinutes: 3,
         payload: {
           'scriptureRef': data.reference,
-          'translation': data.translation,
+          'translation': BibleEngine.displayTranslationCode(data.translation),
         },
       );
     }

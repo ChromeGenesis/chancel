@@ -100,7 +100,9 @@ class ServiceInspectorPaneState extends State<ServiceInspectorPane> {
     if (cue == null || cue.type != ServiceCueType.scripture) return;
 
     final ref = cue.scriptureRef ?? cue.title;
-    final translation = cue.translation ?? 'KJV';
+    final translation = BibleEngine.displayTranslationCode(
+      cue.translation ?? 'KJV',
+    );
 
     // Hold the ref explicitly: this awaits a database/network resolution, and
     // by the time it returns the operator may have selected a different cue.

@@ -501,7 +501,11 @@ class CompanionService extends ChangeNotifier {
         case '/icon-maskable-512.png':
         case '/apple-touch-icon.png':
         case '/favicon.png':
-          await _serveBinaryAsset(request, 'assets/companion$path', 'image/png');
+          await _serveBinaryAsset(
+            request,
+            'assets/companion$path',
+            'image/png',
+          );
         case '/health':
           request.response.headers.set(
             HttpHeaders.contentTypeHeader,
@@ -1174,7 +1178,9 @@ class CompanionService extends ChangeNotifier {
           results.add({
             'reference': verse.reference,
             'text': verse.text,
-            'translation': verse.translation,
+            'translation': BibleEngine.displayTranslationCode(
+              verse.translation,
+            ),
           });
         }
       }
@@ -1534,23 +1540,23 @@ class CompanionService extends ChangeNotifier {
       codes = List.of(BibleEngine.offlineTranslations);
     }
     final state = DisplaySyncService.instance.liveState;
-    final current =
-        state.activeScripture?.translation ??
-        SettingsService.instance.defaultTranslation;
+    final current = BibleEngine.displayTranslationCode(
+      state.activeScripture?.translation ??
+          SettingsService.instance.defaultTranslation,
+    );
     client.send(
       jsonEncode({
         'type': 'scriptureMetaResult',
         'requestId': requestId,
         'current': current,
-        'translations': codes
-            .map(
-              (code) => {
-                'code': code,
-                'label': BibleEngine.translationLabel(code),
-                'kind': BibleEngine.translationKind(code),
-              },
-            )
-            .toList(),
+        'translations': codes.map((code) {
+          final displayCode = BibleEngine.displayTranslationCode(code);
+          return {
+            'code': displayCode,
+            'label': BibleEngine.translationLabel(displayCode),
+            'kind': BibleEngine.translationKind(displayCode),
+          };
+        }).toList(),
         'books': BibleEngine.books
             .map(
               (book) => {
@@ -1574,7 +1580,7 @@ class CompanionService extends ChangeNotifier {
     if (code.endsWith(' S')) {
       code = code.substring(0, code.length - 2).trim();
     }
-    return code.isEmpty ? 'KJV' : code;
+    return BibleEngine.displayTranslationCode(code.isEmpty ? 'KJV' : code);
   }
 
   String _songPreview(List<String> lines) {

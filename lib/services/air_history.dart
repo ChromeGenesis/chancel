@@ -1,4 +1,4 @@
-import '../models/models.dart';
+import 'bible_engine.dart';
 import '../widgets/shared/media_grid_query.dart' show mediaFileName;
 
 /// Bounded history of what was live before the current item.
@@ -159,7 +159,8 @@ class AirHistory {
         ];
         return parts.join(' · ');
       case ContentType.scripture:
-        return state.activeScripture?.translation.trim() ?? '';
+        final code = state.activeScripture?.translation.trim() ?? '';
+        return code.isEmpty ? '' : BibleEngine.displayTranslationCode(code);
       case ContentType.media:
         final media = state.activeMedia;
         if (media == null) return '';

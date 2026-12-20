@@ -1,4 +1,4 @@
-import '../models/models.dart';
+import 'bible_engine.dart';
 import 'display_theme_renderer.dart';
 
 /// Builds the compact, projector-truth state that the companion page renders.
@@ -75,7 +75,7 @@ Map<String, dynamic> buildCompanionSnapshot(
       final verse = state.activeScripture;
       if (verse != null) {
         title = verse.reference;
-        subtitle = verse.translation;
+        subtitle = BibleEngine.displayTranslationCode(verse.translation);
         section = 'SCRIPTURE';
         book = verse.book;
         chapter = verse.chapter;

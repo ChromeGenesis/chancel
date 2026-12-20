@@ -79,7 +79,9 @@ class _AppInitScreenState extends State<AppInitScreen>
         // Warm the translation the operator will actually see, not a
         // hard-coded KJV that the console then has to prewarm again.
         BibleEngine.preWarmTranslations(
-          priority: SettingsService.instance.defaultTranslation,
+          priority: BibleEngine.displayTranslationCode(
+            SettingsService.instance.defaultTranslation,
+          ),
         ),
         DisplayService.instance.init(),
         ServiceOrderService.instance.init(),

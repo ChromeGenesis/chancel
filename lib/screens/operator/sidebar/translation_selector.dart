@@ -18,6 +18,7 @@ class SidebarTranslationSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extensions = ExtensionService.instance;
+    final activeCode = BibleEngine.displayTranslationCode(activeTranslation);
     return AnimatedBuilder(
       animation: extensions,
       builder: (context, _) {
@@ -77,7 +78,7 @@ class SidebarTranslationSelector extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'Bible: $activeTranslation',
+                        'Bible: $activeCode',
                         style: OutfitStyle.get(
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
@@ -106,7 +107,8 @@ class SidebarTranslationSelector extends StatelessWidget {
     String label,
     String badge,
   ) {
-    final isSelected = activeTranslation == code;
+    final isSelected =
+        BibleEngine.displayTranslationCode(activeTranslation) == code;
     final colors = context.colors;
 
     return PopupMenuItem<String>(

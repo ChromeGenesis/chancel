@@ -105,6 +105,28 @@ void main() {
     expect(lines.single['text'], 'For God so loved the world');
   });
 
+  test(
+    'scripture snapshot hides the internal extension translation suffix',
+    () {
+      final snapshot = buildCompanionSnapshot(
+        DisplayState(
+          isLive: true,
+          contentType: ContentType.scripture,
+          activeScripture: VerseItem(
+            reference: 'John 3:16',
+            book: 'John',
+            chapter: 3,
+            verse: 16,
+            text: 'For God so loved the world',
+            translation: 'NIVX',
+          ),
+        ),
+      );
+
+      expect(snapshot['subtitle'], 'NIV');
+    },
+  );
+
   test('countdown snapshot exposes the target for local ticking', () {
     final now = DateTime.fromMillisecondsSinceEpoch(1000000);
     final countdown = CountdownItem(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../services/bible_engine.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
 
@@ -89,7 +90,9 @@ class _ScriptureCuePickerState extends State<ScriptureCuePicker> {
               width: 110,
               child: GlassSelect<String>(
                 label: 'Version',
-                value: widget.selectedTranslation,
+                value: BibleEngine.displayTranslationCode(
+                  widget.selectedTranslation,
+                ),
                 items: const [
                   GlassSelectItem(value: 'KJV', label: 'KJV'),
                   GlassSelectItem(value: 'NKJV', label: 'NKJV'),

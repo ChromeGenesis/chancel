@@ -156,8 +156,10 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   void initState() {
     super.initState();
     windowManager.addListener(this);
-    _activeTranslation = _settings.defaultTranslation;
-    _committedTranslation = _settings.defaultTranslation;
+    _activeTranslation = BibleEngine.displayTranslationCode(
+      _settings.defaultTranslation,
+    );
+    _committedTranslation = _activeTranslation;
     final activeSongId = _displaySync.state.activeSongSlide?.songId;
     final activeSong = activeSongId != null
         ? _songEngine.getSongById(activeSongId)
@@ -335,13 +337,16 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   void _onSettingsUpdate() {
     if (!mounted) return;
-    if (_activeTranslation != _settings.defaultTranslation) {
+    final nextTranslation = BibleEngine.displayTranslationCode(
+      _settings.defaultTranslation,
+    );
+    if (_activeTranslation != nextTranslation) {
       // A settings-driven translation change is a commit, not a browse: it
       // must drop the traversal state so Ctrl+Z can't undo past it.
       _translationBeforeBrowse = null;
       setState(() {
-        _activeTranslation = _settings.defaultTranslation;
-        _committedTranslation = _settings.defaultTranslation;
+        _activeTranslation = nextTranslation;
+        _committedTranslation = nextTranslation;
       });
       _displaySync.clearLocalScripturePreview();
       _loadBrowseChapter();
@@ -362,7 +367,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     final live = _displaySync.state.activeScripture;
     if (live != null &&
         _displaySync.state.contentType == ContentType.scripture &&
-        live.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
+        BibleEngine.displayTranslationCode(live.translation) !=
+            _activeTranslation) {
       await _updateLiveVerseTranslation(live, _activeTranslation);
     }
   }
@@ -510,8 +516,9 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   /// as it is so the display never shows a bare reference.
   Future<({VerseItem verse, List<InterlinearWordData>? words})?>
   _resolveVerseIn(VerseItem verse, String translation) async {
-    final isStrongs = translation.toUpperCase() == 'KJV S';
-    final dbCode = isStrongs ? 'KJV' : translation;
+    final displayTranslation = BibleEngine.displayTranslationCode(translation);
+    final isStrongs = displayTranslation == 'KJV S';
+    final dbCode = isStrongs ? 'KJV' : displayTranslation;
     final updatedText = await BibleEngine.getVerseText(
       verse.reference,
       translation: dbCode,
@@ -525,7 +532,7 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       chapter: verse.chapter,
       verse: verse.verse,
       text: updatedText,
-      translation: translation,
+      translation: displayTranslation,
     );
     if (!isStrongs) return (verse: updatedVerse, words: null);
     final words = await BibleInterlinear.getVerseInterlinear(
@@ -541,10 +548,11 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   /// a warning per arrow press would be a stream of snackbars mid-traversal.
   void _warnTranslationUnavailable(String translation) {
     if (!mounted) return;
+    final displayTranslation = BibleEngine.displayTranslationCode(translation);
     GlassSnackbar.show(
       context,
       type: SnackType.warning,
-      title: '$translation unavailable offline',
+      title: '$displayTranslation unavailable offline',
       message:
           'Kept the live verse in its current translation — check the '
           'network connection or pick a bundled translation.',
@@ -606,7 +614,8 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
     VerseItem verseToPush = verse;
     final dbCode = _scriptureDbCode;
-    if (verse.translation.toUpperCase() != _activeTranslation.toUpperCase()) {
+    if (BibleEngine.displayTranslationCode(verse.translation) !=
+        _activeTranslation) {
       final updatedText = await BibleEngine.getVerseText(
         verse.reference,
         translation: dbCode,
@@ -691,8 +700,10 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   /// something to restore. A move back onto [_committedTranslation] cancels
   /// the traversal — there is nothing left to preview or undo.
   Future<void> _browseTranslation(String translation) async {
+    translation = BibleEngine.displayTranslationCode(translation);
     if (translation == _activeTranslation) return;
-    if (translation.toUpperCase() == _committedTranslation.toUpperCase()) {
+    if (translation ==
+        BibleEngine.displayTranslationCode(_committedTranslation)) {
       await _undoTranslationBrowse();
       return;
     }
@@ -767,26 +778,28 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
 
   /// Enter / row tap: COMMIT [newTranslation] to the projector.
   Future<void> _changeTranslation(String newTranslation) async {
+    final translation = BibleEngine.displayTranslationCode(newTranslation);
     // Committing ends the traversal — Ctrl+Z must not undo across this.
     _translationBeforeBrowse = null;
-    if (_committedTranslation.toUpperCase() == newTranslation.toUpperCase()) {
+    if (BibleEngine.displayTranslationCode(_committedTranslation) ==
+        translation) {
       // Already on air in this translation; just drop any browse overlay so
       // the monitor stops showing the previewed wording.
       _localPreviewSeq++;
       _displaySync.clearLocalScripturePreview();
-      if (_activeTranslation != newTranslation) {
+      if (_activeTranslation != translation) {
         setState(() {
-          _activeTranslation = newTranslation;
+          _activeTranslation = translation;
         });
         await _loadBrowseChapter();
       }
       return;
     }
     setState(() {
-      _activeTranslation = newTranslation;
-      _committedTranslation = newTranslation;
+      _activeTranslation = translation;
+      _committedTranslation = translation;
     });
-    _settings.defaultTranslation = newTranslation;
+    _settings.defaultTranslation = translation;
     await _loadBrowseChapter();
 
     // If a verse is currently live or in monitor, update it to the new
@@ -799,17 +812,14 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
     final live = _displaySync.liveState.activeScripture;
     var liveVerseUpdated = live == null;
     if (live != null) {
-      liveVerseUpdated = await _updateLiveVerseTranslation(
-        live,
-        newTranslation,
-      );
+      liveVerseUpdated = await _updateLiveVerseTranslation(live, translation);
     }
     if (mounted && liveVerseUpdated) {
       GlassSnackbar.show(
         context,
         type: SnackType.info,
         title: 'Translation Changed',
-        message: 'Active Bible translation set to $newTranslation.',
+        message: 'Active Bible translation set to $translation.',
         duration: const Duration(seconds: 2),
       );
     }
@@ -977,10 +987,9 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
   }
 
   void _copyVerseToClipboard(VerseItem verse) {
+    final translation = BibleEngine.displayTranslationCode(verse.translation);
     Clipboard.setData(
-      ClipboardData(
-        text: '${verse.reference} (${verse.translation})\n"${verse.text}"',
-      ),
+      ClipboardData(text: '${verse.reference} ($translation)\n"${verse.text}"'),
     );
     GlassSnackbar.show(
       context,

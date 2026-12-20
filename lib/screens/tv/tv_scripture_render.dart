@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../models/models.dart';
+import '../../services/bible_engine.dart';
 import '../../services/display_theme_renderer.dart';
 import '../../widgets/glass_widgets.dart';
 
@@ -136,7 +136,9 @@ class TvScriptureRender extends StatelessWidget {
               if (theme.showTranslation) ...[
                 const SizedBox(width: 16),
                 _TranslationLabel(
-                  label: scripture.translation,
+                  label: BibleEngine.displayTranslationCode(
+                    scripture.translation,
+                  ),
                   fontSize:
                       DisplayThemeRenderer.getSlideLabelSize(
                         calculatedHeaderSize,

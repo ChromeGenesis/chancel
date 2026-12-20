@@ -165,7 +165,9 @@ class _SettingsModalState extends State<SettingsModal> {
     _givingCryptoAddressController = TextEditingController(
       text: giving.cryptoAddress,
     );
-    _defaultTranslation = settings.defaultTranslation;
+    _defaultTranslation = BibleEngine.displayTranslationCode(
+      settings.defaultTranslation,
+    );
     _searchTranslation = settings.searchTranslation;
     _originalThemeMode = AppThemeService.instance.themeMode;
     _originalAccent = AppThemeService.instance.accent;

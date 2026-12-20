@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/models.dart';
+import '../../../services/bible_engine.dart';
 import '../../../services/media_engine.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/theme_service.dart';
@@ -68,7 +68,9 @@ class _ServiceCueEditorModalState extends State<ServiceCueEditorModal> {
     if (cue != null) {
       _selectedSongId = cue.songId;
       _selectedScriptureRef = cue.scriptureRef ?? 'John 3:16-18';
-      _selectedTranslation = cue.translation ?? 'KJV';
+      _selectedTranslation = BibleEngine.displayTranslationCode(
+        cue.translation ?? 'KJV',
+      );
       _selectedCountdownSeconds = cue.countdownSeconds ?? 300;
       _selectedMediaId = cue.mediaId;
       _selectedMediaPath = cue.mediaPath;

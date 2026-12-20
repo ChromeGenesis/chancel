@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../models/models.dart';
+import '../../../../services/bible_engine.dart';
 import '../../../../services/theme_service.dart';
 import '../../../../widgets/glass_widgets.dart';
 
@@ -59,7 +59,7 @@ class MonitorScriptureDeck extends StatelessWidget {
                   border: Border.all(color: colors.primary.withAlpha(80)),
                 ),
                 child: Text(
-                  '${verse.reference} (${verse.translation})',
+                  '${verse.reference} (${BibleEngine.displayTranslationCode(verse.translation)})',
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: OutfitStyle.get(

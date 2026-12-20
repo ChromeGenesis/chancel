@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:chancel/models/extension_models.dart';
+import 'package:chancel/services/bible_engine.dart' as engine;
 import 'package:chancel/services/extension_cache.dart';
 import 'package:chancel/services/extension_service.dart';
 import 'package:chancel/services/extension_urls.dart';
@@ -73,6 +74,13 @@ void main() {
           'name': 'Test Version',
           'verses': [
             {'book': 1, 'chapter': 1, 'verse': 1, 'text': 'Verse text'},
+          ],
+        },
+        {
+          'id': 'NIVX',
+          'name': 'New International Version',
+          'verses': [
+            {'book': 1, 'chapter': 1, 'verse': 1, 'text': 'NIV verse text'},
           ],
         },
       ],
@@ -190,10 +198,25 @@ void main() {
   test('reads translation summaries, verses on demand and lyrics', () async {
     await service.refreshTranslationIndex();
     final summaries = await service.translations();
-    expect(summaries.first.id, 'TEST');
+    expect(summaries.map((t) => t.id), containsAll(['TEST', 'NIVX']));
     expect(summaries.first.verses, isEmpty);
-    expect(await service.translationCodes(), contains('TEST'));
+    expect(await service.translationCodes(), containsAll(['TEST', 'NIV']));
+    expect(await service.translationCodes(), isNot(contains('NIVX')));
     expect(service.hasTranslation('test'), isTrue);
+    expect(service.hasTranslation('NIV'), isTrue);
+    expect(service.hasTranslation('NIVX'), isTrue);
+    expect(service.displayTranslationCode('NIVX'), 'NIV');
+    expect(service.translationLabel('NIV'), 'New International Version');
+    expect(service.translationLabel('NIVX'), 'New International Version');
+    expect(
+      engine.BibleEngine.translationLabel('NIV'),
+      'New International Version',
+    );
+    expect(engine.BibleEngine.translationKind('NIV'), 'Extension');
+    expect(engine.BibleEngine.displayTranslationCode('NIVX'), 'NIV');
+    expect(await engine.BibleEngine.availableTranslations(), contains('NIV'));
+    expect(service.cachedTranslationCodes, contains('NIV'));
+    expect(service.cachedTranslationCodes, isNot(contains('NIVX')));
 
     final byReference = await service.versesForReference(
       'TEST',
@@ -202,6 +225,14 @@ void main() {
       verseStart: 1,
     );
     expect(byReference.first.text, 'Verse text');
+
+    final cleanAlias = await service.versesForReference(
+      'NIV',
+      book: 1,
+      chapter: 1,
+      verseStart: 1,
+    );
+    expect(cleanAlias.first.text, 'NIV verse text');
 
     final verses = await service.versesOf('test-pack', 'TEST', book: 1);
     expect(verses.first.text, 'Verse text');

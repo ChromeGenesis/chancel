@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../models/models.dart';
+import '../../../services/bible_engine.dart';
 import '../../../services/display_sync.dart';
 import '../../../services/song_engine.dart';
 import '../../../services/splash_templates.dart';
@@ -77,7 +77,9 @@ class CuePreviewPane extends StatelessWidget {
         );
 
       case ServiceCueType.scripture:
-        final currentTrans = cue.translation ?? 'KJV';
+        final currentTrans = BibleEngine.displayTranslationCode(
+          cue.translation ?? 'KJV',
+        );
         final translations = ['KJV', 'NKJV', 'NIV', 'ESV', 'AMP', 'NLT'];
 
         return Column(

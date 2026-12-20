@@ -156,11 +156,17 @@ class BibleEngine {
   static String translationLabel(String code) =>
       ExtensionService.instance.translationLabel(code) ??
       translationNames[code.toUpperCase()] ??
-      code;
+      displayTranslationCode(code);
+
+  /// Public short code shown to operators and congregations. Extension
+  /// storage IDs keep their internal `X` suffix; display never shows it.
+  static String displayTranslationCode(String code) =>
+      ExtensionService.instance.displayTranslationCode(code);
 
   static String translationKind(String code) {
     if (ExtensionService.instance.hasTranslation(code)) return 'Extension';
-    if (offlineTranslations.contains(code)) return 'Offline';
+    final normalized = displayTranslationCode(code);
+    if (offlineTranslations.contains(normalized)) return 'Offline';
     return 'Online';
   }
 

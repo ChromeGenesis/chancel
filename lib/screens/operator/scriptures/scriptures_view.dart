@@ -537,8 +537,9 @@ class ScripturesViewState extends State<ScripturesView> {
   bool get _isStrongs => widget.activeTranslation.toUpperCase() == 'KJV S';
 
   /// For search queries, KJV S maps to KJV.
-  String get _effectiveTranslation =>
-      _isStrongs ? 'KJV' : widget.activeTranslation.toUpperCase();
+  String get _effectiveTranslation => _isStrongs
+      ? 'KJV'
+      : BibleEngine.displayTranslationCode(widget.activeTranslation);
 
   /// Look up interlinear words for a verse (null if not in Strong's mode).
   List<InterlinearWord>? _interlinearFor(VerseItem verse) {
@@ -552,7 +553,7 @@ class ScripturesViewState extends State<ScripturesView> {
     final targetCode = _effectiveTranslation;
     final searchCode = (searchSetting == 'AUTO' || searchSetting == 'CURRENT')
         ? targetCode
-        : searchSetting.toUpperCase();
+        : BibleEngine.displayTranslationCode(searchSetting);
 
     return BibleEngine.searchBible(
       query,
@@ -1009,7 +1010,9 @@ class ScripturesViewState extends State<ScripturesView> {
                 width: 105,
                 child: GlassSelect<String>(
                   key: translationSelectKey,
-                  value: widget.activeTranslation.toUpperCase(),
+                  value: BibleEngine.displayTranslationCode(
+                    widget.activeTranslation,
+                  ),
                   menuWidth: 260,
                   items: _translationItems(),
                   onHighlightChanged: (val) =>

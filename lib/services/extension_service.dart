@@ -1007,17 +1007,42 @@ class ExtensionService extends ChangeNotifier {
   Future<List<ExtensionTranslation>> translations() => ExtensionCache.instance
       .translationSummaries(_enabled(ExtensionCapability.scriptureProvider));
 
+  /// Extension-only translation IDs carry a trailing `X` so they never
+  /// collide with bundled codes or an online API lookup. The suffix is
+  /// internal; every display and remote surface uses the public short code.
+  static String _publicCodeFor(String id) {
+    final upper = id.toUpperCase();
+    if (upper.length > 1 && upper.endsWith('X')) {
+      final base = upper.substring(0, upper.length - 1);
+      if (!BibleEngine.offlineTranslations.contains(base) &&
+          !BibleEngine.translationNames.containsKey(base)) {
+        return base;
+      }
+    }
+    return upper;
+  }
+
+  /// Public short code for display and cross-surface requests
+  /// (e.g. `NIVX` -> `NIV`, and an installed `NIV` resolves the same way).
+  String displayTranslationCode(String code) {
+    final resolved = _resolveTranslationCode(code);
+    return _publicCodeFor(resolved);
+  }
+
+  /// Internal extension lookup code (`NIV` -> `NIVX` when installed).
+  String canonicalTranslationCode(String code) => _resolveTranslationCode(code);
+
   /// Translation codes supplied by extensions, for pickers.
   Future<List<String>> translationCodes() async {
     final result = <String>{};
     for (final owner in _translationOwners.keys) {
-      result.add(owner);
+      result.add(displayTranslationCode(owner));
     }
     return result.toList()..sort();
   }
 
   String _resolveTranslationCode(String code) {
-    final upper = code.toUpperCase();
+    final upper = code.trim().toUpperCase();
     return _translationAliases[upper] ?? upper;
   }
 
@@ -1025,8 +1050,13 @@ class ExtensionService extends ChangeNotifier {
       _translationOwners.containsKey(_resolveTranslationCode(code));
 
   /// Cached translation IDs for UI pickers — safe to read during build.
-  List<String> get cachedTranslationCodes =>
-      _translationOwners.keys.toList()..sort();
+  List<String> get cachedTranslationCodes {
+    final codes = <String>{};
+    for (final owner in _translationOwners.keys) {
+      codes.add(displayTranslationCode(owner));
+    }
+    return codes.toList()..sort();
+  }
 
   String? translationLabel(String code) =>
       _translationLabels[_resolveTranslationCode(code)];
@@ -1081,6 +1111,10 @@ class ExtensionService extends ChangeNotifier {
         _translationOwners.putIfAbsent(id, () => extension);
         _translationLabels.putIfAbsent(id, () => summary.name);
         _translationAliases.putIfAbsent(summary.name.toUpperCase(), () => id);
+        final publicCode = _publicCodeFor(id);
+        if (publicCode != id) {
+          _translationAliases.putIfAbsent(publicCode, () => id);
+        }
         _translationLabels[summary.name.toUpperCase()] = summary.name;
       }
     }

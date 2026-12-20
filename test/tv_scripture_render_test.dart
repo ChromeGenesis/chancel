@@ -128,6 +128,28 @@ void main() {
     );
   });
 
+  testWidgets('projector hides the internal extension translation suffix', (
+    tester,
+  ) async {
+    await _pumpScripture(
+      tester,
+      _state(spotlight: false).copyWith(
+        activeScripture: VerseItem(
+          reference: 'Genesis 1:1',
+          book: 'Genesis',
+          chapter: 1,
+          verse: 1,
+          text: _verseText,
+          translation: 'NIVX',
+        ),
+      ),
+    );
+
+    expect(find.text('(NIV)'), findsOneWidget);
+    expect(find.text('(NIVX)'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('projector spotlight shows the full lexicon definition', (
     tester,
   ) async {
