@@ -419,6 +419,16 @@ class OperatorScreenState extends State<OperatorScreen> with WindowListener {
       );
     } catch (_) {}
 
+    // Settings setters write in the background. Wait briefly for any pending
+    // write (e.g. the song sort order picked just before quitting) before the
+    // hard exit below cuts the platform channel off.
+    try {
+      await _settings.flushPendingWrites().timeout(
+        const Duration(milliseconds: 800),
+        onTimeout: () {},
+      );
+    } catch (_) {}
+
     await windowManager.destroy();
 
     // Backstop: with all windows gone nothing should keep the VM alive,

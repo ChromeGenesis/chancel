@@ -73,6 +73,12 @@ class SettingsService extends ChangeNotifier {
   GivingDetails _giving = const GivingDetails();
   SongSortOrder _songSortOrder = SongSortOrder.title;
 
+  /// Preference writes still in flight. Settings setters persist in the
+  /// background (unawaited), so a choice made just before the window closes —
+  /// notably the song sort order — could otherwise be cut off by the hard
+  /// [exit] in onWindowClose before the platform channel writes it.
+  final Set<Future<void>> _pendingWrites = {};
+
   SettingsService._();
 
   // Getters
@@ -384,30 +390,53 @@ class SettingsService extends ChangeNotifier {
     }
   }
 
-  Future<void> _saveBool(String key, bool value) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool(key, value);
-    } catch (e) {
-      Logger.error('SettingsService save error ($key): $e');
+  /// Awaits every background preference write started by this service. The
+  /// window calls this before exiting so a setting changed right before close
+  /// reaches disk; the loop also catches a write queued while waiting.
+  Future<void> flushPendingWrites() async {
+    while (_pendingWrites.isNotEmpty) {
+      await Future.wait(List<Future<void>>.of(_pendingWrites));
     }
   }
 
-  Future<void> _saveString(String key, String value) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(key, value);
-    } catch (e) {
-      Logger.error('SettingsService save error ($key): $e');
-    }
+  Future<void> _trackWrite(Future<void> write) {
+    _pendingWrites.add(write);
+    // The write helpers swallow their own errors, so this follow-up cannot
+    // surface an unhandled error; it only clears the in-flight marker.
+    unawaited(write.whenComplete(() => _pendingWrites.remove(write)));
+    return write;
   }
 
-  Future<void> _saveDouble(String key, double value) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setDouble(key, value);
-    } catch (e) {
-      Logger.error('SettingsService save error ($key): $e');
-    }
+  Future<void> _saveBool(String key, bool value) {
+    return _trackWrite(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool(key, value);
+      } catch (e) {
+        Logger.error('SettingsService save error ($key): $e');
+      }
+    }());
+  }
+
+  Future<void> _saveString(String key, String value) {
+    return _trackWrite(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(key, value);
+      } catch (e) {
+        Logger.error('SettingsService save error ($key): $e');
+      }
+    }());
+  }
+
+  Future<void> _saveDouble(String key, double value) {
+    return _trackWrite(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setDouble(key, value);
+      } catch (e) {
+        Logger.error('SettingsService save error ($key): $e');
+      }
+    }());
   }
 }
