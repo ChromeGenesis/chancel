@@ -501,8 +501,8 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
   /// A paginated section keeps its whole lyric in the tile, so each
   /// projectable chunk gets its own tappable numbered group. The number
   /// matches the "N slides" badge on the header; the live chunk's marker
-  /// turns gold, which answers "which lines are on slide 2?" without hiding
-  /// the rest. Tapping a group fires that exact sub-slide.
+  /// turns accent-colored, which answers "which lines are on slide 2?"
+  /// without hiding the rest. Tapping a group fires that exact sub-slide.
   List<Widget> _buildPartGroups(
     List<LiveSongSlidePayload> parts,
     int activeSlot,
@@ -513,18 +513,6 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
     final children = <Widget>[];
     for (var i = 0; i < parts.length; i++) {
       final part = parts[i];
-      if (i > 0) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-            child: Divider(
-              height: 1,
-              thickness: 0.6,
-              color: colors.divider.withAlpha(70),
-            ),
-          ),
-        );
-      }
       children.add(
         _SongPartGroup(
           key: ValueKey('song-part-${part.slideIndex}-$i'),
@@ -615,6 +603,9 @@ class _SongSectionsPaneState extends State<SongSectionsPane> {
 /// Tappable lyric group for one projectable sub-slide of a paginated
 /// section. The whole group is the hit target, not just its number, so the
 /// operator can tap the lines they see on screen and project that chunk.
+///
+/// The part marker sits inline with the first lyric line instead of owning a
+/// full-width rule row, keeping long sections compact and scannable.
 class _SongPartGroup extends StatelessWidget {
   final int number;
   final int total;
@@ -638,7 +629,7 @@ class _SongPartGroup extends StatelessWidget {
     final colors = context.colors;
     final isDark = context.isDark;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 2),
       child: HoverBuilder(
         cursor: SystemMouseCursors.click,
         builder: (context, hovered) {
@@ -661,21 +652,24 @@ class _SongPartGroup extends StatelessWidget {
                 child: AnimatedContainer(
                   width: double.infinity,
                   duration: const Duration(milliseconds: 140),
-                  padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
+                  padding: const EdgeInsets.fromLTRB(5, 2, 5, 2),
                   decoration: BoxDecoration(
                     color: fill,
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(7),
                   ),
-                  child: Column(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _SongPartRule(
-                        number: number,
-                        total: total,
-                        isActive: isActive,
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: _SongPartMarker(
+                          number: number,
+                          total: total,
+                          isActive: isActive,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      child,
+                      const SizedBox(width: 6),
+                      Expanded(child: child),
                     ],
                   ),
                 ),
@@ -688,15 +682,14 @@ class _SongPartGroup extends StatelessWidget {
   }
 }
 
-/// Numbered hairline between the projectable chunks of one paginated
-/// section. Quiet by default; the live chunk gets the gold marker so the
-/// operator can find the lines behind the current chip at a glance.
-class _SongPartRule extends StatelessWidget {
+/// Compact inline number that identifies one projectable chunk. Quiet by
+/// default; the live chunk gets the theme accent (never a hardcoded gold).
+class _SongPartMarker extends StatelessWidget {
   final int number;
   final int total;
   final bool isActive;
 
-  const _SongPartRule({
+  const _SongPartMarker({
     required this.number,
     required this.total,
     required this.isActive,
@@ -708,40 +701,26 @@ class _SongPartRule extends StatelessWidget {
     final isDark = context.isDark;
     return Semantics(
       label: 'Part $number of $total${isActive ? ', on air' : ''}',
-      child: Row(
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            width: 17,
-            height: 17,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: isActive
-                  ? colors.primary.withAlpha(isDark ? 55 : 38)
-                  : colors.surfaceVariant.withAlpha(isDark ? 160 : 200),
-              borderRadius: BorderRadius.circular(5),
-            ),
-            child: Text(
-              '$number',
-              style: OutfitStyle.get(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                height: 1.0,
-                color: isActive ? colors.primary : colors.textMuted,
-              ),
-            ),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        width: 16,
+        height: 16,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isActive
+              ? colors.primary.withAlpha(isDark ? 55 : 38)
+              : colors.surfaceVariant.withAlpha(isDark ? 130 : 170),
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Text(
+          '$number',
+          style: OutfitStyle.get(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            height: 1.0,
+            color: isActive ? colors.primary : colors.textMuted,
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 140),
-              height: 0.7,
-              color: isActive
-                  ? colors.primary.withAlpha(90)
-                  : colors.divider.withAlpha(90),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
