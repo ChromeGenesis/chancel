@@ -223,12 +223,13 @@ class GivingTemplate extends StatelessWidget {
     required Color goldLight,
   }) {
     return Container(
-      constraints: BoxConstraints(
-        minWidth: (nameFontSize * 16.0).clamp(520.0, 960.0),
-      ),
+      // Fill most of the projected width: the old content-sized card left
+      // wide empty margins and forced account details into smaller type than
+      // the back rows can read.
+      width: (stageWidth * 0.86).clamp(560.0, 1660.0),
       padding: EdgeInsets.symmetric(
-        horizontal: (nameFontSize * 1.7).clamp(44.0, 140.0),
-        vertical: (nameFontSize * 1.0).clamp(32.0, 84.0),
+        horizontal: (nameFontSize * 1.6).clamp(36.0, 112.0),
+        vertical: (nameFontSize * 0.92).clamp(28.0, 72.0),
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -241,8 +242,8 @@ class GivingTemplate extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(nameFontSize * 0.45),
         border: Border.all(
-          color: GivingPalette.gold.withAlpha(120),
-          width: 1.6,
+          color: GivingPalette.gold.withAlpha(145),
+          width: 1.8,
         ),
         boxShadow: [
           BoxShadow(
@@ -258,7 +259,6 @@ class GivingTemplate extends StatelessWidget {
               labelSize: labelSize,
               linkSize: linkSize,
               goldLight: goldLight,
-              stageWidth: stageWidth,
             )
           : _emptyCard(
               nameFontSize: nameFontSize,
@@ -438,7 +438,6 @@ class GivingTemplate extends StatelessWidget {
     required double labelSize,
     required double linkSize,
     required Color goldLight,
-    required double stageWidth,
   }) {
     final isNigeria = giving.bankRegion == BankRegion.nigeria;
     final isUs = giving.bankRegion == BankRegion.unitedStates;
@@ -482,56 +481,52 @@ class GivingTemplate extends StatelessWidget {
           overline,
           textAlign: TextAlign.center,
           style: OutfitStyle.get(
-            fontSize: labelSize * 0.82,
+            fontSize: labelSize * 0.95,
             fontWeight: FontWeight.w800,
-            letterSpacing: 3.2,
+            letterSpacing: 2.6,
             color: goldLight,
           ),
         ),
-        SizedBox(height: labelSize * 0.7),
+        SizedBox(height: labelSize * 0.82),
         Text(
           giving.bankName,
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: OutfitStyle.get(
-            fontSize: linkSize * 0.82,
-            fontWeight: FontWeight.w800,
+            fontSize: linkSize * 0.95,
+            fontWeight: FontWeight.w900,
             color: Colors.white,
           ),
         ),
-        SizedBox(height: labelSize * 0.8),
+        SizedBox(height: labelSize * 0.88),
         SizedBox(
-          width: math.min(
-            (linkSize * 18).clamp(420.0, 760.0),
-            stageWidth * 0.72,
-          ),
+          width: double.infinity,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < lines.length; i++) ...[
-                if (i > 0) SizedBox(height: labelSize * 0.95),
+                if (i > 0) SizedBox(height: labelSize * 0.82),
                 _bankLine(
                   lines[i].label,
                   lines[i].value,
                   labelSize,
                   hero: lines[i].hero,
-                  valueLetterSpacing: lines[i].hero ? 2.2 : 1.2,
+                  valueLetterSpacing: lines[i].hero ? 2.0 : 1.0,
                   compact: lines[i].label == 'IBAN',
-                  maxWidth: stageWidth * 0.7,
                 ),
               ],
             ],
           ),
         ),
-        SizedBox(height: labelSize * 0.7),
+        SizedBox(height: labelSize * 0.8),
         Text(
           footer,
           textAlign: TextAlign.center,
           style: OutfitStyle.get(
-            fontSize: labelSize * 0.8,
-            fontWeight: FontWeight.w600,
-            color: Colors.white.withAlpha(155),
+            fontSize: labelSize * 1.0,
+            fontWeight: FontWeight.w700,
+            color: Colors.white.withAlpha(230),
           ),
         ),
       ],
@@ -545,42 +540,37 @@ class GivingTemplate extends StatelessWidget {
     bool hero = false,
     double valueLetterSpacing = 0,
     bool compact = false,
-    double? maxWidth,
   }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           label,
+          textAlign: TextAlign.center,
           style: OutfitStyle.get(
-            fontSize: labelSize * 0.7,
+            fontSize: labelSize * 0.88,
             fontWeight: FontWeight.w700,
-            letterSpacing: 1.8,
-            color: Colors.white.withAlpha(190),
+            letterSpacing: 1.7,
+            color: Colors.white.withAlpha(235),
           ),
         ),
-        const SizedBox(height: 4),
-        ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: maxWidth ?? (labelSize * 20).clamp(380.0, 760.0),
-          ),
-          child: Text(
-            value,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: OutfitStyle.get(
-              fontSize:
-                  labelSize *
-                  (hero
-                      ? (compact ? 1.55 : 1.95)
-                      : compact
-                      ? 1.05
-                      : 1.3),
-              fontWeight: hero ? FontWeight.w900 : FontWeight.w800,
-              letterSpacing: valueLetterSpacing,
-              color: Colors.white,
-            ),
+        SizedBox(height: labelSize * 0.16),
+        Text(
+          value,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: OutfitStyle.get(
+            fontSize:
+                labelSize *
+                (hero
+                    ? (compact ? 1.62 : 2.15)
+                    : compact
+                    ? 1.2
+                    : 1.52),
+            fontWeight: hero ? FontWeight.w900 : FontWeight.w800,
+            letterSpacing: valueLetterSpacing,
+            color: Colors.white,
           ),
         ),
       ],

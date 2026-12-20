@@ -249,6 +249,26 @@ void main() {
       expect(find.text('123456789'), findsOneWidget);
     });
 
+    testWidgets('bank account numbers stay readable from the back row', (
+      tester,
+    ) async {
+      const giving = GivingDetails(
+        bankRegion: BankRegion.unitedStates,
+        bankName: 'Grace Bank',
+        accountName: 'Grace Chapel International',
+        accountNumber: '123456789',
+        routingNumber: '021000021',
+      );
+
+      await _pumpGiving(tester, giving);
+      final fullSize = tester.widget<Text>(find.text('123456789'));
+      expect(fullSize.style?.fontSize, greaterThanOrEqualTo(56));
+
+      await _pumpGiving(tester, giving, size: const Size(1280, 720));
+      final hdSize = tester.widget<Text>(find.text('123456789'));
+      expect(hdSize.style?.fontSize, greaterThanOrEqualTo(36));
+    });
+
     testWidgets('international details fit a 720p stage', (tester) async {
       await _pumpGiving(
         tester,
