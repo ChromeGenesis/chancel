@@ -21,6 +21,7 @@ export 'shared/media_empty_state.dart';
 export 'shared/media_fit_surface.dart';
 export 'shared/projection_content_fit.dart';
 export 'shared/section_label.dart';
+export 'shared/shortcut_keycap.dart';
 export 'shared/text_style_cache.dart';
 export 'shared/glass_modal_shell.dart';
 export 'shared/preset_card_footer.dart';

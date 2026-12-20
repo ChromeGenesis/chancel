@@ -3,11 +3,15 @@ import '../shared/text_style_cache.dart';
 
 import '../../services/theme_service.dart';
 import '../shared/hover_builder.dart';
+import '../shared/shortcut_keycap.dart';
 
 /// A sleek frosted glass button with glow & hover animations.
 class GlassButton extends StatelessWidget {
   final Widget? icon;
   final String label;
+
+  /// Optional shortcut shown as an inline keycap after the label.
+  final String? shortcut;
   final VoidCallback? onPressed;
   final VoidCallback? onSecondaryTap;
   final String? tooltip;
@@ -24,6 +28,7 @@ class GlassButton extends StatelessWidget {
     super.key,
     this.icon,
     required this.label,
+    this.shortcut,
     this.onPressed,
     this.onSecondaryTap,
     this.tooltip,
@@ -71,6 +76,16 @@ class GlassButton extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
+            if (shortcut != null) ...[
+              const SizedBox(width: 7),
+              ShortcutKeycap(
+                label: shortcut!,
+                fontSize: (fontSize - 1).clamp(8.0, 12.0),
+                background: colors.surfaceVariant.withAlpha(80),
+                borderColor: colors.borderSubtle.withAlpha(120),
+                textColor: colors.textSecondary.withAlpha(170),
+              ),
+            ],
           ],
         ),
       );
@@ -149,6 +164,22 @@ class GlassButton extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (shortcut != null) ...[
+                    const SizedBox(width: 7),
+                    ShortcutKeycap(
+                      label: shortcut!,
+                      fontSize: (fontSize - 1).clamp(8.0, 12.0),
+                      background: isPrimary
+                          ? text.withAlpha(26)
+                          : colors.surfaceVariant.withAlpha(
+                              isHovered ? 200 : 160,
+                            ),
+                      borderColor: isPrimary
+                          ? text.withAlpha(76)
+                          : colors.borderSubtle,
+                      textColor: isPrimary ? text : colors.textSecondary,
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -1,4 +1,8 @@
 import 'package:chancel/models/models.dart';
+import 'package:chancel/services/song_wishlist_service.dart';
+import 'package:chancel/widgets/shared/shortcut_keycap.dart';
+import 'package:chancel/widgets/songs/song_wishlist_save_action.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SongWishlistEntry _entry(String query, {int id = 1, String context = ''}) {
@@ -66,6 +70,39 @@ void main() {
       final uri = _entry('You Are Good', context: 'Frank Edwards').searchUri;
 
       expect(uri.queryParameters['q'], 'You Are Good Frank Edwards lyrics');
+    });
+  });
+
+  group('save action', () {
+    testWidgets('shows the Alt+W shortcut visibly on the button', (
+      tester,
+    ) async {
+      await tester.runAsync(() => SongWishlistService.instance.ensureLoaded());
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(child: SongWishlistSaveAction(query: 'Way Maker')),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Save to wishlist'), findsOneWidget);
+      expect(find.byType(ShortcutKeycap), findsOneWidget);
+      expect(find.text('Alt+W'), findsOneWidget);
+      expect(
+        find.byTooltip(
+          'Keep this search so you can find the song later · Alt+W',
+        ),
+        findsOneWidget,
+      );
+
+      // Let the one-time system-fonts notification land while the tree is
+      // alive so teardown does not report a pending transient callback.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pumpAndSettle();
     });
   });
 }

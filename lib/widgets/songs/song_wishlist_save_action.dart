@@ -85,6 +85,7 @@ class _SongWishlistSaveActionState extends State<SongWishlistSaveAction> {
 
         return GlassButton(
           label: 'Save to wishlist',
+          shortcut: 'Alt+W',
           icon: Icon(
             Icons.bookmark_add_outlined,
             size: widget.compact ? 13 : 14,
@@ -94,7 +95,7 @@ class _SongWishlistSaveActionState extends State<SongWishlistSaveAction> {
             horizontal: widget.compact ? 10 : 14,
             vertical: widget.compact ? 6 : 9,
           ),
-          tooltip: 'Keep this search so you can find the song later',
+          tooltip: 'Keep this search so you can find the song later · Alt+W',
           onPressed: _saving ? null : _save,
         );
       },
