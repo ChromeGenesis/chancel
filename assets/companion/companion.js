@@ -200,6 +200,7 @@
     chapter: null,
     browserMode: "books",
     browserBook: null,
+    browserReturnToChapter: false,
     plan: null,
     planRequest: 0,
     planSignature: "",
@@ -521,8 +522,11 @@
 
   function showPairing(message = "") {
     paired = false;
+    stopCountdown();
+    renderNowStrip();
     ui.companionScreen.classList.add("hidden");
     ui.pairScreen.classList.remove("hidden");
+    ui.disconnected.classList.add("hidden");
     ui.pairError.textContent = message;
     ui.pairButton.disabled = false;
     ui.pairButton.textContent = "Connect";
@@ -613,6 +617,8 @@
       case "pairRequired":
         token = "";
         localStorage.removeItem(TOKEN_KEY);
+        state = null;
+        hideAllSheets();
         showPairing("Pairing expired. Enter the code again.");
         break;
       case "state":
@@ -757,6 +763,9 @@
       node.classList.toggle("hidden", key !== pane);
     }
     ensurePaneData(pane);
+    if (pane === "deck" && app.deck) {
+      renderDeck();
+    }
     if (pane === "plan") {
       loadPlan();
     }
@@ -806,6 +815,21 @@
   function hideSheet(name) {
     const sheet = el(`${name}-sheet`);
     if (sheet) sheet.classList.add("hidden");
+  }
+
+  function isSheetOpen(name) {
+    const sheet = el(`${name}-sheet`);
+    return Boolean(sheet && !sheet.classList.contains("hidden"));
+  }
+
+  /// Toggles a sheet closed on second activation. Returns true when opened.
+  function toggleSheet(name) {
+    if (isSheetOpen(name)) {
+      hideSheet(name);
+      return false;
+    }
+    showSheet(name);
+    return true;
   }
 
   function hideAllSheets() {
@@ -948,19 +972,25 @@
   function startCountdown() {
     if (state?.contentType !== "countdown") return;
     updateCountdown();
-    countdownTimer = window.setInterval(updateCountdown, 1000);
+    // A paused clock never changes, so it needs no heartbeat. The state
+    // broadcast that resumes it re-enters renderStage -> startCountdown.
+    if (state.countdownRunning && !countdownTimer) {
+      countdownTimer = window.setInterval(updateCountdown, 1000);
+    }
   }
 
   function countdownSeconds() {
     const target = Number(state?.countdownTargetEpochMs || 0);
-    if (target > 0) {
-      return Math.round((target - Date.now()) / 1000);
+    // Match liveRemainingSeconds in Dart: ceil, and only trust the target
+    // while the clock is actually running (paused clocks hold a remainder).
+    if (state?.countdownRunning && target > 0) {
+      return Math.ceil((target - Date.now()) / 1000);
     }
     return Number(state?.countdownRemainingSeconds || 0);
   }
 
   function formatCountdown(totalSeconds) {
-    const safe = Math.max(0, Math.abs(totalSeconds));
+    const safe = Math.max(0, Math.floor(totalSeconds));
     const hours = Math.floor(safe / 3600);
     const minutes = Math.floor((safe % 3600) / 60);
     const seconds = safe % 60;
@@ -969,33 +999,57 @@
     return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
   }
 
-  function updateCountdown() {
-    if (!state || state.contentType !== "countdown") return;
+  function countdownDisplay() {
     const remaining = countdownSeconds();
     const finished = remaining <= 0;
-    const timeText = formatCountdown(remaining);
-    const message = finished
+    const overtime =
+      finished && Boolean(state?.countdownCountUp) && remaining < 0;
+    // Non-count-up timers hold 00:00 once finished; count-up timers show
+    // elapsed time with a +, matching the projector and desktop overlay.
+    const shown = overtime ? Math.abs(remaining) : Math.max(0, remaining);
+    return {
+      remaining,
+      finished,
+      overtime,
+      text: `${overtime ? "+" : ""}${formatCountdown(shown)}`,
+    };
+  }
+
+  function renderCountdownLines(container, timeText, message) {
+    container.replaceChildren();
+    const time = document.createElement("div");
+    time.className = "countdown-time";
+    time.textContent = timeText;
+    container.appendChild(time);
+    if (message) {
+      const note = document.createElement("div");
+      note.className = "countdown-message";
+      note.textContent = message;
+      container.appendChild(note);
+    }
+  }
+
+  function updateCountdown() {
+    if (!state || state.contentType !== "countdown") return;
+    const display = countdownDisplay();
+    const message = display.finished
       ? state.countdownEndMessage || ""
       : state.subtitle || "";
-    for (const container of [ui.stageLines, ui.nowLines]) {
-      container.replaceChildren();
-      const time = document.createElement("div");
-      time.className = "countdown-time";
-      time.textContent = timeText;
-      container.appendChild(time);
-      if (message) {
-        const note = document.createElement("div");
-        note.className = "countdown-message";
-        note.textContent = message;
-        container.appendChild(note);
-      }
+    // Only repaint visible surfaces. Replacing hidden stage/now lyrics every
+    // second wasted battery while another pane was open on the phone.
+    if (!ui.stageView.classList.contains("hidden")) {
+      renderCountdownLines(ui.stageLines, display.text, message);
+    }
+    if (!ui.nowSheet.classList.contains("hidden")) {
+      renderCountdownLines(ui.nowLines, display.text, message);
     }
     renderNowStrip();
     if (!ui.nowSheet.classList.contains("hidden")) {
       ui.nowSheetMeta.textContent = nowSubtitle();
     }
     const clock = ui.deckBody.querySelector("[data-live-clock]");
-    if (clock) clock.textContent = timeText;
+    if (clock) clock.textContent = display.text;
+    if (display.finished && !state.countdownCountUp) stopCountdown();
   }
 
   async function keepAwake() {
@@ -1021,14 +1075,17 @@
       state.slideIndex,
       state.photoId,
       state.videoId,
+      state.videoPlaying ? "1" : "0",
       state.book,
       state.chapter,
       state.verse,
+      state.title || "",
       state.contentType === "scripture" ? state.subtitle || "" : "",
       state.splashId || "",
       state.countdownId || "",
       state.activeAlert?.id || "",
       state.countdownRunning ? "1" : "0",
+      state.activeCueId || "",
     ].join("|");
     if (signature === app.liveSignature) return;
     app.liveSignature = signature;
@@ -1046,6 +1103,14 @@
         app.deckSignature = deckSignature;
         renderDeck();
       }
+    }
+
+    for (const row of ui.bibleResults.children) {
+      const live =
+        state.contentType === "scripture" &&
+        row.dataset.reference === (state.title || "") &&
+        row.dataset.translation === (state.subtitle || "");
+      row.classList.toggle("is-live", live);
     }
 
     for (const tile of ui.mediaGrid.querySelectorAll("[data-media-id]")) {
@@ -1180,16 +1245,19 @@
       chip.type = "button";
       chip.addEventListener("click", () => {
         ui.songSearch.value = query;
-        runSongSearch();
+        runSongSearch(true);
         ui.songSearch.focus();
       });
       ui.songRecent.appendChild(chip);
     }
   }
 
-  function runSongSearch() {
+  function runSongSearch(immediate = false) {
     const query = ui.songSearch.value.trim();
     app.songQuery = query;
+    // Bump the request id on every edit so a late reply from an older query
+    // cannot overwrite the cleared shelf or a newer query's results.
+    app.searchRequest = nextRequestId();
     renderRecentSongSearches();
     ui.songSearchClear.classList.toggle("hidden", !query);
     window.clearTimeout(app.searchTimer);
@@ -1204,18 +1272,23 @@
       ui.songState.textContent = "Keep typing…";
       return;
     }
-    app.searchTimer = window.setTimeout(() => {
-      app.searchRequest = nextRequestId();
+    const requestId = app.searchRequest;
+    const sendSearch = () => {
       app.songLoading = false;
       app.songEnded = true;
       ui.songState.textContent = "Searching…";
       clear(ui.songList);
       send({
         type: "searchSongs",
-        requestId: app.searchRequest,
+        requestId,
         query,
       });
-    }, 260);
+    };
+    if (immediate) {
+      sendSearch();
+    } else {
+      app.searchTimer = window.setTimeout(sendSearch, 260);
+    }
   }
 
   function renderSongSearchResults(results, fuzzy = false) {
@@ -1391,7 +1464,7 @@
         const clock = make(
           "div",
           "countdown-clock",
-          formatCountdown(countdownSeconds()),
+          countdownDisplay().text,
         );
         clock.dataset.liveClock = "1";
         copy.appendChild(clock);
@@ -1676,6 +1749,7 @@
       }
       button.appendChild(tail);
       button.addEventListener("click", () => {
+        const changed = app.translation !== item.code;
         app.translation = item.code;
         try {
           sessionStorage.setItem(TRANSLATION_KEY, item.code);
@@ -1685,18 +1759,33 @@
         updateTranslationLabels();
         renderTranslationList();
         hideSheet("translation");
-        runBibleSearch();
-        if (app.chapter) {
+        if (!changed) return;
+
+        // Invalidate any reply started in the old translation before deciding
+        // what to reload; otherwise a late result overwrites the new view.
+        window.clearTimeout(app.bibleTimer);
+        app.bibleRequest = nextRequestId();
+        const browserVisible = !ui.bibleBrowser.classList.contains("hidden");
+        const chapterVisible = !ui.bibleChapter.classList.contains("hidden");
+        const query = ui.bibleSearch.value.trim();
+        if (chapterVisible && app.chapter) {
           loadChapter(app.chapter.book, app.chapter.chapter, true);
+        } else if (!browserVisible && query.length >= 2) {
+          runBibleSearch(true);
+        } else if (!browserVisible && query.length === 1) {
+          runBibleSearch();
         }
       });
       ui.translationList.appendChild(button);
     }
   }
 
-  function runBibleSearch() {
+  function runBibleSearch(immediate = false) {
     const query = ui.bibleSearch.value.trim();
     app.bibleQuery = query;
+    // Invalidate any chapter or older-search reply before scheduling this
+    // query, so a late response can never replace what the operator typed.
+    app.bibleRequest = nextRequestId();
     ui.bibleSearchClear.classList.toggle("hidden", !query);
     window.clearTimeout(app.bibleTimer);
     if (!query) {
@@ -1711,22 +1800,30 @@
       showBibleResults();
       return;
     }
-    app.bibleTimer = window.setTimeout(() => {
-      app.bibleRequest = nextRequestId();
+    const requestId = app.bibleRequest;
+    const sendSearch = () => {
+      showBibleResults();
+      clear(ui.bibleResults);
       ui.bibleSearchState.textContent = "Searching…";
       send({
         type: "searchBible",
-        requestId: app.bibleRequest,
+        requestId,
         query,
         translation: app.translation,
       });
-    }, 260);
+    };
+    if (immediate) {
+      sendSearch();
+    } else {
+      app.bibleTimer = window.setTimeout(sendSearch, 260);
+    }
   }
 
   function showBibleResults() {
     ui.bibleBrowser.classList.add("hidden");
     ui.bibleChapter.classList.add("hidden");
     ui.bibleResults.classList.remove("hidden");
+    ui.bibleSearchState.classList.remove("hidden");
     app.chapterFromBrowser = false;
   }
 
@@ -1743,6 +1840,8 @@
     for (const verse of app.bibleResults) {
       const button = make("button", "row");
       button.type = "button";
+      button.dataset.reference = verse.reference || "";
+      button.dataset.translation = verse.translation || "";
       const isLive =
         state?.contentType === "scripture" &&
         verse.reference === state?.title &&
@@ -1767,14 +1866,55 @@
   }
 
   function openBookBrowser() {
+    // A pending search or jump lookup must not pull the pane away from the
+    // browser after the operator has opened it.
+    window.clearTimeout(app.bibleTimer);
+    app.jumpPending = false;
+    app.bibleRequest = nextRequestId();
+    app.browserReturnToChapter = !ui.bibleChapter.classList.contains("hidden");
     app.browserMode = "books";
     app.browserBook = null;
     ui.bibleResults.classList.add("hidden");
     ui.bibleChapter.classList.add("hidden");
     ui.bibleBrowser.classList.remove("hidden");
+    ui.bibleSearchState.textContent = "";
+    ui.bibleSearchState.classList.add("hidden");
     ui.browserTitle.textContent = "Books";
     ui.browserBack.classList.add("hidden");
     renderBookGrid();
+  }
+
+  function closeBookBrowser() {
+    ui.bibleBrowser.classList.add("hidden");
+    if (app.browserReturnToChapter && app.chapter) {
+      // If the translation changed while the book browser covered the
+      // chapter, reload it instead of showing the old version's text.
+      if (
+        app.chapter.translation &&
+        app.chapter.translation.toUpperCase() !==
+          (app.translation || "").toUpperCase()
+      ) {
+        loadChapter(app.chapter.book, app.chapter.chapter, true);
+        return;
+      }
+      renderChapter(app.chapter, { fromState: true });
+      return;
+    }
+    showBibleResults();
+    const query = ui.bibleSearch.value.trim();
+    if (query.length >= 2) {
+      runBibleSearch(true);
+    } else if (query.length === 1) {
+      ui.bibleSearchState.textContent = "Keep typing…";
+    }
+  }
+
+  function toggleBookBrowser() {
+    if (!ui.bibleBrowser.classList.contains("hidden")) {
+      closeBookBrowser();
+      return;
+    }
+    openBookBrowser();
   }
 
   function renderBookGrid() {
@@ -1850,6 +1990,7 @@
     const live = liveScripture();
     if (!live) return;
     window.clearTimeout(app.bibleTimer);
+    app.chapterFromBrowser = false;
     app.bibleQuery = "";
     ui.bibleSearch.value = "";
     ui.bibleSearchClear.classList.add("hidden");
@@ -1875,10 +2016,12 @@
     { scrollToLive = false } = {},
   ) {
     if (!book || !chapter) return;
+    window.clearTimeout(app.bibleTimer);
     app.bibleRequest = nextRequestId();
     app.jumpPending = !showInPane;
     app.scrollToLive = showInPane && scrollToLive;
     if (showInPane) {
+      ui.bibleSearchState.classList.remove("hidden");
       ui.bibleSearchState.textContent = "Loading chapter…";
       ui.bibleResults.classList.add("hidden");
       ui.bibleBrowser.classList.add("hidden");
@@ -1894,6 +2037,7 @@
 
   function renderChapter(result, { fromState = false } = {}) {
     app.chapter = result;
+    ui.bibleSearchState.classList.remove("hidden");
     ui.bibleSearchState.textContent = "";
     ui.bibleBrowser.classList.add("hidden");
     ui.bibleResults.classList.add("hidden");
@@ -2020,6 +2164,16 @@
   // ── Jump and message sheets ───────────────────────────────────────────
 
   function openJump() {
+    if (isSheetOpen("jump")) {
+      hideSheet("jump");
+      return;
+    }
+    if (app.jumpPending) {
+      // A second tap cancels the chapter lookup instead of stacking requests.
+      app.jumpPending = false;
+      app.bibleRequest = nextRequestId();
+      return;
+    }
     if (!state) return;
     if (
       state.contentType === "song" &&
@@ -2108,6 +2262,10 @@
   }
 
   function openMessage() {
+    if (isSheetOpen("message")) {
+      hideSheet("message");
+      return;
+    }
     ui.messageInput.value = state?.stageMessage || "";
     showSheet("message");
     window.setTimeout(() => ui.messageInput.focus(), 100);
@@ -2189,9 +2347,9 @@
     setMode(mode === "remote" ? "stage" : "remote");
   });
   ui.appMenuButton.addEventListener("click", () => {
+    if (!toggleSheet("menu")) return;
     ui.menuStage.classList.toggle("hidden", mode === "stage");
     ui.menuRemote.classList.toggle("hidden", mode === "remote");
-    showSheet("menu");
   });
   ui.menuStage.addEventListener("click", () => {
     setMode("stage");
@@ -2207,7 +2365,7 @@
   });
 
   ui.nowStrip.addEventListener("click", () => {
-    showSheet("now");
+    if (!toggleSheet("now")) return;
     renderNowSheet();
   });
   ui.prevButton.addEventListener("click", () => command("prev"));
@@ -2242,12 +2400,11 @@
     });
   }
 
-  ui.songSearch.addEventListener("input", runSongSearch);
+  ui.songSearch.addEventListener("input", () => runSongSearch());
   ui.songSearch.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      window.clearTimeout(app.searchTimer);
-      runSongSearch();
+      runSongSearch(true);
       rememberSongSearch(ui.songSearch.value);
     }
   });
@@ -2306,26 +2463,27 @@
   ui.nowVideoRestart.addEventListener("click", () => command("videoRestart"));
 
   ui.translationButton.addEventListener("click", () => {
+    if (isSheetOpen("translation")) {
+      hideSheet("translation");
+      return;
+    }
     if (!app.translations.length) loadScriptureMeta();
     renderTranslationList();
     showSheet("translation");
   });
-  ui.bibleSearch.addEventListener("input", runBibleSearch);
+  ui.bibleSearch.addEventListener("input", () => runBibleSearch());
   ui.bibleSearch.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      window.clearTimeout(app.bibleTimer);
-      runBibleSearch();
+      runBibleSearch(true);
     }
   });
   ui.bibleSearchClear.addEventListener("click", () => {
     ui.bibleSearch.value = "";
-    ui.bibleSearchState.textContent = "";
-    clear(ui.bibleResults);
-    showBibleResults();
+    runBibleSearch();
     ui.bibleSearch.focus();
   });
-  ui.bibleBrowse.addEventListener("click", openBookBrowser);
+  ui.bibleBrowse.addEventListener("click", toggleBookBrowser);
   ui.bibleLiveButton.addEventListener("click", returnToLiveVerse);
   ui.browserBack.addEventListener("click", () => {
     if (app.browserMode === "chapters") {
